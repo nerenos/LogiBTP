@@ -23,6 +23,9 @@ function entier(valeur, quoi, min, max) {
   return v.toNumber();
 }
 
+const radians = (degres) => degres.toNumber() * Math.PI / 180;
+const trigo = (v) => arrondir(new Dec(v), 10);
+
 const unNombre = (nom, f) => (args) => N(f(nombre(args[0], nom)));
 
 export const FONCTIONS = {
@@ -73,6 +76,26 @@ export const FONCTIONS = {
       if (r.abs().gt(MAX_DECIMAL) || (n < 0 && r.abs().lt('1e-28'))) throw new ErreurCalcul('DEPASSEMENT', texte('metre.script.trop_grande'));
       return N(n < 0 ? new Dec(1).div(r) : r);
     },
+  },
+  // Trigonométrie en degrés (comme MDE) : calcul en double, résultat arrondi à 10 décimales (parité avec le C#).
+  cosinus: {
+    min: 1, max: 1, signature: 'Cosinus(angle)', get description() { return texte('metre.fonctions.descriptions.cosinus'); },
+    appliquer: unNombre('Cosinus', (a) => trigo(Math.cos(radians(a)))),
+  },
+  sinus: {
+    min: 1, max: 1, signature: 'Sinus(angle)', get description() { return texte('metre.fonctions.descriptions.sinus'); },
+    appliquer: unNombre('Sinus', (a) => trigo(Math.sin(radians(a)))),
+  },
+  tangente: {
+    min: 1, max: 1, signature: 'Tangente(angle)', get description() { return texte('metre.fonctions.descriptions.tangente'); },
+    appliquer: unNombre('Tangente', (a) => {
+      if (trigo(Math.cos(radians(a))).isZero()) throw new ErreurCalcul('DIVISION_ZERO', texte('metre.script.division_zero'));
+      return trigo(Math.tan(radians(a)));
+    }),
+  },
+  arctangente: {
+    min: 1, max: 1, signature: 'ArcTangente(x)', get description() { return texte('metre.fonctions.descriptions.arctangente'); },
+    appliquer: unNombre('ArcTangente', (x) => trigo(Math.atan(x.toNumber()) * 180 / Math.PI)),
   },
   taille: {
     min: 1, max: 1, signature: 'Taille(chaîne)', get description() { return texte('metre.fonctions.descriptions.taille'); },

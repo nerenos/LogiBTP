@@ -23,6 +23,10 @@ public static class Fonctions
         return (int)d;
     }
 
+    private static double Radians(decimal degres) => (double)degres * Math.PI / 180;
+
+    private static decimal Trigo(double v) => ArrondiCalcul.Arrondir((decimal)v, 10);
+
     private static Func<IReadOnlyList<Valeur>, Valeur> UnNombre(string nom, Func<decimal, decimal> f) =>
         args => Valeur.N(f(Nombre(args[0], nom)));
 
@@ -60,6 +64,15 @@ public static class Fonctions
             if (n < 0 && Math.Abs(r) < 1e-28m) throw new ErreurCalcul("DEPASSEMENT", "Valeur trop grande");
             return Valeur.N(n < 0 ? 1m / r : r);
         }),
+        // Trigonométrie en degrés (comme MDE) : calcul en double, résultat arrondi à 10 décimales (parité avec le JS).
+        ["cosinus"] = new(1, 1, "Cosinus(angle)", "Cosinus d'un angle en degrés", UnNombre("Cosinus", a => Trigo(Math.Cos(Radians(a))))),
+        ["sinus"] = new(1, 1, "Sinus(angle)", "Sinus d'un angle en degrés", UnNombre("Sinus", a => Trigo(Math.Sin(Radians(a))))),
+        ["tangente"] = new(1, 1, "Tangente(angle)", "Tangente d'un angle en degrés", UnNombre("Tangente", a =>
+        {
+            var c = Trigo(Math.Cos(Radians(a)));
+            return c == 0 ? throw new ErreurCalcul("DIVISION_ZERO", "Division par zéro") : Trigo(Math.Tan(Radians(a)));
+        })),
+        ["arctangente"] = new(1, 1, "ArcTangente(x)", "Arc tangente de x, en degrés", UnNombre("ArcTangente", x => Trigo(Math.Atan((double)x) * 180 / Math.PI))),
         ["taille"] = new(1, 1, "Taille(chaîne)", "Nombre de caractères", args =>
             args[0].Type == 'C' ? Valeur.N(args[0].Texte.Length) : throw new ErreurCalcul("TYPE", "Taille : chaîne attendue")),
     };

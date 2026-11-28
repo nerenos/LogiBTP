@@ -20,6 +20,10 @@
           "p est un numérique = Puissance(1.5; 3)",
           "q est un numérique = Puissance(2; -2)",
           "t est un numérique = Taille(\"Métré\")",
+          "u est un numérique = Cosinus(60)",
+          "v est un numérique = Sinus(30)",
+          "w est un numérique = Tangente(45)",
+          "x est un numérique = ArcTangente(1)",
           "Renvoyer ARRONDI(Racine(16) + puissance(10; 0); 0)"
         ]
       },
@@ -39,7 +43,11 @@
           "n": 1.414214,
           "p": 3.375,
           "q": 0.25,
-          "t": 5
+          "t": 5,
+          "u": 0.5,
+          "v": 0.5,
+          "w": 1,
+          "x": 45
         }
       }
     }

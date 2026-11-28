@@ -79,7 +79,8 @@ Renvoyer Longueur_profile
   inscriptible (§ 3).
 - Fonctions : `EntierSupérieur(x)`, `EntierInférieur(x)`, `Arrondi(x[; n])` (demi vers l'infini, la
   fonction d'arrondi du socle), `Tronque(x[; n])`, `Min(a; b; …)`, `Max(a; b; …)`, `Abs(x)`, `Racine(x)`,
-  `Puissance(x; n)`, `Taille(ch)`. Codes supplémentaires : `ARGUMENTS`, `REFERENCE_INVALIDE`,
+  `Puissance(x; n)`, `Cosinus(a)`, `Sinus(a)`, `Tangente(a)`, `ArcTangente(x)` (angles en degrés, comme MDE ; calcul en
+  double arrondi à 10 décimales), `Taille(ch)`. Codes supplémentaires : `ARGUMENTS`, `REFERENCE_INVALIDE`,
   `RACINE_NEGATIVE`, `DEPASSEMENT` (limites du decimal C#, reproduites en JS), `ECRITURE_INTERDITE`. Liste extensible par l'hôte (point de spécialisation) ; chaque
   fonction porte sa signature et sa description (dictionnaire et autocomplétion).
 - Données techniques de la ligne : colonnes `lig_poids`, `lig_surface`, `lig_volume`, `lig_hauteur`,

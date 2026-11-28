@@ -57,6 +57,18 @@ public class MetresMdeTests
     public void Donnees_de_la_ligne_entre_crochets(string mde, string attendu) =>
         Assert.Equal(attendu, MetresMde.Expression(mde, ["P"], []));
 
+    [Theory]
+    [InlineData("cos(60)*2", "Cosinus(60)*2")]
+    [InlineData("SIN(p)+Tan(45)+arctan(1)", "Sinus($$P)+Tangente(45)+ArcTangente(1)")]
+    [InlineData("p^2", "Puissance($$P; 2)")]
+    [InlineData("2*(1+p)^3-1", "2*Puissance((1+$$P); 3)-1")]
+    [InlineData("2^-1", "Puissance(2; -1)")]
+    [InlineData("2^3^2", "Puissance(2; Puissance(3; 2))")]
+    [InlineData("cos(30)^2 + [POIDS]^2", "Puissance(Cosinus(30); 2) + Puissance({{lig_poids}}; 2)")]
+    [InlineData("x^(1+1)", "Puissance(x; (1+1))")]
+    public void Fonctions_et_puissances_de_MDE(string mde, string attendu) =>
+        Assert.Equal(attendu, MetresMde.Expression(mde, ["P"], []));
+
     [Fact]
     public void Volume_selon_l_option_de_la_reprise() =>
         Assert.Equal("{{lig_volume}}*2", MetresMde.Expression("[VOLUME]*2", [], [], MetresMde.DonneesLigne(LogiBTP.Import.VolumeMde.Volume)));
