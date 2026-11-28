@@ -171,6 +171,12 @@ public sealed partial class MetresMde
         }
         foreach (var v in m.Variables.Where(v => !v.Globale))
             sb.Append("local ").Append(v.Nom).Append(" est un numérique = ").Append(Nombre(v.Valeur)).Append('\n');
+        // MDE admet une variable lue avant la ligne qui l'affecte : déclarée en tête sans valeur, affectée à sa place.
+        foreach (var nom in Anticipees(formules, locales))
+        {
+            locales.Add(nom);
+            sb.Append("local ").Append(nom).Append(" est un numérique\n");
+        }
         sb.Append("local ").Append(NomTotal).Append(" est un numérique = 0\n");
         foreach (var l in m.Lignes)
         {
@@ -220,6 +226,23 @@ public sealed partial class MetresMde
         return expr is null ? [] : Crochets().Matches(expr).Select(m => m.Groups[1].Value).Where(n => !donnees.ContainsKey(n));
     }
 
+    /// <summary>Variables affectées par une ligne de formule mais lues par une ligne précédente (ordre de leur affectation).</summary>
+    public static List<string> Anticipees(IReadOnlyList<Ligne> formules, IReadOnlyCollection<string> declarees)
+    {
+        var res = new List<string>();
+        var lues = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var l in formules)
+        {
+            var (nom, expr) = Affectation(l.Libelle) ?? (l.Variable is { } v && EstNom(v) ? (v, l.Libelle!.Trim()) : (null, l.Libelle!.Trim()));
+            foreach (Match x in Identifiant().Matches(expr)) lues.Add(x.Value);
+            if (nom is not null && lues.Contains(nom) && !Contient(declarees, nom) && !Contient(res, nom)) res.Add(nom);
+            if (nom is not null) lues.Remove(nom);
+        }
+        return res;
+
+        static bool Contient(IEnumerable<string> noms, string nom) => noms.Any(x => string.Equals(x, nom, StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>
     /// Formule MDE au format LogiBTP : virgule décimale entre chiffres → point, données de la ligne entre crochets →
     /// {{lig_…}}, noms des variables locales à leur casse déclarée, noms des variables globales préfixés de $$ (casse de
@@ -231,16 +254,97 @@ public sealed partial class MetresMde
         donnees ??= DonneesLigne();
         var texte = Crochets().Replace(VirguleDecimale().Replace(expr.Trim(), "."),
             m => donnees.TryGetValue(m.Groups[1].Value, out var colonne) ? "{{" + colonne + "}}" : m.Value);
-        return Identifiant().Replace(texte, x =>
+        var traduite = Identifiant().Replace(texte, x =>
         {
             var nom = x.Value;
             if (x.Index > 0 && texte[x.Index - 1] is '$' or '{' or '[') return nom;
             var suite = texte.AsSpan(x.Index + x.Length).TrimStart();
-            if (suite.Length > 0 && suite[0] == '(') return nom;
+            if (suite.Length > 0 && suite[0] == '(') return FonctionsMde.GetValueOrDefault(nom, nom);
             if (locales.FirstOrDefault(l => string.Equals(l, nom, StringComparison.OrdinalIgnoreCase)) is { } local) return local;
             if (globales.FirstOrDefault(g => string.Equals(g, nom, StringComparison.OrdinalIgnoreCase)) is { } globale) return "$$" + globale;
             return nom;
         });
+        return Puissances(traduite);
+    }
+
+    /// <summary>Fonctions de MDE au nom du langage de script (trigonométrie en degrés).</summary>
+    public static readonly IReadOnlyDictionary<string, string> FonctionsMde = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["cos"] = "Cosinus", ["sin"] = "Sinus", ["tan"] = "Tangente", ["arctan"] = "ArcTangente",
+    };
+
+    /// <summary>Puissances MDE « x^n » en « Puissance(x; n) » (associatives à droite : a^b^c = a^(b^c)).</summary>
+    public static string Puissances(string expr)
+    {
+        var t = expr;
+        for (var i = t.LastIndexOf('^'); i >= 0; i = t.LastIndexOf('^'))
+        {
+            var debut = DebutOperande(t, i - 1);
+            var fin = FinOperande(t, i + 1);
+            if (debut < 0 || fin <= i + 1) return t; // opérande introuvable : laissé tel quel (erreur signalée au calcul)
+            t = t[..debut] + "Puissance(" + t[debut..i].Trim() + "; " + t[(i + 1)..fin].Trim() + ")" + t[fin..];
+        }
+        return t;
+    }
+
+    private static bool CarOperande(char c) => char.IsLetterOrDigit(c) || c is '_' or '.' or '$';
+
+    /// <summary>Début de l'opérande gauche finissant en <paramref name="j"/> (espaces ignorés), -1 si aucun.</summary>
+    private static int DebutOperande(string t, int j)
+    {
+        while (j >= 0 && t[j] == ' ') j--;
+        if (j < 0) return -1;
+        if (t[j] == ')')
+        {
+            j = Ouvrante(t, j, '(', ')');
+            if (j < 0) return -1;
+            while (j > 0 && CarOperande(t[j - 1])) j--; // nom de la fonction appelée
+            return j;
+        }
+        if (t[j] == '}' && j > 0 && t[j - 1] == '}')
+        {
+            var k = t.LastIndexOf("{{", j, StringComparison.Ordinal);
+            return k;
+        }
+        if (!CarOperande(t[j])) return -1;
+        while (j > 0 && CarOperande(t[j - 1])) j--;
+        return j;
+    }
+
+    /// <summary>Fin (exclue) de l'opérande droit commençant en <paramref name="j"/> : signe, groupe, donnée, nom ou appel.</summary>
+    private static int FinOperande(string t, int j)
+    {
+        while (j < t.Length && t[j] == ' ') j++;
+        if (j < t.Length && t[j] is '-' or '+') j++;
+        while (j < t.Length && t[j] == ' ') j++;
+        if (j >= t.Length) return -1;
+        if (t[j] == '(') return Fermante(t, j, '(', ')');
+        if (t[j] == '{' && j + 1 < t.Length && t[j + 1] == '{') return t.IndexOf("}}", j, StringComparison.Ordinal) is var k and >= 0 ? k + 2 : -1;
+        if (!CarOperande(t[j])) return -1;
+        while (j < t.Length && CarOperande(t[j])) j++;
+        var s = j;
+        while (s < t.Length && t[s] == ' ') s++;
+        return s < t.Length && t[s] == '(' ? Fermante(t, s, '(', ')') : j;
+    }
+
+    private static int Ouvrante(string t, int j, char o, char f)
+    {
+        for (var n = 0; j >= 0; j--)
+        {
+            if (t[j] == f) n++;
+            else if (t[j] == o && --n == 0) return j;
+        }
+        return -1;
+    }
+
+    private static int Fermante(string t, int j, char o, char f)
+    {
+        for (var n = 0; j < t.Length; j++)
+        {
+            if (t[j] == o) n++;
+            else if (t[j] == f && --n == 0) return j + 1;
+        }
+        return -1;
     }
 
     private static (string Nom, string Expr)? Affectation(string? libelle)

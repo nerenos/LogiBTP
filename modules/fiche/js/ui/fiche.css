@@ -51,6 +51,9 @@
 .fiche-saisie-champ.nombre { text-align: right; font-variant-numeric: tabular-nums; }
 .fiche-saisie-champ[type="checkbox"] { width: auto; align-self: flex-start; }
 .fiche-saisie-champ[readonly] { background: transparent; border-color: transparent; padding-left: 0; }
+/* Nombre en consultation : aligné à droite, il touchait le libellé du champ voisin ; un filet discret sous la valeur marque
+   l'étendue du champ. */
+.fiche-saisie-champ.nombre[readonly] { border-bottom-color: var(--bord); border-radius: 0; padding-right: 0.3rem; }
 /* Champ vide en consultation : « — » discret. */
 .fiche-saisie-champ.fiche-vide::placeholder { color: var(--discret); opacity: 1; }
 textarea.fiche-saisie-champ[readonly] { resize: none; }

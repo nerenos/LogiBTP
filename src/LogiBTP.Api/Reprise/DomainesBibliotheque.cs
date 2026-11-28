@@ -141,7 +141,9 @@ public sealed class BibliothequeMde : IDomaineReprise
             var achat = Unite(l.Texte("UNITEACHAT"));
             var vente = Unite(l.Texte("UNITEVENTE"));
             var conversions = new List<(string, decimal)>();
-            if (achat is not null && l.Decimal("RATIOSTOCK") is > 0 and var rs) conversions.Add((achat, rs));
+            var ratioStock = achat is not null && achat != stock && l.Decimal("RATIOSTOCK") is > 0 and var rs ? rs : (decimal?)null;
+            if (ratioStock is { } rStock) conversions.Add((achat!, rStock));
+            var ratioVente = vente is not null && vente != stock && l.Decimal("RATIOVENTE") is > 0 and var rv0 ? rv0 : (decimal?)null;
             // RATIOSTOCK : unités de stock pour 1 unité d'achat (sens de LogiBTP) ; RATIOVENTE : unités de vente pour 1 unité
             // de stock (1 barre = 141,57 kg), donc inversé (1 kg = 0,007064 barre).
             if (vente is not null && l.Decimal("RATIOVENTE") is > 0 and var rv) conversions.Add((vente, ArrondiCalcul.Arr6(1 / rv)));
@@ -174,8 +176,12 @@ public sealed class BibliothequeMde : IDomaineReprise
                 Libelle = l.Texte("LIBELLE"), DescriptionHtml = SourcesBibliotheque.Html(l.Texte("LIBELLETEC")),
                 FamId = ctx.Registre.Trouver(Famille, l.Texte("CODEFAMILLE")), NatId = ctx.Registre.Trouver(Nature, l.Texte("CLENATURE")),
                 Gestion = gestion, UniteStock = stock, UniteAchat = achat, UniteVente = vente, Conversions = conversions,
-                Pa = l.Decimal("PA"), CoefFg = l.Decimal("COEFFG"), CoefBenef = l.Decimal("COEFBEN"),
-                PvSource = l.Decimal("PV"), PvImpose = l.Booleen("OPTIONPVIMPOSE") == true, CoefPerte = Perte(l),
+                // PA de MDE dans l'unité d'achat (C14 à 650 €/T, 108,15 barres à la tonne) : ramené à l'unité de stock (6,01 €/barre).
+                Pa = l.Decimal("PA") is { } paAchat && ratioStock is { } r1 ? ArrondiCalcul.Arr6(paAchat / r1) : l.Decimal("PA"), CoefFg = l.Decimal("COEFFG"), CoefBenef = l.Decimal("COEFBEN"),
+                PvSource = l.Decimal("PV"),
+                PvSourceConvertis = l.Decimal("PV") is not { } pvSource ? []
+                    : new[] { ratioVente is { } r2 ? pvSource * r2 : (decimal?)null, ratioStock is { } r3 ? pvSource / r3 : null }.OfType<decimal>().ToList(),
+                PvImpose = l.Booleen("OPTIONPVIMPOSE") == true, CoefPerte = Perte(l),
                 TvaCode = b.CodeTva(ctx.Registre.Trouver(RegistreMde.Tva, RegistreMde.CleTva(l.Texte("CATEGORIE"), l.Texte("TVA")))),
                 CompteVente = l.Texte("COMPTEVENTE"), CodeBarre = l.Texte("CODEBARRE"), Tarifs = lesTarifs,
                 Modes = [ModeOuvrage.Debourse, ModeOuvrage.Vente],

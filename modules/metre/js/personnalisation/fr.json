@@ -88,6 +88,10 @@
         "abs": "Valeur absolue",
         "racine": "Racine carrée",
         "puissance": "x à la puissance n (n entier de -100 à 100)",
+        "cosinus": "Cosinus d'un angle en degrés",
+        "sinus": "Sinus d'un angle en degrés",
+        "tangente": "Tangente d'un angle en degrés",
+        "arctangente": "Arc tangente de x, en degrés",
         "taille": "Nombre de caractères"
       }
     },

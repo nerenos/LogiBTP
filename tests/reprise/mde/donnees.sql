@@ -174,7 +174,7 @@ INSERT INTO dbo.PMEELEMENT (CODE, CODEBIBLIO, REFERENCE, TYPEELEM, CLENATURE, LI
  ('MOMAC', 'GEN', '', 'M', 1, 'Heure de maçon', '', NULL, 'MACO', NULL, 30, 0, 30, 1.2, 36, 1.1, 39.6, 0, NULL, NULL, 'H',
   NULL, NULL, 'F', '1', '704000', 0, NULL, 0),
  ('CIM35', 'GEN', 'CIM-REF', 'F', 2, 'Ciment CEM II', '{\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0\fnil Arial;}}\pard\b Ciment\b0  CEM II \''e0 la palette\par}',
-  'Sac de 35 kg', 'LIANT', 'F001', 0.2, 1.05, 0.21, 1.1, 0.231, 1.2, 0.2772, 0, 'U', 'KG', 'KG', 35, 1, 'F', '1', '704000', 1, '3700000000017', 0),
+  'Sac de 35 kg', 'LIANT', 'F001', 7, 1.05, 7.35, 1.1, 8.085, 1.2, 0.264, 0, 'U', 'KG', 'KG', 35, 1, 'F', '1', '704000', 1, '3700000000017', 0),
  ('TXT1', 'GEN', '', 'TX', 0, 'Garantie', '{\rtf1\ansi Garantie d\''e9cennale\par Assurance \u339?uvre\par}', NULL, NULL, NULL,
   0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, '', NULL, NULL, 0, NULL, 0),
  ('VIEUX', 'GEN', '', 'F', 2, 'Ancien article', '', NULL, NULL, NULL, 2, 0, 2, 1, 2, 1, 2, 0, NULL, NULL, 'U', NULL, NULL, 'F', '1', NULL,
