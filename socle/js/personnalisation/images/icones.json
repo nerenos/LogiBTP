@@ -25,5 +25,11 @@
   "effacer_format": "⌫",
   "modifie": "●",
   "info": "ℹ️",
-  "coche": "✓"
+  "coche": "✓",
+  "traitement_en_attente": "⏳",
+  "traitement_en_cours": "⚙",
+  "traitement_termine": "✓",
+  "traitement_erreur": "⛔",
+  "traitement_interrompu": "⚠",
+  "traitement_arrete": "⏹"
 }

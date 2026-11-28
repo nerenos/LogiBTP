@@ -316,3 +316,12 @@ input[type=checkbox].interrupteur:checked::before { left: calc(100% - 1.02em); }
 input[type=checkbox].interrupteur:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 input[type=checkbox].interrupteur:disabled { cursor: default; opacity: 0.6; }
 input[type=checkbox].interrupteur.herite { opacity: 0.45; border-style: dashed; }
+
+/* Suivi d'un traitement long (suivi-traitement.js) : état, icône et avancement, couleurs du thème seulement. */
+.traitement-etat { display: inline-flex; align-items: center; gap: 0.35rem; }
+.traitement-etat.EN_ATTENTE { color: var(--texte-discret, inherit); }
+.traitement-etat.EN_COURS { color: var(--accent); }
+.traitement-etat.TERMINE { color: var(--succes); }
+.traitement-etat.ERREUR { color: var(--erreur); }
+.traitement-etat.INTERROMPU, .traitement-etat.ARRETE { color: var(--alerte); }
+button.traitement-actif, button.traitement-actif:disabled { cursor: progress; }

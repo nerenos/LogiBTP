@@ -29,7 +29,7 @@
 | 1 | Codes, contrat d'un traitement, magasin abstrait et en mémoire | socle (serveur) | — | FAIT (28/11/2026) |
 | 2 | Exécuteur par base, soumission, annonce par diffusion | socle (serveur) | 1 | FAIT (28/11/2026) |
 | 3 | Diffusion dans le socle client, prise en charge du `202` | socle (client) | 1 | FAIT (29/11/2026) |
-| 4 | Composant `suivreTraitement` et message de fin | socle (client) | 3 | A FAIRE — OUVERT (Q5, Q22, Q23) |
+| 4 | Composant `suivreTraitement` et message de fin | socle (client) | 3 | FAIT (29/11/2026) |
 | 5 | Schéma et magasin PostgreSQL des tâches | `modules/traitement` (nouveau) | 1 | A FAIRE — OUVERT (Q1, Q2, Q9, Q14) |
 | 6 | Routes de suivi, reprise au démarrage, purge, documentation | `modules/traitement` | 2, 5 | A FAIRE — OUVERT (Q4, Q6, Q7, Q8, Q9) |
 | 7 | Panneau « Traitements » du module | `modules/traitement` | 4, 6 | A FAIRE — OUVERT (Q21) |
@@ -121,7 +121,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - **Critère de fin** : `npm test` vert. Prérequis : PR « délais des appels » fusionnée (Q17).
 - **Statut** : FAIT (29/11/2026). Écarts : `appelBrut`, `appelFichier` et `ERREUR_API.DELAI_DEPASSE` (branche `claude/frosty-greider-fab5f2`, non fusionnée) absents de `socle/js/src/api.js` de cette branche (seul `appelApi` existe) : le `202` est pris en charge dans `appelApi` (instantané marqué par `TRAITEMENT_ACCEPTE`, test `estTraitementAccepte`, exportés par `@logibtp/socle`), à reporter dans `appelBrut` à la fusion de cette branche ; `client/src/app/diffusion.js` devient un réexport par chemin relatif du fichier du socle (l'export `@logibtp/socle/diffusion` n'est pas résolu depuis ce worktree, dont `node_modules` pointe vers un autre dépôt), supprimé au lot 9 ; `ecouter(sujet, rappel, { surReconnexion })` ; aucun `Location` lu.
 
-## Lot 4 : composant `suivreTraitement` et message de fin (A FAIRE)
+## Lot 4 : composant `suivreTraitement` et message de fin (FAIT)
 
 - **Module** : socle (client). **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `socle/js/src/ui/suivi-traitement.js` (`suivreTraitement(instantané, { surAvancement })` : écoute
@@ -135,7 +135,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - **Jeux** : tâche en attente puis en cours puis terminée ; erreur ; événement perdu rattrapé par la relecture à la
   reconnexion ; bouton inactif puis réactivé ; clés du dictionnaire présentes (test des textes du socle).
 - **Critère de fin** : `npm test` vert.
-- **Statut** : A FAIRE — OUVERT (Q5, Q22, Q23).
+- **Statut** : FAIT (29/11/2026). Écarts : `boutonTraitement(bouton, { code, cle, lancer, … })` pilote le clic lui-même (appelle `lancer()`, suit le 202) et grise le bouton d'après un registre des tâches actives du poste (`traitementActif`, `marquerTraitementsActifs(liste)` à appeler au lot 9 avec la liste des tâches de l'utilisateur, pour les tâches lancées ailleurs ou avant un rechargement) ; la clé de périmètre côté client est l'option `cle` (le client ne connaît pas celle du serveur) ; aides ajoutées `etatTraitementHtml`, `libelleEtatTraitement`, `iconeEtatTraitement`, `ErreurTraitement` (rejet pour ERREUR, INTERROMPU, ARRETE ; `code` = `erreur_code` ou l'état) ; `notifier` : lien « Voir le résultat » via `lien: { aller }` (message laissé ouvert) ; la lecture `GET /api/traitements/{id}` n'existe qu'au lot 6 : champs lus supposés en snake_case (`etat`, `faits`, `total`, `pourcentage`, `resultat` JSON texte ou objet, `erreur_code`, `erreur_message`) à confirmer au lot 6 ; option `lire(id)` injectable ; icônes `traitement_<état>` dans `images/icones.json`, textes `socle.traitement.*`.
 
 ## Lot 5 : schéma et magasin PostgreSQL des tâches (A FAIRE)
 
