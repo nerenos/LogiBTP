@@ -31,7 +31,7 @@
 | 3 | Diffusion dans le socle client, prise en charge du `202` | socle (client) | 1 | FAIT (29/11/2026) |
 | 4 | Composant `suivreTraitement` et message de fin | socle (client) | 3 | FAIT (29/11/2026) |
 | 5 | Schéma et magasin PostgreSQL des tâches | `modules/traitement` (nouveau) | 1 | FAIT (29/11/2026) |
-| 6 | Routes de suivi, reprise au démarrage, purge, documentation | `modules/traitement` | 2, 5 | A FAIRE — OUVERT (Q4, Q6, Q7, Q8, Q9) |
+| 6 | Routes de suivi, reprise au démarrage, purge, documentation | `modules/traitement` | 2, 5 | FAIT (29/11/2026) |
 | 7 | Panneau « Traitements » du module | `modules/traitement` | 4, 6 | A FAIRE — OUVERT (Q21) |
 | 8 | Branchement du cœur serveur : services, droits, écritures, utilisateur hors requête | cœur | 6 | A FAIRE — OUVERT (Q4, Q11, Q13) |
 | 9 | Branchement du cœur client : abonnement global, panneau, planning | cœur | 4, 7, 8 | A FAIRE — OUVERT (Q21, Q23) |
@@ -157,7 +157,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
   `dotnet test LogiBTP.slnx` vert.
 - **Statut** : FAIT (29/11/2026). Écarts : version `1.1_traitement.sql` confirmée (premier script d'un module nouveau, comme `import`) ; pas de `TraitementsDbContext` : le magasin utilise Npgsql directement (une connexion propre par appel, SQL constant et paramètres), sans EF ; `Extensions.cs` n'a que `AddModuleTraitement` (enregistre `MagasinTachesPg` en singleton, à appeler avant `AddTraitements`) ; prise = transaction avec verrou consultatif (`pg_advisory_xact_lock`) puis `FOR UPDATE SKIP LOCKED`, pour tenir plafond et identiques entre instances ; colonne `tra_ordre` (BIGSERIAL) pour l'ordre de file ; tests : une base jetable par test créée depuis `LOGIBTP_TEST_PG` (script joué deux fois = base existante), les cas du magasin en mémoire rejoués (non partagés par une classe commune : projets de test distincts) plus prises et créations concurrentes ; module sans `js` ni `CLAUDE.md` (lots 6 et 7) ; `LogiBTP.Traitements.Web` référence seulement `Socle.Web`.
 
-## Lot 6 : routes de suivi, reprise au démarrage, purge, documentation (A FAIRE)
+## Lot 6 : routes de suivi, reprise au démarrage, purge, documentation (FAIT)
 
 - **Module** : `modules/traitement`. **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `modules/traitement/dotnet/LogiBTP.Traitements.Web/Extensions.cs` (`MapModuleTraitement` :
@@ -175,7 +175,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
   inconnue `TRAITEMENT_INTROUVABLE` ; démarrage : en cours périmée interrompue, en cours d'une autre instance vivante
   laissée, en attente reprise ; purge selon la date de fin.
 - **Critère de fin** : `dotnet test LogiBTP.slnx` vert ; `npm run rapport-dependances` relancé.
-- **Statut** : A FAIRE — OUVERT (Q4, Q6, Q7, Q8, Q9).
+- **Statut** : FAIT (29/11/2026). Écarts : `ServiceSuiviTraitements.cs` (service par portée : lecture, liste, arrêt, relance, testable sans HTTP) et `VueTache` (JSON snake_case : champs de `InstantaneTache` + `resultat` décodé, `erreur_code`, `erreur_message`, `demandeur`, `rattaches`, dates, `peut_arreter`, `peut_relancer` ; ni paramètres ni nœud) ; les champs lus par `suivreTraitement` correspondent, client du socle inchangé ; tâche interdite ou inconnue : 404 `TRAITEMENT_INTROUVABLE` (existence non révélée) ; sans `IDroits` branché, seuls demandeur, rattachés et administrateur lisent ; arrêt et relance : demandeur ou administrateur (403 `ACCES_REFUSE` sinon), relance d'une tâche non finie : 409 `TRAITEMENT_NON_RELANCABLE` (code ajouté, JS ↔ C#, `ERREUR_TRAITEMENT` / `ErreursTraitement`) ; la liste rend les tâches du compte (demandées ou rattachées) actives ou finies depuis un jour, toutes pour l'administrateur ; `OptionsModuleTraitement` (section `ModuleTraitement` : `BattementPerime` 2 min, `ConservationJours` 30, `HeurePurge` 3, `PurgeActive`, `LimiteListe`, `Recentes`) ; `DemarrageTraitements` (`IHostedService`, base injoignable notée sans bloquer l'API) ; `PurgeTraitements` (`BackgroundService`, interrompt aussi les battements périmés à chaque passage nocturne) ; `AddModuleTraitement(configuration?)` enregistre tout ; `MapModuleTraitement(RouteGroupBuilder)` sous `/traitements` sans déclaration de droits ni d'écritures (lot 8 : `/api/traitements` en `Session` ; `arreter` et `relancer` en `Action`) ; `MODULES.md` et `modules/traitement/CLAUDE.md` non touchés (règle de la procédure : tâche au TODO) ; aucune dépendance ajoutée (rapport non régénéré : `node_modules` du worktree incomplet, versions illisibles).
 
 ## Lot 7 : panneau « Traitements » du module (A FAIRE)
 

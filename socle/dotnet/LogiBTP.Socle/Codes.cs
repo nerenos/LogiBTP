@@ -190,6 +190,8 @@ public static class ErreursTraitement
     public const string TraitementNonArretable = "TRAITEMENT_NON_ARRETABLE";
     /// <summary>Code de traitement qu'aucun module n'a déclaré (404).</summary>
     public const string TraitementInconnu = "TRAITEMENT_INCONNU";
+    /// <summary>Relance d'une tâche qui n'est pas finie (409).</summary>
+    public const string TraitementNonRelancable = "TRAITEMENT_NON_RELANCABLE";
     /// <summary>Module facultatif du traitement inactif à la prise de la tâche (Q16).</summary>
     public const string ModuleInactif = "MODULE_INACTIF";
     /// <summary>Droit du demandeur retiré entre la demande et l'exécution (Q13).</summary>

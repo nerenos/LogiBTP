@@ -241,7 +241,8 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
 
 ### Traitements longs ([plan](documentation/conception/plans/traitements-longs.md))
 
-- [ ] Lots 6 à 24 à faire (lot 5 fait le 29/11/2026 : module `traitement`, table `traitement` (`1.1_traitement.sql`), `MagasinTachesPg`, `AddModuleTraitement` ; lot 4 fait le 29/11/2026 : `suivreTraitement`, `boutonTraitement`, `etatTraitementHtml` du socle ; lot 1 fait le 28/11/2026 : codes, contrat `ITraitementLong`, `IMagasinTaches` et magasin en mémoire du socle ; lot 2 fait le 28/11/2026 : `ExecuteurTraitements`, `ServiceTraitements`, `DiffusionTraitements`, `AddTraitements` / `AddTraitement<T>()`, `IReevaluationDroitsTraitement`). Reportés : multi-instance complet (relais de la diffusion par `LISTEN / NOTIFY`, Q9 c), notification en base de la fin d'un traitement (Q23 b), outil MCP de suivi (Q20 c).
+- [ ] Lots 7 à 24 à faire (lot 6 fait le 29/11/2026 : routes de suivi `MapModuleTraitement`, `ServiceSuiviTraitements`, `DemarrageTraitements`, `PurgeTraitements` ; lot 5 fait le 29/11/2026 : module `traitement`, table `traitement` (`1.1_traitement.sql`), `MagasinTachesPg`, `AddModuleTraitement` ; lot 4 fait le 29/11/2026 : `suivreTraitement`, `boutonTraitement`, `etatTraitementHtml` du socle ; lot 1 fait le 28/11/2026 : codes, contrat `ITraitementLong`, `IMagasinTaches` et magasin en mémoire du socle ; lot 2 fait le 28/11/2026 : `ExecuteurTraitements`, `ServiceTraitements`, `DiffusionTraitements`, `AddTraitements` / `AddTraitement<T>()`, `IReevaluationDroitsTraitement`). Reportés : multi-instance complet (relais de la diffusion par `LISTEN / NOTIFY`, Q9 c), notification en base de la fin d'un traitement (Q23 b), outil MCP de suivi (Q20 c).
+- [ ] Traitements longs : créer `modules/traitement/CLAUDE.md` et le lier depuis `MODULES.md` (contexte condensé du module, hors procédure des lots).
 
 ## Interface
 
