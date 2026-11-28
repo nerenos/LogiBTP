@@ -4,7 +4,7 @@
 > [traitements-longs-questions.md](traitements-longs-questions.md). Décisions de l'utilisateur du 28/11/2026 appliquées :
 > D1 (trace en base), D2 (une file par société), D3 (identique en cours → mis en file, jamais refusé), D4 (commencer par
 > la route la plus longue). **Q1 à Q23 : recommandations retenues par l'utilisateur le 28/11/2026** ; la mention
-> `OUVERT (Qn)` d'un lot renvoie à la recommandation retenue de la question. PR « délais des appels » fusionnée (#60).
+> `OUVERT (Qn)` d'un lot renvoie à la recommandation retenue de la question. Délais des appels (`appelBrut`, `appelFichier`, `DELAI_DEPASSE`) : branche `claude/frosty-greider-fab5f2`, non fusionnée au 29/11/2026 ; à sa fusion, reporter le `202` dans `appelBrut`.
 >
 > Principe : le socle porte le contrat d'un traitement long (`ITraitementLong`), l'état d'une tâche, le magasin abstrait
 > (`IMagasinTaches`, avec un magasin en mémoire pour les tests), l'exécuteur `BackgroundService` (une file par base,
@@ -119,7 +119,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - **Jeux** : abonnement et désabonnement (dernière écoute ferme la source), rappel de reconnexion, `202` distingué d'un
   `200` (source `EventSource` simulée, `fetch` simulé).
 - **Critère de fin** : `npm test` vert. Prérequis : PR « délais des appels » fusionnée (Q17).
-- **Statut** : FAIT (29/11/2026). Écarts : `appelBrut`, `appelFichier` et `ERREUR_API.DELAI_DEPASSE` (PR #60) absents de `socle/js/src/api.js` de cette branche (seul `appelApi` existe) : le `202` est pris en charge dans `appelApi` (instantané marqué par `TRAITEMENT_ACCEPTE`, test `estTraitementAccepte`, exportés par `@logibtp/socle`), à reporter dans `appelBrut` quand la PR sera là ; `client/src/app/diffusion.js` devient un réexport par chemin relatif du fichier du socle (l'export `@logibtp/socle/diffusion` n'est pas résolu depuis ce worktree, dont `node_modules` pointe vers un autre dépôt), supprimé au lot 9 ; `ecouter(sujet, rappel, { surReconnexion })` ; aucun `Location` lu.
+- **Statut** : FAIT (29/11/2026). Écarts : `appelBrut`, `appelFichier` et `ERREUR_API.DELAI_DEPASSE` (branche `claude/frosty-greider-fab5f2`, non fusionnée) absents de `socle/js/src/api.js` de cette branche (seul `appelApi` existe) : le `202` est pris en charge dans `appelApi` (instantané marqué par `TRAITEMENT_ACCEPTE`, test `estTraitementAccepte`, exportés par `@logibtp/socle`), à reporter dans `appelBrut` à la fusion de cette branche ; `client/src/app/diffusion.js` devient un réexport par chemin relatif du fichier du socle (l'export `@logibtp/socle/diffusion` n'est pas résolu depuis ce worktree, dont `node_modules` pointe vers un autre dépôt), supprimé au lot 9 ; `ecouter(sujet, rappel, { surReconnexion })` ; aucun `Location` lu.
 
 ## Lot 4 : composant `suivreTraitement` et message de fin (A FAIRE)
 
