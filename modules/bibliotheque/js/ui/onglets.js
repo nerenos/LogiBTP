@@ -117,8 +117,8 @@ export class OngletPrix {
     if (!zone) return;
     const l = this.ctx.valeurs();
     if (this.ouvrage) {
-      zone.innerHTML = `<table class="bib-table"><tr><th>${texteHtml('bibliotheque.prix.colonnes.pa')}</th><th>${texteHtml('bibliotheque.prix.colonnes.pr')}</th><th>${texteHtml('bibliotheque.prix.colonnes.pv')}</th><th>${texteHtml('bibliotheque.prix.colonnes.pv_net')}</th></tr>
-        <tr><td>${prix(l.pa)}</td><td>${prix(l.pr)}</td><td>${prix(l.pv)}</td><td><b>${prix(l.pv_net)}</b></td></tr></table>
+      zone.innerHTML = `<table class="bib-table"><tr><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.pa')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.pr')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.pv')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.pv_net')}</th></tr>
+        <tr><td class="nombre">${prix(l.pa)}</td><td class="nombre">${prix(l.pr)}</td><td class="nombre">${prix(l.pv)}</td><td class="nombre"><b>${prix(l.pv_net)}</b></td></tr></table>
         <p class="aide">${l.pv_fixe === true || l.pv_fixe === 'true' ? texteHtml('bibliotheque.prix.composition_pv_fixe') : texteHtml('bibliotheque.prix.composition')}</p>`;
       return;
     }
@@ -126,7 +126,7 @@ export class OngletPrix {
     Object.assign(l, { coef_fg: c.coef_fg, coef_benef: l.pv_fixe === true || l.pv_fixe === 'true' ? l.coef_benef : c.coef_benef });
     let r;
     try { r = calculerElement(entreeDepuisLigne(l, this.tarifs)); } catch (e) { zone.innerHTML = `<p class="erreur">${echapper(e.message)}</p>`; return; }
-    zone.innerHTML = `<table class="bib-table"><thead><tr><th>${texteHtml('bibliotheque.prix.colonnes.unite')}</th><th>${texteHtml('bibliotheque.prix.colonnes.quantite', { unite: l.unite_stock ?? '' })}</th><th>${texteHtml('bibliotheque.prix.colonnes.pa')}</th><th>${texteHtml('bibliotheque.prix.colonnes.pr')}</th><th>${texteHtml('bibliotheque.prix.colonnes.pv_net')}</th></tr></thead><tbody>
+    zone.innerHTML = `<table class="bib-table"><thead><tr><th>${texteHtml('bibliotheque.prix.colonnes.unite')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.quantite', { unite: l.unite_stock ?? '' })}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.pa')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.pr')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.pv_net')}</th></tr></thead><tbody>
       ${r.prix_unites.map((p) => `<tr class="${p.unite === l.unite_stock ? 'stock' : ''}"><td>${echapper(p.unite)}${p.unite === l.unite_stock ? ` <small>${texteHtml('bibliotheque.prix.stock')}</small>` : ''}</td>
         <td class="nombre">${p.ratio === null ? `<span class="erreur">${echapper(p.erreur ?? '')}</span>` : formatLibre(p.ratio)}</td><td class="nombre">${prix(p.pa)}</td><td class="nombre">${prix(p.pr)}</td><td class="nombre"><b>${prix(p.pv_net)}</b></td></tr>`).join('')}
       </tbody></table>
@@ -143,7 +143,7 @@ export class OngletPrix {
         const change = e.avant && String(v(e.avant, k)) !== String(v(e.apres, k));
         return `<td class="nombre ${change ? 'change' : ''}" title="${change ? texteHtml('bibliotheque.prix.avant', { prix: prix(v(e.avant, k), d) }) : ''}">${prix(v(e.apres, k), d)}</td>`;
       };
-      zone.innerHTML = h.length ? `<table class="bib-table"><thead><tr><th>${texteHtml('bibliotheque.prix.colonnes.date')}</th><th>${texteHtml('bibliotheque.prix.colonnes.auteur')}</th><th>${texteHtml('bibliotheque.prix.scenario')}</th><th>${texteHtml('bibliotheque.prix.colonnes.pa')}</th><th>${texteHtml('bibliotheque.prix.colonnes.fg')}</th><th>${texteHtml('bibliotheque.prix.colonnes.pr')}</th><th>${texteHtml('bibliotheque.prix.colonnes.benef')}</th><th>${texteHtml('bibliotheque.prix.colonnes.pv')}</th><th>${texteHtml('bibliotheque.prix.colonnes.remise')}</th><th>${texteHtml('bibliotheque.prix.colonnes.pv_net')}</th><th>${texteHtml('bibliotheque.prix.colonnes.commentaire')}</th></tr></thead><tbody>
+      zone.innerHTML = h.length ? `<table class="bib-table"><thead><tr><th>${texteHtml('bibliotheque.prix.colonnes.date')}</th><th>${texteHtml('bibliotheque.prix.colonnes.auteur')}</th><th>${texteHtml('bibliotheque.prix.scenario')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.pa')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.fg')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.pr')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.benef')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.pv')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.remise')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.pv_net')}</th><th>${texteHtml('bibliotheque.prix.colonnes.commentaire')}</th></tr></thead><tbody>
         ${h.map((e) => `<tr><td>${formatDateHeure(e.date)}</td><td>${echapper(e.auteur ?? '')}</td>
           <td>${echapper(SCENARIOS_PA.find(([c]) => c === e.apres.scenario)?.[1] ?? e.apres.scenario ?? '')}</td>
           ${cellule(e, 'pa')}${cellule(e, 'coef_fg', 4)}${cellule(e, 'pr')}${cellule(e, 'coef_benef', 4)}${cellule(e, 'pv')}${cellule(e, 'coef_remise', 4)}${cellule(e, 'pv_net')}
