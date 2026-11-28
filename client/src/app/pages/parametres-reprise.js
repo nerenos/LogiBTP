@@ -352,12 +352,27 @@ export class PageParametresReprise extends PageBase {
     this.conteneur.querySelector('[data-rapport]').innerHTML = `<h2>${th('rapport.titre', { numero: id })}</h2>
       <p>${th('rapport.resume', { etat: ETATS[r.etat] ?? r.etat, type: t(r.simulation ? 'historique.simulation' : 'historique.reelle'), debut: formatDateHeure(r.debut), domaines: (r.domaines ?? []).length })}</p>
       ${this.renduDoublons()}${sections}`;
+    const table = this.conteneur.querySelector('[data-doublons]');
+    if (!table) return;
+    const cases = () => [...table.querySelectorAll('[data-fusionner]')];
+    const tous = table.querySelector('[data-fusionner-tous]');
+    // Case d'en-tête : cochée si toutes le sont, indéterminée si une partie seulement.
+    const synchroniserTous = () => {
+      const cochees = cases().filter((c) => c.checked).length;
+      tous.checked = cochees > 0 && cochees === cases().length;
+      tous.indeterminate = cochees > 0 && cochees < cases().length;
+    };
+    table.addEventListener('change', (e) => {
+      if (e.target === tous) for (const c of cases()) c.checked = tous.checked;
+      else if (e.target.matches('[data-fusionner]')) synchroniserTous();
+    });
+    synchroniserTous();
   }
 
   renduDoublons() {
     if (!this.doublons.length) return '';
     return `<h3>${th('doublons.titre')}</h3><p class="aide">${th('doublons.aide')}</p>
-      <table class="tableau-compact largeur-contenu" data-doublons><thead><tr><th>${th('doublons.fusionner')}</th><th>${th('doublons.critere')}</th><th>${th('doublons.conservee')}</th></tr></thead><tbody>
+      <table class="tableau-compact largeur-contenu" data-doublons><thead><tr><th><label class="ligne" title="${th('doublons.tout_cocher')}"><input type="checkbox" data-fusionner-tous> ${th('doublons.fusionner')}</label></th><th>${th('doublons.critere')}</th><th>${th('doublons.conservee')}</th></tr></thead><tbody>
       ${this.doublons.map((d, i) => `<tr data-doublon="${i}"><td><input type="checkbox" data-fusionner ${this.choix[i].fusionner ? 'checked' : ''}></td>
         <td>${echapper(d.table)} · ${echapper(d.critere)} ${echapper(d.valeur)}</td>
         <td>${d.fiches.map((f) => `<label class="ligne"><input type="radio" name="conservee-${i}" value="${echapper(f.cle)}" ${String(f.cle).trimEnd() === this.choix[i].conservee ? 'checked' : ''}> ${echapper(f.cle)} ${echapper(f.libelle)}</label>`).join('')}</td></tr>`).join('')}

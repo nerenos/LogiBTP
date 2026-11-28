@@ -35,6 +35,13 @@ public class MetresMdeTests
     }
 
     [Fact]
+    public void Variable_lue_avant_son_affectation_declaree_en_tete()
+    {
+        var (script, _) = MetresMde.Script(Metre(("F", "2*l"), ("F", "L=3"), ("F", "H=2")), []);
+        Assert.Equal("// Métré repris de MDE : Fondation\nlocal L est un numérique\nlocal Total est un numérique = 0\nTotal += 2*L\nL = 3\nTotal += L\nlocal H est un numérique = 2\nTotal += H\nRenvoyer Total", script);
+    }
+
+    [Fact]
     public void Affectations_du_recapitulatif()
     {
         var recap = Metre(("F", "P=1.1"), ("F", "6*2"));

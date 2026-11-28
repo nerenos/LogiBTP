@@ -171,6 +171,12 @@ public sealed partial class MetresMde
         }
         foreach (var v in m.Variables.Where(v => !v.Globale))
             sb.Append("local ").Append(v.Nom).Append(" est un numérique = ").Append(Nombre(v.Valeur)).Append('\n');
+        // MDE admet une variable lue avant la ligne qui l'affecte : déclarée en tête sans valeur, affectée à sa place.
+        foreach (var nom in Anticipees(formules, locales))
+        {
+            locales.Add(nom);
+            sb.Append("local ").Append(nom).Append(" est un numérique\n");
+        }
         sb.Append("local ").Append(NomTotal).Append(" est un numérique = 0\n");
         foreach (var l in m.Lignes)
         {
@@ -218,6 +224,23 @@ public sealed partial class MetresMde
     {
         donnees ??= DonneesLigne();
         return expr is null ? [] : Crochets().Matches(expr).Select(m => m.Groups[1].Value).Where(n => !donnees.ContainsKey(n));
+    }
+
+    /// <summary>Variables affectées par une ligne de formule mais lues par une ligne précédente (ordre de leur affectation).</summary>
+    public static List<string> Anticipees(IReadOnlyList<Ligne> formules, IReadOnlyCollection<string> declarees)
+    {
+        var res = new List<string>();
+        var lues = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var l in formules)
+        {
+            var (nom, expr) = Affectation(l.Libelle) ?? (l.Variable is { } v && EstNom(v) ? (v, l.Libelle!.Trim()) : (null, l.Libelle!.Trim()));
+            foreach (Match x in Identifiant().Matches(expr)) lues.Add(x.Value);
+            if (nom is not null && lues.Contains(nom) && !Contient(declarees, nom) && !Contient(res, nom)) res.Add(nom);
+            if (nom is not null) lues.Remove(nom);
+        }
+        return res;
+
+        static bool Contient(IEnumerable<string> noms, string nom) => noms.Any(x => string.Equals(x, nom, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
