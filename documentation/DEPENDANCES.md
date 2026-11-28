@@ -373,6 +373,15 @@
 | NuGet | xunit | 2.9.3 | Apache-2.0 | LogiBTP.Stock.Tests |
 | NuGet | xunit.runner.visualstudio | 3.1.4 | Apache-2.0 | LogiBTP.Stock.Tests |
 
+## modules/traitement
+
+| Type | Dépendance | Version | Licence | Usage |
+|---|---|---|---|---|
+| NuGet | Microsoft.NET.Test.Sdk | 17.14.1 | MIT | LogiBTP.Traitements.Tests |
+| NuGet | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.3 | PostgreSQL | LogiBTP.Traitements.Web |
+| NuGet | xunit | 2.9.3 | Apache-2.0 | LogiBTP.Traitements.Tests |
+| NuGet | xunit.runner.visualstudio | 3.1.4 | Apache-2.0 | LogiBTP.Traitements.Tests |
+
 ## client
 
 | Type | Dépendance | Version | Licence | Usage |

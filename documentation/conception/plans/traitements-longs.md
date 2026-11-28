@@ -30,7 +30,7 @@
 | 2 | Exécuteur par base, soumission, annonce par diffusion | socle (serveur) | 1 | FAIT (28/11/2026) |
 | 3 | Diffusion dans le socle client, prise en charge du `202` | socle (client) | 1 | FAIT (29/11/2026) |
 | 4 | Composant `suivreTraitement` et message de fin | socle (client) | 3 | FAIT (29/11/2026) |
-| 5 | Schéma et magasin PostgreSQL des tâches | `modules/traitement` (nouveau) | 1 | A FAIRE — OUVERT (Q1, Q2, Q9, Q14) |
+| 5 | Schéma et magasin PostgreSQL des tâches | `modules/traitement` (nouveau) | 1 | FAIT (29/11/2026) |
 | 6 | Routes de suivi, reprise au démarrage, purge, documentation | `modules/traitement` | 2, 5 | A FAIRE — OUVERT (Q4, Q6, Q7, Q8, Q9) |
 | 7 | Panneau « Traitements » du module | `modules/traitement` | 4, 6 | A FAIRE — OUVERT (Q21) |
 | 8 | Branchement du cœur serveur : services, droits, écritures, utilisateur hors requête | cœur | 6 | A FAIRE — OUVERT (Q4, Q11, Q13) |
@@ -137,7 +137,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - **Critère de fin** : `npm test` vert.
 - **Statut** : FAIT (29/11/2026). Écarts : `boutonTraitement(bouton, { code, cle, lancer, … })` pilote le clic lui-même (appelle `lancer()`, suit le 202) et grise le bouton d'après un registre des tâches actives du poste (`traitementActif`, `marquerTraitementsActifs(liste)` à appeler au lot 9 avec la liste des tâches de l'utilisateur, pour les tâches lancées ailleurs ou avant un rechargement) ; la clé de périmètre côté client est l'option `cle` (le client ne connaît pas celle du serveur) ; aides ajoutées `etatTraitementHtml`, `libelleEtatTraitement`, `iconeEtatTraitement`, `ErreurTraitement` (rejet pour ERREUR, INTERROMPU, ARRETE ; `code` = `erreur_code` ou l'état) ; `notifier` : lien « Voir le résultat » via `lien: { aller }` (message laissé ouvert) ; la lecture `GET /api/traitements/{id}` n'existe qu'au lot 6 : champs lus supposés en snake_case (`etat`, `faits`, `total`, `pourcentage`, `resultat` JSON texte ou objet, `erreur_code`, `erreur_message`) à confirmer au lot 6 ; option `lire(id)` injectable ; icônes `traitement_<état>` dans `images/icones.json`, textes `socle.traitement.*`.
 
-## Lot 5 : schéma et magasin PostgreSQL des tâches (A FAIRE)
+## Lot 5 : schéma et magasin PostgreSQL des tâches (FAIT)
 
 - **Module** : `modules/traitement` (nouveau, obligatoire, dépend du socle seul, Q1). **Agent** : `lot-dev`. **Modèle** :
   opus.
@@ -155,7 +155,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
   prises concurrentes ne prennent jamais la même tâche ; rattachement d'une demande identique en attente.
 - **Critère de fin** : mineure appliquée sur une base neuve et sur une base existante ; `npm run manifeste` sans écart ;
   `dotnet test LogiBTP.slnx` vert.
-- **Statut** : A FAIRE — OUVERT (Q1, Q2, Q9, Q14).
+- **Statut** : FAIT (29/11/2026). Écarts : version `1.1_traitement.sql` confirmée (premier script d'un module nouveau, comme `import`) ; pas de `TraitementsDbContext` : le magasin utilise Npgsql directement (une connexion propre par appel, SQL constant et paramètres), sans EF ; `Extensions.cs` n'a que `AddModuleTraitement` (enregistre `MagasinTachesPg` en singleton, à appeler avant `AddTraitements`) ; prise = transaction avec verrou consultatif (`pg_advisory_xact_lock`) puis `FOR UPDATE SKIP LOCKED`, pour tenir plafond et identiques entre instances ; colonne `tra_ordre` (BIGSERIAL) pour l'ordre de file ; tests : une base jetable par test créée depuis `LOGIBTP_TEST_PG` (script joué deux fois = base existante), les cas du magasin en mémoire rejoués (non partagés par une classe commune : projets de test distincts) plus prises et créations concurrentes ; module sans `js` ni `CLAUDE.md` (lots 6 et 7) ; `LogiBTP.Traitements.Web` référence seulement `Socle.Web`.
 
 ## Lot 6 : routes de suivi, reprise au démarrage, purge, documentation (A FAIRE)
 
@@ -407,7 +407,6 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - Toutes les questions Q1 à Q23 : recommandation retenue faute de réponse, à relire ; **bloquantes à trancher avant le
   lot 1** : Q1, Q2, Q3, Q4, Q9, Q13, Q14.
 - Préalable externe : PR « délais des appels » (Q17) avant le lot 3.
-- Version du premier script d'un module nouveau (`1.1_traitement.sql` proposé) à confirmer à l'écriture du lot 5.
 - Routes « à mesurer » de l'analyse (§ 4) non planifiées : `/api/relances/lots`, `/api/pointage/valoriser`,
   `/api/pointage/export` ; à mesurer et à planifier si elles dépassent 30 s.
 - Au TODO à la fin du plan : multi-instance complet, relais de la diffusion par `LISTEN / NOTIFY` (Q9 c) ; notification
