@@ -53,6 +53,7 @@
     "docs:preview": "npm run preview --workspace docs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.0",
     "@types/node": "^26.6.6"
   }
