@@ -73,6 +73,11 @@ public sealed record ElementSource
     public decimal? CoefBenef { get; init; }
     /// <summary>PV unitaire de la source : retrouvé par le calcul à 0,01 € près, sinon imposé (PV fixe).</summary>
     public decimal? PvSource { get; init; }
+    /// <summary>
+    /// Unités différentes : PV de la source ramené à l'unité de stock selon l'unité où il serait exprimé (vente, achat) ; le PV
+    /// calculé qui retrouve l'un d'eux est gardé sans rien imposer.
+    /// </summary>
+    public List<decimal> PvSourceConvertis { get; init; } = [];
     /// <summary>PV imposé dans la source.</summary>
     public bool PvImpose { get; init; }
     /// <summary>Coefficient de perte de l'article (Q9) : appliqué aux quantités des composantes qui l'utilisent, gardé en donnée technique.</summary>
@@ -296,7 +301,8 @@ public sealed class BibliothequeReprise
             };
             var r = CalculElement.Calculer(entree, Date);
             var convertie = achat is not null && achat != stock || vente is not null && vente != stock;
-            if (!entree.PvFixe && convertie && e.PvSource is { } brut && r.Pv is { } calculeBrut && Math.Abs(calculeBrut - brut) > Tolerance)
+            if (!entree.PvFixe && convertie && e.PvSource is { } brut && r.Pv is { } calculeBrut && Math.Abs(calculeBrut - brut) > Tolerance
+                && !e.PvSourceConvertis.Any(x => Math.Abs(calculeBrut - x) <= Tolerance))
             {
                 // Unités différentes : la source n'a que des rapports (pas de formule) et ses prix ne sont pas forcément exprimés
                 // dans l'unité de stock ; PA, PV et rapports repris tels quels (coefficient déduit, PV non imposé), à corriger à la main.

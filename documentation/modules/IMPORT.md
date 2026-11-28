@@ -106,13 +106,16 @@ Classes du cœur dans `src/LogiBTP.Api/Reprise/` ; un domaine par source, même 
   signalés) ; affectations du métré de la ligne récapitulative (R, non reprise) et variables `GLOBALE` : **métré du
   document** « Récapitulatif » (`MetresMde.ScriptDocument` : déclaration à la première affectation, réaffectations dans
   l'ordre, valeurs `GLOBALE` en dernier ; variables publiées en `$$NOM`), lues par les formules quelle que soit leur casse
-  (`p*0,150` → `$$P*0.150`, virgule décimale → point) ; données de la ligne entre crochets → colonnes de la ligne (`[POIDS]` → `{{lig_poids}}`, `[LONGUEUR]`, `[LARGEUR]`, `[HAUTEUR]`, `[EPAISSEUR]`, `[SURFACE]`, `[VOLUME]` → surface ou volume selon l'option ; `MetresMde.DonneesLigne`), reprises des colonnes POIDS, LONGUEUR, LARGEUR, HAUTEUR, VOLUME des lignes (m, kg) ; donnée inconnue laissée telle quelle et signalée ; anomalies des champs supplémentaires (`SYS_RTCINFOS`) avec le nom affiché du champ ; tranche T : quantité ≠ 0 et ≠ 1 → quantité de tranche (ses lignes
+  (`p*0,150` → `$$P*0.150`, virgule décimale → point ; `cos`, `sin`, `tan`, `arctan` → `Cosinus`, `Sinus`,
+  `Tangente`, `ArcTangente` en degrés ; `x^n` → `Puissance(x; n)`, associatif à droite) ; données de la ligne entre crochets → colonnes de la ligne (`[POIDS]` → `{{lig_poids}}`, `[LONGUEUR]`, `[LARGEUR]`, `[HAUTEUR]`, `[EPAISSEUR]`, `[SURFACE]`, `[VOLUME]` → surface ou volume selon l'option ; `MetresMde.DonneesLigne`), reprises des colonnes POIDS, LONGUEUR, LARGEUR, HAUTEUR, VOLUME des lignes (m, kg) ; donnée inconnue laissée telle quelle et signalée ; anomalies des champs supplémentaires (`SYS_RTCINFOS`) avec le nom affiché du champ ; tranche T : quantité ≠ 0 et ≠ 1 → quantité de tranche (ses lignes
   multipliées), métré cité → métré de tranche (plan metres-tranches-document, lot 7) ; quantité issue du métré
   (`lig_qte_source` M) si son résultat, arrondi à la précision de la ligne, retrouve la quantité source (tranche sans
   quantité : 1), sinon quantité saisie gardée, métré attaché et `MetreEcart` signalé.
 - Articles à unités différentes (achat, stock, vente) : rapports de la source repris bruts (RATIOSTOCK direct, RATIOVENTE
-  inversé : unités de vente par unité de stock), PA et PV gardés (coefficient
-  déduit, PV non imposé), signalés `ConversionBrute` pour correction manuelle.
+  inversé : unités de vente par unité de stock) ; PA de MDE exprimé dans l'unité d'achat, ramené à l'unité de stock
+  (PA / RATIOSTOCK : C14 à 650 €/T → 6,01 €/barre) ; PV source cherché en unité de stock, de vente (× RATIOVENTE) puis
+  d'achat (/ RATIOSTOCK) : retrouvé par le calcul, rien n'est signalé ; sinon PV gardé (coefficient déduit, PV non imposé),
+  signalé `ConversionBrute` pour correction manuelle.
 - Tout repris sauf les éléments en sommeil ; valeurs obligatoires absentes posées par défaut et listées (valeurs
   forcées) ; dates ≤ 1900 et chaînes vides lues comme absentes.
 - Consommations (Q15) reprises seulement si elles ne viennent pas d'une pièce ; stock (Q18) = inventaire à la date de

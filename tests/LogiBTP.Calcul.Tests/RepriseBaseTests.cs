@@ -682,9 +682,11 @@ public class RepriseBaseTests
             var v = r.Volumes.Single(x => x.Table == "PMEELEMENT");
             Assert.Equal((8, 7, 1), (v.Lues, v.Ecrites, v.Ecartees));
             // Achat au mètre, stock à la barre, vente au kilo : RATIOSTOCK direct (1 ml = 0,082645 barre), RATIOVENTE inversé
-            // (1 barre = 141,57 kg, donc 1 kg = 0,007064 barre) ; PV source gardé.
+            // (1 barre = 141,57 kg, donc 1 kg = 0,007064 barre) ; PA de l'unité d'achat ramené à la barre (8,10 / 0,082645) ; PV
+            // source retrouvé dans aucune unité : gardé.
             Assert.Equal(1L, await Element("CHA-C100X4", """
                 e.ele_unites @> '[{"formule": "0.082645"}, {"formule": "0.007064"}]' AND e.ele_unt_vente IS NOT NULL AND e.ele_pv = 1 AND NOT e.ele_pv_fixe
+                AND e.ele_pa_fixe = 98.009559
                 """));
             Assert.Contains(r.Anomalies, a => a.Code == CodeAnomalie.ConversionBrute && a.Emplacement == "PMEELEMENT CHA-C100X4");
             // Données techniques : m en mm, kg, VOLUME en surface (option par défaut) ; unité renseignée signalée.
@@ -694,11 +696,11 @@ public class RepriseBaseTests
             Assert.Equal(1L, await Element("CIM35", "e.ele_poids = 1"));
             Assert.Equal(["PMEELEMENTARTTEC CIM35"], r.Anomalies.Where(a => a.Code == CodeAnomalie.UniteTechnique).Select(a => a.Emplacement));
             Assert.Equal((2, 2, 0), Volume(r, BibliothequeMde.Technique));
-            // Article géré en stock : RTF en HTML, unités d'achat et de vente converties : rapports bruts, PA et PV source gardés sans imposer le PV, signalé.
+            // Article géré en stock : RTF en HTML, PA du sac (7 €) ramené au kilo (0,20 €), PV source (au kilo) retrouvé par le calcul.
             Assert.Equal(1L, await Element("CIM35", """
                 e.ele_gestion = 'STOCK' AND e.ele_unt_stock = 'kg' AND e.ele_unt_achat = 'u' AND e.ele_unt_vente = 'kg'
                 AND e.ele_unites @> '[{"unite": "u", "formule": "35"}, {"unite": "ens", "formule": "350"}]'
-                AND e.ele_pa = 0.2 AND e.ele_pv = 0.2772 AND NOT e.ele_pv_fixe AND e.ele_tva_code = 'T20' AND e.ele_cpt_code = '704000'
+                AND e.ele_pa = 0.2 AND e.ele_pv = 0.264 AND NOT e.ele_pv_fixe AND e.ele_tva_code = 'T20' AND e.ele_cpt_code = '704000'
                 AND e.ele_proprietes = '{"coef_perte": 1.05}' AND e.ele_libelle_html = '<b>Ciment</b> CEM II à la palette'
                 AND e.ele_description_html = 'Sac de 35 kg' AND e.x_marque = 'Vicat' AND e.ele_code_barre = '3700000000017'
                 AND e.ele_nat_id = (SELECT nat_id FROM nature_element WHERE nat_code = 'MAT')
@@ -726,7 +728,7 @@ public class RepriseBaseTests
             Assert.Equal(1L, await Element("AMUR", """
                 e.ele_pv_fixe AND e.ele_pv = 70 AND e.ele_composition->'lignes' @> '[{"lig_proprietes": {"element": {"code": "MUR20"}}}]'
                 """));
-            Assert.Contains(r.Anomalies, a => a.Code == CodeAnomalie.ConversionBrute && a.Emplacement == "PMEELEMENT CIM35");
+            Assert.DoesNotContain(r.Anomalies, a => a.Code == CodeAnomalie.ConversionBrute && a.Emplacement == "PMEELEMENT CIM35");
             Assert.Equal(["PMEELEMENT AMUR"],
                 r.Anomalies.Where(a => a.Code == CodeAnomalie.PrixImpose && a.Emplacement!.StartsWith("PMEELEMENT", StringComparison.Ordinal)).Select(a => a.Emplacement).Order(StringComparer.Ordinal));
             // Tarifs fournisseurs : principal (fournisseur principal), prix public remisé, fournisseur repris.

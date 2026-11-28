@@ -8879,6 +8879,7 @@
         "titre": "Doublons proposés à la fusion",
         "aide": "Fiches de la source qui semblent désigner le même tiers. Cochez celles à fusionner et choisissez la fiche conservée : le choix vaut pour les prochaines exécutions.",
         "fusionner": "Fusionner",
+        "tout_cocher": "Tout cocher ou tout décocher",
         "critere": "Critère",
         "conservee": "Fiche conservée",
         "enregistrer": "Enregistrer les fusions",
