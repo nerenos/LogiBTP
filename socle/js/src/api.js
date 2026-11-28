@@ -30,7 +30,17 @@ export async function appelApi(url, { methode = 'GET', corps, entetes = {}, keep
   const texte = await r.text();
   const data = texte ? JSON.parse(texte) : null;
   if (!r.ok) throw new Erreur(r.status, data?.code ?? 'HTTP', data?.title ?? r.statusText, data?.details ?? null);
+  // 202 : traitement long accepté, le corps est l'instantané de la tâche (son identifiant suffit au suivi).
+  if (r.status === 202 && data && typeof data === 'object') Object.defineProperty(data, TRAITEMENT_ACCEPTE, { value: true });
   return data;
+}
+
+/** Marqueur (non énumérable) posé sur l'instantané d'une réponse `202` : la route a mis un traitement long en file. */
+export const TRAITEMENT_ACCEPTE = Symbol.for('logibtp.traitementAccepte');
+
+/** Vrai si la réponse rendue par `appelApi` est l'instantané d'un traitement accepté (`202`) et non un résultat (`200`). */
+export function estTraitementAccepte(reponse) {
+  return !!reponse && typeof reponse === 'object' && reponse[TRAITEMENT_ACCEPTE] === true;
 }
 
 /**

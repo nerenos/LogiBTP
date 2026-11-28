@@ -28,7 +28,7 @@
 |---|---|---|---|---|
 | 1 | Codes, contrat d'un traitement, magasin abstrait et en mémoire | socle (serveur) | — | FAIT (28/11/2026) |
 | 2 | Exécuteur par base, soumission, annonce par diffusion | socle (serveur) | 1 | FAIT (28/11/2026) |
-| 3 | Diffusion dans le socle client, prise en charge du `202` | socle (client) | 1 | A FAIRE — OUVERT (Q17) |
+| 3 | Diffusion dans le socle client, prise en charge du `202` | socle (client) | 1 | FAIT (29/11/2026) |
 | 4 | Composant `suivreTraitement` et message de fin | socle (client) | 3 | A FAIRE — OUVERT (Q5, Q22, Q23) |
 | 5 | Schéma et magasin PostgreSQL des tâches | `modules/traitement` (nouveau) | 1 | A FAIRE — OUVERT (Q1, Q2, Q9, Q14) |
 | 6 | Routes de suivi, reprise au démarrage, purge, documentation | `modules/traitement` | 2, 5 | A FAIRE — OUVERT (Q4, Q6, Q7, Q8, Q9) |
@@ -107,7 +107,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
   traitements par `db.Unite()`).
 - **Statut** : FAIT (28/11/2026). Écarts : `Traitements/IReevaluationDroitsTraitement.cs` (point d'extension de Q13 : le module Droits ou le cœur complète l'utilisateur refait) ; `RegistreTraitements` et `InstantaneTache` dans `ServiceTraitements.cs` ; délai des commandes porté par `PorteeSociete.DelaiCommandes` (`CreerPorteeSociete(societe, delai)`), appliqué par `AddUniteEcriture` (`CommandTimeout` de la connexion de la portée) ; codes ajoutés (JS ↔ C#) `MODULE_INACTIF`, `ACCES_REFUSE`, `TRAITEMENT_ECHEC`, `RESULTAT_TROP_GROS` (clé JS) dans `ERREUR_TRAITEMENT` ; réglages `OptionsTraitements` (section « Traitements », durées en `TimeSpan`) ; arrêt de l'API : les tâches en cours restent `EN_COURS` (interrompues au démarrage suivant, lot 6) ; `AddTraitements` enregistre le magasin en mémoire par `TryAdd` (le module Traitement enregistre le sien avant, en singleton).
 
-## Lot 3 : diffusion dans le socle client, prise en charge du `202` (A FAIRE)
+## Lot 3 : diffusion dans le socle client, prise en charge du `202` (FAIT)
 
 - **Module** : socle (client). **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `socle/js/src/diffusion.js` (copie de `client/src/app/diffusion.js` : `ecouter(sujet, rappel)`, plus un
@@ -119,7 +119,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - **Jeux** : abonnement et désabonnement (dernière écoute ferme la source), rappel de reconnexion, `202` distingué d'un
   `200` (source `EventSource` simulée, `fetch` simulé).
 - **Critère de fin** : `npm test` vert. Prérequis : PR « délais des appels » fusionnée (Q17).
-- **Statut** : A FAIRE — OUVERT (Q17).
+- **Statut** : FAIT (29/11/2026). Écarts : `appelBrut`, `appelFichier` et `ERREUR_API.DELAI_DEPASSE` (PR #60) absents de `socle/js/src/api.js` de cette branche (seul `appelApi` existe) : le `202` est pris en charge dans `appelApi` (instantané marqué par `TRAITEMENT_ACCEPTE`, test `estTraitementAccepte`, exportés par `@logibtp/socle`), à reporter dans `appelBrut` quand la PR sera là ; `client/src/app/diffusion.js` devient un réexport par chemin relatif du fichier du socle (l'export `@logibtp/socle/diffusion` n'est pas résolu depuis ce worktree, dont `node_modules` pointe vers un autre dépôt), supprimé au lot 9 ; `ecouter(sujet, rappel, { surReconnexion })` ; aucun `Location` lu.
 
 ## Lot 4 : composant `suivreTraitement` et message de fin (A FAIRE)
 
