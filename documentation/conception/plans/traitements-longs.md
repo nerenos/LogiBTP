@@ -3,9 +3,8 @@
 > Analyse : [ANALYSE-TRAITEMENTS-LONGS.md](../ANALYSE-TRAITEMENTS-LONGS.md) (28/11/2026) ; questions :
 > [traitements-longs-questions.md](traitements-longs-questions.md). Décisions de l'utilisateur du 28/11/2026 appliquées :
 > D1 (trace en base), D2 (une file par société), D3 (identique en cours → mis en file, jamais refusé), D4 (commencer par
-> la route la plus longue). **Aucune réponse aux questions Q1 à Q23 : la recommandation de chacune est retenue faute de
-> réponse, à relire** ; chaque lot qui en dépend porte la mention `OUVERT (Qn)`, et une réponse différente le reprend.
-> Les questions bloquantes Q1, Q2, Q3, Q4, Q9, Q13, Q14 sont à trancher **avant le lot 1** (découpe et modèle de données).
+> la route la plus longue). **Q1 à Q23 : recommandations retenues par l'utilisateur le 28/11/2026** ; la mention
+> `OUVERT (Qn)` d'un lot renvoie à la recommandation retenue de la question. PR « délais des appels » fusionnée (#60).
 >
 > Principe : le socle porte le contrat d'un traitement long (`ITraitementLong`), l'état d'une tâche, le magasin abstrait
 > (`IMagasinTaches`, avec un magasin en mémoire pour les tests), l'exécuteur `BackgroundService` (une file par base,
