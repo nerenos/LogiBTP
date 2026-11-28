@@ -239,6 +239,10 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
 - [ ] Secteur du chantier et des documents de vente.
 - [ ] Demandes de prix d'achat « sur ordre » : déverrouiller plusieurs commandes pendant la durée du chantier en conservant les prix de la demande.
 
+### Traitements longs ([plan](documentation/conception/plans/traitements-longs.md))
+
+- [ ] Lots 2 à 24 à faire (lot 1 fait le 28/11/2026 : codes, contrat `ITraitementLong`, `IMagasinTaches` et magasin en mémoire du socle). Reportés : multi-instance complet (relais de la diffusion par `LISTEN / NOTIFY`, Q9 c), notification en base de la fin d'un traitement (Q23 b), outil MCP de suivi (Q20 c).
+
 ## Interface
 
 ### Ergonomie ([analyse du 31/10/2026](documentation/conception/ANALYSE-ERGONOMIE.md), décisions Q1–Q16 prises)

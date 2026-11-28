@@ -26,7 +26,7 @@
 
 | Lot | Titre | Module | Dépend de | Statut |
 |---|---|---|---|---|
-| 1 | Codes, contrat d'un traitement, magasin abstrait et en mémoire | socle (serveur) | — | A FAIRE — OUVERT (Q2, Q3, Q4, Q9, Q13, Q14) |
+| 1 | Codes, contrat d'un traitement, magasin abstrait et en mémoire | socle (serveur) | — | FAIT (28/11/2026) |
 | 2 | Exécuteur par base, soumission, annonce par diffusion | socle (serveur) | 1 | A FAIRE — OUVERT (Q2, Q3, Q5, Q8, Q13, Q16, Q19) |
 | 3 | Diffusion dans le socle client, prise en charge du `202` | socle (client) | 1 | A FAIRE — OUVERT (Q17) |
 | 4 | Composant `suivreTraitement` et message de fin | socle (client) | 3 | A FAIRE — OUVERT (Q5, Q22, Q23) |
@@ -57,7 +57,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 
 ---
 
-## Lot 1 : codes, contrat d'un traitement, magasin abstrait et en mémoire (A FAIRE)
+## Lot 1 : codes, contrat d'un traitement, magasin abstrait et en mémoire (FAIT)
 
 - **Module** : socle (serveur et codes JS). **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `socle/js/src/codes.js` ↔ `socle/dotnet/LogiBTP.Socle/Codes.cs` (`ETAT_TRAITEMENT` : EN_ATTENTE,
@@ -81,7 +81,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
   une tâche en cours → nouvelle tâche en attente, non prise tant que la première tourne (D3) ; plafond par base (Q3 b) ;
   deux bases indépendantes (D2) ; résultat trop gros refusé.
 - **Critère de fin** : `dotnet test LogiBTP.slnx` vert (`CodesTests`, `MagasinTachesMemoireTests`) ; `npm test` vert.
-- **Statut** : A FAIRE — OUVERT (Q2, Q3, Q4, Q9, Q13, Q14).
+- **Statut** : FAIT (28/11/2026). Écarts : `SUJET_DIFFUSION.TRAITEMENTS` (objet figé, parité par `Constantes.Ecarts`) au lieu de la constante `SUJET_DIFFUSION_TRAITEMENTS` ; `Tache.Arretable` ajouté au modèle ; `InterrompreAsync` et `PurgerAsync` ajoutés au magasin (lot 6).
 
 ## Lot 2 : exécuteur par base, soumission, annonce par diffusion (A FAIRE)
 
