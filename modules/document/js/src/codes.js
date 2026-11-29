@@ -104,3 +104,8 @@ export const ERREUR_ZONE_ENTETE = Object.freeze({
   OBLIGATOIRE: 'ZONE_OBLIGATOIRE',
   VALEUR_INVALIDE: 'ZONE_VALEUR_INVALIDE',
 });
+
+/** Traitements longs du module Document ↔ `TraitementsDocument` (C#). */
+export const TRAITEMENT_DOCUMENT = Object.freeze({
+  TRANSFORMATION_MULTIPLE: 'documents.plusieurs',
+});

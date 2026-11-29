@@ -706,14 +706,19 @@ export const api = {
   // Modules activés par société (db/193) et référentiel des services (membres : individus de notre société).
   modules: () => appel('GET', '/modules'),
   etatInstallation: () => appel('GET', '/installation/etat'),
+  /** Traitements longs du serveur (module Traitement) : tâches du compte (toute la base pour l'administrateur), lecture, arrêt, relance. */
+  traitements: {
+    liste: () => appel('GET', '/traitements'),
+    lire: (id) => appel('GET', `/traitements/${encodeURIComponent(id)}`),
+    arreter: (id) => appel('POST', `/traitements/${encodeURIComponent(id)}/arreter`),
+    relancer: (id) => appel('POST', `/traitements/${encodeURIComponent(id)}/relancer`),
+  },
   /** Reprise d'une base MDE ou OptimBTP (module Import, plan reprise-mde-optim, lot 3) : administrateur. */
   reprise: {
     etat: () => appel('GET', '/reprise'),
     correspondances: (source) => appel('GET', `/reprise/correspondances/${encodeURIComponent(source)}`),
-    // Lancement en tâche de fond (202, état de la tâche), puis suivi de l'avancement jusqu'au numéro de l'exécution.
+    // Lancement en traitement long (202, tâche du mécanisme commun, `api.traitements`) jusqu'au numéro de l'exécution.
     executer: (demande) => appel('POST', '/reprise/executer', demande),
-    tache: () => appel('GET', '/reprise/tache'),
-    arreter: () => appel('POST', '/reprise/tache/arreter'),
     rapport: (id) => appel('GET', `/reprise/executions/${encodeURIComponent(id)}`),
     markdown: (id) => appel('GET', `/reprise/executions/${encodeURIComponent(id)}/markdown`),
     fusions: (source, groupes) => appel('PUT', `/reprise/fusions/${encodeURIComponent(source)}`, groupes),

@@ -14,7 +14,14 @@ public static class ExtensionsDonnees
     /// </summary>
     public static IServiceCollection AddUniteEcriture(this IServiceCollection services)
     {
-        services.AddScoped(sp => new ConnexionRequete(sp.GetRequiredService<SocieteCourante>().Connexion));
+        services.AddScoped(sp =>
+        {
+            var chaine = sp.GetRequiredService<SocieteCourante>().Connexion;
+            // Portée d'un traitement long : délai des commandes propre au traitement (Q19).
+            if (sp.GetService<PorteeSociete>()?.DelaiCommandes is { } delai)
+                chaine = new Npgsql.NpgsqlConnectionStringBuilder(chaine) { CommandTimeout = (int)Math.Max(1, delai.TotalSeconds) }.ConnectionString;
+            return new ConnexionRequete(chaine);
+        });
         services.AddScoped<UniteEcriture>();
         services.AddHttpContextAccessor();
         services.AddSingleton<AccesPortee>();

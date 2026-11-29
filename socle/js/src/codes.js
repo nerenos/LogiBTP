@@ -114,3 +114,30 @@ export const ERREUR_AGENT = Object.freeze({
   AGENT_INTERDIT: 'AGENT_INTERDIT',
   AGENT_GARDE_FOU: 'AGENT_GARDE_FOU',
 });
+
+/** États d'un traitement long (tâche) ↔ `EtatsTraitement` (C#). */
+export const ETAT_TRAITEMENT = Object.freeze({
+  EN_ATTENTE: 'EN_ATTENTE',
+  EN_COURS: 'EN_COURS',
+  TERMINE: 'TERMINE',
+  ERREUR: 'ERREUR',
+  INTERROMPU: 'INTERROMPU',
+  ARRETE: 'ARRETE',
+});
+
+/** Erreurs du suivi des traitements longs ↔ `ErreursTraitement` (C#). */
+export const ERREUR_TRAITEMENT = Object.freeze({
+  TRAITEMENT_INTROUVABLE: 'TRAITEMENT_INTROUVABLE',
+  TRAITEMENT_NON_ARRETABLE: 'TRAITEMENT_NON_ARRETABLE',
+  TRAITEMENT_INCONNU: 'TRAITEMENT_INCONNU',
+  TRAITEMENT_NON_RELANCABLE: 'TRAITEMENT_NON_RELANCABLE',
+  MODULE_INACTIF: 'MODULE_INACTIF',
+  ACCES_REFUSE: 'ACCES_REFUSE',
+  TRAITEMENT_ECHEC: 'TRAITEMENT_ECHEC',
+  RESULTAT_TROP_GROS: 'TRAITEMENT_RESULTAT_TROP_GROS',
+});
+
+/** Sujets de la diffusion en temps réel ↔ `SujetsDiffusion` (C#) : `traitements` = état et avancement des tâches. */
+export const SUJET_DIFFUSION = Object.freeze({
+  TRAITEMENTS: 'traitements',
+});
