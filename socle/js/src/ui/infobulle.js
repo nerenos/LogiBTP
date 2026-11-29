@@ -1,9 +1,11 @@
 import { echapper } from './format.js';
+import { afficherAuDessus, masquerDessus } from './couche.js';
 
 // Infobulles du thème (ergonomie I8) : remplacent la bulle native des attributs `title` sans les réécrire. Délégation
 // sur le document : au survol (300 ms, aussitôt d'une bulle à la voisine), au focus clavier et à l'appui long (toucher),
 // le `title` est retiré le temps de l'affichage (pas de bulle native en double) puis remis ; `aria-describedby` pointe
 // la bulle. Placement au-dessus, sinon au-dessous, toujours dans la fenêtre. Raccourcis clavier mis en <kbd>.
+// La bulle est rattachée à la fenêtre modale du dessus (couche.js) : visible et lue aussi dans les fenêtres.
 
 const DELAI = 300;
 const ENCHAINEMENT = 600;
@@ -61,6 +63,7 @@ export function activerInfobulles(racine = globalThis.document) {
     clearTimeout(attente);
     if (!bulle.hidden) derniere = Date.now();
     bulle.hidden = true;
+    masquerDessus(bulle);
     restaurer();
   };
   const afficher = (el) => {
@@ -68,6 +71,7 @@ export function activerInfobulles(racine = globalThis.document) {
     if (!t || !el.isConnected) { masquer(); return; }
     bulle.innerHTML = bulleHtml(t);
     bulle.hidden = false;
+    afficherAuDessus(bulle);
     bulle.style.left = '0px';
     bulle.style.top = '0px';
     const r = el.getBoundingClientRect();

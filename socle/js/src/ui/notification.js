@@ -1,11 +1,14 @@
 import { echapper } from './format.js';
 import { texte, texteHtml, iconeHtml, pluriel } from '../dictionnaire/index.js';
+import { afficherAuDessus, suivreCouche } from './couche.js';
 
 // Fenêtre des messages (ergonomie I4, I5) : erreurs et avertissements dans une fenêtre <dialog> non modale, en bas à
 // droite, qui se ferme seule après un décompte (8 s par défaut) ; le décompte s'arrête au survol et définitivement au
 // premier clic ou à la première frappe dans la fenêtre (pas au focus donné à l'ouverture, qui est rendu à l'élément actif d'avant) ; ✕ ou Échap (fenêtre active) la ferment ; plusieurs messages s'empilent.
 // `details` : un élément par champ ou ligne en cause ({ libelle, message, aller }) ; `aller()` mène au champ.
 // Chaque message est annoncé par l'événement `logibtp:notification` de window (historique du bandeau).
+// La pile est rattachée à la fenêtre modale du dessus (couche.js) : visible et utilisable même quand une fenêtre est
+// ouverte, et ramenée sur la page quand cette fenêtre se ferme.
 
 export const EVENEMENT_NOTIFICATION = 'logibtp:notification';
 export const DELAI_NOTIFICATION = 8000;
@@ -14,12 +17,13 @@ const NIVEAUX = ['erreur', 'avertissement', 'info', 'succes'];
 let pile = null;
 
 function conteneur() {
-  if (pile?.isConnected) return pile;
-  pile = document.createElement('div');
-  pile.className = 'notifications-pile';
-  pile.setAttribute('aria-live', 'assertive');
-  document.body.append(pile);
-  return pile;
+  if (!pile) {
+    pile = document.createElement('div');
+    pile.className = 'notifications-pile';
+    pile.setAttribute('aria-live', 'assertive');
+    suivreCouche(pile, () => pile.childElementCount > 0);
+  }
+  return afficherAuDessus(pile);
 }
 
 /** Titre de la fenêtre : celui donné, sinon « n champs à corriger » / « n points à vérifier » selon les détails. */
@@ -61,6 +65,7 @@ export function notifier({ titre, message = '', details = [], niveau = 'erreur',
     if (!d.isConnected) return;
     d.close?.();
     d.remove();
+    if (pile && !pile.childElementCount) pile.remove();
   };
   const lancer = () => {
     if (fige || restant <= 0) return;

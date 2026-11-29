@@ -22,5 +22,6 @@ export { THEMES, appliquerTheme, DENSITES, appliquerDensite, densiteCompacte } f
 export { ouvrirDialogue, confirmer, alerter, saisir, ouvrirModale } from './dialogue.js';
 export { PadSignature, epaisseurTrait } from './signature.js';
 export { notifier, titreNotification, corpsNotificationHtml, EVENEMENT_NOTIFICATION, DELAI_NOTIFICATION } from './notification.js';
+export { hoteFlottant, afficherAuDessus, masquerDessus, suivreCouche } from './couche.js';
 export { activerInfobulles, bulleHtml, positionBulle } from './infobulle.js';
 export { activerTitresCourts, afficherTitres, ongletsDebordent } from './onglets.js';

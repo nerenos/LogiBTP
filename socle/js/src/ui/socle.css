@@ -283,6 +283,12 @@ button.lien { background: none; border: none; padding: 0; color: var(--accent); 
 .infobulle[hidden] { display: none; }
 .infobulle kbd { font: inherit; font-size: 0.92em; padding: 0 0.3em; border-radius: 3px; border: 1px solid currentColor; opacity: 0.9; }
 
+/* Éléments flottants affichés en popover au-dessus des fenêtres modales (couche.js) : chacun garde sa position, sans le
+   centrage ni le cadre que le navigateur donne par défaut aux popovers. */
+.menu-contextuel[popover], .aide-memoire[popover], .infobulle[popover] { inset: auto; margin: 0; }
+.infobulle[popover] { border: 0; overflow: visible; }
+.notifications-pile[popover] { inset: auto 1rem 1rem auto; margin: 0; padding: 0; border: 0; background: transparent; }
+
 /* Barres d'outils (I7) : groupes séparés par un trait vertical (navigation | édition | affichage | actions | fermer). */
 .barre-outils { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem; }
 .groupe-outils { display: inline-flex; align-items: center; gap: 0.25rem; }

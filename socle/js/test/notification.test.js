@@ -57,7 +57,7 @@ describe('décompte de la fenêtre des messages (P3)', () => {
     const { notifier } = await import('../src/ui/notification.js');
     const f = faux();
     const saisie = { focus() { globalThis.document.activeElement = saisie; } };
-    globalThis.document = { activeElement: saisie, body: { append() {} }, createElement: (t) => (t === 'dialog' ? f.d : { prepend() {}, setAttribute() {}, isConnected: true }) };
+    globalThis.document = { activeElement: saisie, body: { append() {} }, createElement: (t) => (t === 'dialog' ? f.d : { prepend() {}, setAttribute() {}, remove() {}, childElementCount: 0, isConnected: true }) };
     const r = notifier({ message: 'x', ...options });
     return { ...f, saisie, r };
   }
