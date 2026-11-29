@@ -33,7 +33,7 @@
 | 5 | Schéma et magasin PostgreSQL des tâches | `modules/traitement` (nouveau) | 1 | FAIT (29/11/2026) |
 | 6 | Routes de suivi, reprise au démarrage, purge, documentation | `modules/traitement` | 2, 5 | FAIT (29/11/2026) |
 | 7 | Panneau « Traitements » du module | `modules/traitement` | 4, 6 | FAIT (29/11/2026) |
-| 8 | Branchement du cœur serveur : services, droits, écritures, utilisateur hors requête | cœur | 6 | A FAIRE — OUVERT (Q4, Q11, Q13) |
+| 8 | Branchement du cœur serveur : services, droits, écritures, utilisateur hors requête | cœur | 6 | FAIT (29/11/2026) |
 | 9 | Branchement du cœur client : abonnement global, panneau, planning | cœur | 4, 7, 8 | A FAIRE — OUVERT (Q21, Q23) |
 | 10 | Export comptable en traitement (pilote) | `modules/comptabilite` | 2 | A FAIRE — OUVERT (Q8, Q10, Q14) |
 | 11 | Export comptable : écran et déclarations du cœur | cœur | 9, 10 | A FAIRE — OUVERT (Q11, Q22) |
@@ -192,7 +192,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - **Critère de fin** : `npm test --workspace @logibtp/traitement` et `npm test` verts.
 - **Statut** : FAIT (29/11/2026). Écarts : `ui/panneau-traitements.js` porte deux classes, `PanneauTraitements` (liste, filtres état et demandeur par `creerCombo` en mode `administration: true` : la page d'administration est le même composant, la route `GET /api/traitements` rendant toute la base à l'administrateur) et `IconeTraitements` (icône, pastille, fenêtre `ouvrirModale`) ; état sans DOM dans `js/src/panneau.js` (`compter`, `trier`, `actionsPermises`, `filtrer`, `remplacer`) ; le panneau relit `GET /api/traitements/{id}` à chaque événement de diffusion et recharge la liste à la reconnexion ; le nom lisible (`libelle(code)`), le lien vers le résultat (`lien(tache)`) et le suivi d'une relance (`suivre`) sont fournis par le cœur (lot 9) ; `ETAT_TRAITEMENT`, `ERREUR_TRAITEMENT` et `SUJET_DIFFUSION` n'étaient pas exportés par `@logibtp/socle` : ajoutés à `socle/js/src/calcul/index.js` ; `modules/traitement/js/vitest.config.js` aliase `@logibtp/socle*` vers le socle de ce dépôt (le `node_modules` du worktree pointe vers un autre dépôt) ; la couche `modules/traitement/js/personnalisation` est déclarée dans `client/personnalisation/couches.js` dès ce lot (le test `personnalisation.test.js` l'exige) ; reste au lot 9 la feuille `traitement.css`, l'icône dans la barre et les libellés de chaque traitement. Aucun raccourci de touche en dur (`F5` déclaré par `declarerRaccourcis`).
 
-## Lot 8 : branchement du cœur serveur, services, droits, écritures, utilisateur hors requête (A FAIRE)
+## Lot 8 : branchement du cœur serveur, services, droits, écritures, utilisateur hors requête (FAIT)
 
 - **Module** : cœur. **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `src/LogiBTP.Api/Program.cs` (`AddTraitements`, `AddModuleTraitement`, `MapModuleTraitement`),
@@ -207,7 +207,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - **Jeux** : route non déclarée → 403 `DROIT_NON_DECLARE` absente ; route d'écriture déclarée (pas d'exception au
   démarrage en développement) ; bout en bout ci-dessus ; agent IA enregistré comme demandeur (Q20 a).
 - **Critère de fin** : `dotnet test LogiBTP.slnx` vert ; l'API de développement démarre sans exception de déclaration.
-- **Statut** : A FAIRE — OUVERT (Q4, Q11, Q13).
+- **Statut** : FAIT (29/11/2026). Écarts : `src/LogiBTP.Api/Btp/TraitementsBtp.cs` (`ReevaluationDroitsBtp`, service de la portée : relit le compte par `AuthDbContext` (inconnu, inactif ou expiré : `ACCES_REFUSE`), reprend le profil actuel, repose `PeutConsulterParametres` / `PeutModifierParametres` comme `UseDroits`) ; `ServiceDroits` (`IDroits`) n'utilise pas `HttpContext` et sert tel quel hors requête, le nœud et l'action de la route d'origine étant réévalués par l'exécuteur ; `ExecuteurTraitements` : un `ExceptionMetier` `ACCES_REFUSE` de la réévaluation met la tâche en `ERREUR` / `ACCES_REFUSE` ; `AddModuleTraitement` puis `AddTraitements` après `AddDiffusion` ; `/api/traitements` en `Session`, `arreter` et `relancer` en `Action` aux écritures ; référence de projet `LogiBTP.Traitements.Web` dans `LogiBTP.Api` ; réglages `Traitements` et `ModuleTraitement` laissés aux défauts (pas de section dans appsettings) ; tests : `tests/LogiBTP.Calcul.Tests/TraitementsBtpTests.cs` (déclarations), cas `ACCES_REFUSE` dans `ExecuteurTraitementsTests` ; le test de bout en bout (`POST` → `202` → `TERMINE` → événement) n'est pas écrit : aucun traitement du cœur n'existe avant le lot 10 et aucun hôte de test HTTP n'est disponible, à faire au lot 11 avec l'export réel ; l'API démarre en développement sans exception de déclaration.
 
 ## Lot 9 : branchement du cœur client, abonnement global, panneau, planning (A FAIRE)
 

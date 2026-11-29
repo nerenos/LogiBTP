@@ -20,6 +20,7 @@ public static class EcrituresBtp
         // Session, préférences et connexions.
         new("/api/auth", Session), new("/api/oauth", Session), new("/api/preferences", Session),
         new("/api/notifications", Session), new("/api/notifications/executer", Lot),
+        new("/api/traitements/{id}/arreter", Action), new("/api/traitements/{id}/relancer", Action),
         new("/api/listes/vues", Session), new("/api/rentabilite/vues", Session), new("/api/planning/vues", Session),
 
         // Lectures par POST (critères ou contenu dans le corps).

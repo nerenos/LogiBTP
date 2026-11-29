@@ -123,7 +123,15 @@ public class ExecuteurTraitements(IServiceProvider services, IMagasinTaches maga
                 return;
             }
             var utilisateur = tache.Demandeur.Vers();
-            if (sp.GetService<IReevaluationDroitsTraitement>() is { } reevaluation) utilisateur = await reevaluation.ReevaluerAsync(utilisateur, arretApi);
+            if (sp.GetService<IReevaluationDroitsTraitement>() is { } reevaluation)
+            {
+                try { utilisateur = await reevaluation.ReevaluerAsync(utilisateur, arretApi); }
+                catch (ExceptionMetier e) when (e.Code == "ACCES_REFUSE")
+                {
+                    await EchouerAsync(societe, tache, ErreursTraitement.AccesRefuse, e.Message);
+                    return;
+                }
+            }
             if (tache.Noeud.Length > 0 && sp.GetService<IDroits>() is { } droits && !await droits.AutoriseAsync(utilisateur, tache.Noeud, tache.Action, arretApi))
             {
                 await EchouerAsync(societe, tache, ErreursTraitement.AccesRefuse, $"Droit {tache.Action} retiré au demandeur");

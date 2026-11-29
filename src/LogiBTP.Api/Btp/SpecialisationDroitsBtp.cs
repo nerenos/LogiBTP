@@ -142,6 +142,8 @@ public sealed class SpecialisationDroitsBtp : SpecialisationDroits
         new("/api/listes-valeurs", ModeRoute.Session),
         new("/api/installation", ModeRoute.Module, "administration/installation"),
         new("/api/diffusion", ModeRoute.Session),
+        // Traitements longs : chacun suit les siens ; consultation, arrêt et relance contrôlés par tâche dans le module (Q4, Q8).
+        new("/api/traitements", ModeRoute.Session),
         new("/api/notifications", ModeRoute.Session),
         // Préférences du compte connecté (accueil) : chacun les siennes, sans nœud de droits.
         new("/api/preferences", ModeRoute.Session),

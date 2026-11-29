@@ -41,6 +41,11 @@ public class ExecuteurTraitementsTests
         public Task<Utilisateur> ReevaluerAsync(Utilisateur u, CancellationToken ct) => Task.FromResult(new Utilisateur(u.Code, u.Profil, u.Groupe) { PeutModifierParametres = true });
     }
 
+    private sealed class ReevaluationRefus : IReevaluationDroitsTraitement
+    {
+        public Task<Utilisateur> ReevaluerAsync(Utilisateur u, CancellationToken ct) => throw ExceptionMetier.AccesRefuse("COMPTE_INACTIF");
+    }
+
     private sealed class Horloge : TimeProvider
     {
         public DateTimeOffset Maintenant { get; set; } = new(2026, 11, 28, 8, 0, 0, TimeSpan.Zero);
@@ -207,6 +212,19 @@ public class ExecuteurTraitementsTests
         await b.Executeur.PasserAsync(Ct);
         await b.AttendreEtat(t, EtatsTraitement.Termine);
         Assert.True(vu);
+    }
+
+    [Fact]
+    public async Task Compte_refuse_a_la_reevaluation_met_la_tache_en_erreur_acces_refuse()
+    {
+        var executee = false;
+        var b = new Banc([new TraitementTest("t.un", (c, ct) => { executee = true; return Vite(c, ct); })],
+            s => s.AddScoped<IReevaluationDroitsTraitement, ReevaluationRefus>());
+        var (t, _) = await b.Soumettre("t.un");
+        await b.Executeur.PasserAsync(Ct);
+        var fin = await b.AttendreEtat(t, EtatsTraitement.Erreur);
+        Assert.Equal(ErreursTraitement.AccesRefuse, fin.ErreurCode);
+        Assert.False(executee);
     }
 
     [Fact]
