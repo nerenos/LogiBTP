@@ -1,7 +1,7 @@
 import { texte, texteHtml, pluriel, icone, iconeHtml, textesParCode, pairesParCode } from '@logibtp/socle/dictionnaire';
 import { urlDocument, urlFiche, TYPE_FICHE, TYPE_POSTE_MARCHE, TYPE_DOCUMENT, MODULE_FACULTATIF } from '../codes.js';
 import { MODES } from '@logibtp/fiche';
-import { echapper, formatDate, formatNombre, formatLibre, lireNombre, creerCombo, lirePreferences, ecrirePreferences, confirmer } from '@logibtp/socle/ui';
+import { echapper, formatDate, formatNombre, formatLibre, lireNombre, creerCombo, lirePreferences, ecrirePreferences, confirmer, actionDe } from '@logibtp/socle/ui';
 import { rendrePieces } from '../sous-traitance/pieces.js';
 import { rendrePaiements, rendreRetenue } from '../sous-traitance/paiements.js';
 import { rendreRevision } from '../structure/revision-marche.js';
@@ -155,7 +155,7 @@ export class FicheStructure extends FicheLogiBTP {
       this.rendre();
     };
     span.querySelector('[data-liste-tiers]').addEventListener('click', ouvrirListe);
-    input.addEventListener('keydown', (e) => { if (e.key === 'F4') { e.preventDefault(); ouvrirListe(); } });
+    input.addEventListener('keydown', (e) => { if (actionDe(e, 'champ') === 'ouvrirListe') { e.preventDefault(); ouvrirListe(); } });
     input.addEventListener('dblclick', ouvrirListe);
     input.addEventListener('input', () => {
       clearTimeout(minuterie);

@@ -38,8 +38,9 @@ export class DialogueDepot {
     const n = this.entrees.length;
     this.fond = document.createElement('dialog');
     this.fond.className = 'ged-dialogue-fond dialogue-plein';
+    this.fond.setAttribute('aria-label', texte('ged.depot.dialogue'));
     this.fond.innerHTML = `
-      <div class="ged-dialogue" role="dialog" aria-label="${texteHtml('ged.depot.dialogue')}">
+      <div class="ged-dialogue">
         <header><strong>${pluriel('ged.depot.titre', n)}</strong>
           ${this.destination.libelle ? `<span class="aide">${texteHtml('ged.depot.dans')} ${iconeHtml('ged_dossier')} ${echapper(this.destination.libelle)}</span>` : ''}
           ${n > 1 ? `<span class="ged-modes" role="group" aria-label="${texteHtml('ged.depot.saisie')}">

@@ -384,7 +384,8 @@ export class AnalyseCoefficients {
       const fond = document.createElement('dialog');
       fond.className = 'fiche-dialogue-fond dialogue-plein';
       const ecrites = lignes.filter((x) => x.champs).length;
-      fond.innerHTML = `<section class="fiche-dialogue apercu-prix" role="dialog" aria-label="${texteHtml('analyse_btp.prix.titre')}">
+      fond.setAttribute('aria-label', texte('analyse_btp.prix.titre'));
+      fond.innerHTML = `<section class="fiche-dialogue apercu-prix">
         <header><h2>${iconeHtml('analyse_btp_recharger')} ${texteHtml('analyse_btp.prix.titre')}</h2><button type="button" data-fermer title="${texteHtml('commun.fermer_echap')}">${iconeHtml('retirer')}</button></header>
         <p class="aide">${texteHtml('analyse_btp.prix.aide')}</p>
         <div class="apercu-prix-table"><table class="bib-table"><thead><tr><th></th><th>${texteHtml('commun.code')}</th><th>${texteHtml('commun.libelle')}</th><th>${texteHtml('bibliotheque_btp.appel.colonnes.unite')}</th><th>${texteHtml('analyse_btp.valeurs.pa')}</th><th>${texteHtml('analyse_btp.valeurs.pv')}</th><th>${texteHtml('analyse_btp.prix.remarque')}</th></tr></thead><tbody>
@@ -397,11 +398,10 @@ export class AnalyseCoefficients {
         </tbody></table></div>
         <footer><span class="aide">${texteHtml('analyse_btp.prix.bilan', { ecrites, signalees: lignes.length - ecrites })}${sans ? `, ${texteHtml('analyse_btp.prix.sans', { nombre: sans })}` : ''}</span>
           <button type="button" data-fermer>${texteHtml('commun.annuler')}</button><button type="button" class="principal" data-appliquer ${ecrites ? '' : 'disabled'}>${texteHtml('analyse_btp.prix.appliquer')}</button></footer></section>`;
-      ouvrirModale(fond);
+      ouvrirModale(fond, () => fermer());
       const fermer = (r) => { fond.remove(); resoudre(r ?? null); };
       fond.querySelectorAll('[data-fermer]').forEach((b) => b.addEventListener('click', () => fermer()));
       fond.querySelector('[data-appliquer]').addEventListener('click', () => fermer([...fond.querySelectorAll('input[data-i]:checked')].map((c) => lignes[Number(c.dataset.i)])));
-      fond.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermer(); } });
       fond.querySelector('[data-appliquer]').focus();
     });
   }

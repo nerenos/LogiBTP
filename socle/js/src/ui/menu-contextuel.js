@@ -1,10 +1,12 @@
 import { echapper } from './format.js';
 import { aideRaccourcisDisponible, ouvrirAideRaccourcis } from './raccourcis.js';
 import { texte, icone } from '../dictionnaire/index.js';
+import { afficherAuDessus } from './couche.js';
 
 // Menu contextuel (clic droit, touche Menu ou Maj+F10) : court, il rappelle surtout les raccourcis clavier des
 // fonctions (aide-mémoire) ; tout ce qu'il propose reste accessible sans lui (clavier, boutons). En bas : lien vers la
-// personnalisation des raccourcis, si l'application l'a fournie (definirAideRaccourcis).
+// personnalisation des raccourcis, si l'application l'a fournie (definirAideRaccourcis). Rattaché à la fenêtre modale
+// du dessus (couche.js) : utilisable aussi sur une grille ou un champ d'une fenêtre.
 //
 // elements : [{ libelle, raccourci (texte affiché), action(), actif (défaut vrai), titre } | { separateur: true }].
 
@@ -28,7 +30,7 @@ export function ouvrirMenuContextuel(e, elements, { aide = true } = {}) {
   menu.innerHTML = items.map((x, i) => (x.separateur ? '<hr>'
     : `<button type="button" role="menuitem" data-i="${i}" ${x.actif === false ? 'disabled' : ''} title="${echapper(x.titre ?? '')}">
         <span>${echapper(x.libelle)}</span><kbd>${echapper(x.raccourci ?? '')}</kbd></button>`)).join('');
-  document.body.append(menu);
+  afficherAuDessus(menu);
   // Position : au pointeur, sinon sous la cible ; gardé dans la fenêtre.
   const cible = e?.target?.getBoundingClientRect?.();
   let x = e?.clientX || cible?.left || 0;

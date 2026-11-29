@@ -202,7 +202,8 @@ export class EditeurCoordonnees {
 export function dialogue(titre, html, action = null, { large = false } = {}) {
   const fond = document.createElement('dialog');
   fond.className = 'fiche-dialogue-fond dialogue-plein';
-  fond.innerHTML = `<section class="fiche-dialogue annuaire-dialogue ${large ? 'large' : ''}" role="dialog" aria-label="${echapper(titre)}">
+  fond.setAttribute('aria-label', titre);
+  fond.innerHTML = `<section class="fiche-dialogue annuaire-dialogue ${large ? 'large' : ''}">
     <header><h2>${echapper(titre)}</h2><button type="button" data-fermer title="${texteHtml('commun.fermer_echap')}">${iconeHtml('retirer')}</button></header>
     <div class="fiche-dialogue-corps">${html}</div>
     <footer><span class="fiche-dialogue-message"></span>${action ? `<button type="button" data-annuler>${texteHtml('commun.annuler')}</button><button type="button" class="principal" data-ok>${echapper(action)}</button>` : `<button type="button" data-annuler>${texteHtml('commun.fermer')}</button>`}</footer></section>`;

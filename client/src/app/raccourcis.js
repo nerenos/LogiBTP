@@ -20,6 +20,14 @@ declarerRaccourcis('application', {
   },
 });
 
+// Champs de saisie à liste de choix du cœur (rattachement, intervenants, fiches de la structure).
+declarerRaccourcis('champ', {
+  libelle: texte('navigation_btp.raccourcis.champ.groupe'),
+  actions: {
+    ouvrirListe: { libelle: texte('navigation_btp.raccourcis.champ.ouvrirListe'), defaut: ['F4', 'Alt+ArrowDown'] },
+  },
+});
+
 declarerRaccourcis('document', {
   libelle: texte('navigation_btp.raccourcis.document.groupe'),
   actions: {

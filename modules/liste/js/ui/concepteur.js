@@ -70,8 +70,9 @@ export class ConcepteurVue {
   #construire() {
     const fond = document.createElement('dialog');
     fond.className = 'concepteur-fond dialogue-plein';
+    fond.setAttribute('aria-label', texte('liste.concepteur.titre'));
     fond.innerHTML = `
-      <div class="concepteur" role="dialog" aria-label="${texteHtml('liste.concepteur.titre')}">
+      <div class="concepteur">
         <header>
           <label>${texteHtml('liste.concepteur.nom')} <input data-vue="vli_nom" value="${echapper(this.vue.vli_nom ?? '')}"></label>
           <label>${texteHtml('liste.concepteur.partage')} <select data-vue="vli_partage">

@@ -366,7 +366,7 @@ export class PageBorne extends PageBase {
       } catch (e) { champ.value = ''; await alerter(e.message); }
     };
     this.zone.querySelector('[data-lire]').addEventListener('click', lire);
-    champ.addEventListener('keydown', (e) => { if (e.key === 'Enter') lire(); });
+    champ.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) lire(); });
     champ.focus();
     this.zone.querySelector('[data-liste]').addEventListener('click', () => { this.etat.saisie = null; this.#memoriser(); this.#liste(); });
     this.zone.querySelector('[data-terminer]').addEventListener('click', () => this.#terminer());

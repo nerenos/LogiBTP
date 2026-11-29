@@ -124,7 +124,7 @@ const gabarit = () => `
   <div class="document-completude-fe" hidden></div>
   <div class="document-envoi-fe" hidden></div>
   <div class="document-agent" hidden></div>
-  <main class="document-zone">
+  <div class="document-zone">
     <section id="vue-entete" class="vue vue-entete" role="tabpanel">
       <div id="entete" class="panneau entete"></div>
       <section id="totaux-entete" class="panneau totaux-entete"></section>
@@ -179,7 +179,7 @@ const gabarit = () => `
         <div class="dock-contenu"><section id="notifications"></section></div>
       </aside>
     </section>
-  </main>
+  </div>
   <aside id="metre" class="tiroir" hidden></aside>`;
 
 /**

@@ -11,7 +11,8 @@ export class PanneauFenetres {
     this.message = message;
     this.fond = document.createElement('dialog');
     this.fond.className = 'nav-dialogue-fond dialogue-plein';
-    this.fond.innerHTML = `<section class="nav-dialogue" role="dialog" aria-label="${texteHtml('navigation.fenetres.titre')}">
+    this.fond.setAttribute('aria-label', texte('navigation.fenetres.titre'));
+    this.fond.innerHTML = `<section class="nav-dialogue">
       <header><h2>${iconeHtml('navigation_fenetres')} ${texteHtml('navigation.fenetres.titre')}</h2><button type="button" data-action="fermer" title="${texteHtml('commun.fermer_echap')}">${iconeHtml('retirer')}</button></header>
       <div class="nav-dialogue-corps"><table class="nav-fenetres"><thead><tr><th></th><th>${texteHtml('navigation.fenetres.fenetre')}</th><th>${texteHtml('navigation.fenetres.adresse')}</th><th>${texteHtml('navigation.fenetres.ouverte')}</th><th></th></tr></thead><tbody></tbody></table>
       <p class="aide">${texteHtml('navigation.fenetres.aide')}</p></div>
