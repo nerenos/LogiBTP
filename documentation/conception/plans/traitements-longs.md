@@ -41,7 +41,7 @@
 | 13 | États-types : écran et déclarations du cœur | cœur | 9, 12 | ABANDONNE (29/11/2026) |
 | 14 | Recalcul de toute la rentabilité en traitement | `modules/rentabilite` | 2 | ABANDONNE (29/11/2026) |
 | 15 | Recalcul de la rentabilité : écran et déclarations du cœur | cœur | 9, 14 | ABANDONNE (29/11/2026) |
-| 16 | Transformation de plusieurs pièces en traitement | `modules/document` | 2 | A FAIRE — OUVERT (Q2, Q14) |
+| 16 | Transformation de plusieurs pièces en traitement | `modules/document` | 2 | FAIT (29/11/2026) |
 | 17 | Transformations multiples : écran et déclarations du cœur | cœur | 9, 16 | A FAIRE |
 | 18 | GED : indexation et rétention en traitement | `modules/ged` | 2, 4 | A FAIRE |
 | 19 | GED : déclarations du cœur | cœur | 9, 18 | A FAIRE |
@@ -304,7 +304,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - **Critère de fin** : `npm test` vert ; recalcul suivi jusqu'à la fin annoncée sur la copie de `logibtp_reprise`.
 - **Statut** : ABANDONNE (29/11/2026) avec le lot 14 : le recalcul reste en file.
 
-## Lot 16 : transformation de plusieurs pièces en traitement (A FAIRE)
+## Lot 16 : transformation de plusieurs pièces en traitement (FAIT)
 
 - **Module** : `modules/document`. **Agent** : `lot-dev`. **Modèle** : opus.
 - **Mesure d'abord** (§ 7) : `POST /api/documents/plusieurs` sur quelques centaines de pièces ; sous 30 s : lots 16 et 17
@@ -315,7 +315,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
   202 : route → soumission au-delà du seuil), tests du module (le module Document ne dépend que du socle).
 - **Règles répliquées** : aucune (le moteur `MoteurDocument` n'est pas touché).
 - **Critère de fin** : `dotnet test LogiBTP.slnx` et `npm test` verts ; mesure consignée.
-- **Statut** : A FAIRE — OUVERT (Q2, Q14).
+- **Statut** : FAIT (29/11/2026). Mesure sur copie jetable de `logibtp_reprise` (supprimée ensuite), appel direct de `TransformerPlusieurs` sur les pièces de `EnAttente` (200 au plus, plafond de l'interface), par type cible : 10 sources 0,3 à 3,9 s ; 50 sources 1,3 à 78 s ; 200 sources 5 à 112 s (194 sources, 28 138 lignes) ; une quinzaine de cibles dépassent 25 s à 200 sources. Seuil 10 sources distinctes (`SeuilSynchrone`, 4 s au pire) : en deçà la route reste synchrone (200), au-delà contrôles rapides (`ControlerPlusieurs` : sources, type cible, droits) puis 202. Écarts : `TraitementTransformationMultiple<TDoc,TLigne,TComplet>` (enregistré par `AddModuleDocument`), non arrêtable (une transaction, un seul document créé), délai des commandes 30 min, portée propre créée par le traitement (`CreerPorteeSociete`, le contexte ne la fournit pas), nœud de tâche vide (droits par type vérifiés dans `Preparer` avec l'utilisateur réévalué) ; code `documents.plusieurs` (`TRAITEMENT_DOCUMENT` ↔ `TraitementsDocument`, parité testée) ; `ServiceTraitements` facultatif dans la route (absent : synchrone) ; tests `TraitementTransformationMultipleTests` (170 verts) ; le test de bout en bout sur base n'est pas écrit (mesure faite à la main). Le lot 17 reste à faire : aucun écran n'appelle encore `api.transformerPlusieurs`.
 
 ## Lot 17 : transformations multiples, écran et déclarations du cœur (A FAIRE)
 

@@ -1,5 +1,6 @@
 using LogiBTP.Socle.Donnees;
 using LogiBTP.Socle.Web;
+using LogiBTP.Socle.Web.Traitements;
 using LogiBTP.Socle;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -41,6 +42,7 @@ public static class Extensions
         services.AddScoped<AffichageDocumentService<TDoc, TLigne>>();
         services.AddScoped<ReferentielsDocument<TDoc, TLigne>>();
         services.AddScoped<ZonesEnteteDocument<TDoc, TLigne>>();
+        services.AddTraitement<TraitementTransformationMultiple<TDoc, TLigne, TComplet>>();
         return services;
     }
 
@@ -199,8 +201,19 @@ public static class Extensions
             return Results.NoContent();
         });
         // Plusieurs documents sources : création (une section par source), ajout à un brouillon, documents en attente.
-        api.MapPost("/documents/plusieurs", (DemandeTransformationMultiple d, HttpContext http, TransformationService<TDoc, TLigne, TComplet> s, CancellationToken ct) =>
-            s.TransformerPlusieurs(d, Utilisateur.Depuis(http), ct));
+        // Au-delà de TraitementTransformationMultiple.SeuilSynchrone sources : traitement long (202, lot 16), contrôles rapides avant.
+        api.MapPost("/documents/plusieurs", async (DemandeTransformationMultiple d, HttpContext http, TransformationService<TDoc, TLigne, TComplet> s,
+            CancellationToken ct) =>
+        {
+            var u = Utilisateur.Depuis(http);
+            // Résolus à la demande : un hôte sans traitements longs (tests, outils) garde la route synchrone.
+            var traitements = http.RequestServices.GetService<ServiceTraitements>();
+            if (traitements is null || d.Sources.Distinct().Count() <= TraitementTransformationMultiple<TDoc, TLigne, TComplet>.SeuilSynchrone)
+                return Results.Ok(await s.TransformerPlusieurs(d, u, ct));
+            await s.ControlerPlusieurs(d, u, ct);
+            return await traitements.SoumettreEtAccepterAsync(http.RequestServices.GetRequiredService<SocieteCourante>(), u, TraitementsDocument.TransformationMultiple,
+                TraitementTransformationMultiple<TDoc, TLigne, TComplet>.Ecrire(d), "", ActionsDroits.Creer, ct);
+        });
         api.MapPost("/documents/{id:long}/sources", (long id, DemandeSources d, HttpContext http, TransformationService<TDoc, TLigne, TComplet> s, CancellationToken ct) =>
             s.AjouterSources(id, d.Sources, Utilisateur.Depuis(http), ct));
         api.MapGet("/documents/en-attente", (int cible, long? tiers, TransformationService<TDoc, TLigne, TComplet> s, CancellationToken ct) =>
