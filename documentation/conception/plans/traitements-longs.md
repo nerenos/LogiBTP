@@ -47,8 +47,8 @@
 | 19 | GED : déclarations du cœur | cœur | 9, 18 | A FAIRE |
 | 20 | Revalorisation du stock en traitement | `modules/stock` | 2 | ABANDONNE (29/11/2026) |
 | 21 | Revalorisation du stock : écran et déclarations du cœur | cœur | 9, 20 | ABANDONNE (29/11/2026) |
-| 22 | Recalcul de la bibliothèque en traitement | `modules/bibliotheque` | 2, 4 | A FAIRE — OUVERT (Q18) |
-| 23 | Bibliothèque : déclarations du cœur | cœur | 9, 22 | A FAIRE — OUVERT (Q18) |
+| 22 | Recalcul de la bibliothèque en traitement | `modules/bibliotheque` | 2, 4 | ABANDONNE (29/11/2026) |
+| 23 | Bibliothèque : déclarations du cœur | cœur | 9, 22 | ABANDONNE (29/11/2026) |
 | 24 | Reprise de données sur le mécanisme commun | cœur | 9 | A FAIRE — OUVERT (Q12, Q8) |
 
 Ordre d'exécution : 1, 2, 3, 4, 5, 6, 7, 8, 9, puis 10 et 11 (pilote), puis les couples 12-13, 14-15, 16-17, 18-19,
@@ -363,7 +363,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - **Critère de fin** : `npm test` vert.
 - **Statut** : ABANDONNE (29/11/2026) avec le lot 20 : la route de revalorisation reste synchrone.
 
-## Lot 22 : recalcul de la bibliothèque en traitement (A FAIRE)
+## Lot 22 : recalcul de la bibliothèque en traitement (ABANDONNE)
 
 - **Module** : `modules/bibliotheque`. **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Mesure d'abord** (§ 7) : `POST /api/bibliotheque/recalcul` et `PUT /api/bibliotheque/periodes` ; sous 30 s : lots 22
@@ -373,15 +373,15 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
   file, réponse `200` avec la tâche jointe (Q18 a)), `modules/bibliotheque/js/src/fournisseurs.js` (ligne 56),
   tests du module (serveur et vitest).
 - **Critère de fin** : `dotnet test LogiBTP.slnx` et `npm test` verts ; mesure consignée.
-- **Statut** : A FAIRE — OUVERT (Q18).
+- **Statut** : ABANDONNE (29/11/2026). Mesure : copie jetable de `logibtp_reprise` (supprimée, absence vérifiée dans `pg_database` ; 4 976 éléments dont 236 ouvrages, 5 306 tarifs), appel direct de `ServiceBibliotheque.EnregistrerPeriode` (nouvelle période globale aux coefficients changés = cas le plus lourd, les 4 976 éléments réécrits avec historique des prix par trigger, puis `RecalculerElements`) : 3,2 s ; un second recalcul sans changement : 0,14 s. Le calcul des ouvrages du cœur (`ElementsBibliotheque.RecalculerOuvrage`) est en mémoire sur le JSON de composition, négligeable. Sous le seuil de 30 s (§ 7) : `PUT /periodes` et `POST /recalcul` restent synchrones ; lot 23 abandonné avec lui.
 
-## Lot 23 : bibliothèque, déclarations du cœur (A FAIRE)
+## Lot 23 : bibliothèque, déclarations du cœur (ABANDONNE)
 
 - **Module** : cœur. **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `EcrituresBtp.cs` / `SpecialisationDroitsBtp.cs` (vérification), écran du cœur qui monte les
   fournisseurs de la bibliothèque, textes, test.
 - **Critère de fin** : `npm test` vert ; modification d'une période suivie jusqu'au recalcul terminé.
-- **Statut** : A FAIRE — OUVERT (Q18).
+- **Statut** : ABANDONNE (29/11/2026), le lot 22 étant abandonné sur mesure (3,2 s).
 
 ## Lot 24 : reprise de données sur le mécanisme commun (A FAIRE)
 
