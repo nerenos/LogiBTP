@@ -225,7 +225,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
   de page : le panneau suit l'avancement et le message de fin s'affiche.
 - **Statut** : FAIT (29/11/2026). Écarts : `client/src/app/traitements.js` (nouveau : `declarerTraitement(code, { libelle, lien })` pour les lots 11+, `libelleTraitement`, `lienTraitement`, `suivre(instantané, options)` = `suivreTraitement` du socle avec nom et lien du traitement, `demarrerTraitements(app)` : icône `IconeTraitements` dans le bandeau, abonnement global à `traitements`) ; **les écrans des lots 11+ doivent suivre par `suivre` de ce fichier** (il enregistre la tâche comme suivie ici, sinon l'abonnement global annoncerait la fin une seconde fois) ; le message de fin hors page de lancement : événement de fin d'une tâche non suivie → relecture après 1,5 s puis `suivreTraitement` (message seul, Q23 a) ; la liste du démarrage est lue par le panneau de l'icône (`GET /api/traitements`), qui appelle `marquerTraitementsActifs` à chaque changement ; icône : élément persistant replacé à chaque `rendreInfos` (`application.js`) ; `traitements.js` et la page sont chargés par `import()` (le panneau n'entre dans le client qu'avec une session ouverte) ; page d'administration `pages/traitements.js` (`/parametres/traitements`, même `PanneauTraitements` en `administration: true`), entrée du menu Paramètres désactivée hors administrateur : pas de nœud de droits propre, `/api/traitements` étant en `Session` (lot 8) et le serveur rendant toute la base au seul administrateur ; `theme.css` du module servi par la couche de personnalisation (déjà déclarée au lot 7), seul `traitement.css` importé par `main.js` ; `api.traitements` ajouté ; `client/src/app/diffusion.js` supprimé, **mais `planning.js` importe le socle par chemin relatif** (`../../../../socle/js/src/diffusion.js`, même fichier que `@logibtp/socle/diffusion` une fois installé) car le `node_modules` de ce worktree résout `@logibtp/socle` vers un autre dépôt sans l'export `./diffusion` ; à repasser en `@logibtp/socle/diffusion` après `npm install` ; `client/package.json` : dépendance `@logibtp/traitement` ; textes `traitements_btp` (`libelles` vide : un lot par traitement y ajoute le sien) et menu dans `client/personnalisation/fr.json`, icône `navigation_btp_parametres_traitements` ; test `client/test/traitements.test.js` (câblage, menu, route) ; la vérification manuelle (API + Vite, changement de page) et `npm run build` ne sont pas faits (dépendances du worktree).
 
-## Lot 10 : export comptable en traitement, pilote (A FAIRE)
+## Lot 10 : export comptable en traitement, pilote (ABANDONNE)
 
 - **Module** : `modules/comptabilite`. **Agent** : `lot-dev`. **Modèle** : opus.
 - **Mesure d'abord** (§ 7) : `POST /api/comptabilite/export` sur un exercice d'une copie de `logibtp_reprise`, durée
@@ -242,9 +242,9 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - **Jeux** : refus synchrone sans modèle d'export ; traitement terminé avec le lot créé et le fichier téléchargeable par
   la route existante ; deux demandes identiques : la seconde rattachée ou en file (D3, Q2) ; erreur → aucune écriture.
 - **Critère de fin** : `dotnet test LogiBTP.slnx` vert ; mesure consignée.
-- **Statut** : A FAIRE — OUVERT (Q8, Q10, Q14).
+- **Statut** : ABANDONNE (29/11/2026). Mesure : export de l'exercice 2017 d'une copie de `logibtp_reprise` (7 110 pièces mises à `A`, 6 614 exportées, 18 801 lignes, 496 exclues) : 3,5 s, sous le seuil de 30 s (§ 7). Le pilote passe au lot 12.
 
-## Lot 11 : export comptable, écran et déclarations du cœur (A FAIRE)
+## Lot 11 : export comptable, écran et déclarations du cœur (ABANDONNE)
 
 - **Module** : cœur. **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `client/src/app/pages/comptabilite.js` (appel `exporter` → `suivreTraitement`, bouton par
@@ -254,7 +254,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - **Règles répliquées** : aucune.
 - **Critère de fin** : `npm test` et `dotnet test LogiBTP.slnx` verts ; sur la copie de `logibtp_reprise`, l'export d'un
   exercice ne produit plus `DELAI_DEPASSE`, le lot apparaît à la fin et le fichier se télécharge.
-- **Statut** : A FAIRE — OUVERT (Q11, Q22).
+- **Statut** : ABANDONNE (29/11/2026) avec le lot 10 : l'export reste synchrone (3,5 s mesurées).
 
 ## Lot 12 : application des états-types en traitement (A FAIRE)
 
