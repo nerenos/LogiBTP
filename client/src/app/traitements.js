@@ -6,7 +6,9 @@ import { ecouter } from '@logibtp/socle/diffusion';
 import { texte } from '@logibtp/socle/dictionnaire';
 import { suivreTraitement, marquerTraitementsActifs } from '@logibtp/socle/ui';
 import { IconeTraitements } from '@logibtp/traitement/ui';
+import { TRAITEMENT_DOCUMENT } from '@logibtp/document';
 import { api } from './api.js';
+import { urlDocument } from './codes.js';
 
 const declares = new Map(); // code du traitement → { libelle?: clé de texte, lien?: (tache, app) => { texte?, aller } | null }
 const suivisIci = new Set(); // identifiants des tâches suivies par un écran (celui-ci annonce lui-même la fin)
@@ -22,6 +24,12 @@ let appCourante = null;
 export function declarerTraitement(code, { libelle, lien } = {}) {
   declares.set(code, { libelle, lien });
 }
+
+// Transformation de plusieurs pièces (lot 17) : au-delà du seuil du serveur la route répond 202 ; à la fin, lien vers le document créé.
+declarerTraitement(TRAITEMENT_DOCUMENT.TRANSFORMATION_MULTIPLE, {
+  libelle: 'traitements_btp.libelles.documents_plusieurs',
+  lien: (tache, app) => (tache?.resultat?.documentId ? { aller: () => app?.naviguer(urlDocument(tache.resultat.documentId)) } : null),
+});
 
 export function libelleTraitement(code) {
   const d = declares.get(code);

@@ -8377,7 +8377,9 @@
     "routes": {
       "administration": "Traitements de la société"
     },
-    "libelles": {}
+    "libelles": {
+      "documents_plusieurs": "Transformation de plusieurs pièces"
+    }
   },
   "parametres_btp": {
     "general": {

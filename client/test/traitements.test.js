@@ -31,4 +31,12 @@ describe('traitements longs, cœur client', () => {
     expect(lire('../src/main.js')).toContain("@logibtp/traitement/ui/traitement.css");
     expect(lire('../src/app/application.js')).toContain('demarrerTraitements');
   });
+
+  it('la transformation de plusieurs pièces est déclarée avec son nom et le lien vers le document créé (lot 17)', () => {
+    // Lecture du source : le `node_modules` du worktree ne résout pas tous les paquets du socle (voir le plan, lot 9).
+    const source = lire('../src/app/traitements.js');
+    expect(source).toContain('declarerTraitement(TRAITEMENT_DOCUMENT.TRANSFORMATION_MULTIPLE');
+    expect(source).toContain('urlDocument(tache.resultat.documentId)');
+    expect(texte('traitements_btp.libelles.documents_plusieurs')).toBe('Transformation de plusieurs pièces');
+  });
 });
