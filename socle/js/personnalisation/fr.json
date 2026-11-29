@@ -164,6 +164,33 @@
       "aller": "Aller",
       "fermer": "Fermer (Échap)"
     },
+    "traitement": {
+      "etats": {
+        "EN_ATTENTE": "En attente",
+        "EN_COURS": "En cours",
+        "TERMINE": "Terminé",
+        "ERREUR": "En erreur",
+        "INTERROMPU": "Interrompu",
+        "ARRETE": "Arrêté"
+      },
+      "titres": {
+        "TERMINE": "Traitement terminé",
+        "ERREUR": "Traitement en erreur",
+        "INTERROMPU": "Traitement interrompu",
+        "ARRETE": "Traitement arrêté"
+      },
+      "messages": {
+        "TERMINE": "{{libelle}} : traitement terminé.",
+        "ERREUR": "{{libelle}} : le traitement a échoué.",
+        "INTERROMPU": "{{libelle}} : le traitement a été interrompu.",
+        "ARRETE": "{{libelle}} : le traitement a été arrêté."
+      },
+      "libelle_defaut": "Le traitement",
+      "voir_resultat": "Voir le résultat",
+      "en_cours_titre": "Un traitement identique est déjà en attente ou en cours",
+      "avancement": "{{faits}} / {{total}}",
+      "pourcentage": "{{pourcentage}} %"
+    },
     "jetons": {
       "raccourcis": {
         "groupe": "Saisie de mots-clés (jetons)",

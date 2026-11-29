@@ -10,6 +10,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="LogiBTP.Socle.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\LogiBTP.Socle\LogiBTP.Socle.csproj" />
   </ItemGroup>
 

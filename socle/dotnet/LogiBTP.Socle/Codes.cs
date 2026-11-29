@@ -161,3 +161,50 @@ public static class ErreursAgent
     /// <summary>Action arrêtée par un garde-fou actif de la délégation.</summary>
     public const string AgentGardeFou = "AGENT_GARDE_FOU";
 }
+
+/// <summary>
+/// États d'une tâche de traitement long. EN_ATTENTE et EN_COURS sont actifs ; les quatre autres sont finaux
+/// (ERREUR : échec du traitement ; INTERROMPU : l'API s'est arrêtée en cours de route ; ARRETE : arrêt demandé).
+/// </summary>
+public static class EtatsTraitement
+{
+    public const string EnAttente = "EN_ATTENTE";
+    public const string EnCours = "EN_COURS";
+    public const string Termine = "TERMINE";
+    public const string Erreur = "ERREUR";
+    public const string Interrompu = "INTERROMPU";
+    public const string Arrete = "ARRETE";
+
+    public static readonly string[] Tous = [EnAttente, EnCours, Termine, Erreur, Interrompu, Arrete];
+
+    /// <summary>Un état final ne change plus.</summary>
+    public static bool EstFinal(string etat) => etat is Termine or Erreur or Interrompu or Arrete;
+}
+
+/// <summary>Erreurs du suivi des traitements longs.</summary>
+public static class ErreursTraitement
+{
+    /// <summary>Tâche inconnue de la base (404).</summary>
+    public const string TraitementIntrouvable = "TRAITEMENT_INTROUVABLE";
+    /// <summary>Arrêt demandé pour un traitement en cours qui ne se déclare pas arrêtable, ou une tâche déjà finie (409).</summary>
+    public const string TraitementNonArretable = "TRAITEMENT_NON_ARRETABLE";
+    /// <summary>Code de traitement qu'aucun module n'a déclaré (404).</summary>
+    public const string TraitementInconnu = "TRAITEMENT_INCONNU";
+    /// <summary>Relance d'une tâche qui n'est pas finie (409).</summary>
+    public const string TraitementNonRelancable = "TRAITEMENT_NON_RELANCABLE";
+    /// <summary>Module facultatif du traitement inactif à la prise de la tâche (Q16).</summary>
+    public const string ModuleInactif = "MODULE_INACTIF";
+    /// <summary>Droit du demandeur retiré entre la demande et l'exécution (Q13).</summary>
+    public const string AccesRefuse = "ACCES_REFUSE";
+    /// <summary>Exception du traitement sans code métier.</summary>
+    public const string TraitementEchec = "TRAITEMENT_ECHEC";
+    /// <summary>Résultat du traitement de plus de 16 Ko (Q14).</summary>
+    public const string ResultatTropGros = "TRAITEMENT_RESULTAT_TROP_GROS";
+}
+
+/// <summary>Sujets de la diffusion en temps réel communs aux modules.</summary>
+public static class SujetsDiffusion
+{
+    /// <summary>État et avancement des tâches de traitement long (identifiant, code, état, pourcentage seulement).</summary>
+    public const string Traitements = "traitements";
+}

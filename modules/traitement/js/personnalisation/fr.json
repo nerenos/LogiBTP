@@ -1,0 +1,38 @@
+{
+  "traitement": {
+    "titre": "Mes traitements",
+    "titre_admin": "Traitements de la société",
+    "aucun": "Aucun traitement en cours ni récent.",
+    "icone_titre": "Traitements ({{nombre}} en cours)",
+    "icone_titre_repos": "Traitements",
+    "code_inconnu": "Traitement {{code}}",
+    "arret_demande": "Arrêt demandé",
+    "rattachee": "Demandé par un autre utilisateur, vous recevez le résultat",
+    "fermer": "Fermer",
+    "actualiser": "Actualiser",
+    "arreter": "Arrêter",
+    "arreter_titre": "Arrêter ce traitement",
+    "relancer": "Relancer",
+    "relancer_titre": "Relancer ce traitement avec les mêmes paramètres",
+    "voir_resultat": "Voir le résultat",
+    "confirmer_arret_titre": "Arrêter le traitement",
+    "confirmer_arret": "Arrêter {{libelle}} ? Le travail déjà fait peut être conservé selon le traitement.",
+    "confirmer_arret_ok": "Arrêter",
+    "colonnes": {
+      "traitement": "Traitement",
+      "etat": "État",
+      "demande": "Demandé le",
+      "fini": "Fini le",
+      "demandeur": "Demandeur"
+    },
+    "filtres": {
+      "etat": "État",
+      "demandeur": "Demandeur",
+      "tous": "Tous"
+    },
+    "raccourcis": {
+      "groupe": "Traitements (panneau)",
+      "actualiser": "Actualiser la liste"
+    }
+  }
+}

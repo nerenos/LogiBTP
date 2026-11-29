@@ -25,3 +25,4 @@ export { notifier, titreNotification, corpsNotificationHtml, EVENEMENT_NOTIFICAT
 export { hoteFlottant, afficherAuDessus, masquerDessus, suivreCouche } from './couche.js';
 export { activerInfobulles, bulleHtml, positionBulle } from './infobulle.js';
 export { activerTitresCourts, afficherTitres, ongletsDebordent } from './onglets.js';
+export { suivreTraitement, boutonTraitement, ErreurTraitement, traitementActif, surChangementTraitements, marquerTraitementsActifs, libelleEtatTraitement, iconeEtatTraitement, etatTraitementHtml } from './suivi-traitement.js';

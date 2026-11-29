@@ -33,6 +33,8 @@ using LogiBTP.Mcp.Web;
 using LogiBTP.Reglements.Web;
 using LogiBTP.Relances.Web;
 using LogiBTP.Socle.Web;
+using LogiBTP.Socle.Web.Traitements;
+using LogiBTP.Traitements.Web;
 using LogiBTP.Socle;
 using Microsoft.EntityFrameworkCore;
 
@@ -80,8 +82,8 @@ builder.Services.AddSecurite(securite);
 builder.Logging.AddProvider(new JournalTechnique(builder.Configuration.GetConnectionString("LogiBTP"),
     Path.Combine(builder.Environment.ContentRootPath, "journaux"), JournalTechnique.Niveau(builder.Configuration[VariablesEnv.JournalNiveau])));
 builder.Services.AddHostedService<PurgeJournaux>();
-// Reprises de l'écran en tâche de fond, suivies en mémoire (une à la fois par base).
-builder.Services.AddSingleton<LogiBTP.Api.Reprise.TachesReprise>();
+// Reprise de l'écran : traitement long du mécanisme commun (plan traitements-longs, lot 24).
+builder.Services.AddTraitement<LogiBTP.Api.Reprise.TraitementReprise>();
 builder.Services.AddHostedService<CopiesCertificatsLots>();
 builder.Services.AddHostedService<PassageAnnuaireFe>();
 // Facturation électronique, lot 24 : pièces validées à émettre (Btp/EnvoiFactureBtp.cs).
@@ -176,6 +178,11 @@ builder.Services.AddHttpClient<Geocodage>(c =>
 builder.Services.AddHttpContextAccessor();
 // Diffusion en temps réel (socle) : planning, puis CRM, synthèse de l'exécution…
 builder.Services.AddDiffusion();
+// Traitements longs (plans/traitements-longs.md, lot 8) : magasin PostgreSQL du module Traitement (avant AddTraitements, qui
+// garde le magasin en mémoire à défaut), exécuteur par base du socle, droits du demandeur réévalués hors requête.
+builder.Services.AddModuleTraitement(builder.Configuration);
+builder.Services.AddTraitements(builder.Configuration);
+builder.Services.AddScoped<IReevaluationDroitsTraitement, ReevaluationDroitsBtp>();
 builder.Services.AddModulePlanning<SpecialisationPlanningBtp>(Base);
 // Module Calendrier : calendriers de travail, cycles, jours fériés et fermetures (modules/calendrier/db/006, db/196).
 builder.Services.AddModuleCalendrier<SpecialisationCalendrierBtp>(Base);
@@ -242,6 +249,8 @@ api.MapGet("/sante", (SpecialisationBtp s) => Results.Ok(new { statut = "ok", ve
 api.MapGet("/societe", (SocieteCourante s) => Results.Ok(new { code = s.Code, libelle = s.Libelle, principale = s.Principale }));
 api.MapModuleAuthentification();
 api.MapModuleDroits();
+// Suivi des traitements longs (module Traitement) : contrôle par tâche dans le module, session seule pour les droits.
+api.MapModuleTraitement();
 // Gestion des délégations : refusée (409 MODULE_INACTIF) quand le module MCP est désactivé pour la société (db/308).
 api.MapGroup("").ExigeModule(ModulesFacultatifs.Mcp, "Agents IA").MapModuleMcp();
 // Désignation d'un tiers sans sa fiche (garde-fou TIERS des agents, plans/mcp.md lot 6).

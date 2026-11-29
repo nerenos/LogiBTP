@@ -64,6 +64,10 @@
     <Project Path="modules/relance/dotnet/LogiBTP.Relances.Web/LogiBTP.Relances.Web.csproj" />
     <Project Path="modules/relance/dotnet/LogiBTP.Relances.Tests/LogiBTP.Relances.Tests.csproj" />
   </Folder>
+  <Folder Name="/modules/traitement/">
+    <Project Path="modules/traitement/dotnet/LogiBTP.Traitements.Web/LogiBTP.Traitements.Web.csproj" />
+    <Project Path="modules/traitement/dotnet/LogiBTP.Traitements.Tests/LogiBTP.Traitements.Tests.csproj" />
+  </Folder>
   <Folder Name="/modules/mcp/">
     <Project Path="modules/mcp/dotnet/LogiBTP.Mcp/LogiBTP.Mcp.csproj" />
     <Project Path="modules/mcp/dotnet/LogiBTP.Mcp.Web/LogiBTP.Mcp.Web.csproj" />

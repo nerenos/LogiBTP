@@ -1,8 +1,10 @@
+using System.Text.Json;
 using LogiBTP.Import;
 using LogiBTP.Import.Reprise;
 using LogiBTP.Socle.Donnees;
 using LogiBTP.Socle;
 using LogiBTP.Socle.Web;
+using LogiBTP.Socle.Web.Traitements;
 
 namespace LogiBTP.Api.Reprise;
 
@@ -22,16 +24,16 @@ public static class RoutesReprise
     public static IEndpointRouteBuilder MapReprise(this IEndpointRouteBuilder api)
     {
         var g = api.MapGroup("/reprise");
-        g.MapGet("", async (HttpContext http, UniteEcriture unite, TachesReprise taches, SocieteCourante societe, CancellationToken ct) =>
+        g.MapGet("", async (HttpContext http, UniteEcriture unite, IMagasinTaches magasin, SocieteCourante societe, CancellationToken ct) =>
         {
             Utilisateur.Depuis(http).ExigerAdmin();
-            var tache = taches.Derniere(societe);
+            var tache = await Active(magasin, societe, ct);
             return Results.Ok(await unite.LireAsync(async (c, tx, t) => new
             {
-                // Dernière reprise lancée depuis l'écran (en cours : l'écran reprend son suivi après un rechargement).
-                tache = tache?.Instantane(),
+                // Reprise de l'écran en attente ou en cours (l'écran reprend son suivi après un rechargement : traitement long).
+                tache = tache is null ? null : new { id = tache.Id, etat = tache.Etat, source = Parametres(tache).Source, simulation = Parametres(tache).Simulation },
                 // Reprise en cours : ses tables sont verrouillées jusqu'à sa fin, le contrôle n'est pas fait (null).
-                base_vide = tache is { EnCours: true } ? null : await BaseCibleReprise.EstVideSansAttendreAsync(c, tx!, t),
+                base_vide = tache is { Etat: EtatsTraitement.EnCours } ? null : await BaseCibleReprise.EstVideSansAttendreAsync(c, tx!, t),
                 sources = new[] { SourceReprise.Mde, SourceReprise.Optim },
                 // Décimales proposées avant l'import (quantités, prix des lignes de pièces) ; null : celles de la source.
                 decimales = new[] { SourceReprise.Mde, SourceReprise.Optim }.ToDictionary(s => s, s =>
@@ -54,9 +56,11 @@ public static class RoutesReprise
             var s = Source(source);
             return Results.Ok(new { nom = $"correspondances-{s.ToLowerInvariant()}.json", contenu = CorrespondancesReprise.TexteParDefaut(s) });
         });
-        // Lancement en tâche de fond (202) : contrôles rapides ici (connexion saisie, base vide, aucune reprise en cours),
-        // puis l'écran suit l'avancement par GET /reprise/tache jusqu'au rapport (plan reprise-mde-optim, grosse base).
-        g.MapPost("/executer", async (DemandeRepriseEcran d, HttpContext http, UniteEcriture unite, TachesReprise taches, SocieteCourante societe, CancellationToken ct) =>
+        // Lancement en traitement long (202, mécanisme commun : plan traitements-longs, lot 24) : contrôles rapides ici (connexion
+        // saisie, source, base vide), puis l'écran suit la tâche par /api/traitements/{id} jusqu'au numéro de l'exécution.
+        // Une reprise en cours n'est plus refusée : la demande attend derrière elle (D3) et la base n'est plus vide à son tour.
+        g.MapPost("/executer", async (DemandeRepriseEcran d, HttpContext http, UniteEcriture unite, ServiceTraitements traitements, Chiffrement chiffrement,
+            SocieteCourante societe, CancellationToken ct) =>
         {
             var u = Utilisateur.Depuis(http);
             u.ExigerAdmin();
@@ -64,33 +68,21 @@ public static class RoutesReprise
                 throw ExceptionMetier.Invalide("VALIDATION", "Connexion à la base source attendue",
                     new[] { new { champ = "connexion", code = "OBLIGATOIRE", message = "Connexion à la base source attendue" } });
             var source = Source(d.Source);
-            // Une reprise en cours verrouille les tables contrôlées : refus immédiat, avant de lire la base.
-            if (taches.Derniere(societe) is { EnCours: true })
-                throw ExceptionMetier.Conflit(ErreurReprise.EnCours, "Une reprise est déjà en cours pour cette base");
+            // Base verrouillée (null) : une reprise y écrit encore, la demande attend sa fin dans la file.
             var vide = await unite.LireAsync((c, tx, t) => BaseCibleReprise.EstVideSansAttendreAsync(c, tx!, t), null, ct);
-            if (vide is null)
-                throw ExceptionMetier.Conflit(ErreurReprise.EnCours, "Une reprise est déjà en cours pour cette base (tables verrouillées)");
             if (vide == false)
                 throw ExceptionMetier.Conflit(ErreurReprise.BaseNonVide, "La base cible contient déjà des données métier : la reprise se fait dans une base neuve");
-            var tache = taches.Lancer(societe, new DemandeReprise
+            // La chaîne de connexion de la source est enregistrée avec la tâche : chiffrée, jamais en clair.
+            if (!chiffrement.EstConfigure)
+                throw ExceptionMetier.Conflit(ErreurReprise.ChiffrementAbsent, "La chaîne de chiffrement de l'installation n'est pas configurée (LOGIBTP_CLE_CHIFFREMENT) : la connexion à la source ne peut pas être conservée");
+            var parametres = new ParametresReprise
             {
-                Source = source, ConnexionSource = d.Connexion, Simulation = d.Simulation, Auteur = u.Code,
+                Source = source, Connexion = chiffrement.Chiffrer(d.Connexion)!, Simulation = d.Simulation,
                 Societes = (d.Societes ?? []).Select(s => s.Trim()).Where(s => s.Length > 0).ToList(),
                 Correspondances = string.IsNullOrWhiteSpace(d.Correspondances) ? null : d.Correspondances,
                 DecimalesQte = d.DecimalesQte, DecimalesPrix = d.DecimalesPrix, VolumeMde = d.VolumeMde,
-            });
-            return Results.Accepted("/api/reprise/tache", tache.Instantane());
-        });
-        g.MapGet("/tache", (HttpContext http, TachesReprise taches, SocieteCourante societe) =>
-        {
-            Utilisateur.Depuis(http).ExigerAdmin();
-            return Results.Ok(new { tache = taches.Derniere(societe)?.Instantane() });
-        });
-        g.MapPost("/tache/arreter", (HttpContext http, TachesReprise taches, SocieteCourante societe) =>
-        {
-            Utilisateur.Depuis(http).ExigerAdmin();
-            if (!taches.Arreter(societe)) throw ExceptionMetier.Introuvable("Reprise en cours");
-            return Results.Ok(new { tache = taches.Derniere(societe)?.Instantane() });
+            };
+            return await traitements.SoumettreEtAccepterAsync(societe, u, TraitementsReprise.Reprise, parametres.Ecrire(), "", ActionsDroits.Parametrer, ct);
         });
         g.MapGet("/executions/{id:long}", async (long id, HttpContext http, UniteEcriture unite, CancellationToken ct) =>
         {
@@ -118,6 +110,13 @@ public static class RoutesReprise
         });
         return api;
     }
+
+    /// <summary>Reprise de l'écran en attente ou en cours dans la base de la société (la plus récente), null si aucune.</summary>
+    private static async Task<Tache?> Active(IMagasinTaches magasin, SocieteCourante societe, CancellationToken ct) =>
+        (await magasin.ListerAsync(societe, new FiltreTaches(null, [EtatsTraitement.EnAttente, EtatsTraitement.EnCours]), ct))
+            .FirstOrDefault(t => t.Code == TraitementsReprise.Reprise);
+
+    private static ParametresReprise Parametres(Tache t) => ParametresReprise.Lire(JsonDocument.Parse(t.Parametres).RootElement);
 
     private static string Source(string source) => source.ToUpperInvariant() switch
     {

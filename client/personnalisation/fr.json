@@ -5392,6 +5392,10 @@
         "parametres_reprise": {
           "libelle": "Reprise de données (MDE, OptimBTP)",
           "titre": "Remplir une base neuve depuis l'ancien logiciel : simulation, rapport, fusion des doublons, reprise"
+        },
+        "parametres_traitements": {
+          "libelle": "Traitements de la société",
+          "titre": "Tous les traitements longs de la base : état, avancement, arrêt, relance"
         }
       },
       "fenetres": {
@@ -8374,6 +8378,15 @@
       "bilan": "Bibliothèque : {{bilan}}"
     }
   },
+  "traitements_btp": {
+    "routes": {
+      "administration": "Traitements de la société"
+    },
+    "libelles": {
+      "documents_plusieurs": "Transformation de plusieurs pièces",
+      "reprise": "Reprise de données"
+    }
+  },
   "parametres_btp": {
     "general": {
       "titre": "Paramètres",
@@ -8817,7 +8830,9 @@
         "arreter": "Arrêter",
         "arret_demande": "Arrêt demandé…",
         "confirmer_arret": "Arrêter la reprise en cours ? Tout ce qui a été fait est annulé, rien n'est écrit dans la base.",
-        "perdu": "Le suivi de la reprise est perdu (serveur redémarré ?) : consultez les exécutions ci-dessous.",
+        "en_attente": "Reprise en attente : une autre reprise de cette base se termine d'abord.",
+        "arretee": "Reprise arrêtée à la demande : rien n'a été écrit dans la base.",
+        "interrompue": "Reprise interrompue par l'arrêt du serveur : rien n'a été écrit dans la base. Relancez-la depuis la liste des traitements ou cet écran.",
         "echec": "La reprise s'est arrêtée au bout de {{duree}} sans rapport : rien n'a été écrit dans la base.",
         "etapes": {
           "PREPARATION": "Préparation…",

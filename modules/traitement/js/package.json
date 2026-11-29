@@ -1,0 +1,21 @@
+{
+  "name": "@logibtp/traitement",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Module Traitement LogiBTP : état du panneau des traitements longs (compteur, tri, actions permises) et panneau de suivi",
+  "exports": {
+    ".": "./src/index.js",
+    "./ui": "./ui/index.js",
+    "./ui/traitement.css": "./ui/traitement.css"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@logibtp/socle": "0.2.0"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.0"
+  }
+}

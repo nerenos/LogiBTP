@@ -372,6 +372,22 @@ public class TransformationService<TDoc, TLigne, TComplet>(
     /// section créée à son nom) avec son bloc de pied ; le pied global du document les consolide. Une source sans reste
     /// est ignorée. Avec une seule source retenue : document ordinaire (pas de section ajoutée).
     /// </summary>
+    /// <summary>
+    /// Contrôles rapides d'une transformation multiple, avant de la confier au traitement long (refus synchrones 404 / 403 /
+    /// 422) : au moins une source, type cible connu, sources existantes, droits de transformer et de créer.
+    /// </summary>
+    public async Task ControlerPlusieurs(DemandeTransformationMultiple dem, Utilisateur u, CancellationToken ct)
+    {
+        if (dem.Sources.Count == 0) throw ExceptionMetier.Invalide("SOURCES", "Aucun document source");
+        var typeCible = await documents.Type(dem.CibleTydId, ct);
+        var ids = dem.Sources.Distinct().ToList();
+        var types = await db.Documents.AsNoTracking().Where(d => ids.Contains(d.EntId)).Select(d => new { d.EntId, d.EntTydId }).ToListAsync(ct);
+        var absent = ids.FirstOrDefault(i => types.All(t => t.EntId != i));
+        if (absent != 0) throw ExceptionMetier.Introuvable($"Document {absent}");
+        await documents.VerifierDroit(u, typeCible.TydId, ActionsDroits.Creer, ct);
+        foreach (var t in types.Select(t => t.EntTydId).Distinct()) await documents.VerifierDroit(u, t, ActionsDroits.Transformer, ct);
+    }
+
     public async Task<TComplet> TransformerPlusieurs(DemandeTransformationMultiple dem, Utilisateur u, CancellationToken ct)
     {
         if (dem.Sources.Count == 0) throw ExceptionMetier.Invalide("SOURCES", "Aucun document source");
