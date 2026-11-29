@@ -2,4 +2,6 @@
 export { PanneauMetre } from './panneau-metre.js';
 export { DictionnaireMetre } from './dictionnaire.js';
 export { NotificationsMetre, messagesMetres } from './notifications.js';
-export { EditeurScript, STRUCTURES, modeleFonction } from './editeur-script.js';
+// EditeurScript (CodeMirror) n'est pas réexporté : chargé à la demande par EditeurScriptDiffere.
+export { STRUCTURES, modeleFonction } from './editeur-modeles.js';
+export { EditeurScriptDiffere } from './editeur-differe.js';

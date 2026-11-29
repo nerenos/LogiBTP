@@ -1,10 +1,13 @@
 import { texte, texteHtml, textesParCode, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { PageBase } from '@logibtp/navigation';
 import { creerCombo, lirePreferences, ecrirePreferences, echapper, separateur } from '@logibtp/socle/ui';
-import { editer, pageSvg, base64VersOctets } from '@logibtp/edition';
 import { api } from '../api.js';
-import { policesEdition } from '../editions/polices.js';
-import { EditeurModeleApercu } from '../editions/editeur-modele.js';
+
+// Moteur d'édition (mise en page, polices fontkit) et éditeur de modèle (CodeMirror) chargés à l'ouverture de la page,
+// pas au démarrage de l'application.
+const chargerMoteur = () => Promise.all([import('@logibtp/edition'), import('../editions/polices.js')])
+  .then(([edition, polices]) => ({ ...edition, policesEdition: polices.policesEdition }));
+const chargerEditeur = () => import('../editions/editeur-modele.js');
 
 const GABARIT = `
   <div class="edition-barre">
@@ -83,7 +86,15 @@ export class PageEdition extends PageBase {
     this.editionDemandee = ouvrir;
     if (!ouvrir) return;
     zone.style.flexBasis = lirePreferences().apercuEditeurLargeur ? `${lirePreferences().apercuEditeurLargeur}px` : '';
-    this.editeur ??= new EditeurModeleApercu(zone, this);
+    this.#ouvrirEditeur(zone).catch((e) => this.app.erreur(e));
+  }
+
+  async #ouvrirEditeur(zone) {
+    if (!this.editeur) {
+      const { EditeurModeleApercu } = await chargerEditeur();
+      this.editeur ??= new EditeurModeleApercu(zone, this);
+    }
+    if (!this.editionDemandee) return;
     if (this.prepEditee !== this.prep) { this.editeur.construire(); this.prepEditee = this.prep; }
   }
 
@@ -178,7 +189,7 @@ export class PageEdition extends PageBase {
     this.app.routeur.remplacerUrl(`/edition?${q}`);
   }
 
-  ressources() {
+  ressources(base64VersOctets) {
     const res = {};
     for (const [code, r] of Object.entries(this.prep.ressources ?? {})) {
       res[code] = { ...r, octets: base64VersOctets(r.base64), url: `data:image/${r.type};base64,${r.base64}` };
@@ -189,8 +200,9 @@ export class PageEdition extends PageBase {
   /** Mise en page par le moteur du navigateur (mêmes pages que le PDF du serveur). */
   async rendre() {
     const p = this.prep;
+    const { editer, pageSvg, base64VersOctets, policesEdition } = await chargerMoteur();
     const polices = await policesEdition();
-    const ressources = this.ressources();
+    const ressources = this.ressources(base64VersOctets);
     const t0 = performance.now();
     const r = editer(p.modele.contenu, p.donnees, {
       polices, charte: p.charte, blocs: p.blocs, rapports: p.rapports, ressources, parametres: this.demande.parametres,
