@@ -61,7 +61,8 @@ export function saisirAdresse(x, { titre = texte('structure_btp.adresses.titre')
     const fond = document.createElement('dialog');
     fond.className = 'fiche-dialogue-fond dialogue-plein';
     const champ = (cle, libelle, valeur, large = false) => `<label class="${large ? 'large' : ''}">${libelle}<input data-cle="${cle}" value="${echapper(valeur ?? '')}"></label>`;
-    fond.innerHTML = `<section class="fiche-dialogue saisie-adresse" role="dialog" aria-label="${echapper(titre)}">
+    fond.setAttribute('aria-label', titre);
+    fond.innerHTML = `<section class="fiche-dialogue saisie-adresse">
       <header><h2>${echapper(titre)}</h2><button type="button" data-fermer title="${texteHtml('commun.fermer_echap')}">${iconeHtml('retirer')}</button></header>
       <div class="formulaire">
         ${champ('libelle', texteHtml('structure_btp.adresses.champs.libelle'), v.libelle, true)}
@@ -71,7 +72,7 @@ export function saisirAdresse(x, { titre = texte('structure_btp.adresses.titre')
         <label class="large">${texteHtml('structure_btp.adresses.champs.instructions')}<textarea data-cle="instructions" rows="2">${echapper(v.instructions ?? '')}</textarea></label>
       </div>
       <footer><button type="button" data-vider>${texteHtml('structure_btp.adresses.vider')}</button><button type="button" data-fermer>${texteHtml('commun.annuler')}</button><button type="button" class="principal" data-valider>${texteHtml('commun.valider')}</button></footer></section>`;
-    ouvrirModale(fond);
+    ouvrirModale(fond, () => fermer(undefined));
     const lire = (cle) => fond.querySelector(`[data-cle="${cle}"]`).value.trim() || null;
     const fermer = (r) => { fond.remove(); resoudre(r); };
     fond.querySelectorAll('[data-fermer]').forEach((b) => b.addEventListener('click', () => fermer(undefined)));
@@ -86,7 +87,6 @@ export function saisirAdresse(x, { titre = texte('structure_btp.adresses.titre')
         contact, telephone: lire('telephone'), instructions: lire('instructions'), releve_le: v.releve_le ?? aujourdhui(),
       });
     });
-    fond.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermer(undefined); } });
     fond.querySelector('input')?.focus();
   });
 }
@@ -96,15 +96,15 @@ export function choisirAdresse(liste, { titre }) {
   return new Promise((resoudre) => {
     const fond = document.createElement('dialog');
     fond.className = 'fiche-dialogue-fond dialogue-plein';
-    fond.innerHTML = `<section class="fiche-dialogue saisie-adresse" role="dialog" aria-label="${echapper(titre)}">
+    fond.setAttribute('aria-label', titre);
+    fond.innerHTML = `<section class="fiche-dialogue saisie-adresse">
       <header><h2>${echapper(titre)}</h2><button type="button" data-fermer title="${texteHtml('commun.fermer_echap')}">${iconeHtml('retirer')}</button></header>
       ${liste.length ? `<ul class="choix-adresses">${liste.map((x, i) => `<li><button type="button" data-i="${i}">${lignesAdresse(x).join('<br>')}</button></li>`).join('')}</ul>`
     : `<p class="aide">${texteHtml('structure_btp.adresses.aucune')}</p>`}</section>`;
-    ouvrirModale(fond);
+    ouvrirModale(fond, () => fermer());
     const fermer = (r) => { fond.remove(); resoudre(r ?? null); };
     fond.querySelector('[data-fermer]').addEventListener('click', () => fermer());
     fond.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => fermer(liste[Number(b.dataset.i)])));
-    fond.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermer(); } });
     fond.querySelector('[data-i], [data-fermer]')?.focus();
   });
 }

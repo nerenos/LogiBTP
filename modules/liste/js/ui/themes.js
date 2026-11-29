@@ -19,8 +19,9 @@ export class GestionThemes {
     this.surFermer = fermer;
     this.fond = document.createElement('dialog');
     this.fond.className = 'concepteur-fond dialogue-plein';
+    this.fond.setAttribute('aria-label', texte('liste.themes.titre'));
     this.fond.innerHTML = `
-      <div class="concepteur themes" role="dialog" aria-label="${texteHtml('liste.themes.titre')}">
+      <div class="concepteur themes">
         <header><strong>${texteHtml('liste.themes.titre')}</strong><span class="aide">${texteHtml('liste.themes.aide')}</span>
           <button type="button" data-action="fermer" title="${texteHtml('liste.themes.fermer')}">${iconeHtml('retirer')}</button></header>
         <div class="concepteur-corps"></div>

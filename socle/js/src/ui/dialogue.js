@@ -115,7 +115,8 @@ export function saisir(message, defaut = '', {
  */
 export function ouvrirModale(dialogue, surEchap) {
   dialogue.addEventListener('cancel', (e) => { e.preventDefault(); surEchap?.(); });
-  // Fermée par le navigateur malgré tout (Échap répété) : rouverte tant que la fenêtre ne s'est pas retirée.
+  // Fermée par le navigateur malgré tout (Échap répété) : rouverte tant que la fenêtre ne s'est pas retirée. Pas de
+  // `closedby="none"` : il supprime aussi l'événement `cancel`, donc Échap (vérifié dans Chromium, 29/11/2026).
   dialogue.addEventListener('close', () => { if (dialogue.isConnected) queueMicrotask(() => { if (dialogue.isConnected && !dialogue.open) dialogue.showModal(); }); });
   if (!dialogue.isConnected) document.body.append(dialogue);
   if (!dialogue.open) dialogue.showModal();

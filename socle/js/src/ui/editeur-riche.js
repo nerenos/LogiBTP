@@ -31,8 +31,9 @@ export function editerLibelle({ html, titre, variables = [], lecture = false }) 
   return new Promise((resoudre) => {
     const fond = document.createElement('dialog');
     fond.className = 'modale-fond dialogue-plein';
+    fond.setAttribute('aria-label', texte('socle.editeur.titre_fenetre'));
     fond.innerHTML = `
-      <div class="modale editeur-riche" role="dialog" aria-modal="true" aria-label="${echapper(texte('socle.editeur.titre_fenetre'))}">
+      <div class="modale editeur-riche">
         <header><h2>${echapper(texte('socle.editeur.titre'))}</h2><span class="aide">${echapper(titre ?? '')}</span></header>
         <div class="barre-outils" role="toolbar">
           ${BOUTONS.map((b) => {

@@ -31,8 +31,9 @@ export class ParametrageFiche {
     this.ouverts = new Set();
     this.fond = document.createElement('dialog');
     this.fond.className = 'fiche-dialogue-fond dialogue-plein';
+    this.fond.setAttribute('aria-label', texte('fiche.parametrage.dialogue'));
     this.fond.innerHTML = `
-      <div class="fiche-dialogue" role="dialog" aria-label="${texteHtml('fiche.parametrage.dialogue')}">
+      <div class="fiche-dialogue">
         <header><strong>${texteHtml('fiche.parametrage.titre', { libelle: definition.libelle })}</strong>
           <button type="button" data-action="fermer" title="${texteHtml('commun.fermer_echap')}">${iconeHtml('retirer')}</button></header>
         <div class="fiche-dialogue-corps"></div>

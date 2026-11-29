@@ -14,7 +14,8 @@ export function rechercherEntreprise({ fournisseur, recherche = '', dirigeants =
   return new Promise((resoudre) => {
     const fond = document.createElement('dialog');
     fond.className = 'fiche-dialogue-fond dialogue-plein';
-    fond.innerHTML = `<section class="fiche-dialogue entreprises-recherche" role="dialog" aria-label="${texteHtml('entreprises_fr.recherche.titre')}">
+    fond.setAttribute('aria-label', texte('entreprises_fr.recherche.titre'));
+    fond.innerHTML = `<section class="fiche-dialogue entreprises-recherche">
       <header><h2>${iconeHtml('entreprises_fr_annuaire')} ${texteHtml('entreprises_fr.recherche.titre')}</h2><button type="button" data-fermer title="${texteHtml('entreprises_fr.recherche.fermer')}">${iconeHtml('retirer')}</button></header>
       <div class="entreprises-barre"><input type="search" placeholder="${texteHtml('entreprises_fr.recherche.saisie')}" value="${echapper(recherche)}"><button type="button" data-chercher>${texteHtml('entreprises_fr.recherche.rechercher')}</button></div>
       <div class="fiche-dialogue-corps entreprises-zone"><p class="aide">${texteHtml('entreprises_fr.recherche.source')}</p></div>

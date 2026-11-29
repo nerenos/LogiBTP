@@ -401,13 +401,14 @@ export class AppelBibliotheque {
     return new Promise((resoudre) => {
       const fond = document.createElement('dialog');
       fond.className = 'fiche-dialogue-fond dialogue-plein';
-      fond.innerHTML = `<section class="fiche-dialogue element-recherche" role="dialog" aria-label="${texteHtml('bibliotheque_btp.appel.titre')}">
+      fond.setAttribute('aria-label', texte('bibliotheque_btp.appel.titre'));
+      fond.innerHTML = `<section class="fiche-dialogue element-recherche">
         <header><h2>${iconeHtml('bibliotheque_btp_page')} ${texteHtml('bibliotheque_btp.appel.titre')}</h2><button type="button" data-fermer title="${texteHtml('commun.fermer_echap')}">${iconeHtml('retirer')}</button></header>
         <div class="element-recherche-barre"><input type="search" placeholder="${texteHtml('bibliotheque_btp.appel.recherche')}" value="${echapper(cherche)}">
           <select data-type><option value="">${texteHtml('bibliotheque_btp.appel.types.tous')}</option>${['ARTICLE', 'OUVRAGE', 'ENSEMBLE', 'POSTE_PIED', 'TEXTE'].map((t) => `<option value="${t}">${texteHtml(`bibliotheque_btp.appel.types.${t}`)}</option>`).join('')}</select></div>
         <div class="element-resultats"></div>
         <p class="aide">${texteHtml('bibliotheque_btp.appel.aide')}</p></section>`;
-      ouvrirModale(fond);
+      ouvrirModale(fond, () => fermer());
       fond.querySelector('[data-type]').value = type;
       const entree = fond.querySelector('input');
       const zone = fond.querySelector('.element-resultats');
@@ -434,7 +435,7 @@ export class AppelBibliotheque {
       zone.addEventListener('click', (e) => { const tr = e.target.closest('tr[data-i]'); if (tr) { actif = Number(tr.dataset.i); surligner(); } });
       zone.addEventListener('dblclick', (e) => { const tr = e.target.closest('tr[data-i]'); if (tr) fermer(resultats[Number(tr.dataset.i)]); });
       fond.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermer(); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
           e.preventDefault();
           actif = Math.min(Math.max(actif + (e.key === 'ArrowDown' ? 1 : -1), 0), Math.max(resultats.length - 1, 0));
           surligner();

@@ -211,7 +211,9 @@ input.combo.avec-pastille[readonly] { background-image: radial-gradient(circle, 
 /* Fenêtres d'interaction : toutes par l'élément <dialog> (dialogue.js), même cadre, même fond assombri. */
 /* Spécificité nulle (:where) : les classes propres à chaque fenêtre l'emportent. */
 :where(dialog) { border: 1px solid var(--bord); border-radius: 8px; background: var(--surface); color: var(--texte); box-shadow: 0 12px 40px rgb(0 0 0 / 0.3); }
-:where(dialog)::backdrop { background: rgb(0 0 0 / 0.35); }
+:where(dialog)::backdrop { background: rgb(0 0 0 / 0.35); overflow: hidden; overscroll-behavior: contain; }
+/* La molette sur le voile ou en bout de défilement d'une fenêtre ne fait pas défiler la page derrière. */
+:where(dialog:modal) { overscroll-behavior: contain; }
 dialog.dialogue { width: min(30rem, calc(100vw - 32px)); padding: 0.9rem 1rem 0.8rem; }
 .dialogue-titre { margin: 0 0 0.6rem; font-size: 1.05rem; }
 .dialogue-message { margin: 0 0 0.6rem; white-space: pre-line; overflow-wrap: anywhere; max-height: 60vh; overflow: auto; }
