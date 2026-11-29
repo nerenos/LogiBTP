@@ -1,5 +1,5 @@
 import { texte, icone, iconeHtml, texteHtml } from '@logibtp/socle/dictionnaire';
-import { echapper } from '@logibtp/socle/ui';
+import { echapper, actionDe } from '@logibtp/socle/ui';
 import { choisirDansListe } from '@logibtp/liste/ui';
 import { definirChoixAnnuaire } from '@logibtp/annuaire/ui';
 import { CASQUETTES, ROLES } from './donnees.js';
@@ -161,7 +161,7 @@ export function champIndividuPoste({ poste = null, valeur = null, libelle = '', 
     surChoix(choisi.id, choisi);
   };
   span.querySelector('[data-liste-individu]').addEventListener('click', ouvrir);
-  input.addEventListener('keydown', (e) => { if (e.key === 'F4' || e.key === 'Enter') { e.preventDefault(); ouvrir(); } });
+  input.addEventListener('keydown', (e) => { if (actionDe(e, 'champ') === 'ouvrirListe' || (e.key === 'Enter' && !e.isComposing)) { e.preventDefault(); ouvrir(); } });
   input.addEventListener('dblclick', ouvrir);
   input.addEventListener('input', () => { if (input.value === '' && span.valeurIndividu !== null) { span.valeurIndividu = null; surChoix(null, null); } });
   return span;

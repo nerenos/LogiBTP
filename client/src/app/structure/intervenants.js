@@ -1,6 +1,6 @@
 import { texte, texteHtml, pluriel, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { urlFiche, TYPE_FICHE } from '../codes.js';
-import { echapper, alerter } from '@logibtp/socle/ui';
+import { echapper, alerter, actionDe } from '@logibtp/socle/ui';
 import { creerTiersProvisoire } from '@logibtp/annuaire/ui';
 import { intervenantPropre } from './structure.js';
 import { choisirTiers, choisirContactTiers, relationsFonction } from '../annuaire/choix.js';
@@ -211,7 +211,7 @@ export class TableIntervenants {
       let resultats = [];
       let minuterie = null;
       const liste = input.parentElement.querySelector('datalist');
-      input.addEventListener('keydown', (e) => { if (e.key === 'F4') { e.preventDefault(); ouvrirListe(input); } });
+      input.addEventListener('keydown', (e) => { if (actionDe(e, 'champ') === 'ouvrirListe') { e.preventDefault(); ouvrirListe(input); } });
       input.addEventListener('dblclick', () => ouvrirListe(input));
       input.addEventListener('input', () => {
         clearTimeout(minuterie);

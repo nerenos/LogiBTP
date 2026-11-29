@@ -440,7 +440,7 @@ export class AppelBibliotheque {
           actif = Math.min(Math.max(actif + (e.key === 'ArrowDown' ? 1 : -1), 0), Math.max(resultats.length - 1, 0));
           surligner();
           zone.querySelector('tr.actif')?.scrollIntoView({ block: 'nearest' });
-        } else if (e.key === 'Enter' && resultats[actif]) { e.preventDefault(); fermer(resultats[actif]); }
+        } else if (e.key === 'Enter' && !e.isComposing && resultats[actif]) { e.preventDefault(); fermer(resultats[actif]); }
       });
       entree.focus();
       chercher();

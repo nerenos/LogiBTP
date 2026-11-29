@@ -207,7 +207,7 @@ export class PageNoteCrm extends PageBase {
       res.querySelectorAll('[data-choix]').forEach((b) => b.addEventListener('click', () => { const x = trouves[Number(b.dataset.choix)]; ajouter(t, x.id, x.libelle, x.url); }));
     };
     zone.querySelector('[data-ajouter]').addEventListener('click', () => chercher().catch((e) => this.app.erreur(e)));
-    zone.querySelector('[data-recherche]').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); chercher().catch((x) => this.app.erreur(x)); } });
+    zone.querySelector('[data-recherche]').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); chercher().catch((x) => this.app.erreur(x)); } });
   }
 
   rendreDestinataires(lecture) {

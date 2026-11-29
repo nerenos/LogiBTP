@@ -5446,6 +5446,10 @@
       "focalisation_refusee": "Le navigateur ne permet pas de mettre cette fenêtre au premier plan : elle est signalée"
     },
     "raccourcis": {
+      "champ": {
+        "groupe": "Champs de saisie",
+        "ouvrirListe": "Ouvrir la liste de choix du champ"
+      },
       "application": {
         "groupe": "Toute l'application",
         "enregistrer": "Enregistrer la page",

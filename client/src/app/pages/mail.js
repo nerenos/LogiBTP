@@ -374,7 +374,7 @@ export class PageMessageMail extends PageBase {
       try { await api.mail.rattacher(m.id, { type: type.valeurCombo, code: code.value.trim() }); this.app.publier(SUJET_FENETRE.MAIL, {}); await this.charger(); } catch (e) { this.app.erreur(e); }
     };
     zone.querySelector('[data-rattacher]').addEventListener('click', rattacher);
-    code.addEventListener('keydown', (e) => { if (e.key === 'Enter') rattacher(); });
+    code.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) rattacher(); });
     zone.querySelector('[data-ignorer]')?.addEventListener('click', async () => {
       const motif = await saisir(texte('mail_btp.message.ignorer_motif'), '');
       if (motif === null) return;
