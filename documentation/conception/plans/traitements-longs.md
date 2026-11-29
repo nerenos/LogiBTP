@@ -37,8 +37,8 @@
 | 9 | Branchement du cœur client : abonnement global, panneau, planning | cœur | 4, 7, 8 | FAIT (29/11/2026) |
 | 10 | Export comptable en traitement (pilote) | `modules/comptabilite` | 2 | A FAIRE — OUVERT (Q8, Q10, Q14) |
 | 11 | Export comptable : écran et déclarations du cœur | cœur | 9, 10 | A FAIRE — OUVERT (Q11, Q22) |
-| 12 | Application des états-types en traitement | `modules/execution` | 2 | A FAIRE |
-| 13 | États-types : écran et déclarations du cœur | cœur | 9, 12 | A FAIRE — OUVERT (Q22) |
+| 12 | Application des états-types en traitement | `modules/execution` | 2 | ABANDONNE (29/11/2026) |
+| 13 | États-types : écran et déclarations du cœur | cœur | 9, 12 | ABANDONNE (29/11/2026) |
 | 14 | Recalcul de toute la rentabilité en traitement | `modules/rentabilite` | 2 | A FAIRE — OUVERT (Q15) |
 | 15 | Recalcul de la rentabilité : écran et déclarations du cœur | cœur | 9, 14 | A FAIRE — OUVERT (Q15) |
 | 16 | Transformation de plusieurs pièces en traitement | `modules/document` | 2 | A FAIRE — OUVERT (Q2, Q14) |
@@ -256,7 +256,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
   exercice ne produit plus `DELAI_DEPASSE`, le lot apparaît à la fin et le fichier se télécharge.
 - **Statut** : ABANDONNE (29/11/2026) avec le lot 10 : l'export reste synchrone (3,5 s mesurées).
 
-## Lot 12 : application des états-types en traitement (A FAIRE)
+## Lot 12 : application des états-types en traitement (ABANDONNE)
 
 - **Module** : `modules/execution`. **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Mesure d'abord** (§ 7) : `POST /api/execution/etats-types/{type}/appliquer` sur le type le plus fourni ; sous 30 s :
@@ -269,16 +269,16 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - **Jeux** : avancement faits / total ; arrêt entre deux pièces (`ARRETE`, pièces faites conservées) ; une pièce en
   erreur n'arrête pas les autres.
 - **Critère de fin** : `dotnet test LogiBTP.slnx` vert ; mesure consignée.
-- **Statut** : A FAIRE.
+- **Statut** : ABANDONNE (29/11/2026). Mesure : sur `logibtp_reprise`, 0 ordre de la famille E (`ent_ent_nature` `E_%`), 0 étape d'ordre, 0 parcours, 12 types avec 2 à 4 états : l'application d'un type n'a aucun ordre à traiter (durée nulle). Par ordre, le coût est une lecture du modèle et un recalcul (quelques requêtes) : 30 s n'exigeraient pas moins de plusieurs milliers d'ordres en cours d'un même type, hors de portée d'un chantier de BTP. L'application reste synchrone.
 
-## Lot 13 : états-types, écran et déclarations du cœur (A FAIRE)
+## Lot 13 : états-types, écran et déclarations du cœur (ABANDONNE)
 
 - **Module** : cœur. **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `client/src/app/execution/parametres-etats.js` (ligne 127 : `suivreTraitement`, message de fin avec le
   nombre d'ordres), `client/src/app/api.js`, `EcrituresBtp.cs` / `SpecialisationDroitsBtp.cs` (vérification), textes,
   test client.
 - **Critère de fin** : `npm test` vert ; application d'un type suivie jusqu'à la fin sur la copie de `logibtp_reprise`.
-- **Statut** : A FAIRE — OUVERT (Q22).
+- **Statut** : ABANDONNE (29/11/2026) avec le lot 12 : l'application reste synchrone.
 
 ## Lot 14 : recalcul de toute la rentabilité en traitement (A FAIRE)
 
