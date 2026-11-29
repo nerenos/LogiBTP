@@ -74,6 +74,24 @@ export class GrilleArbre {
       else if (e.target === conteneur) { e.preventDefault(); this.#menu(null); }
     });
     this.tbody.addEventListener('pointerdown', (e) => this.#debutGlisser(e));
+    // Signal, pastille et bouton de repli des lignes : écouteurs délégués (capture), une ligne gardée d'un rendu à
+    // l'autre n'a ainsi aucun écouteur propre à reposer, et le clic ne descend ni ne remonte jusqu'à la ligne.
+    const idLigne = (el) => Number(el.closest('tr[data-id]')?.dataset.id);
+    this.tbody.addEventListener('pointerdown', (e) => {
+      if (e.target.closest?.('.poignee .signal, .poignee .marqueur')) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
+    this.tbody.addEventListener('mousedown', (e) => {
+      const repli = e.target.closest?.('.repli');
+      if (repli) { e.stopPropagation(); this.basculer(idLigne(repli)); return; }
+      if (e.target.closest?.('.poignee .signal, .poignee .marqueur')) e.stopPropagation();
+    }, true);
+    this.tbody.addEventListener('click', (e) => {
+      const el = e.target.closest?.('.poignee .signal, .poignee .marqueur');
+      if (!el) return;
+      e.stopPropagation();
+      if (el.classList.contains('signal')) this.o.actions.choisirSignal?.(idLigne(el));
+      else this.o.actions.choisirMarqueur?.(idLigne(el), el);
+    }, true);
     // Dépôt glissé depuis une autre fenêtre (HTML5 drag and drop).
     conteneur.addEventListener('dragover', (e) => this.#survolExterne(e));
     conteneur.addEventListener('dragleave', (e) => { if (!conteneur.contains(e.relatedTarget)) this.#finDepot(); });
@@ -145,9 +163,14 @@ export class GrilleArbre {
     this.selection = this.selection.filter((id) => this.index.has(id));
     if (this.selection.length === 0 && this.courant !== null) this.selection = [this.courant];
 
-    const frag = document.createDocumentFragment();
+    // Lignes déjà affichées, par identifiant : une ligne reconstruite identique à l'affichée garde son élément.
+    const avant = new Map();
+    for (const tr of this.tbody.children) avant.set(tr.dataset.id, tr);
+    const nouvelles = [];
     for (const r of lignes) {
       const id = r.item[this.o.cle];
+      // Cellule fournie en élément par l'hôte (Node) : il peut la modifier ensuite, la ligne n'est jamais gardée.
+      let neuve = id === this.courant;
       const tr = document.createElement('tr');
       tr.dataset.id = id;
       tr.className = [
@@ -172,9 +195,6 @@ export class GrilleArbre {
         icone.className = `signal ${s.classe ?? ''}`;
         icone.textContent = s.icone;
         if (s.titre) icone.title = s.titre;
-        icone.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); ev.preventDefault(); });
-        icone.addEventListener('mousedown', (ev) => ev.stopPropagation());
-        icone.addEventListener('click', (ev) => { ev.stopPropagation(); this.o.actions.choisirSignal?.(id); });
         poignee.appendChild(icone);
       }
       // Pastille colorée (étiquette, mode de vente…) : un clic ouvre le choix de l'hôte.
@@ -184,9 +204,6 @@ export class GrilleArbre {
         pastille.className = 'marqueur';
         pastille.style.background = m.fond;
         if (m.titre) pastille.title = m.titre;
-        pastille.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); ev.preventDefault(); });
-        pastille.addEventListener('mousedown', (ev) => ev.stopPropagation());
-        pastille.addEventListener('click', (ev) => { ev.stopPropagation(); this.o.actions.choisirMarqueur?.(id, pastille); });
         poignee.appendChild(pastille);
       }
       poignee.append('⋮⋮');
@@ -217,7 +234,6 @@ export class GrilleArbre {
           const b = document.createElement('span');
           b.className = 'repli';
           b.textContent = r.aEnfants ? icone(this.replies.has(id) ? 'deplier' : 'replier') : '';
-          b.addEventListener('mousedown', (ev) => { ev.stopPropagation(); this.basculer(id); });
           td.appendChild(b);
         }
         const v = c.valeur(r);
@@ -226,17 +242,34 @@ export class GrilleArbre {
           s.innerHTML = v.html;
           if (v.titre) td.title = v.titre;
           td.appendChild(s);
-        } else if (v instanceof Node) td.appendChild(v);
+        } else if (v instanceof Node) { td.appendChild(v); neuve = true; }
         else td.appendChild(document.createTextNode(v ?? ''));
         if (id === this.courant && i === this.colonne && !this.edition) this.#boutonRiche(td, c, r, i);
         tr.appendChild(td);
       });
-      frag.appendChild(tr);
+      const ancienne = avant.get(tr.dataset.id);
+      nouvelles.push(!neuve && ancienne?.isEqualNode(tr) ? ancienne : tr);
     }
-    this.tbody.replaceChildren(frag);
+    this.#placerLignes(nouvelles);
     this.o.actions.selection?.(this.courant, this.selection);
     if (this.edition) this.#monterEditeur();
     else this.#libererColonnes();
+  }
+
+  /**
+   * Remplace les lignes du corps par `lignes` en ne touchant que ce qui change : une ligne gardée reste en place (pas
+   * de recalcul de son style ni de sa mise en page), les autres sont insérées ou déplacées, les restantes retirées.
+   */
+  #placerLignes(lignes) {
+    const corps = this.tbody;
+    if (!corps.firstChild) { corps.append(...lignes); return; }
+    const gardees = new Set(lignes);
+    for (const tr of [...corps.children]) if (!gardees.has(tr)) tr.remove();
+    let suivant = corps.firstChild;
+    for (const tr of lignes) {
+      if (tr === suivant) { suivant = tr.nextSibling; continue; }
+      corps.insertBefore(tr, suivant);
+    }
   }
 
   /**
