@@ -76,8 +76,8 @@ public static class ErreurReprise
     public const string CorrespondancesInvalides = "REPRISE_CORRESPONDANCES_INVALIDES";
     public const string SourceIncompatible = "REPRISE_SOURCE_INCOMPATIBLE";
     public const string OptionInvalide = "REPRISE_OPTION_INVALIDE";
-    /// <summary>Une reprise tourne déjà pour cette base (une seule à la fois).</summary>
-    public const string EnCours = "REPRISE_EN_COURS";
+    /// <summary>Chaîne de l'installation absente : la connexion à la source ne peut pas être enregistrée chiffrée avec la tâche.</summary>
+    public const string ChiffrementAbsent = "REPRISE_CHIFFREMENT_ABSENT";
     /// <summary>Reprise arrêtée à la demande (ou par l'arrêt du serveur) : transaction annulée, rien d'écrit.</summary>
     public const string Interrompue = "REPRISE_INTERROMPUE";
     /// <summary>Erreur inattendue pendant la tâche de fond (détail dans le journal du serveur).</summary>
@@ -152,4 +152,11 @@ public static class CodeAnomalie
     public const string UniteTechnique = "REPRISE_UNITE_TECHNIQUE";
     /// <summary>Métré MDE repris en script : résultat recalculé différent de la quantité source (quantité source gardée) ou ligne de métré non convertie.</summary>
     public const string MetreEcart = "REPRISE_METRE_ECART";
+}
+
+/// <summary>Traitements longs de la reprise de données (↔ TRAITEMENT_REPRISE du js).</summary>
+public static class TraitementsReprise
+{
+    /// <summary>Reprise d'une base MDE ou OptimBTP lancée depuis l'écran (clé de périmètre : la base).</summary>
+    public const string Reprise = "reprise";
 }

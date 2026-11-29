@@ -7,6 +7,7 @@ import { texte } from '@logibtp/socle/dictionnaire';
 import { suivreTraitement, marquerTraitementsActifs } from '@logibtp/socle/ui';
 import { IconeTraitements } from '@logibtp/traitement/ui';
 import { TRAITEMENT_DOCUMENT } from '@logibtp/document';
+import { TRAITEMENT_REPRISE } from '@logibtp/import';
 import { api } from './api.js';
 import { urlDocument } from './codes.js';
 
@@ -30,6 +31,9 @@ declarerTraitement(TRAITEMENT_DOCUMENT.TRANSFORMATION_MULTIPLE, {
   libelle: 'traitements_btp.libelles.documents_plusieurs',
   lien: (tache, app) => (tache?.resultat?.documentId ? { aller: () => app?.naviguer(urlDocument(tache.resultat.documentId)) } : null),
 });
+
+// Reprise de données (lot 24) : suivie par la page de reprise ; hors de cette page, message et panneau seulement.
+declarerTraitement(TRAITEMENT_REPRISE.REPRISE, { libelle: 'traitements_btp.libelles.reprise' });
 
 export function libelleTraitement(code) {
   const d = declares.get(code);

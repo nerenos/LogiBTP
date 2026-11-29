@@ -383,7 +383,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - **Critère de fin** : `npm test` vert ; modification d'une période suivie jusqu'au recalcul terminé.
 - **Statut** : ABANDONNE (29/11/2026), le lot 22 étant abandonné sur mesure (3,2 s).
 
-## Lot 24 : reprise de données sur le mécanisme commun (A FAIRE)
+## Lot 24 : reprise de données sur le mécanisme commun (FAIT)
 
 - **Module** : cœur. **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `src/LogiBTP.Api/Reprise/` (`TraitementReprise` : code `reprise`, clé = base, arrêtable, avancement
@@ -398,7 +398,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
   à l'écran (D1) ; seconde demande identique mise en file (D3).
 - **Critère de fin** : `dotnet test LogiBTP.slnx` et `npm test` verts ; reprise réelle sur une copie jetable suivie à
   l'écran jusqu'au bout, puis interrompue par un redémarrage et retrouvée `INTERROMPU`.
-- **Statut** : A FAIRE — OUVERT (Q12, Q8).
+- **Statut** : FAIT (29/11/2026). Fait : `TraitementReprise` (code `reprise`, `TraitementsReprise.Reprise` ↔ `TRAITEMENT_REPRISE`, parité testée), arrêtable, clé unique par base (une demande en cours n'est plus refusée : file, D3), délai des commandes 600 s, résultat `reprise_id` / `etat` / `simulation`, droit administrateur réévalué à la prise ; `TachesReprise`, `TacheReprise`, les routes `/api/reprise/tache` et `/tache/arreter` et `ErreurReprise.EnCours` retirés ; `POST /api/reprise/executer` garde les contrôles rapides puis soumet (202) ; `GET /api/reprise` renvoie `tache` (id, état, source, simulation) de la reprise en attente ou en cours ; écran par `suivre` (suivi repris après rechargement, arrêt par `api.traitements.arreter`, états ARRETE et INTERROMPU expliqués). Écarts : la chaîne de connexion de la source est enregistrée **chiffrée** dans les paramètres de la tâche (`Chiffrement`, nouveau code `REPRISE_CHIFFREMENT_ABSENT` quand la chaîne de l'installation manque : la reprise est alors refusée) ; l'avancement passe par l'étape de la tâche (« ETAPE|élément|lignes|lues|écrites|détails »), les temps par poste (`chronos`) ne sont plus montrés en cours de reprise (ils restent dans le rapport) ; nœud de tâche vide, `ActionsDroits.Parametrer` ; `parametres-reprise.js` charge `traitements.js` à l'usage. Tests : `TraitementRepriseTests` (cœur), `CodesTests` (import), `parametres-reprise.test.js`. **Non fait** : reprise réelle sur une copie jetable suivie à l'écran puis interrompue par un redémarrage (interdit par la consigne : `logibtp_reprise` intouchable, aucune copie créée).
 
 ---
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sectionsRapport, lireSocietes, lireDecimales, dureeEcoulee, libelleEtape, compteursSuivi } from '../src/app/pages/parametres-reprise.js';
+import { sectionsRapport, lireSocietes, lireDecimales, dureeEcoulee, libelleEtape, compteursSuivi, tacheDepuisTraitement } from '../src/app/pages/parametres-reprise.js';
 
 // Écran « Reprise de données » (plan reprise-mde-optim, lot 3) : sections du rapport et saisie des sociétés OPTIM.
 const rapport = {
@@ -67,5 +67,21 @@ describe('reprise : compteurs et temps par poste du suivi', () => {
     expect(compteurs).toMatch(/^1\s?200 lignes lues dans la source · 35 fiches et pièces écrites · 9\s?000 lignes de pièces et métrés écrits$/);
     expect(postes).toBe('Temps passé : écriture des lignes et métrés 5 min 00 s (50 %) · calcul des pièces 2 min 00 s (20 %) · lecture de la source 1 min 00 s (10 %) · requêtes sur la base 2 s (0 %)');
     expect(compteursSuivi({ debut: tache.debut })).toEqual([]);
+  });
+});
+
+describe('reprise : tâche du mécanisme commun (lot 24)', () => {
+  it("l'étape « ETAPE|élément|lignes|lues|écrites|détails » redonne la forme du suivi", () => {
+    const t = tacheDepuisTraitement({ id: 'x', etat: 'EN_COURS', etape: 'DOMAINE|ANNUAIRE|12|1200|35|9000', faits: 3, total: 14, demandeur: 'admin', commence_le: '2026-11-29T10:00:00Z', arret_demande: true },
+      { source: 'MDE', simulation: true });
+    expect(t).toMatchObject({ etape: 'DOMAINE', element: 'ANNUAIRE', lignes: 12, lignes_total: 1200, ecrites: 35, details: 9000, faits: 3, total: 14, simulation: true, source: 'MDE', arret_demande: true, auteur: 'admin' });
+    expect(libelleEtape(t)).toBe('Domaine 4 / 14 : Annuaire (tiers, contacts) (12 lignes lues)');
+  });
+
+  it('étape vide : préparation ; résultat et erreur repris', () => {
+    expect(tacheDepuisTraitement({ id: 'x', etat: 'EN_ATTENTE', etape: null }).etape).toBe('PREPARATION');
+    expect(tacheDepuisTraitement({ id: 'x', etat: 'EN_ATTENTE' }).attente).toBe(true);
+    expect(tacheDepuisTraitement({ id: 'x', etat: 'TERMINE', resultat: { reprise_id: 7 } }).reprise_id).toBe(7);
+    expect(tacheDepuisTraitement({ id: 'x', etat: 'ERREUR', erreur_code: 'REPRISE_ERREUR', erreur_message: 'm' })).toMatchObject({ erreur: 'REPRISE_ERREUR', message: 'm' });
   });
 });

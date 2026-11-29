@@ -37,7 +37,7 @@ public sealed record DemandeReprise
     /// <summary>MDE : la colonne VOLUME des données techniques en surface (défaut) ou en volume (<see cref="VolumeMde"/>).</summary>
     public string? VolumeMde { get; init; }
 
-    /// <summary>Suivi de l'avancement (écran : tâche de fond, <see cref="TachesReprise"/>) ; null : aucun.</summary>
+    /// <summary>Suivi de l'avancement (écran : <see cref="TraitementReprise"/>) ; null : aucun.</summary>
     public Action<AvancementReprise>? Avancement { get; init; }
 
     /// <summary>
