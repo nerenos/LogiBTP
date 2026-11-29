@@ -39,8 +39,8 @@
 | 11 | Export comptable : écran et déclarations du cœur | cœur | 9, 10 | A FAIRE — OUVERT (Q11, Q22) |
 | 12 | Application des états-types en traitement | `modules/execution` | 2 | ABANDONNE (29/11/2026) |
 | 13 | États-types : écran et déclarations du cœur | cœur | 9, 12 | ABANDONNE (29/11/2026) |
-| 14 | Recalcul de toute la rentabilité en traitement | `modules/rentabilite` | 2 | A FAIRE — OUVERT (Q15) |
-| 15 | Recalcul de la rentabilité : écran et déclarations du cœur | cœur | 9, 14 | A FAIRE — OUVERT (Q15) |
+| 14 | Recalcul de toute la rentabilité en traitement | `modules/rentabilite` | 2 | ABANDONNE (29/11/2026) |
+| 15 | Recalcul de la rentabilité : écran et déclarations du cœur | cœur | 9, 14 | ABANDONNE (29/11/2026) |
 | 16 | Transformation de plusieurs pièces en traitement | `modules/document` | 2 | A FAIRE — OUVERT (Q2, Q14) |
 | 17 | Transformations multiples : écran et déclarations du cœur | cœur | 9, 16 | A FAIRE |
 | 18 | GED : indexation et rétention en traitement | `modules/ged` | 2, 4 | A FAIRE |
@@ -280,7 +280,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - **Critère de fin** : `npm test` vert ; application d'un type suivie jusqu'à la fin sur la copie de `logibtp_reprise`.
 - **Statut** : ABANDONNE (29/11/2026) avec le lot 12 : l'application reste synchrone.
 
-## Lot 14 : recalcul de toute la rentabilité en traitement (A FAIRE)
+## Lot 14 : recalcul de toute la rentabilité en traitement (ABANDONNE)
 
 - **Module** : `modules/rentabilite`. **Agent** : `lot-dev`. **Modèle** : opus.
 - **Mesure d'abord** (§ 7) : durée du recalcul **effectif** des chantiers ouverts (requête puis vidange du planificateur) ;
@@ -294,15 +294,15 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - **Jeux** : avancement par chantier ; planificateur et traitement simultanés → chaque chantier calculé une fois ;
   journal `rca_*` inchangé dans sa forme.
 - **Critère de fin** : `dotnet test LogiBTP.slnx` vert ; mesure consignée.
-- **Statut** : A FAIRE — OUVERT (Q15).
+- **Statut** : ABANDONNE (29/11/2026). Mesure : recalcul effectif (premier calcul, faits écrits) des 199 chantiers ouverts d'une copie jetable de `logibtp_reprise` (841 chantiers au total) par `ServiceRentabilite.RecalculerAsync`, de bout en bout : 12,7 s (0,064 s par chantier, 0 erreur), sous le seuil de 30 s (§ 7) ; même en recalculant les 841 chantiers (extrapolation à 0,064 s), environ 54 s seulement, et `recalculer-tout` ne vise que les ouverts. La route ne fait qu'enfiler et le planificateur vide la file par 20 chantiers / 5 s (D3 respectée par le verrou consultatif par chantier). Le recalcul reste en file.
 
-## Lot 15 : recalcul de la rentabilité, écran et déclarations du cœur (A FAIRE)
+## Lot 15 : recalcul de la rentabilité, écran et déclarations du cœur (ABANDONNE)
 
 - **Module** : cœur. **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `client/src/app/pages/rentabilite.js` (ligne 185 : `suivreTraitement`), `client/src/app/api.js`,
   `EcrituresBtp.cs` / `SpecialisationDroitsBtp.cs` (vérification), textes, test client.
 - **Critère de fin** : `npm test` vert ; recalcul suivi jusqu'à la fin annoncée sur la copie de `logibtp_reprise`.
-- **Statut** : A FAIRE — OUVERT (Q15).
+- **Statut** : ABANDONNE (29/11/2026) avec le lot 14 : le recalcul reste en file.
 
 ## Lot 16 : transformation de plusieurs pièces en traitement (A FAIRE)
 
