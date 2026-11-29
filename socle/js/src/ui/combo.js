@@ -18,6 +18,7 @@ export function creerCombo({ options = [], valeur = '', vide = true, titre = '' 
   champ.autocomplete = 'off';
   champ.className = 'combo';
   champ.setAttribute('role', 'combobox');
+  champ.setAttribute('aria-expanded', 'false');
   if (titre) champ.title = titre;
   const liste = [...(vide ? [{ valeur: '', libelle: '—' }] : []), ...options.map((o) => ({ ...o, valeur: o.valeur ?? '' }))];
   const egal = (a, b) => String(a ?? '') === String(b ?? '');
@@ -72,6 +73,14 @@ export function creerCombo({ options = [], valeur = '', vide = true, titre = '' 
   return champ;
 }
 
+/** Texte propre d'un <label> (sans les champs qu'il contient : options du <select>, saisie du combo). */
+function texteEtiquette(label) {
+  if (!label) return '';
+  const copie = label.cloneNode(true);
+  copie.querySelectorAll('select, input, textarea, button').forEach((x) => x.remove());
+  return copie.textContent.replace(/\s+/g, ' ').trim();
+}
+
 const VALEUR_SELECT = typeof HTMLSelectElement === 'undefined' ? null : Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
 
 /**
@@ -87,7 +96,9 @@ export function comboDepuisSelect(select) {
   const construire = () => {
     const c = creerCombo({ options: options(), valeur: VALEUR_SELECT.get.call(select), vide: false, titre: select.title });
     c.disabled = select.disabled;
-    if (select.getAttribute('aria-label')) c.setAttribute('aria-label', select.getAttribute('aria-label'));
+    // Nom du champ : celui du <select> (aria-label, sinon son <label>, qui ne désigne que le <select> masqué).
+    const nom = select.getAttribute('aria-label') ?? texteEtiquette(select.labels?.[0]);
+    if (nom) c.setAttribute('aria-label', nom);
     // La frappe dans le combo ne regarde que lui : les écouteurs de la page ne voient que le <select>.
     c.addEventListener('input', (e) => e.stopPropagation());
     c.addEventListener('change', (e) => {

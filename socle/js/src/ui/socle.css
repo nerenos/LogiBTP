@@ -324,3 +324,11 @@ input[type=checkbox].interrupteur:checked::before { left: calc(100% - 1.02em); }
 input[type=checkbox].interrupteur:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 input[type=checkbox].interrupteur:disabled { cursor: default; opacity: 0.6; }
 input[type=checkbox].interrupteur.herite { opacity: 0.45; border-style: dashed; }
+
+/* Contraste élevé (couleurs imposées par le système) : les repères faits de fonds ou de bords colorés disparaissent ;
+   le focus, la cellule courante de la grille et l'option active des listes gardent un contour du système. */
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid Highlight !important; outline-offset: 1px; }
+  .grille td.cellule { outline: 2px solid Highlight; outline-offset: -2px; }
+  .liste-deroulante [role="option"].active { outline: 2px solid Highlight; outline-offset: -2px; }
+}

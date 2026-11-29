@@ -3,6 +3,11 @@
 .groupe { display: flex; gap: 0.35rem; align-items: center; }
 .page-titre { font-size: 1.2rem; margin: 0 0 0.5rem; }
 .page-simple { padding: 2rem; }
+/* Lien « Aller au contenu » (application.js) : hors de l'écran, visible quand il reçoit le focus (premier Tab). */
+.lien-evitement { position: fixed; left: 0.5rem; top: 0.5rem; z-index: 2000; padding: 0.4rem 0.8rem; border: 2px solid var(--accent); border-radius: 6px;
+  background: var(--surface); color: var(--accent); font-weight: 600; text-decoration: none; transform: translateY(-200%); }
+.lien-evitement:focus { transform: none; }
+#pages:focus { outline: none; }
 /* Connexion (module Authentification) : formulaire centré, erreurs en rouge. */
 .page-connexion { flex: 1; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 3rem 1rem; }
 .carte.connexion { width: min(26rem, 100%); display: flex; flex-direction: column; gap: 0.5rem; }

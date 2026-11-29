@@ -63,6 +63,7 @@ export class Application {
     activerDates(document.body);
     // Infobulles du thème à la place des bulles natives des attributs title (I8).
     activerInfobulles();
+    this.#lienEvitement();
     // Tiers et contacts choisis dans une vraie liste (I1) : injectés dans le module Annuaire.
     brancherChoixAnnuaire();
     // Rechargement (F5, Vite) : la page quittée reste affichée pendant le démarrage au lieu d'un écran vide.
@@ -352,6 +353,17 @@ export class Application {
     }
     const prefere = this.preferences.get('nouvelleFenetre');
     this.naviguer(url, { nouvelleFenetre: prefere ? !nouvelleFenetre : nouvelleFenetre });
+  }
+
+  /** Lien « Aller au contenu », visible au premier Tab : passe le bandeau et donne le focus à la page. */
+  #lienEvitement() {
+    const pages = document.querySelector('#pages');
+    const a = document.createElement('a');
+    a.className = 'lien-evitement';
+    a.href = '#pages';
+    a.textContent = texte('navigation_btp.application.aller_contenu');
+    a.addEventListener('click', (e) => { e.preventDefault(); pages.focus(); });
+    document.body.prepend(a);
   }
 
   #lien(e, milieu = false) {

@@ -5593,6 +5593,7 @@
       "perdue_pwa": "Serveur injoignable : consultation des données gardées sur ce poste, enregistrements impossibles",
       "perdue": "L'API ne répond plus : les modifications ne peuvent pas être enregistrées",
       "retrouvee": "API de nouveau connectée",
+      "aller_contenu": "Aller au contenu",
       "injoignable_titre": "Serveur injoignable",
       "reessayer": "Réessayer maintenant",
       "fermeture_refusee": "Le navigateur ne laisse fermer par l'application que les fenêtres qu'elle a ouvertes : fermez celle-ci avec Ctrl+W",
