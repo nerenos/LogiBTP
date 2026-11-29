@@ -9,5 +9,5 @@ export { remplacerVariables, texteBrut, formaterValeur, echapperHtml } from './l
 export { dateLocale, aujourdhui, numeroJour, depuisNumero, ajouterJours, joursEntre, jourSemaine, joursDuMois, ajouterMois, completerDate, texteDate } from './dates.js';
 export {
   NIVEAU_NOTIFICATION, PROFIL, ACTION_DROIT, PORTEE_DROIT, NIVEAU_CONFIDENTIALITE, ERREUR_ENREGISTREMENT, TYPE_ECRITURE,
-  ORIGINE_ECRITURE, GARDE_FOU, MODELE_PLAFOND, ERREUR_AGENT,
+  ORIGINE_ECRITURE, GARDE_FOU, MODELE_PLAFOND, ERREUR_AGENT, ETAT_TRAITEMENT, ERREUR_TRAITEMENT, SUJET_DIFFUSION,
 } from '../codes.js';

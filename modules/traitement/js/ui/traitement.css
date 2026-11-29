@@ -1,0 +1,18 @@
+/* Module Traitement : icône de la barre et panneau. Couleurs : variables de personnalisation/theme.css. */
+.traitement-icone { position: relative; }
+.traitement-pastille { position: absolute; top: -0.35em; right: -0.35em; min-width: 1.3em; padding: 0 0.3em; border-radius: 1em; text-align: center; font-size: 0.75em; background: var(--traitement-pastille-fond); color: var(--traitement-pastille-texte); }
+.traitement-pastille[hidden] { display: none; }
+.traitement-panneau-dialogue { min-width: min(60em, 95vw); }
+.traitement-barre { display: flex; flex-wrap: wrap; gap: 0.75em; align-items: center; justify-content: space-between; }
+.traitement-filtres { display: flex; flex-wrap: wrap; gap: 0.75em; align-items: center; margin-block: 0.5em; }
+.traitement-table { width: 100%; border-collapse: collapse; margin-block: 0.5em; }
+.traitement-table th { text-align: left; }
+.traitement-table tr.actif { background: var(--traitement-fond-actif); }
+.traitement-table tr.fini { color: var(--traitement-fini); }
+.traitement-table td.actions { white-space: nowrap; text-align: right; }
+.traitement-etat.ERREUR { color: var(--traitement-erreur); }
+.traitement-etat.INTERROMPU, .traitement-etat.ARRETE { color: var(--traitement-avertissement); }
+.traitement-etat.TERMINE { color: var(--traitement-succes); }
+.traitement-avancement { display: block; height: 0.4em; margin-top: 0.2em; border-radius: 0.2em; background: var(--traitement-barre-fond); }
+.traitement-avancement > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.traitement-erreur { color: var(--traitement-erreur); display: block; font-size: 0.9em; }

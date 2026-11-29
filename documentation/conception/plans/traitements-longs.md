@@ -32,7 +32,7 @@
 | 4 | Composant `suivreTraitement` et message de fin | socle (client) | 3 | FAIT (29/11/2026) |
 | 5 | Schéma et magasin PostgreSQL des tâches | `modules/traitement` (nouveau) | 1 | FAIT (29/11/2026) |
 | 6 | Routes de suivi, reprise au démarrage, purge, documentation | `modules/traitement` | 2, 5 | FAIT (29/11/2026) |
-| 7 | Panneau « Traitements » du module | `modules/traitement` | 4, 6 | A FAIRE — OUVERT (Q21) |
+| 7 | Panneau « Traitements » du module | `modules/traitement` | 4, 6 | FAIT (29/11/2026) |
 | 8 | Branchement du cœur serveur : services, droits, écritures, utilisateur hors requête | cœur | 6 | A FAIRE — OUVERT (Q4, Q11, Q13) |
 | 9 | Branchement du cœur client : abonnement global, panneau, planning | cœur | 4, 7, 8 | A FAIRE — OUVERT (Q21, Q23) |
 | 10 | Export comptable en traitement (pilote) | `modules/comptabilite` | 2 | A FAIRE — OUVERT (Q8, Q10, Q14) |
@@ -177,7 +177,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - **Critère de fin** : `dotnet test LogiBTP.slnx` vert ; `npm run rapport-dependances` relancé.
 - **Statut** : FAIT (29/11/2026). Écarts : `ServiceSuiviTraitements.cs` (service par portée : lecture, liste, arrêt, relance, testable sans HTTP) et `VueTache` (JSON snake_case : champs de `InstantaneTache` + `resultat` décodé, `erreur_code`, `erreur_message`, `demandeur`, `rattaches`, dates, `peut_arreter`, `peut_relancer` ; ni paramètres ni nœud) ; les champs lus par `suivreTraitement` correspondent, client du socle inchangé ; tâche interdite ou inconnue : 404 `TRAITEMENT_INTROUVABLE` (existence non révélée) ; sans `IDroits` branché, seuls demandeur, rattachés et administrateur lisent ; arrêt et relance : demandeur ou administrateur (403 `ACCES_REFUSE` sinon), relance d'une tâche non finie : 409 `TRAITEMENT_NON_RELANCABLE` (code ajouté, JS ↔ C#, `ERREUR_TRAITEMENT` / `ErreursTraitement`) ; la liste rend les tâches du compte (demandées ou rattachées) actives ou finies depuis un jour, toutes pour l'administrateur ; `OptionsModuleTraitement` (section `ModuleTraitement` : `BattementPerime` 2 min, `ConservationJours` 30, `HeurePurge` 3, `PurgeActive`, `LimiteListe`, `Recentes`) ; `DemarrageTraitements` (`IHostedService`, base injoignable notée sans bloquer l'API) ; `PurgeTraitements` (`BackgroundService`, interrompt aussi les battements périmés à chaque passage nocturne) ; `AddModuleTraitement(configuration?)` enregistre tout ; `MapModuleTraitement(RouteGroupBuilder)` sous `/traitements` sans déclaration de droits ni d'écritures (lot 8 : `/api/traitements` en `Session` ; `arreter` et `relancer` en `Action`) ; `MODULES.md` et `modules/traitement/CLAUDE.md` non touchés (règle de la procédure : tâche au TODO) ; aucune dépendance ajoutée (rapport non régénéré : `node_modules` du worktree incomplet, versions illisibles).
 
-## Lot 7 : panneau « Traitements » du module (A FAIRE)
+## Lot 7 : panneau « Traitements » du module (FAIT)
 
 - **Module** : `modules/traitement`. **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `modules/traitement/js/package.json` (`@logibtp/traitement`), `js/src/index.js`,
@@ -190,7 +190,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - **Jeux** : état sans DOM du panneau (compteur, tri, actions permises selon l'état et le demandeur) ; clés et icônes
   présentes.
 - **Critère de fin** : `npm test --workspace @logibtp/traitement` et `npm test` verts.
-- **Statut** : A FAIRE — OUVERT (Q21).
+- **Statut** : FAIT (29/11/2026). Écarts : `ui/panneau-traitements.js` porte deux classes, `PanneauTraitements` (liste, filtres état et demandeur par `creerCombo` en mode `administration: true` : la page d'administration est le même composant, la route `GET /api/traitements` rendant toute la base à l'administrateur) et `IconeTraitements` (icône, pastille, fenêtre `ouvrirModale`) ; état sans DOM dans `js/src/panneau.js` (`compter`, `trier`, `actionsPermises`, `filtrer`, `remplacer`) ; le panneau relit `GET /api/traitements/{id}` à chaque événement de diffusion et recharge la liste à la reconnexion ; le nom lisible (`libelle(code)`), le lien vers le résultat (`lien(tache)`) et le suivi d'une relance (`suivre`) sont fournis par le cœur (lot 9) ; `ETAT_TRAITEMENT`, `ERREUR_TRAITEMENT` et `SUJET_DIFFUSION` n'étaient pas exportés par `@logibtp/socle` : ajoutés à `socle/js/src/calcul/index.js` ; `modules/traitement/js/vitest.config.js` aliase `@logibtp/socle*` vers le socle de ce dépôt (le `node_modules` du worktree pointe vers un autre dépôt) ; la couche `modules/traitement/js/personnalisation` est déclarée dans `client/personnalisation/couches.js` dès ce lot (le test `personnalisation.test.js` l'exige) ; reste au lot 9 la feuille `traitement.css`, l'icône dans la barre et les libellés de chaque traitement. Aucun raccourci de touche en dur (`F5` déclaré par `declarerRaccourcis`).
 
 ## Lot 8 : branchement du cœur serveur, services, droits, écritures, utilisateur hors requête (A FAIRE)
 
