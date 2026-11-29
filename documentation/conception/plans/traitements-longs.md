@@ -45,8 +45,8 @@
 | 17 | Transformations multiples : écran et déclarations du cœur | cœur | 9, 16 | A FAIRE |
 | 18 | GED : indexation et rétention en traitement | `modules/ged` | 2, 4 | A FAIRE |
 | 19 | GED : déclarations du cœur | cœur | 9, 18 | A FAIRE |
-| 20 | Revalorisation du stock en traitement | `modules/stock` | 2 | A FAIRE |
-| 21 | Revalorisation du stock : écran et déclarations du cœur | cœur | 9, 20 | A FAIRE |
+| 20 | Revalorisation du stock en traitement | `modules/stock` | 2 | ABANDONNE (29/11/2026) |
+| 21 | Revalorisation du stock : écran et déclarations du cœur | cœur | 9, 20 | ABANDONNE (29/11/2026) |
 | 22 | Recalcul de la bibliothèque en traitement | `modules/bibliotheque` | 2, 4 | A FAIRE — OUVERT (Q18) |
 | 23 | Bibliothèque : déclarations du cœur | cœur | 9, 22 | A FAIRE — OUVERT (Q18) |
 | 24 | Reprise de données sur le mécanisme commun | cœur | 9 | A FAIRE — OUVERT (Q12, Q8) |
@@ -345,7 +345,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - **Critère de fin** : `npm test` et `dotnet test LogiBTP.slnx` verts ; indexation suivie jusqu'à la fin.
 - **Statut** : ABANDONNE (29/11/2026) avec le lot 18 : les routes GED restent synchrones.
 
-## Lot 20 : revalorisation du stock en traitement (A FAIRE)
+## Lot 20 : revalorisation du stock en traitement (ABANDONNE)
 
 - **Module** : `modules/stock`. **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Mesure d'abord** (§ 7) : `logibtp_reprise` n'a aucun mouvement de stock ; mesure sur une base de démonstration
@@ -353,15 +353,15 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - **Fichiers** : `modules/stock/dotnet/LogiBTP.Stock.Web/TraitementRevalorisation.cs` (code `stock.revaloriser`, clé =
   base, par article, arrêtable), `ServiceStock.cs` (ligne 558 : route → soumission), tests du module.
 - **Critère de fin** : `dotnet test LogiBTP.slnx` vert ; mesure consignée.
-- **Statut** : A FAIRE.
+- **Statut** : ABANDONNE (29/11/2026). Faute de jeu chargé, mesure sur copie jetable de `logibtp` (supprimée, absence vérifiée dans `pg_database` ; `logibtp_reprise` : 0 mouvement, 2 412 valeurs ; `logibtp_demo` : 0) : seule base avec des événements, 120 mouvements sur 2 articles (106 et 14), 10 comptages. Coût unitaire (rejeu SQL d'un article de 106 mouvements, relecture des trois tables d'événements, réécriture de tous ses PMP, mise à jour de la valeur) : 22 ms par article ; `RevaloriserToutAsync` sur les 2 articles réels : environ 0,05 s. Extrapolation explicite et pessimiste (les 2 412 articles valorisés, tous à 106 mouvements, tous réécrits) : 53 s en SQL seul, hors surcoût EF ; hypothèse sans donnée réelle (aucune base ne compte plus de 2 articles avec événements), et `revaloriser` est une action d'administration rare. La route reste synchrone ; à remesurer sur une base chargée de mouvements si un client en a plusieurs milliers.
 
-## Lot 21 : revalorisation du stock, écran et déclarations du cœur (A FAIRE)
+## Lot 21 : revalorisation du stock, écran et déclarations du cœur (ABANDONNE)
 
 - **Module** : cœur. **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `client/src/app/stock/parametres.js` (ligne 36 : `suivreTraitement`, message avec le nombre
   d'articles), `client/src/app/api.js`, `EcrituresBtp.cs` / `SpecialisationDroitsBtp.cs` (vérification), textes, test.
 - **Critère de fin** : `npm test` vert.
-- **Statut** : A FAIRE.
+- **Statut** : ABANDONNE (29/11/2026) avec le lot 20 : la route de revalorisation reste synchrone.
 
 ## Lot 22 : recalcul de la bibliothèque en traitement (A FAIRE)
 
