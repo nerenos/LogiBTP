@@ -5392,6 +5392,10 @@
         "parametres_reprise": {
           "libelle": "Reprise de données (MDE, OptimBTP)",
           "titre": "Remplir une base neuve depuis l'ancien logiciel : simulation, rapport, fusion des doublons, reprise"
+        },
+        "parametres_traitements": {
+          "libelle": "Traitements de la société",
+          "titre": "Tous les traitements longs de la base : état, avancement, arrêt, relance"
         }
       },
       "fenetres": {
@@ -8368,6 +8372,12 @@
       "majs": "{{nombre}} mis à jour",
       "bilan": "Bibliothèque : {{bilan}}"
     }
+  },
+  "traitements_btp": {
+    "routes": {
+      "administration": "Traitements de la société"
+    },
+    "libelles": {}
   },
   "parametres_btp": {
     "general": {

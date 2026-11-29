@@ -51,7 +51,8 @@
     "@logibtp/rentabilite": "0.1.0",
     "@logibtp/socle": "0.2.0",
     "@logibtp/sous-traitance": "0.2.0",
-    "@logibtp/stock": "0.2.0"
+    "@logibtp/stock": "0.2.0",
+    "@logibtp/traitement": "0.1.0"
   },
   "devDependencies": {
     "vite": "^7.1.0",

@@ -96,6 +96,8 @@ export class Application {
     if (this.session?.connecte) await this.chargerModules();
     this.rendreInfos();
     if (this.session?.connecte && !this.session.mdp_a_changer) this.#surveillerNotifications();
+    // Traitements longs : abonnement global (message de fin sur n'importe quelle page), icône et compteur du bandeau.
+    if (this.session?.connecte && !this.session.mdp_a_changer) { this.traitements = (await import('./traitements.js')).demarrerTraitements(this); this.rendreInfos(); }
 
     this.fenetres = new GestionFenetres({
       etat: () => this.etatFenetre(),
@@ -420,8 +422,10 @@ export class Application {
     const s = this.societe;
     this.bandeau.infos(`${s ? `<span class="bandeau-societe" title="${s.principale ? texteHtml('navigation_btp.application.base_principale') : texteHtml('navigation_btp.application.base_societe', { societe: s.libelle, code: s.code })}">${iconeHtml('authentification_btp_societe')} <span class="bandeau-info-texte">${echapper(s.libelle)}</span></span>` : ''}
       ${this.#etatApi()}${this.#attentes()}
-      ${this.session?.connecte ? `${this.#usurpation()}${this.#cloche()}<a href="/compte" title="${texteHtml('navigation_btp.application.mon_compte', { nom: this.session.libelle ?? this.session.code })}">${iconeHtml('authentification_btp_compte')} <span class="bandeau-info-texte">${echapper(this.utilisateur())} · ${echapper(this.profil())}</span></a>`
+      ${this.session?.connecte ? `${this.#usurpation()}${this.traitements ? '<span data-place-traitements></span>' : ''}${this.#cloche()}<a href="/compte" title="${texteHtml('navigation_btp.application.mon_compte', { nom: this.session.libelle ?? this.session.code })}">${iconeHtml('authentification_btp_compte')} <span class="bandeau-info-texte">${echapper(this.utilisateur())} · ${echapper(this.profil())}</span></a>`
         : `<a href="/connexion">${iconeHtml('authentification_btp_compte')} <span class="bandeau-info-texte">${texteHtml('authentification_btp.connexion.se_connecter')}</span></a>`}`);
+    // L'icône des traitements est un élément persistant (compteur et panneau vivants) : replacé après chaque rendu des infos.
+    document.querySelector('[data-place-traitements]')?.replaceWith(this.traitements.bouton);
   }
 
   /** État de l'API dans le bandeau : vert si connectée, rouge si elle ne répond plus. */

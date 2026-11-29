@@ -7,7 +7,8 @@ import { ECHELLES, versMinutes, depuisMinutes, debutUnite, periodeFlottante, auj
 import { VuePlanning } from '@logibtp/planning/ui';
 import { ecrireDuree, lireDuree } from '@logibtp/pointage';
 import { api } from '../api.js';
-import { ecouter } from '../diffusion.js';
+// Diffusion du socle (`@logibtp/socle/diffusion` une fois le paquet résolu vers ce dépôt : même fichier).
+import { ecouter } from '../../../../socle/js/src/diffusion.js';
 import { RessourcesTache, rendreOngletRessources, TYPE_GLISSER_RESSOURCE } from '../planning/ressources-tache.js';
 import { ouvrirConge } from '../pointage/conges.js';
 import { ETATS_TACHE, COULEURS_ETAT, ORIGINE_TERRAIN } from '../planning/etats.js';

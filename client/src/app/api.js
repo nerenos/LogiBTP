@@ -706,6 +706,13 @@ export const api = {
   // Modules activés par société (db/193) et référentiel des services (membres : individus de notre société).
   modules: () => appel('GET', '/modules'),
   etatInstallation: () => appel('GET', '/installation/etat'),
+  /** Traitements longs du serveur (module Traitement) : tâches du compte (toute la base pour l'administrateur), lecture, arrêt, relance. */
+  traitements: {
+    liste: () => appel('GET', '/traitements'),
+    lire: (id) => appel('GET', `/traitements/${encodeURIComponent(id)}`),
+    arreter: (id) => appel('POST', `/traitements/${encodeURIComponent(id)}/arreter`),
+    relancer: (id) => appel('POST', `/traitements/${encodeURIComponent(id)}/relancer`),
+  },
   /** Reprise d'une base MDE ou OptimBTP (module Import, plan reprise-mde-optim, lot 3) : administrateur. */
   reprise: {
     etat: () => appel('GET', '/reprise'),
