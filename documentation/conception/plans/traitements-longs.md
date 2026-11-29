@@ -325,7 +325,7 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
 - **Critère de fin** : `npm test` vert ; transformation de plusieurs centaines de pièces suivie jusqu'à la fin.
 - **Statut** : FAIT (29/11/2026), déclarations seules. Aucun écran n'appelle `api.transformerPlusieurs` (seul `api.js:687` et la route MCP la référencent) : rien à brancher sur le `202`, l'écran futur devra suivre par `suivre` de `client/src/app/traitements.js`. Fait : `declarerTraitement('documents.plusieurs')` (nom `traitements_btp.libelles.documents_plusieurs` dans `client/personnalisation/fr.json`, lien vers `urlDocument(resultat.documentId)` à la fin) et test `client/test/traitements.test.js`. Vérifié sans changement : `/api/documents/plusieurs` déclarée en `Lot` (`EcrituresBtp.Routes`) et sous le nœud `documents` (`SpecialisationDroitsBtp.Routes`) ; nœud de tâche vide cohérent avec `ReevaluationDroitsBtp` (l'exécuteur saute le contrôle de nœud, `ReevaluerAsync` reprend le profil actuel du compte, puis `TransformerPlusieurs` revérifie `Creer` sur la cible et `Transformer` sur chaque source par `VerifierDroit` / `IDroits` avec l'utilisateur réévalué : un droit retiré donne `ACCES_REFUSE`). Tests : `npm test` vert ; `dotnet test` : seuls les 2 échecs connus de `RelancesBtpTests` / `PvLeveeReservesTests` du cœur. Transformation de plusieurs centaines de pièces suivie jusqu'à la fin : non faite faute d'écran.
 
-## Lot 18 : GED, indexation et rétention en traitement (A FAIRE)
+## Lot 18 : GED, indexation et rétention en traitement (ABANDONNE)
 
 - **Module** : `modules/ged`. **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Mesure d'abord** (§ 7) : `POST /api/ged/indexation` et `POST /api/ged/retention/appliquer` mesurées séparément ;
@@ -335,15 +335,15 @@ enfin 24. Les lots 3 et 4 peuvent avancer en parallèle des lots 2 et 5.
   (lignes 109 et 116), `modules/ged/js/src/fournisseurs.js` (réponse `202` suivie par `suivreTraitement`), tests du
   module (serveur et vitest). Documents rangés sous le nom de la base (`SocieteCourante.Base`) : inchangé.
 - **Critère de fin** : `dotnet test LogiBTP.slnx` et `npm test` verts ; mesures consignées.
-- **Statut** : A FAIRE.
+- **Statut** : ABANDONNE (29/11/2026). Mesure sur copie jetable de `logibtp_reprise` (supprimée, absence vérifiée dans `pg_database`) : la base ne compte que 208 documents JPEG (tous `A_FAIRE`, sans échéance de rétention), donc coût unitaire mesuré et extrapolé. Rétention : `f_ged_archiver` sur les 208 documents, 1,4 s (7 ms par document) ; 30 s n'exigeraient pas moins de 4 000 documents échus en une application. Indexation : `IndexerEnAttente` traite 200 documents au plus par appel ; extraction d'un PDF de 38 Ko (5 300 caractères) par `ExtractionTexte` : 12,5 ms, une image : lecture nulle (`SANS_TEXTE`) ; 200 documents font 2,5 s, et il faudrait des PDF 12 fois plus lourds en moyenne pour atteindre 30 s. Les deux routes restent synchrones.
 
-## Lot 19 : GED, déclarations du cœur (A FAIRE)
+## Lot 19 : GED, déclarations du cœur (ABANDONNE)
 
 - **Module** : cœur. **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `EcrituresBtp.cs` / `SpecialisationDroitsBtp.cs` (vérification des routes déjà en `Lot`), écran du cœur
   qui monte les fournisseurs GED si un message de fin y est attendu, textes, test.
 - **Critère de fin** : `npm test` et `dotnet test LogiBTP.slnx` verts ; indexation suivie jusqu'à la fin.
-- **Statut** : A FAIRE.
+- **Statut** : ABANDONNE (29/11/2026) avec le lot 18 : les routes GED restent synchrones.
 
 ## Lot 20 : revalorisation du stock en traitement (A FAIRE)
 
