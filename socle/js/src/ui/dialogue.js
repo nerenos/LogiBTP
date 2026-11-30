@@ -26,9 +26,11 @@ export function ouvrirDialogue({ titre = '', message = '', html, boutons = [], v
     const id = `dialogue-${++compteur}`;
     d.className = `dialogue${classe ? ` ${classe}` : ''}`;
     if (titre) d.setAttribute('aria-labelledby', `${id}-titre`);
+    // Message relié à la fenêtre : lu par le lecteur d'écran à l'ouverture, après le titre.
+    d.setAttribute('aria-describedby', `${id}-corps`);
     d.innerHTML = `
       ${titre ? `<h3 class="dialogue-titre" id="${id}-titre">${echapper(titre)}</h3>` : ''}
-      <div class="dialogue-corps">${corps(message, html)}</div>
+      <div class="dialogue-corps" id="${id}-corps">${corps(message, html)}</div>
       <div class="dialogue-boutons">${boutons.map((b, i) => `<button type="button" data-bouton="${i}" class="${b.principal ? 'principal' : ''}${b.danger ? ' danger' : ''}">${echapper(b.libelle)}</button>`).join('')}</div>`;
     let fini = false;
     // Comme les fenêtres du navigateur, la question garde le clavier : Échap la ferme avant tout autre gestionnaire
@@ -73,6 +75,8 @@ export function confirmer(message, { titre = texte('socle.dialogue.confirmation'
   return ouvrirDialogue({
     titre, message, html, classe, valeurAnnulation: false,
     boutons: [{ libelle: annuler, valeur: false }, { libelle: ok, valeur: true, principal: true, danger }],
+    // Action destructive : le focus part sur Annuler (un Entrée réflexe ne supprime pas).
+    focus: danger ? '[data-bouton="0"]' : undefined,
   });
 }
 
@@ -114,6 +118,18 @@ export function saisir(message, defaut = '', {
  * `surEchap` au lieu de fermer le <dialog> (la fenêtre garde sa propre fermeture, qui retire l'élément).
  */
 export function ouvrirModale(dialogue, surEchap) {
+  // Focus rendu à l'élément d'origine quand la fenêtre est retirée du document (par fermerModale ou un simple
+  // remove()) et que le focus est resté sur la page (WCAG 2.4.3).
+  const origine = document.activeElement;
+  if (origine && origine !== document.body && !dialogue.contains(origine)) {
+    const veille = new MutationObserver(() => {
+      if (dialogue.isConnected) return;
+      veille.disconnect();
+      const actif = document.activeElement;
+      if ((!actif || actif === document.body) && origine.isConnected) origine.focus?.();
+    });
+    veille.observe(document.body, { childList: true, subtree: true });
+  }
   dialogue.addEventListener('cancel', (e) => { e.preventDefault(); surEchap?.(); });
   // Fermée par le navigateur malgré tout (Échap répété) : rouverte tant que la fenêtre ne s'est pas retirée. Pas de
   // `closedby="none"` : il supprime aussi l'événement `cancel`, donc Échap (vérifié dans Chromium, 29/11/2026).
@@ -121,4 +137,10 @@ export function ouvrirModale(dialogue, surEchap) {
   if (!dialogue.isConnected) document.body.append(dialogue);
   if (!dialogue.open) dialogue.showModal();
   return dialogue;
+}
+
+/** Ferme et retire une fenêtre ouverte par `ouvrirModale` ; le focus revient à l'élément qui l'a ouverte. */
+export function fermerModale(dialogue) {
+  if (dialogue.open) dialogue.close();
+  dialogue.remove();
 }

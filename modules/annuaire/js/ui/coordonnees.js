@@ -207,14 +207,14 @@ export function dialogue(titre, html, action = null, { large = false } = {}) {
     <header><h2>${echapper(titre)}</h2><button type="button" data-fermer title="${texteHtml('commun.fermer_echap')}">${iconeHtml('retirer')}</button></header>
     <div class="fiche-dialogue-corps">${html}</div>
     <footer><span class="fiche-dialogue-message"></span>${action ? `<button type="button" data-annuler>${texteHtml('commun.annuler')}</button><button type="button" class="principal" data-ok>${echapper(action)}</button>` : `<button type="button" data-annuler>${texteHtml('commun.fermer')}</button>`}</footer></section>`;
-  ouvrirModale(fond);
   let resoudre;
   const resultat = new Promise((r) => { resoudre = r; });
   const fermer = (v = false) => { fond.remove(); resoudre(v); };
+  // Échap : par ouvrirModale (événement cancel) ; le focus revient au déclencheur à la fermeture.
+  ouvrirModale(fond, () => fermer());
   fond.querySelector('[data-fermer]').addEventListener('click', () => fermer());
   fond.querySelector('[data-annuler]').addEventListener('click', () => fermer());
   fond.querySelector('[data-ok]')?.addEventListener('click', () => fermer(true));
-  fond.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermer(); } });
   (fond.querySelector('input, select, [data-ok], [data-annuler]'))?.focus();
   return { corps: fond.querySelector('.fiche-dialogue-corps'), message: fond.querySelector('.fiche-dialogue-message'), fermer, resultat, fond };
 }

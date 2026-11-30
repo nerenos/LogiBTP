@@ -51,7 +51,10 @@ export function notifier({ titre, message = '', details = [], niveau = 'erreur',
   if (typeof document === 'undefined') return { fermer() {}, element: null };
   const d = document.createElement('dialog');
   d.className = `notification ${lvl}`;
-  d.setAttribute('role', lvl === 'erreur' ? 'alertdialog' : 'dialog');
+  // Fenêtre non modale qui ne prend pas le focus : rôle dialog (alertdialog annoncerait une question modale) ;
+  // l'annonce passe par la pile aria-live.
+  d.setAttribute('role', 'dialog');
+  d.setAttribute('aria-label', t);
   d.innerHTML = `<header><strong>${echapper(t)}</strong>
       <button type="button" class="bouton-icone" data-fermer title="${texteHtml('socle.notification.fermer')}" aria-label="${texteHtml('socle.notification.fermer')}">${iconeHtml('retirer')}</button></header>
     <div class="notification-corps">${corpsNotificationHtml({ message, details })}</div>

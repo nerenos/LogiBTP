@@ -141,7 +141,11 @@
       "inserer_variable": "Insérer une variable",
       "variable": "Variable…",
       "aide_consultation": "Consultation seule : libellé non modifiable · Échap : fermer",
-      "aide_saisie": "Entrée : paragraphe · Maj+Entrée : retour à la ligne · Ctrl+Entrée : valider · Échap : annuler"
+      "aide_saisie": "Entrée : paragraphe · Maj+Entrée : retour à la ligne · Ctrl+Entrée : valider · Échap : annuler",
+      "raccourcis": {
+        "groupe": "Mise en forme d’un libellé",
+        "valider": "Valider le libellé"
+      }
     },
     "densite": {
       "confortable": "Confortable",
