@@ -385,6 +385,7 @@ dialog.dialogue-structure label.large input.combo { width: 100%; }
 .edition-actions { margin-left: auto; display: inline-flex; gap: 0.4rem; }
 .edition-alertes { padding: 0.4rem 0.8rem; background: color-mix(in srgb, var(--alerte) 12%, var(--fond)); border-bottom: 1px solid var(--bord); max-height: 8rem; overflow: auto; }
 .edition-alertes ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
+.edition-pages > .aide { color: var(--edition-texte-apercu); }
 .edition-pages { flex: 1; overflow: auto; background: var(--edition-fond-apercu); padding: 1rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
 .edition-page { position: relative; }
 .edition-page svg { display: block; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); background: var(--edition-papier); }
@@ -480,6 +481,7 @@ iframe.edition-impression { position: fixed; width: 0; height: 0; border: 0; vis
 .crm-objet { display: flex; flex-direction: column; margin: .75rem 0 .5rem; }
 .crm-objet input { font-size: 1.05em; }
 .crm-riche { border: 1px solid var(--bord); border-radius: .3rem; background: var(--surface); }
+.crm-riche:focus-within { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
 .crm-riche-outils { display: flex; gap: .2rem; padding: .2rem; border-bottom: 1px solid var(--bord); }
 .crm-riche-texte { min-height: 8rem; padding: .5rem; outline: none; }
 .crm-options { display: flex; flex-wrap: wrap; gap: 1rem; margin: .5rem 0; }

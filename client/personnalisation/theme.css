@@ -134,9 +134,9 @@
 
 /* Textes posés sur une couleur pleine (bouton actif, pastille d'état), aperçu des éditions, pastille de compteur. */
 :root {
-  --texte-sur-accent: #fff;
   --texte-sur-couleur: #fff;
-  --edition-fond-apercu: #7d838c;
+  --edition-fond-apercu: #6b717a;
+  --edition-texte-apercu: #ffffff;
   --edition-papier: #fff;
   --edition-numero: #fff;
   --pastille-compteur-fond: #dc2626;
@@ -148,8 +148,8 @@
    couleurs d'impression et corps des courriels inchangés. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --texte-sur-accent: #16181c;
     --edition-fond-apercu: #2b2f36;
+    --edition-texte-apercu: #e6e8eb;
     --edition-numero: #e6e8eb;
     --pointage-avertissement-texte: #fbbf72;
     --borne-test-fond: #3a2e1a;
@@ -169,8 +169,8 @@
   }
 }
 :root[data-theme="dark"] {
-  --texte-sur-accent: #16181c;
   --edition-fond-apercu: #2b2f36;
+  --edition-texte-apercu: #e6e8eb;
   --edition-numero: #e6e8eb;
   --pointage-avertissement-texte: #fbbf72;
   --borne-test-fond: #3a2e1a;

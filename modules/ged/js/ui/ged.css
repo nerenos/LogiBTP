@@ -101,6 +101,7 @@
 .ged-icones { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.3rem; padding: 0.5rem; }
 .ged-tuile { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.45rem 0.3rem; border-radius: 5px; cursor: pointer; text-align: center; outline: none; }
 .ged-tuile:hover { background: var(--ged-survol); }
+.ged-tuile:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .ged-tuile-ico { position: relative; font-size: 2.2rem; line-height: 1; }
 .ged-tuile-lien { position: absolute; right: -0.45rem; bottom: -0.2rem; font-size: 0.85rem; }
 .ged-tuile-nom { font-size: 0.82em; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }

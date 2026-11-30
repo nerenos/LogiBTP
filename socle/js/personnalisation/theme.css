@@ -7,7 +7,7 @@
   --fond: #f4f5f7;
   --surface: #ffffff;
   --texte: #1f2328;
-  --discret: #667085;
+  --discret: #5d6678;
   --bord: #d0d5dd;
   --accent: #1d5fbf;
   --accent-clair: #e3edfb;
@@ -21,6 +21,13 @@
   --ouvrage-fond: #f7f9fc;
   --pied-fond: #f3f0fa;
   --fond-carte: rgba(148, 163, 184, 0.12);
+  /* Texte posé sur l'accent (bouton principal, élément actif, compteur) : 6,4:1 en clair, 7,4:1 en sombre. */
+  --texte-sur-accent: #ffffff;
+  /* Repère du focus clavier (contour), contraste 3:1 au moins sur les fonds du thème. */
+  --focus: var(--accent);
+  /* Taille minimale d'une cible (WCAG 2.5.8) et cible tactile (gabarit téléphone, module Terrain). */
+  --cible-min: 24px;
+  --cible-tactile: 44px;
   color-scheme: light;
   /* Densité (I6) : confortable par défaut, compacte par <html data-densite="compacte"> (appliquerDensite). */
   --taille-texte: 14px;
@@ -65,6 +72,7 @@
     --titre-fond: #262a31;
     --ouvrage-fond: #1c2027;
     --pied-fond: #25222f;
+    --texte-sur-accent: #16181c;
     color-scheme: dark;
   }
 }
@@ -86,6 +94,7 @@
   --titre-fond: #262a31;
   --ouvrage-fond: #1c2027;
   --pied-fond: #25222f;
+  --texte-sur-accent: #16181c;
   color-scheme: dark;
 }
 

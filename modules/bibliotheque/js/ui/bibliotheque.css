@@ -50,7 +50,7 @@
 .bib-noeud small { color: var(--discret); font-variant-numeric: tabular-nums; }
 .bib-noeud-bib { font-weight: 600; }
 .bib-ouvrir { width: 1rem; text-align: center; color: var(--discret); cursor: pointer; flex: none; }
-.bib-arbre li.vide > .bib-noeud { opacity: 0.5; }
+.bib-arbre li.vide > .bib-noeud { color: var(--discret); font-style: italic; }
 
 /* Familles en arbre (paramétrage) */
 .bib-familles { display: grid; grid-template-columns: minmax(16rem, 1fr) minmax(18rem, 1.2fr); gap: 1rem; align-items: start; margin-top: 0.5rem; }

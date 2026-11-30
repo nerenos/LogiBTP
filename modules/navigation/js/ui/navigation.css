@@ -56,8 +56,8 @@
 .bandeau-fleche { text-align: center; color: var(--discret); }
 .bandeau-element.actif .bandeau-fleche { color: inherit; }
 .bandeau-element { display: grid; grid-template-columns: 1.1rem 1.5rem 1fr auto 1.6rem 1.6rem; align-items: center; gap: 0.2rem; padding: 0.22rem 0.4rem 0.22rem 0.2rem; cursor: default; }
-.bandeau-element.actif { background: var(--accent); color: #fff; }
-.bandeau-element.actif small, .bandeau-element.actif .bandeau-raccourci { color: #e8efff; }
+.bandeau-element.actif { background: var(--accent); color: var(--texte-sur-accent); }
+.bandeau-element.actif small, .bandeau-element.actif .bandeau-raccourci { color: inherit; }
 .bandeau-element.desactive { opacity: 0.45; }
 .bandeau-element.desactive.actif { background: var(--titre-fond); color: inherit; }
 .bandeau-libelle small { display: block; font-size: 0.85em; color: var(--discret); }
@@ -137,8 +137,8 @@ body:has(> .bandeau-vertical) > .pages { flex: 1; min-width: 0; min-height: 0; }
   padding: 0.2rem 0.2rem 0.2rem calc(0.25rem + (var(--profondeur, 1) - 1) * 1.1rem);
 }
 .bandeau-arbre .bandeau-element:hover { background: var(--titre-fond); }
-.bandeau-arbre .bandeau-element:focus-visible { background: var(--accent); color: #fff; outline: none; }
-.bandeau-arbre .bandeau-element:focus-visible small { color: #e8efff; }
+.bandeau-arbre .bandeau-element:focus-visible { background: var(--accent); color: var(--texte-sur-accent); outline: none; }
+.bandeau-arbre .bandeau-element:focus-visible small { color: inherit; }
 .bandeau-arbre .bandeau-element.sous-ouvert { background: var(--accent-clair); }
 .bandeau-arbre .bandeau-element.desactive { cursor: default; }
 .bandeau-arbre .bandeau-element .bandeau-icone .icone-image { height: 2.2rem; width: 2.2rem; margin-left: -0.7rem; }
@@ -190,7 +190,7 @@ body:has(> .bandeau-auto.bandeau-gauche.bandeau-survol) > .pages { margin-right:
 
 /* Signalement d'une fenêtre (BroadcastChannel) */
 .nav-signal { position: fixed; inset: 0; z-index: 90; pointer-events: none; border: 6px solid var(--accent); animation: nav-signal 0.6s ease-in-out 4 alternate; }
-.nav-signal span { position: absolute; top: 40%; left: 50%; transform: translateX(-50%); background: var(--accent); color: #fff; padding: 0.6rem 1.2rem; border-radius: 6px; font-size: 1.2rem; font-weight: 600; }
+.nav-signal span { position: absolute; top: 40%; left: 50%; transform: translateX(-50%); background: var(--accent); color: var(--texte-sur-accent); padding: 0.6rem 1.2rem; border-radius: 6px; font-size: 1.2rem; font-weight: 600; }
 @keyframes nav-signal { from { opacity: 1; } to { opacity: 0.2; } }
 
 /* Dialogues */
@@ -223,7 +223,7 @@ body:has(> .bandeau-auto.bandeau-gauche.bandeau-survol) > .pages { margin-right:
 .accueil-entete h1 { margin: 0; font-size: 1.4rem; }
 .accueil-entete p { margin: 0.1rem 0 0; color: var(--discret); }
 .accueil-outils { display: flex; gap: 0.35rem; }
-.accueil-outils button.actif { background: var(--accent); color: #fff; border-color: var(--accent); }
+.accueil-outils button.actif { background: var(--accent); color: var(--texte-sur-accent); border-color: var(--accent); }
 .accueil-bloc h2 { font-size: 0.95rem; margin: 0 0 0.45rem; color: var(--discret); text-transform: uppercase; letter-spacing: 0.05em; }
 .accueil-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.55rem; }
 /* Tuile en grille nommée : rangée du haut = création, icône, nouvelle fenêtre (ou ✕ en édition), icônes alignées
