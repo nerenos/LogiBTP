@@ -4,7 +4,7 @@
 // sur plusieurs semaines, absences, réunion répétitive, habilitation exigée, jalons) ; pointages des équipes sur les
 // trois semaines passées et la semaine en cours (non-conformité, heures supplémentaires, formation, jour manquant),
 // zones, synthèse validée, correction, demande de correction, export de paie, valorisation, borne et PIN ; tâches et
-// action du CRM ; contrôles du centre de notifications. Dates relatives à aujourd'hui.
+// action du CRM ; demandes du CRM, équipements posés du SAV, entrée en stock répartie par lots ; contrôles du centre de notifications. Dates relatives à aujourd'hui.
 // L'API doit tourner (port 5080) avec les documents de démonstration (generer-documents-demo.mjs) déjà créés.
 // Usage : node client/scripts/generer-modules-demo.mjs [host] [--force]   (host par défaut : demo.localhost)
 // Session : LOGIBTP_COMPTE (administrateur, défaut gerant) et LOGIBTP_MDP ; sans mot de passe, connexion de test.
@@ -257,6 +257,47 @@ await etape('Action du CRM : compte rendu de réunion', async () => (await appel
   objet: 'Réunion de chantier : avancement conforme, livraison des menuiseries confirmée', message_html: '<p>Présents : conducteur, chef d\'équipe, maître d\'œuvre.</p>',
   responsable_id: null, echeance: null, parent_id: null, prive: false, rgpd: false, dans_fil: true, liens: [{ type_element: 'chantier', id_element: String(chantiers.a), principal: true }],
   destinataires: [] })).id ?? 'ok');
+// Demandes du CRM (liste, vues et échéances) : SCI Les Érables (tiers 14), service Vente.
+for (const [objet, etat, echeance, montant] of [['Extension du hall d\'entrée – bâtiment C', 'A_ETUDIER', iso(plus(aujourdhui, 15)), 85000],
+  ['Ravalement des façades – résidence Les Érables', 'EN_COURS', iso(plus(aujourdhui, 62)), 142000], ['Réfection des parkings extérieurs', 'VEILLE', null, null]]) {
+  await etape(`Demande du CRM : ${objet}`, async () => (await appel('POST', '/crm/demandes', { objet, description_html: null, etat, motif: null, tiers_id: 14,
+    ind_id: null, srv_id: srv('VENTE') ?? null, responsable_id: null, echeance, montant_estime: montant, origine: null })).numero ?? 'ok');
+}
+
+// Équipements posés (SAV) : pack WC suspendu (élément 33 WCSUSP de la bibliothèque de démonstration) sur le chantier A, garantie de 24 mois.
+for (const [logement, pose] of [['A12', -168], ['A14', -152]]) {
+  await etape(`Équipement du SAV : logement ${logement}`, async () => (await appel('POST', '/sav/equipements', { numero: null, article: 33, lot: null,
+    libelle: `Pack WC suspendu – logement ${logement}`, lieu: chantiers.a, tiers: 14, pose: iso(plus(aujourdhui, pose)), garantie_mois: 24, fin_garantie: null,
+    commentaire: null })).numero ?? 'ok');
+}
+
+// Lots du stock : le parpaing PARP20 passe en suivi par lot, puis une entrée en stock répartie sur deux lots (section « Lots » du détail).
+await etape('Stock : entrée répartie sur deux lots (PARP20)', async () => {
+  const article = (await appel('GET', '/stock/articles')).find((a) => a.code === 'PARP20');
+  if (!article) return 'article PARP20 absent';
+  const suivi = await appel('GET', `/stock/articles/${article.id}/suivi`);
+  if (suivi.suivi !== 'LOT') await appel('PUT', `/stock/articles/${article.id}/suivi`, { ...suivi, suivi: 'LOT', perissable: false, duree: null });
+  // type_piece des mouvements est le libellé du type : l'entrée en stock se reconnaît au type de la pièce.
+  const pieces = [...new Set((await appel('GET', `/stock/articles/${article.id}`)).mouvements.filter((m) => m.ent_id && m.quantite > 0).map((m) => m.ent_id))];
+  let entree = null;
+  for (const p of pieces) {
+    if ((await appel('GET', `/documents/${p}`)).document.ent_tyd_id === tyd('S_ENTREE')) { entree = p; break; }
+  }
+  if (!entree) return 'aucune entrée en stock à copier';
+  const copie = id(await appel('POST', `/documents/${entree}/copie`));
+  const c = await appel('GET', `/documents/${copie}`);
+  const ligne = c.lignes.find((l) => l.lig_code === 'PARP20' || l.lig_proprietes?.element?.code === 'PARP20');
+  if (!ligne) return 'ligne PARP20 absente de la copie';
+  const qte = Number(ligne.lig_qte);
+  const premier = Math.round(qte * 0.6);
+  ligne.lig_proprietes = { ...ligne.lig_proprietes, lots: [
+    { numero: `LOT-${iso(aujourdhui).slice(0, 7)}-A`, quantite: premier, fabrication: iso(plus(aujourdhui, -28)), limite: null, coulee: null, norme: 'NF EN 771-3' },
+    { numero: `LOT-${iso(aujourdhui).slice(0, 7)}-B`, quantite: qte - premier, fabrication: iso(plus(aujourdhui, -21)), limite: null, coulee: null, norme: 'NF EN 771-3' }] };
+  await appel('PUT', `/documents/${copie}`, c);
+  const v = await appel('GET', `/documents/${copie}`);
+  await appel('POST', `/documents/${copie}/valider`, { ent_version: v.document.ent_version });
+  return v.document.ent_numero ?? copie;
+});
 await etape('Contrôles du centre de notifications', () => appel('POST', '/notifications/executer').then(() => 'ok'));
 
 console.log(journal.join('\n'));

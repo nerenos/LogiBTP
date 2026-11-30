@@ -599,7 +599,7 @@ public static class RevisionPrix
     private const string SqlIndex = """
         SELECT coalesce(json_agg(json_build_object('id', p.ipx_id, 'code', p.ipx_code, 'libelle', p.ipx_libelle, 'base', p.ipx_base,
           'serie_insee', p.ipx_serie_insee, 'actif', p.ipx_actif,
-          'raccordements', (SELECT coalesce(json_object_agg(r.ira_base, r.ira_coefficient), '{}') FROM index_raccordement r WHERE r.ira_ipx_id = p.ipx_id),
+          'raccordements', (SELECT coalesce(json_object_agg(r.ira_base, r.ira_coefficient), json_build_object()) FROM index_raccordement r WHERE r.ira_ipx_id = p.ipx_id),
           'utilise', EXISTS (SELECT 1 FROM marche_revision m WHERE m.mre_type_prix <> 'FERME'
                              AND m.mre_termes @> jsonb_build_array(jsonb_build_object('index', p.ipx_code))))
           ORDER BY p.ipx_code), '[]') AS "Value"

@@ -1,6 +1,6 @@
 import { texte, texteHtml, pluriel, pairesParCode, textesParCode, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { NIVEAU_CONFIDENTIALITE, PROFIL } from '@logibtp/socle';
-import { echapper, lirePreferences, ecrirePreferences, creerCombo, creerJetons, confirmer, saisir, formatDate, formatDateHeure, separateur, declarerRaccourcis, actionDe, libelleRaccourci, ouvrirMenuContextuel } from '@logibtp/socle/ui';
+import { echapper, lirePreferences, ecrirePreferences, creerCombo, creerJetons, confirmer, saisir, formatDate, formatDateHeure, separateur, declarerRaccourcis, actionDe, libelleRaccourci, ouvrirMenuContextuel, activerArbre } from '@logibtp/socle/ui';
 import { iconeDocument, formatTaille } from '../src/fichiers.js';
 import { versionsVisibles, etapes, ETAPES, GENRES } from '../src/versions.js';
 import { normaliserRecherche } from '../src/recherche.js';
@@ -157,6 +157,13 @@ export class ExplorateurGed {
       </div>
       <div class="ged-depot-zone" hidden></div>`;
     this.arbre = c.querySelector('.ged-arbre');
+    // Arbre des dossiers au clavier (WCAG 2.1.1) : → / ← déplient ou replient, Entrée ouvre le dossier ; focus rendu
+    // au même dossier après la reconstruction de l'arbre.
+    activerArbre(this.arbre, {
+      basculer: (it) => it.querySelector(':scope > .ged-noeud [data-deplier]:not(:disabled)')?.click(),
+      activer: (it) => it.querySelector(':scope > .ged-noeud')?.click(),
+      cle: (it) => it.querySelector(':scope > .ged-noeud')?.dataset.chemin,
+    });
     this.liste = c.querySelector('.ged-liste');
     this.contenu = c.querySelector('.ged-contenu');
     this.visu = c.querySelector('.ged-visu');
@@ -404,10 +411,10 @@ export class ExplorateurGed {
       const enfants = ouvert ? (await this.#enfants(chemin)).filter((x) => !x.lien && !x.url) : null;
       const feuille = ouvert && !enfants.length;
       const sous = ouvert ? (await Promise.all(enfants.map((e) => branche([...chemin, e])))).join('') : '';
-      return `<li><div class="ged-noeud ${k === courant ? 'courant' : ''}" data-chemin="${echapper(k)}">
-          <button type="button" class="ged-deplier" data-deplier="${echapper(k)}" ${feuille ? 'disabled' : ''} aria-label="${texteHtml(ouvert ? 'ged.explorateur.replier' : 'ged.explorateur.deplier')}">${feuille ? '' : iconeHtml(ouvert ? 'replier' : 'ged_deplier')}</button>
+      return `<li role="treeitem"${feuille ? '' : ` aria-expanded="${ouvert}"`} aria-selected="${k === courant}"><div class="ged-noeud ${k === courant ? 'courant' : ''}" data-chemin="${echapper(k)}">
+          <button type="button" class="ged-deplier" tabindex="-1" data-deplier="${echapper(k)}" ${feuille ? 'disabled aria-hidden="true"' : ''} aria-label="${texteHtml(ouvert ? 'ged.explorateur.replier' : 'ged.explorateur.deplier', { libelle: n.libelle })}">${feuille ? '' : iconeHtml(ouvert ? 'replier' : 'ged_deplier')}</button>
           <span class="ged-noeud-ico">${n.icone ?? iconeHtml('ged_dossier')}</span><span class="ged-noeud-nom" title="${echapper(n.libelle)}">${echapper(n.libelle)}</span>
-        </div>${sous ? `<ul>${sous}</ul>` : ''}</li>`;
+        </div>${sous ? `<ul role="group">${sous}</ul>` : ''}</li>`;
     };
     this.cheminsArbre = new Map();
     const indexer = async (chemin) => {
@@ -416,7 +423,7 @@ export class ExplorateurGed {
     };
     const racine = this.chemin.slice(0, 1);
     await indexer(racine);
-    this.arbre.innerHTML = `<ul class="ged-arbre-racine">${await branche(racine)}</ul>`;
+    this.arbre.innerHTML = `<ul class="ged-arbre-racine" role="none">${await branche(racine)}</ul>`;
     this.arbre.querySelectorAll('[data-deplier]').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
       const k = b.dataset.deplier;

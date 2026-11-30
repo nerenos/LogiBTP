@@ -1360,6 +1360,8 @@
       "date": "Date :"
     },
     "riche": {
+      "barre": "Mise en forme",
+      "zone": "Texte",
       "gras": "Gras (Ctrl+B)",
       "gras_court": "G",
       "italique": "Italique (Ctrl+I)",
@@ -1469,6 +1471,8 @@
     "liste": {
       "reduire": "Réduire le panneau",
       "recherche": "Recherche",
+      "retard": "En retard",
+      "vues": "Vues des notes",
       "recherche_aide": "Objet, message",
       "etat": "État",
       "nature": "Nature",
@@ -2300,7 +2304,8 @@
       "titre": "Planning — panneau",
       "autre_fenetre": "Panneau dans une autre fenêtre",
       "deplier": "Déplier le panneau",
-      "badge": "{{onglet}} : {{detail}}"
+      "badge": "{{onglet}} : {{detail}}",
+      "onglet_compte": "{{libelle}} ({{n}})"
     },
     "services": {
       "vue": "Vue : {{services}}",
@@ -2386,7 +2391,10 @@
       "jauge": "Planifié {{planifie}} h sur {{budget}} h",
       "chantier": "Chantier",
       "prevue": "Prévue le",
-      "budget": "Budget {{budget}} h · planifié {{planifie}} h"
+      "budget": "Budget {{budget}} h · planifié {{planifie}} h",
+      "actions": "Actions",
+      "planifier": "Planifier {{element}}…",
+      "planifier_titre": "Planifier… : nouvelle tâche pré-remplie (ressource et date à choisir), sans glisser"
     },
     "alertes": {
       "badge_un": "{{nombre}} alerte à examiner",
@@ -3955,6 +3963,7 @@
       "jour_ferme": "Jour fermé",
       "periode": "Période de fermeture",
       "dates": "Dates de l'année",
+      "annee": "Année",
       "pont": "Pont",
       "fermeture": "Fermeture",
       "sans_libelle": "(sans libellé)",

@@ -82,3 +82,43 @@ export function texteDate(iso) {
   const r = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso ?? ''));
   return r ? `${r[3]}/${r[2]}/${r[1]}` : '';
 }
+
+/** Saisie abrégée d'une heure → « HH:MM », '' si vide, null si invalide : « 8 », « 8h », « 8h30 », « 8:30 », « 0830 ». */
+export function completerHeure(saisie) {
+  const s = String(saisie ?? '').trim().toLowerCase();
+  if (s === '') return '';
+  const r = /^(\d{1,2})(?:[:h](\d{0,2}))?$/.exec(s) ?? /^(\d{2})(\d{2})$/.exec(s);
+  if (!r) return null;
+  const h = Number(r[1]);
+  const m = Number(r[2] || 0);
+  if (h > 23 || m > 59 || (r[2] && r[2].length === 1)) return null;
+  return `${pad(h)}:${pad(m)}`;
+}
+
+/**
+ * Saisie abrégée d'une date et d'une heure → « AAAA-MM-JJTHH:MM », '' si vide, null si invalide. La date suit
+ * `completerDate` ; l'heure, en dernier et marquée par « : » ou « h » (« 15/05 8h30 », « t 14h », « +1 9:00 »), suit
+ * `completerHeure` ; sans heure : `heure` (minuit par défaut). « AAAA-MM-JJTHH:MM » et « JJ/MM/AAAA HH:MM » complets.
+ */
+export function completerDateHeure(saisie, reference = aujourdhui(), heure = '00:00') {
+  const s = String(saisie ?? '').trim();
+  if (s === '') return '';
+  const iso = /^(\d{4}-\d{2}-\d{2})[T\s](\d{1,2}:\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(s);
+  const r = iso ? [null, iso[1], iso[2]] : /^(.*?)(?:\s+(\d{1,2}[:h]\d{0,2}))?$/i.exec(s);
+  const date = completerDate(r[1], reference);
+  const h = r[2] ? completerHeure(r[2]) : heure;
+  if (!date || h === null || completerHeure(h) === null) return null;
+  return `${date}T${completerHeure(h)}`;
+}
+
+/** « AAAA-MM-JJTHH:MM » → « JJ/MM/AAAA HH:MM » (texte d'un champ de date et heure) ; autre valeur → ''. */
+export function texteDateHeure(iso) {
+  const r = /^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2})/.exec(String(iso ?? ''));
+  return r ? `${r[3]}/${r[2]}/${r[1]} ${r[4]}:${r[5]}` : '';
+}
+
+/** « AAAA-MM-JJTHH:MM » + n minutes (sans fuseau ni changement d'heure). */
+export function ajouterMinutes(iso, n) {
+  const t = Date.parse(`${String(iso).slice(0, 16)}:00Z`) + n * 60000;
+  return new Date(t).toISOString().slice(0, 16);
+}

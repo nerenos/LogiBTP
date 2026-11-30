@@ -12,12 +12,12 @@
 .fiche-mode.mode-creation, .fiche-mode.mode-copie { background: var(--accent-clair); color: var(--accent); }
 .fiche-actions { display: flex; gap: 0.25rem; align-items: center; flex-wrap: wrap; }
 /* En-tête compact : la place va aux informations. */
-.fiche-actions button { padding: 0.12rem 0.5rem; font-size: 0.9em; }
+.fiche-actions button { padding: 0.12rem 0.5rem; font-size: 0.9em; min-height: var(--cible-min); }
 .fiche-option { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.88em; color: var(--discret); margin-right: 0.4rem; }
 .fiche-bandeau { flex: none; background: var(--alerte-fond); color: var(--alerte); border: 1px solid var(--alerte); border-radius: 4px; padding: 0.35rem 0.7rem; display: flex; gap: 0.7rem; align-items: center; }
 .fiche-bandeau[hidden], .fiche-informations[hidden], .fiche-erreurs[hidden] { display: none; }
 .fiche-informations { flex: none; display: flex; gap: 1.2rem; flex-wrap: wrap; background: var(--titre-fond); border-radius: 4px; padding: 0.2rem 0.7rem; font-size: 0.92em; }
-.fiche-informations .info small { display: block; color: var(--discret); font-size: 0.8em; }
+.fiche-informations .info small { display: block; color: var(--discret); font-size: max(0.8em, 12px); }
 .fiche-informations .info.alerte { color: var(--alerte); font-weight: 600; }
 .fiche-erreurs { flex: none; margin: 0; padding: 0.35rem 0.7rem 0.35rem 1.6rem; background: var(--erreur-fond); color: var(--erreur); border-radius: 4px; }
 .fiche-onglets { display: flex; gap: 0.2rem; flex-wrap: wrap; flex: none; border-bottom: 1px solid var(--bord); }
@@ -102,7 +102,7 @@ select.fiche-saisie-champ:disabled { opacity: 1; background: transparent; border
 /* Bandeau de synthèse (indicateurs du serveur) et compteurs des onglets. */
 .fiche-indicateur { display: inline-flex; flex-direction: column; gap: 2px; padding: 4px 10px; border-left: 3px solid var(--bord); color: inherit; text-decoration: none; }
 a.fiche-indicateur:hover { background: var(--accent-clair); }
-.fiche-indicateur-libelle { font-size: 0.75em; color: var(--discret); }
+.fiche-indicateur-libelle { font-size: max(0.75em, 12px); color: var(--discret); }
 .fiche-indicateur-valeur { font-weight: 600; font-variant-numeric: tabular-nums; }
 .fiche-indicateur.niveau-ok { border-left-color: var(--succes); }
 .fiche-indicateur.niveau-attention { border-left-color: var(--alerte); }
@@ -117,3 +117,6 @@ a.fiche-indicateur:hover { background: var(--accent-clair); }
 .fiche-erreurs li[data-erreur]:hover { text-decoration: underline; }
 .fiche-champ.signale { animation: fiche-signale 1.2s ease-out 1; border-radius: 4px; }
 @keyframes fiche-signale { 0%, 40% { box-shadow: 0 0 0 3px var(--erreur); } 100% { box-shadow: 0 0 0 3px transparent; } }
+/* Case de l'option « session » de l'en-tête : cible de 24 px (WCAG 2.5.8). */
+.fiche-option { min-height: var(--cible-min); }
+.fiche-option input[type=checkbox] { inline-size: 1.1em; block-size: 1.1em; }

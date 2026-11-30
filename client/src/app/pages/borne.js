@@ -104,7 +104,7 @@ export class PageBorne extends PageBase {
   #enregistrement(message) {
     this.zone.innerHTML = `<h1>${iconeHtml('pointage_borne')} ${texteHtml('pointage.borne.titre')}</h1>${message ? `<p class="borne-erreur">${echapper(message)}</p>` : ''}
       <p>${texteHtml('pointage.borne.non_enregistree')}</p>
-      <p><input data-jeton size="48" placeholder="${texteHtml('pointage.borne.jeton')}"> <button type="button" class="borne-bouton" data-ok>${texteHtml('commun.enregistrer')}</button></p>`;
+      <p class="borne-saisie"><input data-jeton class="borne-champ" placeholder="${texteHtml('pointage.borne.jeton')}" aria-label="${texteHtml('pointage.borne.jeton')}"> <button type="button" class="borne-bouton" data-ok>${texteHtml('commun.enregistrer')}</button></p>`;
     this.zone.querySelector('[data-ok]').addEventListener('click', () => {
       try { localStorage.setItem(CLE_JETON, this.zone.querySelector('[data-jeton]').value.trim()); } catch { /* sans stockage */ }
       this.ouvrir();

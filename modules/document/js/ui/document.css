@@ -47,7 +47,7 @@ body.redimensionnement { user-select: none; cursor: col-resize; }
 .dock-entete { display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--bord); flex: none; }
 .dock-titre { font-weight: 600; font-size: 0.9rem; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dock-boutons { display: flex; gap: 0.15rem; }
-.dock-boutons button { padding: 0 0.35rem; line-height: 1.4; }
+.dock-boutons button { padding: 0 0.35rem; line-height: 1.4; min-width: var(--cible-min, 24px); min-height: var(--cible-min, 24px); }
 .dock-boutons button.actif { background: var(--accent-clair); border-color: var(--accent); }
 .dock-contenu { flex: 1; min-height: 0; overflow: auto; padding: 0.5rem 0.7rem; display: flex; flex-direction: column; gap: 0.6rem; }
 [data-zone="bas"] .dock-contenu { flex-direction: row; align-items: flex-start; }
@@ -69,7 +69,7 @@ body.redimensionnement { user-select: none; cursor: col-resize; }
 .totaux-compacts small { color: var(--discret); margin-right: 0.35rem; font-size: 0.68em; font-variant: all-small-caps; letter-spacing: 0.04em; }
 .totaux-compacts .net { font-weight: 700; border-left: none; margin-left: 0.3rem; padding: 0.1rem 0.7rem; border-radius: 999px;
   background: var(--document-total-fond); color: var(--document-total-texte); }
-.totaux-compacts .net small { color: inherit; opacity: 0.8; }
+.totaux-compacts .net small { color: inherit; font-weight: 400; }
 .totaux-compacts.attention > span { color: var(--alerte); }
 .totaux-compacts.attention .net { background: var(--alerte-fond); color: var(--alerte); }
 .panneau { background: var(--surface); border: 1px solid var(--bord); border-radius: 6px; padding: 0.6rem 0.8rem; }

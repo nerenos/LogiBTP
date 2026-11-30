@@ -551,11 +551,13 @@ export class FicheMarche extends FicheStructure {
     const regle = (x) => (reglements ? `<td class="nombre">${f(etat(x, 'pointe'))}</td><td class="nombre">${f(etat(x, 'reste'))}</td>` : '');
     const totalRegle = (cle) => facturesComptees.reduce((s, x) => s.plus(Dz(etat(x, cle))), D(0)).toString();
 
-    // Regroupement repliable : titre, boutons de création (sans replier), contenu.
+    // Regroupement repliable : titre, boutons de création (sans replier), contenu. Boutons hors du <summary> (un élément
+    // interactif dans un <summary> n'est pas atteignable au clavier), posés sur sa ligne.
     const reduits = new Set(lirePreferences().gestionMarcheReduits ?? []);
-    const groupe = (code, titre, boutons, contenu) => `<details class="groupe-gestion" data-groupe="${code}" ${reduits.has(code) ? '' : 'open'}>
-      <summary><h3>${titre}</h3><span class="groupe-gestion-boutons">${boutons.map((x) => `<button type="button" data-creer="${x.type}" title="${echapper(x.titre)}">${echapper(x.libelle)}</button>`).join('')}</span></summary>
-      ${contenu}</details>`;
+    const groupe = (code, titre, boutons, contenu) => `<div class="groupe-gestion-cadre"><span class="groupe-gestion-boutons">${boutons.map((x) => `<button type="button" data-creer="${x.type}" title="${echapper(x.titre)}">${echapper(x.libelle)}</button>`).join('')}</span>
+      <details class="groupe-gestion" data-groupe="${code}" ${reduits.has(code) ? '' : 'open'}>
+      <summary><h3>${titre}</h3></summary>
+      ${contenu}</details></div>`;
     const creation = this.creationPossible();
     const B = (type) => (creation ? [CREATIONS_MARCHE[type]] : []);
 

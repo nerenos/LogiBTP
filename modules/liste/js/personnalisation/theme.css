@@ -2,7 +2,7 @@
 
 :root {
   /* Texte des boutons actifs sur la couleur d'accent ou d'alerte. */
-  --liste-texte-sur-couleur: #fff;
+  --liste-texte-sur-couleur: var(--texte-sur-accent);
   /* Cellules saisissables (mode Saisie) : hachures. */
   --liste-hachures: rgb(127 127 127 / 0.07);
   /* Menu de colonne, concepteur : ombres et fond des fenêtres. */

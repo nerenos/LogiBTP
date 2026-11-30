@@ -115,7 +115,7 @@ public static partial class PlansEntretien
             SELECT mpl_id AS id, mpl_type AS type, mpl_mat_id AS mat_id, mpl_code AS code, mpl_libelle AS libelle,
                    mpl_operations AS operations, mpl_nature AS nature, mpl_heures AS heures, mpl_km AS km, mpl_mois AS mois, mpl_actif AS actif, mpl_ordre AS ordre
             FROM materiel_plan WHERE
-            """ + clause + " ORDER BY mpl_ordre, mpl_code";
+            """ + " " + clause + " ORDER BY mpl_ordre, mpl_code";
         return db.Database.SqlQueryRaw<PlanSql>(sql, p).ToListAsync();
     }
 

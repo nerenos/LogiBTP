@@ -141,14 +141,19 @@
       "inserer_variable": "Insérer une variable",
       "variable": "Variable…",
       "aide_consultation": "Consultation seule : libellé non modifiable · Échap : fermer",
-      "aide_saisie": "Entrée : paragraphe · Maj+Entrée : retour à la ligne · Ctrl+Entrée : valider · Échap : annuler"
+      "aide_saisie": "Entrée : paragraphe · Maj+Entrée : retour à la ligne · Ctrl+Entrée : valider · Échap : annuler",
+      "raccourcis": {
+        "groupe": "Mise en forme d’un libellé",
+        "valider": "Valider le libellé"
+      }
     },
     "densite": {
       "confortable": "Confortable",
       "compacte": "Compacte"
     },
     "date": {
-      "aide": "Saisie abrégée : 15 → le 15 du mois, 16/05 → cette année, 15/05/23 → 2023, t → aujourd'hui, +3 → dans 3 jours ; F4 : calendrier"
+      "aide": "Saisie abrégée : 15 → le 15 du mois, 16/05 → cette année, 15/05/23 → 2023, t → aujourd'hui, +3 → dans 3 jours ; F4 : calendrier",
+      "aide_heure": "Saisie abrégée : date puis heure (15/05 8h30, t 14h, +1 9:00) ; sans heure : minuit ; F4 : calendrier"
     },
     "notification": {
       "titres": {
@@ -199,6 +204,30 @@
       },
       "retirer": "Retirer {{jeton}}",
       "saisie": "Ajouter (Entrée ou virgule)"
+    },
+    "clavier": {
+      "menu_contextuel": "Actions",
+      "onglets": {
+        "groupe": "Onglets",
+        "precedent": "Onglet précédent",
+        "suivant": "Onglet suivant",
+        "premier": "Premier onglet",
+        "dernier": "Dernier onglet"
+      },
+      "arbre": {
+        "groupe": "Arbres (dossiers, familles, vues)",
+        "precedent": "Élément précédent",
+        "suivant": "Élément suivant",
+        "deplier": "Déplier ou aller au premier enfant",
+        "replier": "Replier ou aller au parent",
+        "premier": "Premier élément",
+        "dernier": "Dernier élément",
+        "activer": "Ouvrir l’élément"
+      },
+      "ligne": {
+        "groupe": "Lignes à ouvrir",
+        "ouvrir": "Ouvrir la ligne"
+      }
     }
   },
   "erreurs": {

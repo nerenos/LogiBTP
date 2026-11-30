@@ -1,8 +1,8 @@
 // Environnement d'affichage : onglet actif et panneaux ancrables (détail de la ligne, plan du document…).
 // Trois zones autour de la grille (gauche, droite, bas), chacune redimensionnable ; plusieurs panneaux peuvent partager
 // une zone (empilés). Chaque panneau a sa position, son état réduit et sa visibilité, gardés dans le navigateur.
-import { texte, icone } from '@logibtp/socle/dictionnaire';
-import { lirePreferences, ecrirePreferences } from '@logibtp/socle/ui';
+import { texte, iconeHtml } from '@logibtp/socle/dictionnaire';
+import { lirePreferences, ecrirePreferences, activerOnglets } from '@logibtp/socle/ui';
 
 const POSITIONS = ['gauche', 'droite', 'bas'];
 const ZONES = { gauche: 280, droite: 340, bas: 260 };
@@ -49,6 +49,9 @@ export class Disposition {
       dock.querySelector('[data-action="fermer"]')?.addEventListener('click', () => this.afficher(id, false));
     }
     this.vue.querySelectorAll('[data-sep]').forEach((s) => this.#separateur(s, s.dataset.sep));
+    // Onglets au clavier (WCAG 2.1.1, 4.1.2) : tabindex itinérant, ← / → / Début / Fin, section affichée en tabpanel.
+    const nav = this.racine.querySelector('[data-onglet-vue]')?.parentElement;
+    if (nav) activerOnglets(nav, { selecteur: '[data-onglet-vue]', panneau: () => this.racine.querySelector(`#vue-${this.p.onglet}`) });
     this.appliquer();
   }
 
@@ -82,14 +85,22 @@ export class Disposition {
       const d = docks[id];
       dock.hidden = !d.visible;
       dock.classList.toggle('dock-reduit', d.reduit);
-      dock.querySelectorAll('[data-dock]').forEach((b) => b.classList.toggle('actif', b.dataset.dock === d.position));
+      dock.querySelectorAll('[data-dock]').forEach((b) => {
+        b.classList.toggle('actif', b.dataset.dock === d.position);
+        b.setAttribute('aria-pressed', String(b.dataset.dock === d.position));
+      });
       const bouton = dock.querySelector('[data-action="reduire"]');
       if (bouton) {
-        bouton.textContent = icone(d.reduit ? 'document_agrandir' : 'document_reduire');
+        bouton.innerHTML = iconeHtml(d.reduit ? 'document_agrandir' : 'document_reduire');
         bouton.title = texte(d.reduit ? 'document.disposition.agrandir' : 'document.disposition.reduire');
+        bouton.setAttribute('aria-label', bouton.title);
       }
     }
-    this.racine.querySelectorAll('[data-basculer-dock]').forEach((b) => b.classList.toggle('actif', Boolean(docks[b.dataset.basculerDock]?.visible)));
+    this.racine.querySelectorAll('[data-basculer-dock]').forEach((b) => {
+      const visible = Boolean(docks[b.dataset.basculerDock]?.visible);
+      b.classList.toggle('actif', visible);
+      b.setAttribute('aria-pressed', String(visible));
+    });
   }
 
   onglet(nom) {

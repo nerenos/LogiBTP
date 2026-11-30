@@ -291,7 +291,7 @@ dialog.dialogue-options { max-width: min(820px, calc(100vw - 32px)); }
 /* Tiroirs (métré) : sous le bandeau de navigation (28 px, modules/navigation). */
 :root { --decalage-tiroir: 28px; }
 :root:has(#bandeau.bandeau-vertical) { --decalage-tiroir: 0px; }
-:root:has(#bandeau.bandeau-telephone) { --decalage-tiroir: 36px; }
+:root:has(#bandeau.bandeau-telephone) { --decalage-tiroir: var(--cible-tactile, 44px); }
 
 /* Frais annexes : détail de la ligne et vue de l'onglet Analyse (frais-annexes-ui.js). */
 .detail-frais { margin-top: 0.6rem; border-top: 1px solid var(--bord); padding-top: 0.4rem; }
@@ -343,6 +343,8 @@ dialog.dialogue-structure label.large input.combo { width: 100%; }
 .groupe-gestion[open] > summary::before { content: '▾'; }
 .groupe-gestion > summary::-webkit-details-marker { display: none; }
 .groupe-gestion-boutons { display: inline-flex; gap: 6px; }
+.groupe-gestion-cadre { position: relative; }
+.groupe-gestion-cadre > .groupe-gestion-boutons { position: absolute; right: 0; top: 2px; z-index: 1; }
 .tableau-gestion { border-collapse: collapse; }
 .tableau-gestion th, .tableau-gestion td { padding: 3px 8px; border-bottom: 1px solid var(--bord); text-align: left; }
 .tableau-gestion .nombre { text-align: right; white-space: nowrap; }
@@ -385,6 +387,7 @@ dialog.dialogue-structure label.large input.combo { width: 100%; }
 .edition-actions { margin-left: auto; display: inline-flex; gap: 0.4rem; }
 .edition-alertes { padding: 0.4rem 0.8rem; background: color-mix(in srgb, var(--alerte) 12%, var(--fond)); border-bottom: 1px solid var(--bord); max-height: 8rem; overflow: auto; }
 .edition-alertes ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
+.edition-pages > .aide { color: var(--edition-texte-apercu); }
 .edition-pages { flex: 1; overflow: auto; background: var(--edition-fond-apercu); padding: 1rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
 .edition-page { position: relative; }
 .edition-page svg { display: block; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); background: var(--edition-papier); }
@@ -480,6 +483,7 @@ iframe.edition-impression { position: fixed; width: 0; height: 0; border: 0; vis
 .crm-objet { display: flex; flex-direction: column; margin: .75rem 0 .5rem; }
 .crm-objet input { font-size: 1.05em; }
 .crm-riche { border: 1px solid var(--bord); border-radius: .3rem; background: var(--surface); }
+.crm-riche:focus-within { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
 .crm-riche-outils { display: flex; gap: .2rem; padding: .2rem; border-bottom: 1px solid var(--bord); }
 .crm-riche-texte { min-height: 8rem; padding: .5rem; outline: none; }
 .crm-options { display: flex; flex-wrap: wrap; gap: 1rem; margin: .5rem 0; }
@@ -672,7 +676,7 @@ details.avertissement > summary { cursor: pointer; }
 .panneau-planning.panneau-reduit { width: 2.4rem; padding: 0 .15rem; overflow: hidden; }
 .panneau-planning.panneau-reduit [data-panneau], .panneau-planning.panneau-reduit [data-actions-tache],
 .panneau-planning.panneau-reduit .commandes-panneau button:not([data-panneau-reduire]) { display: none; }
-.panneau-planning.panneau-reduit .onglets { flex-direction: column; align-items: stretch; }
+.panneau-planning.panneau-reduit .onglets, .panneau-planning.panneau-reduit > .entete-panneau { flex-direction: column; align-items: stretch; }
 .panneau-planning.panneau-reduit .onglets > button[data-onglet] { padding: .2rem 0; text-align: center; }
 .panneau-planning.panneau-reduit .commandes-panneau { order: -1; margin: 0 0 .3rem; }
 /* Onglets en icônes (libellé et compteur détaillé dans la bulle), compteurs en badges. */
@@ -693,7 +697,10 @@ details.avertissement > summary { cursor: pointer; }
 .onglet-liste-corps thead th { position: sticky; top: 0; z-index: 1; background: var(--titre-fond); }
 .tuile-equipe { border-left: 3px solid var(--accent); }
 .ligne-equipe-onglet td:first-child { font-weight: 600; }
-.panneau-planning .onglets { flex-wrap: wrap; }
+/* Entête : la liste d'onglets (tablist, onglets seuls) puis les commandes du panneau, sur une ligne. */
+.panneau-planning > .entete-panneau { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem; }
+.panneau-planning > .entete-panneau > [data-actions-tache] { flex: 1 0 100%; }
+.panneau-planning .onglets { flex-wrap: wrap; flex: 1 1 auto; min-width: 0; }
 .panneau-planning .commandes-panneau { margin-left: auto; display: inline-flex; gap: 0; }
 .panneau-planning .commandes-panneau .bouton-icone { padding: 0 .3rem; min-width: 0; border-color: transparent; background: none; }
 .panneau-planning .onglets { gap: .15rem; }
@@ -768,10 +775,11 @@ body.mode-borne #bandeau { display: none; }
 .borne-carte small { font-size: .8rem; opacity: .8; }
 .borne-carte.choisi, .borne-carte.propose { outline: 3px solid var(--borne-choix); }
 .borne-avatar { width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--borne-choix); color: var(--pointage-texte-sur-couleur); display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.borne-saisie { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .borne-bouton { font-size: 1.15rem; padding: .7rem 1.2rem; border-radius: .5rem; }
 .borne-bouton.principal { background: var(--borne-principal); color: var(--pointage-texte-sur-couleur); border: none; }
 .borne-bouton.alerte { background: var(--pointage-avertissement); color: var(--pointage-texte-sur-couleur); border: none; }
-.borne-champ { font-size: 1.2rem; padding: .5rem; width: 22rem; max-width: 100%; }
+.borne-champ { font-size: 1.2rem; padding: .5rem; width: 22rem; max-width: 100%; min-block-size: var(--cible-tactile, 44px); box-sizing: border-box; }
 .borne-clavier { display: grid; grid-template-columns: repeat(3, 5rem); gap: .6rem; }
 .borne-touche { font-size: 1.8rem; height: 4.2rem; border-radius: .6rem; }
 .borne-pin { font-size: 2.4rem; letter-spacing: .4rem; }
@@ -1081,9 +1089,9 @@ button.lien { background: none; border: none; padding: 0; color: var(--accent); 
 .terrain-saisie .terrain-bouton[data-retirer] { min-width: 44px; justify-content: center; }
 .terrain-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.5rem; }
 .terrain-champs label, .terrain-saisie label.large { display: flex; flex-direction: column; gap: 0.2rem; }
-.terrain-saisie input:not([type="checkbox"]), .terrain-saisie .combo input { min-height: 40px; font-size: 1rem; }
+.terrain-saisie input:not([type="checkbox"]), .terrain-saisie .combo input { min-height: var(--cible-tactile, 44px); font-size: 1rem; }
 .terrain-membres { border: 1px solid var(--bord); border-radius: 8px; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
-.terrain-membres label { min-height: 36px; display: inline-flex; align-items: center; gap: 0.35rem; }
+.terrain-membres label { min-height: var(--cible-tactile, 44px); display: inline-flex; align-items: center; gap: 0.35rem; }
 .terrain-enregistrer { position: sticky; bottom: 0; padding: 0.5rem 0; background: var(--fond, var(--surface)); }
 .terrain-enregistrer button { width: 100%; min-height: 48px; font-size: 1.05rem; }
 .terrain-champs > label > span, .terrain-champs input.combo, .terrain-champs input { width: 100%; min-width: 0; box-sizing: border-box; }
@@ -1091,11 +1099,11 @@ button.lien { background: none; border: none; padding: 0; color: var(--accent); 
 /* Application de terrain, lot 5 : réception de pose signée (pages/terrain-reception.js). */
 .terrain-champ { display: flex; flex-direction: column; gap: 0.2rem; margin: 0.5rem 0; }
 .terrain-champ[hidden] { display: none; }
-.terrain-champ textarea, .terrain-champ input { width: 100%; box-sizing: border-box; font-size: 1rem; min-height: 40px; }
+.terrain-champ textarea, .terrain-champ input { width: 100%; box-sizing: border-box; font-size: 1rem; min-height: var(--cible-tactile, 44px); }
 .terrain-intervention { display: block; text-decoration: none; color: inherit; overflow-wrap: anywhere; }
 .terrain-intervention small { display: block; }
 [data-reception] .terrain-onglets { grid-template-columns: repeat(3, 1fr); grid-auto-flow: row; margin-top: 0.75rem; }
-[data-reception] .terrain-champs input { min-height: 40px; font-size: 1rem; }
+[data-reception] .terrain-champs input { min-height: var(--cible-tactile, 44px); font-size: 1rem; }
 .terrain-historique { margin: 0.5rem 0; }
 .terrain-historique ul { margin: 0.25rem 0; padding-left: 1.2rem; }
 
@@ -1106,3 +1114,10 @@ button.lien { background: none; border: none; padding: 0; color: var(--accent); 
 .grille .ecart-pa-ouvrage { color: var(--ecart-pa-ouvrage); margin-right: 2px; cursor: help; }
 .ecart-pa-liste { width: 100%; }
 .ecart-pa-liste .refus { color: var(--ecart-pa-plus-cher); }
+
+/* Audit d'interface, lot A8 : cibles de 24 px du panneau du planning, actions des alertes hors du résumé, Planifier… */
+.panneau-planning .commandes-panneau .bouton-icone, .panneau-planning .onglets > button[data-onglet],
+.ligne-actions-survol .las-actions .bouton-icone, .liste-ressources-tache .lr-actions .bouton-icone,
+.panneau-planning [data-planifier] { min-width: var(--cible-min); min-height: var(--cible-min); }
+.panneau-planning .alertes-commandes { margin: .2rem 0; }
+.tuile-aplanifier .ta-pied { display: flex; align-items: center; gap: .3rem; }

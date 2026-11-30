@@ -204,7 +204,8 @@ export class PageParametresCalendriers extends PageBase {
         <p class="connexion-erreur" data-erreur hidden></p>
         ${this.admin ? `<p><button type="button" data-ajouter>${iconeHtml('ajouter')} ${texteHtml('calendrier_btp.fermes.jour_ferme')}</button> <button type="button" data-ajouter-periode>${iconeHtml('ajouter')} ${texteHtml('calendrier_btp.fermes.periode')}</button>
           <button type="button" class="principal" data-enregistrer>${texteHtml('commun.enregistrer')}</button></p>` : ''}
-        <details><summary>${texteHtml('calendrier_btp.fermes.dates')} <input data-annee value="${annee}" size="5" inputmode="numeric"> : ${echapper(pluriel('calendrier_btp.fermes.jours', fermes.length))}</summary>
+        <details data-dates${this.dateOuvertes ? ' open' : ''}><summary>${texteHtml('calendrier_btp.fermes.dates')} ${annee} : ${echapper(pluriel('calendrier_btp.fermes.jours', fermes.length))}</summary>
+          <p><label>${texteHtml('calendrier_btp.fermes.annee')} <input data-annee value="${annee}" size="5" inputmode="numeric"></label></p>
           <p>${fermes.map((f) => `${jour(f.date)} ${echapper(f.libelles.join(' · '))}`).join('<br>')}</p></details>`;
       zone.querySelectorAll('tr[data-i]').forEach((tr) => {
         const r = regles[Number(tr.dataset.i)];
@@ -222,7 +223,8 @@ export class PageParametresCalendriers extends PageBase {
         }));
         tr.querySelector('[data-retirer]')?.addEventListener('click', () => { regles.splice(Number(tr.dataset.i), 1); rendre(); });
       });
-      zone.querySelector('[data-annee]').addEventListener('change', (e) => { annee = Number(e.target.value) || annee; rendre(); });
+      zone.querySelector('[data-annee]').addEventListener('change', (e) => { annee = Number(e.target.value) || annee; this.dateOuvertes = true; rendre(); zone.querySelector('[data-annee]')?.focus(); });
+      zone.querySelector('details[data-dates]')?.addEventListener('toggle', (e) => { this.dateOuvertes = e.target.open; });
       zone.querySelector('[data-ajouter]')?.addEventListener('click', () => { regles.push({ id: null, libelle: texte('calendrier_btp.fermes.pont'), regle: 'DATE', date: aujourdhui(), actif: true }); rendre(); });
       zone.querySelector('[data-ajouter-periode]')?.addEventListener('click', () => { regles.push({ id: null, libelle: texte('calendrier_btp.fermes.fermeture'), regle: 'PERIODE', du: `${annee}-08-01`, au: `${annee}-08-21`, actif: true }); rendre(); });
       zone.querySelector('[data-enregistrer]')?.addEventListener('click', async () => {

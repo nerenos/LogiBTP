@@ -75,7 +75,7 @@ const liste = (e) => (typeof e === 'function' ? e() : e) ?? [];
 export class Bandeau {
   /** `retour()` : retour à la page précédente (bouton ◀ après le logo), absent : pas de bouton. */
   constructor(conteneur, { menus, naviguer, logo = '', accueil = '/', titreApplication = 'LogiBTP', retour = null, disposition = {}, surDisposition = () => {},
-    simplifie = null, complet = false, surBascule = () => {} } = {}) {
+    simplifie = null, complet = false, surBascule = () => {}, contenu = null } = {}) {
     this.racine = conteneur;
     this.menus = menus;
     this.simplifie = simplifie;
@@ -93,7 +93,8 @@ export class Bandeau {
     this.lignes = new Map();
     this.#deplierSeul();
     this.racine.classList.add('bandeau');
-    this.racine.innerHTML = `
+    // `contenu` : id de la zone principale, cible du lien d'évitement (premier arrêt de Tab).
+    this.racine.innerHTML = `${contenu ? `<a class="bandeau-evitement" href="#${echapper(contenu)}">${texteHtml('navigation.bandeau.aller_contenu')}</a>` : ''}
       <a class="bandeau-logo" href="${echapper(accueil)}" title="${texteHtml('navigation.bandeau.accueil', { application: titreApplication })}">${logo || `<span class="bandeau-logo-texte">${echapper(titreApplication)}</span>`}</a>
       ${retour ? `<button type="button" class="bandeau-retour" title="${texteHtml('navigation.bandeau.retour')}" aria-label="${texteHtml('navigation.bandeau.retour')}">${iconeHtml('precedent')}</button>` : ''}
       <button type="button" class="bandeau-bouton-menus" aria-expanded="false" aria-haspopup="true" title="${texteHtml('navigation.bandeau.menu_principal')}">${iconeHtml('navigation_menus')} <span>${texteHtml('navigation.bandeau.menus')}</span></button>
@@ -116,6 +117,13 @@ export class Bandeau {
       this.naviguer(accueil, { nouvelleFenetre: e.ctrlKey || e.shiftKey });
     });
     this.racine.querySelector('.bandeau-retour')?.addEventListener('click', () => retour());
+    this.racine.querySelector('.bandeau-evitement')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      const cible = document.getElementById(contenu);
+      // Premier titre de la page affichée, sinon la zone elle-même.
+      const titre = [...(cible?.querySelectorAll('h1') ?? [])].find((h) => h.getClientRects().length || h.classList.contains('visuellement-masque'));
+      if (titre) { if (!titre.hasAttribute('tabindex')) titre.tabIndex = -1; titre.focus(); } else cible?.focus();
+    });
     this.racine.querySelector('.bandeau-bouton-menus').addEventListener('click', () => (this.feuilleOuverte ? this.#fermerFeuille() : this.#ouvrirFeuille()));
     // Historique des messages (I4) : ceux du bandeau et ceux de la fenêtre des messages du socle.
     this.historique = [];
@@ -489,7 +497,10 @@ export class Bandeau {
   }
 
   #marquerOuvert() {
-    this.barre.querySelectorAll('[data-menu]').forEach((b) => b.classList.toggle('ouvert', b.dataset.menu === this.ouvert));
+    this.barre.querySelectorAll('[data-menu]').forEach((b) => {
+      b.classList.toggle('ouvert', b.dataset.menu === this.ouvert);
+      b.setAttribute('aria-expanded', String(b.dataset.menu === this.ouvert));
+    });
   }
 
   #focaliserBarre() {
@@ -617,7 +628,12 @@ export class Bandeau {
       ArrowLeft: () => { if (extensible && deplie) this.#basculer(chemin, false); else if (parent) this.#ligne(parent)?.focus(); },
       Enter: () => (this.lignes.get(chemin)?.menu ? this.#basculer(chemin) : this.#executerVertical(chemin, e.ctrlKey || e.shiftKey)),
       ' ': () => (this.lignes.get(chemin)?.menu ? this.#basculer(chemin) : this.#executerVertical(chemin, e.ctrlKey || e.shiftKey)),
-      Escape: () => this.#apresChoix(),
+      Escape: () => {
+        // Feuille du téléphone fermée par Échap : focus rendu au bouton ☰ (WCAG 2.4.3).
+        const feuille = this.feuilleOuverte;
+        this.#apresChoix();
+        if (feuille) this.racine.querySelector('.bandeau-bouton-menus')?.focus();
+      },
     };
     if (touches[e.key] && !e.altKey) {
       e.preventDefault();

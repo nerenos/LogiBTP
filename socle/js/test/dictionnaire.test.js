@@ -45,7 +45,9 @@ describe('dictionnaire courant', () => {
     expect(icone('parametres')).toBe('⚙');
     expect(icone('logo')).toBe('');
     expect(iconeHtml('logo')).toBe('<img class="icone-image" src="/personnalisation/images/logo.svg?v=v1" alt="">');
-    expect(iconeHtml('inconnue', '<x>')).toBe('&lt;x&gt;');
+    expect(iconeHtml('inconnue', '<x>')).toBe('<span class="icone" aria-hidden="true">&lt;x&gt;</span>');
+    expect(iconeHtml('inconnue')).toBe('');
+    expect(iconeHtml('parametres')).toBe('<span class="icone" aria-hidden="true">⚙</span>');
     expect(image('borne.png')).toBe('/personnalisation/images/borne.png?v=v1');
     expect(texte('z.absente')).toBe('z.absente');
     texte('z.absente');

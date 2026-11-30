@@ -1,11 +1,21 @@
 import { echapper, htmlSur } from './format.js';
 import { ouvrirModale } from './dialogue.js';
+import { creerCombo } from './combo.js';
+import { declarerRaccourcis, actionDe } from './raccourcis.js';
 import { texte, iconeHtml } from '../dictionnaire/index.js';
 
 // Éditeur de mise en forme d'un libellé (double-clic sur un libellé).
 // Ctrl+B / Ctrl+I / Ctrl+U, barre d'outils, insertion de variables {{...}}.
 // Ctrl+Entrée valide, Échap annule. Le HTML produit est nettoyé (liste blanche) ; le serveur le nettoie aussi.
 
+// Touches de la fenêtre (groupe editeur, personnalisable) ; Échap ferme par ouvrirModale.
+const GROUPE = 'editeur';
+declarerRaccourcis(GROUPE, {
+  libelle: texte('socle.editeur.raccourcis.groupe'),
+  actions: { valider: { libelle: texte('socle.editeur.raccourcis.valider'), defaut: ['Ctrl+Enter', 'Meta+Enter'] } },
+});
+
+// Couleurs du contenu (enregistrées dans le libellé et imprimées) : valeurs fixes, pas des variables du thème.
 const COULEURS = ['#1f2328', '#b42318', '#c4320a', '#067647', '#1d5fbf', '#6941c6', '#667085'];
 
 const BOUTONS = [
@@ -41,12 +51,9 @@ export function editerLibelle({ html, titre, variables = [], lecture = false }) 
             if (b.couleurs) return COULEURS.map((c) => `<button type="button" class="couleur" data-couleur="${c}" title="${echapper(texte('socle.editeur.couleur', { couleur: c }))}" style="--c:${c}"></button>`).join('');
             return `<button type="button" data-cmd="${b.cmd}" title="${echapper(texte(`socle.editeur.${b.cmd}`))}">${b.icone ? iconeHtml(b.icone) : b.texte}</button>`;
           }).join('')}
-          <select data-variable title="${echapper(texte('socle.editeur.inserer_variable'))}">
-            <option value="">${echapper(texte('socle.editeur.variable'))}</option>
-            ${variables.map((v) => `<option value="${echapper(v.valeur)}">${echapper(v.libelle)}</option>`).join('')}
-          </select>
+          <span data-variable></span>
         </div>
-        <div class="zone-saisie${lecture ? ' lecture' : ''}" contenteditable="${lecture ? 'false' : 'true'}" spellcheck="${lecture ? 'false' : 'true'}"></div>
+        <div class="zone-saisie${lecture ? ' lecture' : ''}" role="textbox" aria-multiline="true" aria-label="${echapper(texte('socle.editeur.titre'))}" contenteditable="${lecture ? 'false' : 'true'}" spellcheck="${lecture ? 'false' : 'true'}"></div>
         <footer>
           ${lecture ? `<span class="aide">${echapper(texte('socle.editeur.aide_consultation'))}</span><button type="button" class="principal" data-action="annuler">${echapper(texte('commun.fermer'))}</button>`
     : `<span class="aide">${echapper(texte('socle.editeur.aide_saisie'))}</span>
@@ -54,7 +61,7 @@ export function editerLibelle({ html, titre, variables = [], lecture = false }) 
           <button type="button" class="principal" data-action="valider">${echapper(texte('commun.valider'))}</button>`}
         </footer>
       </div>`;
-    ouvrirModale(fond);
+    ouvrirModale(fond, () => fermer(undefined));
     // Consultation seule : sans barre d'outils, fermeture sans valeur (rien n'est modifié).
     if (lecture) fond.querySelector('.barre-outils').remove();
     const zone = fond.querySelector('.zone-saisie');
@@ -97,7 +104,7 @@ export function editerLibelle({ html, titre, variables = [], lecture = false }) 
     if (lecture) {
       for (const type of ['beforeinput', 'paste', 'drop', 'cut']) zone.addEventListener(type, (e) => e.preventDefault());
       zone.setAttribute('aria-readonly', 'true');
-      fond.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); fermer(undefined); } });
+      fond.addEventListener('keydown', (e) => e.stopPropagation());
       fond.querySelector('[data-action="annuler"]').addEventListener('click', () => fermer(undefined));
       fond.addEventListener('mousedown', (e) => { if (e.target === fond) fermer(undefined); });
       fond.querySelector('[data-action="annuler"]').focus();
@@ -106,11 +113,18 @@ export function editerLibelle({ html, titre, variables = [], lecture = false }) 
     fond.querySelectorAll('.barre-outils button').forEach((b) => b.addEventListener('mousedown', (e) => e.preventDefault()));
     fond.querySelectorAll('[data-cmd]').forEach((b) => b.addEventListener('click', () => { document.execCommand(b.dataset.cmd); zone.focus(); }));
     fond.querySelectorAll('[data-couleur]').forEach((b) => b.addEventListener('click', () => { document.execCommand('foreColor', false, b.dataset.couleur); zone.focus(); }));
-    fond.querySelector('[data-variable]').addEventListener('change', (e) => {
-      if (!e.target.value) return;
+    const variable = creerCombo({
+      options: variables.map((v) => ({ valeur: v.valeur, libelle: v.libelle })), titre: texte('socle.editeur.inserer_variable'),
+    });
+    variable.placeholder = texte('socle.editeur.variable');
+    variable.setAttribute('aria-label', texte('socle.editeur.inserer_variable'));
+    fond.querySelector('[data-variable]').replaceWith(variable);
+    variable.addEventListener('change', () => {
+      const v = variable.valeurCombo;
+      if (!v) return;
       restaurer();
-      document.execCommand('insertText', false, e.target.value);
-      e.target.value = '';
+      document.execCommand('insertText', false, v);
+      variable.definirValeur('');
     });
     // Collage : uniquement du HTML nettoyé.
     zone.addEventListener('paste', (e) => {
@@ -122,8 +136,7 @@ export function editerLibelle({ html, titre, variables = [], lecture = false }) 
     });
     fond.addEventListener('keydown', (e) => {
       e.stopPropagation();
-      if (e.key === 'Escape') { e.preventDefault(); fermer(undefined); }
-      else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); valider(); }
+      if (actionDe(e, GROUPE) === 'valider') { e.preventDefault(); valider(); }
     });
     fond.querySelector('[data-action="annuler"]').addEventListener('click', () => fermer(undefined));
     fond.querySelector('[data-action="valider"]').addEventListener('click', valider);

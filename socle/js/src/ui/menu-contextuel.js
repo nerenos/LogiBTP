@@ -26,6 +26,7 @@ export function ouvrirMenuContextuel(e, elements, { aide = true } = {}) {
   const menu = document.createElement('div');
   menu.className = 'menu-contextuel';
   menu.setAttribute('role', 'menu');
+  menu.setAttribute('aria-label', texte('socle.clavier.menu_contextuel'));
   menu.tabIndex = -1;
   menu.innerHTML = items.map((x, i) => (x.separateur ? '<hr>'
     : `<button type="button" role="menuitem" data-i="${i}" ${x.actif === false ? 'disabled' : ''} title="${echapper(x.titre ?? '')}">

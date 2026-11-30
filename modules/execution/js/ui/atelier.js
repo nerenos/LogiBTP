@@ -39,7 +39,7 @@ export class EcranEtapesAtelier {
     const ordres = [...this.#extra.filter((x) => !this.#ordres.some((o) => o.ent_id === x.ent_id)), ...this.#ordres];
     this.#zone.innerHTML = `<div class="atelier-etapes">
       <div class="atelier-entete"><h2>${echapper(this.#o.titre)}</h2>
-        <form class="atelier-recherche"><input name="numero" placeholder="${texteHtml('execution.atelier.numero')}" autocomplete="off" inputmode="text"><button type="submit">${iconeHtml('rechercher')}</button></form></div>
+        <form class="atelier-recherche"><input name="numero" placeholder="${texteHtml('execution.atelier.numero')}" aria-label="${texteHtml('execution.atelier.numero')}" autocomplete="off" inputmode="text"><button type="submit" title="${texteHtml('commun.rechercher')}">${iconeHtml('rechercher')}</button></form></div>
       ${this.#o.aide ? `<p class="aide">${echapper(this.#o.aide)}</p>` : ''}
       ${ordres.length ? ordres.map((o, i) => {
         const p = EcranEtapesAtelier.etapeProposee(o);
