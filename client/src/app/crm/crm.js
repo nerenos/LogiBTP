@@ -39,10 +39,14 @@ export const depuisChampDate = (v) => (v ? new Date(v).toISOString() : null);
 
 /** Échéance d'une note : texte et classe (en retard si dépassée et note ouverte). */
 export function echeanceNote(note) {
-  if (!note.echeance) return { texte: '', classe: '' };
+  if (!note.echeance) return { texte: '', classe: '', html: '' };
   const retard = !estClose(note) && new Date(note.echeance) < new Date();
-  return { texte: formatDateHeure(note.echeance), classe: retard ? 'crm-retard' : '' };
+  const t = formatDateHeure(note.echeance);
+  return { texte: t, classe: retard ? 'crm-retard' : '', html: `${retard ? marqueRetard() : ''}${echapper(t)}` };
 }
+
+/** Marque d'un retard (WCAG 1.4.1) : icône nommée, en plus du rouge. */
+export const marqueRetard = () => `<span class="crm-retard-marque" role="img" aria-label="${texteHtml('crm_btp.liste.retard')}" title="${texteHtml('crm_btp.liste.retard')}">${iconeHtml('avertissement')}</span> `;
 
 /** Pastille d'état d'une note. */
 export const pastilleEtat = (note) => `<span class="crm-etat crm-etat-${String(note.etat).toLowerCase()}">${echapper(libelleEtat(note.etat))}</span>`;
@@ -113,20 +117,31 @@ export async function noteDepuisCourriel(app, fichier, element) {
  * Zone de texte mis en forme (gras, italique, souligné, listes) : contenteditable, HTML relu par htmlSur (même liste
  * blanche que le serveur). Renvoie { element, valeur() }.
  */
-export function zoneRiche(html, { lecture = false, surChange = () => {} } = {}) {
+export function zoneRiche(html, { lecture = false, surChange = () => {}, libelle = null } = {}) {
   const div = document.createElement('div');
   div.className = 'crm-riche';
-  div.innerHTML = `${lecture ? '' : `<div class="crm-riche-outils" role="toolbar">
+  div.innerHTML = `${lecture ? '' : `<div class="crm-riche-outils" role="toolbar" aria-label="${texteHtml('crm_btp.riche.barre')}">
     <button type="button" data-cmd="bold" title="${texteHtml('crm_btp.riche.gras')}"><b>${texteHtml('crm_btp.riche.gras_court')}</b></button><button type="button" data-cmd="italic" title="${texteHtml('crm_btp.riche.italique')}"><i>${texteHtml('crm_btp.riche.italique_court')}</i></button>
     <button type="button" data-cmd="underline" title="${texteHtml('crm_btp.riche.souligne')}"><u>${texteHtml('crm_btp.riche.souligne_court')}</u></button><button type="button" data-cmd="insertUnorderedList" title="${texteHtml('crm_btp.riche.puces')}">${iconeHtml('crm_btp_liste_puces')}</button>
     <button type="button" data-cmd="insertOrderedList" title="${texteHtml('crm_btp.riche.numeros')}">${iconeHtml('crm_btp_liste_numeros')}</button><button type="button" data-cmd="removeFormat" title="${texteHtml('crm_btp.riche.effacer')}">${iconeHtml('crm_btp_effacer_forme')}</button></div>`}
-    <div class="crm-riche-texte" ${lecture ? '' : 'contenteditable="true"'}>${htmlSur(html ?? '')}</div>`;
-  const texte = div.querySelector('.crm-riche-texte');
-  div.querySelectorAll('[data-cmd]').forEach((b) => b.addEventListener('mousedown', (e) => {
-    e.preventDefault();
-    document.execCommand(b.dataset.cmd);
-    surChange();
-  }));
-  texte.addEventListener('input', () => surChange());
-  return { element: div, valeur: () => { const h = htmlSur(texte.innerHTML).trim(); return h && texte.textContent.trim() ? h : null; } };
+    <div class="crm-riche-texte" ${lecture ? '' : `contenteditable="true" role="textbox" aria-multiline="true" aria-label="${echapper(libelle ?? texte('crm_btp.riche.zone'))}"`}>${htmlSur(html ?? '')}</div>`;
+  const zone = div.querySelector('.crm-riche-texte');
+  // Sélection de la zone gardée quand le focus passe sur la barre (clavier), rétablie avant la commande.
+  let plage = null;
+  const garder = () => { const s = getSelection(); if (s.rangeCount && zone.contains(s.anchorNode)) plage = s.getRangeAt(0).cloneRange(); };
+  zone.addEventListener('blur', garder);
+  // Souris : mousedown sans perte de la sélection ; la commande part au clic (souris, Entrée ou Espace : WCAG 2.1.1).
+  div.querySelectorAll('[data-cmd]').forEach((b) => {
+    b.addEventListener('mousedown', (e) => e.preventDefault());
+    b.addEventListener('click', () => {
+      if (document.activeElement !== zone) {
+        zone.focus();
+        if (plage) { const s = getSelection(); s.removeAllRanges(); s.addRange(plage); }
+      }
+      document.execCommand(b.dataset.cmd);
+      surChange();
+    });
+  });
+  zone.addEventListener('input', () => surChange());
+  return { element: div, valeur: () => { const h = htmlSur(zone.innerHTML).trim(); return h && zone.textContent.trim() ? h : null; } };
 }

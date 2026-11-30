@@ -1360,6 +1360,8 @@
       "date": "Date :"
     },
     "riche": {
+      "barre": "Mise en forme",
+      "zone": "Texte",
       "gras": "Gras (Ctrl+B)",
       "gras_court": "G",
       "italique": "Italique (Ctrl+I)",
@@ -1469,6 +1471,8 @@
     "liste": {
       "reduire": "Réduire le panneau",
       "recherche": "Recherche",
+      "retard": "En retard",
+      "vues": "Vues des notes",
       "recherche_aide": "Objet, message",
       "etat": "État",
       "nature": "Nature",

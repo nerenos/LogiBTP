@@ -34,7 +34,7 @@ export class PageCrm extends PageBase {
     this.conteneur.innerHTML = `<div class="page-crm-taches${reduit ? ' panneau-reduit' : ''}">
       <aside class="crm-panneau">
         <div class="crm-panneau-entete"><strong>${iconeHtml('crm_btp_suivi')} ${texteHtml('crm_btp.routes.crm')}</strong><button type="button" class="discret" data-replier title="${texteHtml('crm_btp.liste.reduire')}">${iconeHtml('crm_btp_reduire')}</button></div>
-        <nav class="crm-vues-liste">${VUES_CRM.map((v) => `<button type="button" data-vue="${v.code}" title="${echapper(v.aide)}">${echapper(v.libelle)}</button>`).join('')}</nav>
+        <nav class="crm-vues-liste" aria-label="${texteHtml('crm_btp.liste.vues')}">${VUES_CRM.map((v) => `<button type="button" data-vue="${v.code}" title="${echapper(v.aide)}">${echapper(v.libelle)}</button>`).join('')}</nav>
         <div class="crm-filtres-colonne"><label>${texteHtml('crm_btp.liste.recherche')}<input type="search" data-recherche placeholder="${texteHtml('crm_btp.liste.recherche_aide')}" value="${echapper(this.filtre.recherche)}"></label>
           <label>${texteHtml('crm_btp.liste.etat')}<span data-etat></span></label><label>${texteHtml('crm_btp.liste.nature')}<span data-nature></span></label><label>${texteHtml('crm_btp.liste.service')}<span data-srv></span></label></div>
       </aside>
@@ -79,7 +79,10 @@ export class PageCrm extends PageBase {
   async charger() {
     const corps = this.conteneur.querySelector('[data-corps]');
     if (!corps) return;
-    this.conteneur.querySelectorAll('[data-vue]').forEach((b) => b.classList.toggle('actif', b.dataset.vue === this.filtre.vue));
+    this.conteneur.querySelectorAll('[data-vue]').forEach((b) => {
+      b.classList.toggle('actif', b.dataset.vue === this.filtre.vue);
+      if (b.dataset.vue === this.filtre.vue) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
     const titre = this.conteneur.querySelector('[data-titre]');
     if (titre) titre.textContent = VUES_CRM.find((v) => v.code === this.filtre.vue).libelle;
     this.app.routeur?.remplacerUrl(this.urlCourante());
@@ -95,7 +98,7 @@ export class PageCrm extends PageBase {
         return `<tr class="${estClose(n) ? 'discret' : ''}${n.non_lue ? ' crm-non-lue' : ''}"><td title="${echapper(n.type ?? NATURES_NOTE.find((x) => x.valeur === n.nature)?.libelle ?? '')}">${n.icone ?? iconeNature(n.nature)}</td>
           <td><a href="/crm/note/${n.id}">${n.masquee ? `${iconeHtml('verrou')} ` : ''}${echapper(n.objet)}</a>${n.nb_reponses ? ` <span class="aide">${iconeHtml('crm_btp_note')} ${n.nb_reponses}</span>` : ''}</td>
           <td>${lienElement(n.element)}${n.nb_liens > 1 ? ` <span class="aide">+${n.nb_liens - 1}</span>` : ''}</td><td>${pastilleEtat(n)}</td>
-          <td>${echapper(n.responsable ?? (n.service ? texte('crm_btp.liste.service_a_prendre', { service: n.service }) : ''))}</td><td class="${e.classe}">${echapper(e.texte)}</td>
+          <td>${echapper(n.responsable ?? (n.service ? texte('crm_btp.liste.service_a_prendre', { service: n.service }) : ''))}</td><td class="${e.classe}">${e.html}</td>
           <td><span class="aide">${echapper(n.cree_par)}, ${formatDate(n.cree_le)}</span></td>
           <td>${n.a_prendre ? `<button type="button" data-prendre="${n.id}" title="${texteHtml('crm_btp.liste.prendre_titre')}">${texteHtml('crm_btp.liste.prendre')}</button>` : ''}</td></tr>`;
       }).join('')}</tbody></table>
