@@ -6,6 +6,7 @@
     "bandeau": {
       "accueil": "{{application}} : accueil (Alt+Origine)",
       "retour": "Revenir à la page précédente",
+      "aller_contenu": "Aller au contenu",
       "masquage_auto": "Masquer automatiquement le menu quand la souris le quitte",
       "garder": "Garder le menu affiché",
       "masquer": "Masquer le menu",

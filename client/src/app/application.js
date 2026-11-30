@@ -75,6 +75,7 @@ export class Application {
       disposition: this.preferences.get('menu'), surDisposition: (d) => this.preferences.set('menu', d),
       // Menu simplifié des pages du terrain (posé par #majMenuTerrain) : choix « Menu classique » gardé dans le navigateur.
       complet: this.preferences.get('menuClassique'), surBascule: (complet) => this.preferences.set('menuClassique', complet),
+      contenu: 'pages',
     });
     // Application installable : le service worker garde le client et les données consultées (mode hors ligne).
     enregistrerServiceWorker({
@@ -410,12 +411,32 @@ export class Application {
     return { url: this.routeur?.cle ?? `${location.pathname}${location.search}`, titre: p?.titre ?? '', icone: p?.icone ?? '', modifiee: Boolean(p?.modifiee) };
   }
 
+  /**
+   * Titre de niveau 1 de la page (WCAG 1.3.1, 2.4.6) : une page sans <h1> visible reçoit un titre masqué (lu par les
+   * lecteurs d'écran, cible du lien d'évitement), tenu à jour avec le titre de la page.
+   */
+  #titrePage(titre) {
+    const el = this.routeur?.page?.conteneur;
+    if (!el?.isConnected) return;
+    let h = el.querySelector(':scope > h1.visuellement-masque');
+    const autre = [...el.querySelectorAll('h1')].some((x) => x !== h && !x.closest('[hidden], dialog'));
+    if (autre || !titre) { h?.remove(); return; }
+    if (!h) {
+      h = document.createElement('h1');
+      h.className = 'visuellement-masque';
+      h.tabIndex = -1;
+      el.prepend(h);
+    }
+    if (h.textContent !== titre) h.textContent = titre;
+  }
+
   /** Titre du document et annonce aux autres fenêtres quand la page, son titre ou ses modifications changent. */
   majPage() {
     this.#majMenuTerrain();
     const e = this.etatFenetre();
     const signature = `${e.url}|${e.titre}|${e.modifiee}`;
     document.title = `${e.modifiee ? `${icone('modifie')} ` : ''}${e.titre ? `${e.titre} – ` : ''}LogiBTP${this.societe && !this.societe.principale ? ` (${this.societe.libelle})` : ''}`;
+    this.#titrePage(e.titre);
     if (signature === this.signature) return;
     this.signature = signature;
     this.fenetres?.annoncer();
