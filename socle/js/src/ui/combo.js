@@ -19,6 +19,7 @@ export function creerCombo({ options = [], valeur = '', vide = true, titre = '' 
   champ.className = 'combo';
   champ.setAttribute('role', 'combobox');
   champ.setAttribute('aria-expanded', 'false');
+  champ.setAttribute('aria-haspopup', 'listbox');
   if (titre) champ.title = titre;
   const liste = [...(vide ? [{ valeur: '', libelle: '—' }] : []), ...options.map((o) => ({ ...o, valeur: o.valeur ?? '' }))];
   const egal = (a, b) => String(a ?? '') === String(b ?? '');
@@ -99,6 +100,7 @@ export function comboDepuisSelect(select) {
     // Nom du champ : celui du <select> (aria-label, sinon son <label>, qui ne désigne que le <select> masqué).
     const nom = select.getAttribute('aria-label') ?? texteEtiquette(select.labels?.[0]);
     if (nom) c.setAttribute('aria-label', nom);
+    else if (select.hasAttribute('aria-labelledby')) c.setAttribute('aria-labelledby', select.getAttribute('aria-labelledby'));
     // La frappe dans le combo ne regarde que lui : les écouteurs de la page ne voient que le <select>.
     c.addEventListener('input', (e) => e.stopPropagation());
     c.addEventListener('change', (e) => {
