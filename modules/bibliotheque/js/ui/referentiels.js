@@ -1,6 +1,6 @@
 import { texte, texteHtml, pluriel, icone, iconeHtml, pairesParCode, textesParCode } from '@logibtp/socle/dictionnaire';
 import { aujourdhui } from '@logibtp/socle';
-import { echapper, confirmer, formatDate } from '@logibtp/socle/ui';
+import { echapper, confirmer, formatDate, activerArbre } from '@logibtp/socle/ui';
 import { SCENARIOS_PA, TYPES_NATURE, coefficientsEffectifs } from '../src/calcul.js';
 
 // Paramétrage de la bibliothèque (classe mère) : bibliothèques (code d'appel, bibliothèque par défaut), familles éditées
@@ -109,10 +109,13 @@ export class GestionReferentiels {
     const noeud = (f) => {
       const sous = enfants(f.id);
       const ouvert = this.famillesOuvertes.has(f.id) || descendants(f.id).includes(this.familleChoisie);
-      return `<li><div class="bib-famille ${f.id === this.familleChoisie ? 'choisie' : ''}" data-famille="${f.id}">
-        <span class="bib-ouvrir" data-ouvrir="${f.id}">${sous.length ? iconeHtml(ouvert ? 'bibliotheque_ouvert' : 'bibliotheque_ferme') : ''}</span>
+      const deplier = sous.length
+        ? `<button type="button" class="bib-ouvrir" tabindex="-1" data-ouvrir="${f.id}" aria-label="${texteHtml(ouvert ? 'bibliotheque.arbres.replier' : 'bibliotheque.arbres.deplier', { libelle: f.libelle })}">${iconeHtml(ouvert ? 'bibliotheque_ouvert' : 'bibliotheque_ferme')}</button>`
+        : '<span class="bib-ouvrir"></span>';
+      return `<li role="treeitem" data-k="${f.id}"${sous.length ? ` aria-expanded="${ouvert}"` : ''} aria-selected="${f.id === this.familleChoisie}"><div class="bib-famille ${f.id === this.familleChoisie ? 'choisie' : ''}" data-famille="${f.id}">
+        ${deplier}
         <span class="bib-famille-libelle">${echapper(f.libelle)}</span><small>${echapper(f.code)}</small></div>
-        ${sous.length && ouvert ? `<ul>${sous.map(noeud).join('')}</ul>` : ''}</li>`;
+        ${sous.length && ouvert ? `<ul role="group">${sous.map(noeud).join('')}</ul>` : ''}</li>`;
     };
     const exclus = choisie ? new Set([choisie.id, ...descendants(choisie.id)]) : new Set();
     zone.innerHTML = `<label class="bib-ligne">${texteHtml('bibliotheque.referentiels.familles.bibliotheque')} <select data-bib>${bibs.map((b) => `<option value="${b.id}" ${b.id === this.bibId ? 'selected' : ''}>${echapper(`${b.code} – ${b.libelle}`)}</option>`).join('')}</select></label>
@@ -120,7 +123,7 @@ export class GestionReferentiels {
         <div class="bib-familles-arbre">
           ${this.admin ? `<div class="bib-familles-outils"><button type="button" class="principal" data-ajouter>${iconeHtml('ajouter')} ${choisie ? texteHtml('bibliotheque.referentiels.familles.sous_famille', { libelle: choisie.libelle }) : texteHtml('bibliotheque.referentiels.familles.racine')}</button>
             ${choisie ? `<button type="button" data-deselectionner title="${texteHtml('bibliotheque.referentiels.familles.deselectionner_aide')}">${texteHtml('bibliotheque.referentiels.familles.deselectionner')}</button>` : ''}</div>` : ''}
-          <ul class="bib-arbre-familles">${enfants(null).map(noeud).join('') || `<li class="aide">${texteHtml('bibliotheque.referentiels.familles.aucune', { icone: icone('ajouter') })}</li>`}</ul>
+          <ul class="bib-arbre-familles" role="tree" aria-label="${texteHtml('bibliotheque.arbres.familles')}">${enfants(null).map(noeud).join('') || `<li class="aide" role="treeitem" aria-disabled="true">${texteHtml('bibliotheque.referentiels.familles.aucune', { icone: icone('ajouter') })}</li>`}</ul>
         </div>
         <div class="bib-familles-edition">${choisie ? `
           <h3>${echapper(choisie.chemin)}</h3>
@@ -135,9 +138,18 @@ export class GestionReferentiels {
         </div>
       </div>`;
     zone.querySelector('[data-bib]').addEventListener('change', (e) => { this.bibId = Number(e.target.value); this.familleChoisie = null; this.rendre().catch((x) => this.#erreur(x)); });
+    // Arbre des familles au clavier : → / ← déplient ou replient, Entrée ou Espace choisissent la famille.
+    this.arretArbre?.();
+    this.arretArbre = activerArbre(zone.querySelector('.bib-arbre-familles'), {
+      basculer: (it) => { this.focusFamille = it.dataset.k; it.querySelector(':scope > .bib-famille [data-ouvrir]')?.click(); },
+      activer: (it) => { this.focusFamille = it.dataset.k; it.querySelector(':scope > .bib-famille')?.click(); },
+      cle: (it) => it.dataset.k,
+    });
+    // Arbre reconstruit après un choix au clavier : focus rendu à la même famille.
+    if (this.focusFamille != null) { zone.querySelector(`.bib-arbre-familles [data-k="${this.focusFamille}"]`)?.focus(); this.focusFamille = null; }
     zone.querySelector('.bib-arbre-familles').addEventListener('click', (e) => {
       const o = e.target.closest('[data-ouvrir]');
-      if (o && o.textContent) {
+      if (o && o.tagName === 'BUTTON') {
         const id = Number(o.dataset.ouvrir);
         if (this.famillesOuvertes.has(id)) this.famillesOuvertes.delete(id); else this.famillesOuvertes.add(id);
         this.rendre().catch((x) => this.#erreur(x));
