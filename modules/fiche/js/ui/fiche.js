@@ -1,6 +1,6 @@
 import { ERREUR_FICHE, LARGEUR_GROUPE, DISPOSITION_GROUPE } from '../src/codes.js';
 import { codesSectionGenerale, sectionChampsColonnes } from '../src/champs-supplementaires.js';
-import { echapper, formatLibre, htmlSur, editerLibelle, creerCombo, creerJetons, activerTitresCourts, confirmer, formatHeure, notifier, declarerRaccourcis, actionDe, libelleRaccourci, ouvrirMenuContextuel } from '@logibtp/socle/ui';
+import { echapper, formatLibre, htmlSur, editerLibelle, creerCombo, creerJetons, activerTitresCourts, activerOnglets, confirmer, formatHeure, notifier, declarerRaccourcis, actionDe, libelleRaccourci, ouvrirMenuContextuel } from '@logibtp/socle/ui';
 import { MODES, LIBELLES_MODES, enSaisie, titreFiche } from '../src/modes.js';
 import { validerFiche, MESSAGES } from '../src/validation.js';
 import { ParametrageFiche } from './parametrage.js';
@@ -13,6 +13,8 @@ const BATTEMENT = 30000;
 // par la propriété raccourci de l'action (option actions, actionsSupplementaires).
 const ONGLETS = 9;
 const FORMAT_JETONS = 'jetons';
+/** Compteur des identifiants des champs (libellés reliés). */
+let idChamp = 0;
 declarerRaccourcis('fiche', {
   libelle: texte('fiche.raccourcis.groupe'),
   actions: {
@@ -241,9 +243,11 @@ export class FicheBase {
       </header>
       <div class="fiche-bandeau" hidden></div>
       <div class="fiche-informations" hidden></div>
-      <ul class="fiche-erreurs" hidden></ul>
+      <ul class="fiche-erreurs" hidden aria-label="${texteHtml('fiche.fiche.erreurs_liste')}"></ul>
       <nav class="fiche-onglets"></nav>
       <div class="fiche-corps"></div>`;
+    // Onglets : tablist au clavier (← → Début Fin), contenu en tabpanel (socle).
+    activerOnglets(this.conteneur.querySelector('.fiche-onglets'), { selecteur: '[data-section]', panneau: this.conteneur.querySelector('.fiche-corps') });
     this.rendre();
     this.apresChargement();
   }
@@ -327,11 +331,18 @@ export class FicheBase {
     // Titres courts : dès que la ligne d'onglets déborde, tous passent au titre court (socle).
     this.#arretTitresCourts?.();
     this.#arretTitresCourts = activerTitresCourts(c.querySelector('.fiche-onglets'));
-    c.querySelectorAll('[data-section]').forEach((b) => b.addEventListener('click', () => { this.section = b.dataset.section; this.rendre(); }));
+    c.querySelectorAll('[data-section]').forEach((b) => b.addEventListener('click', () => { this.section = b.dataset.section; this.rendre(); this.#focusOnglet(); }));
     this.#rendreSection(sections.find((s) => s.code === this.section));
   }
 
   #arretTitresCourts = null;
+
+  /** Focus rendu à l'onglet actif après un changement d'onglet qui a reconstruit la fiche (sinon perdu sur <body>). */
+  #focusOnglet() {
+    const actif = document.activeElement;
+    if (actif && actif !== document.body && this.conteneur.contains(actif)) return;
+    this.conteneur.querySelector('.fiche-onglets .actif')?.focus();
+  }
 
   #rendreActions() {
     const d = this.definition.droits;
@@ -505,7 +516,20 @@ export class FicheBase {
       m.querySelector('button')?.addEventListener('click', () => this.reveler().catch((e) => this.#erreur(e)));
       div.append(m);
     } else div.append(this.rendreChamp(champ, champ.supplementaire ? this.propriete(champ.code) : this.valeur(champ.code)));
-    if (erreur) div.insertAdjacentHTML('beforeend', `<span class="fiche-message">${echapper(erreur.message)}</span>`);
+    // Libellé relié au champ (for / id, sinon aria-labelledby), message d'erreur relié (aria-invalid, aria-describedby).
+    const id = `fiche-${++idChamp}`;
+    const label = div.querySelector('label');
+    const saisie = div.querySelector('.fiche-saisie-champ, input, textarea, select');
+    if (saisie) {
+      const cible = saisie.matches('input, textarea, select') ? saisie : saisie.querySelector('input, textarea') ?? saisie;
+      if (cible.matches('input, textarea, select')) { cible.id ||= id; label.htmlFor = cible.id; }
+      else { label.id = `${id}-libelle`; cible.setAttribute('aria-labelledby', label.id); }
+      if (erreur) {
+        div.insertAdjacentHTML('beforeend', `<span class="fiche-message" id="${id}-message">${echapper(erreur.message)}</span>`);
+        cible.setAttribute('aria-invalid', 'true');
+        cible.setAttribute('aria-describedby', `${id}-message`);
+      }
+    } else if (erreur) div.insertAdjacentHTML('beforeend', `<span class="fiche-message">${echapper(erreur.message)}</span>`);
     return div;
   }
 
@@ -547,7 +571,8 @@ export class FicheBase {
             this.#majTitre();
           };
           el.addEventListener('click', editer);
-          el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); editer(); } });
+          el.setAttribute('role', 'button');
+          el.addEventListener('keydown', (e) => { if (actionDe(e, 'ligne') === 'ouvrir' || actionDe(e, 'fiche') === 'modifier') { e.preventDefault(); editer(); } });
         } else el.classList.add('lecture');
         el.classList.add('fiche-saisie-champ');
         return el;
@@ -999,7 +1024,7 @@ export class FicheBase {
   /** Fonction d'un raccourci : onglet (rang ou voisin), sinon action visible de la barre. */
   #fonctionClavier(action) {
     const sections = this.definition ? this.sections() : [];
-    const aller = (i) => (sections[i] && sections[i].code !== this.section ? () => { this.section = sections[i].code; this.rendre(); } : null);
+    const aller = (i) => (sections[i] && sections[i].code !== this.section ? () => { this.section = sections[i].code; this.rendre(); this.#focusOnglet(); } : null);
     const rang = /^onglet(\d+)$/.exec(action);
     if (rang) return aller(Number(rang[1]) - 1);
     const courant = sections.findIndex((s) => s.code === this.section);
