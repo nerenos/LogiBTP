@@ -179,12 +179,12 @@ export function activerArbre(racine, { basculer, activer, cle } = {}) {
 /**
  * Lignes de tableau qui s'ouvrent au clic (`selecteur`, `tr.cliquable` par défaut), présentes et à venir sous `racine` :
  * atteignables au Tab et ouvertes par Entrée ou Espace (groupe « ligne »), comme au clic. Un seul appel par
- * l'application. La ligne ouverte porte `aria-current` quand l'écran lui pose la classe `courante` ou `active`.
+ * l'application. La ligne ouverte porte `aria-current` quand l'écran lui pose la classe `courante`, `active`, `selection` ou `selectionnee`.
  */
 export function activerLignesCliquables(racine = document.body, selecteur = 'tr.cliquable') {
   const preparer = (tr) => {
     if (!tr.hasAttribute('tabindex')) tr.tabIndex = 0;
-    const courante = tr.classList.contains('courante') || tr.classList.contains('active') || tr.classList.contains('selectionnee');
+    const courante = tr.classList.contains('courante') || tr.classList.contains('active') || tr.classList.contains('selectionnee') || tr.classList.contains('selection');
     if (courante) tr.setAttribute('aria-current', 'true'); else tr.removeAttribute('aria-current');
   };
   const traiter = (n) => {

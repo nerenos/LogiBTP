@@ -86,7 +86,7 @@
 /* Téléphone (classe `bandeau-telephone`, sous 700 px, quelle que soit la disposition) : le bandeau tient sur la largeur ;
    menus derrière un bouton (feuille sous le bandeau, en accordéon), message masqué, informations en icônes. */
 .bandeau-bouton-menus { display: none; }
-.bandeau.bandeau-telephone { height: 36px; font-size: 14px; padding: 0 0.3rem; min-width: 0; }
+.bandeau.bandeau-telephone { height: var(--cible-tactile, 44px); font-size: 14px; padding: 0 0.3rem; min-width: 0; }
 .bandeau-telephone .bandeau-bouton-menus {
   flex: none; display: flex; align-items: center; gap: 0.3rem; border: 0; border-radius: 0; background: transparent;
   color: inherit; padding: 0 0.6rem; font: inherit; font-weight: 600; cursor: pointer;
@@ -102,6 +102,12 @@
 .bandeau-telephone .bandeau-infos > * { flex: none; }
 .bandeau-telephone .bandeau-info-texte { display: none; }
 .bandeau-telephone .bandeau-societe { padding: 0 0.3rem; }
+/* Cibles tactiles (règle 44 px du Terrain) : Retour, Menus, cloche, compte et autres informations cliquables. */
+.bandeau-telephone .bandeau-retour, .bandeau-telephone .bandeau-bouton-menus,
+.bandeau-telephone .bandeau-infos > :is(a, button), .bandeau-telephone .bandeau-infos > * > :is(a, button) {
+  min-width: var(--cible-tactile, 44px); min-height: var(--cible-tactile, 44px); display: inline-flex; align-items: center; justify-content: center;
+}
+.bandeau-telephone .bandeau-infos { gap: 0; }
 
 /* Menu sur toute la hauteur (dispositions 'droite' et 'gauche') : le corps passe en ligne, pages à côté. */
 body:has(> .bandeau-vertical) { flex-direction: row; }

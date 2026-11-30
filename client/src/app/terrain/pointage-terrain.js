@@ -295,7 +295,15 @@ export class PointageTerrain {
         options: this.d.equipiers.map((m) => ({ valeur: m.id, libelle: m.libelle })), valeurs: l.membres, titre: texte('terrain_btp.pointage.ajouter_equipier'), aucun: texte('terrain_btp.pointage.seul'),
         changer: (v) => { l.membres = v.map(Number); this.modifiee(true); },
       }));
-      bloc.querySelector('[data-retirer]')?.addEventListener('click', () => { this.lignes.splice(this.lignes.indexOf(l), 1); this.modifiee(true); this.#rendre(); });
+      bloc.querySelector('[data-retirer]')?.addEventListener('click', () => {
+        const i = this.lignes.indexOf(l);
+        this.lignes.splice(i, 1);
+        this.modifiee(true);
+        this.#rendre();
+        // Focus gardé (WCAG 2.4.3) : bouton Retirer de la ligne qui prend la place, sinon de la précédente, sinon première action.
+        const blocs = this.zone.querySelectorAll('.terrain-saisie');
+        (blocs[Math.min(i, blocs.length - 1)]?.querySelector('[data-retirer]') ?? this.zone.querySelector('[data-pointer], [data-libre], [data-completer]'))?.focus();
+      });
     });
   }
 
