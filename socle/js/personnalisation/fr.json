@@ -152,7 +152,8 @@
       "compacte": "Compacte"
     },
     "date": {
-      "aide": "Saisie abrégée : 15 → le 15 du mois, 16/05 → cette année, 15/05/23 → 2023, t → aujourd'hui, +3 → dans 3 jours ; F4 : calendrier"
+      "aide": "Saisie abrégée : 15 → le 15 du mois, 16/05 → cette année, 15/05/23 → 2023, t → aujourd'hui, +3 → dans 3 jours ; F4 : calendrier",
+      "aide_heure": "Saisie abrégée : date puis heure (15/05 8h30, t 14h, +1 9:00) ; sans heure : minuit ; F4 : calendrier"
     },
     "notification": {
       "titres": {

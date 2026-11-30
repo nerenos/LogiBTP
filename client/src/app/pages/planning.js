@@ -2,7 +2,7 @@ import { urlFiche, TYPE_FICHE, MODULE_FACULTATIF, SUJET_FENETRE } from '../codes
 import { dateLocale, NIVEAU_NOTIFICATION } from '@logibtp/socle';
 import { PageBase } from '@logibtp/navigation';
 import { texte, texteHtml, textesParCode, pluriel, icone, iconeHtml, couleurTheme } from '@logibtp/socle/dictionnaire';
-import { echapper, creerCombo, actionDe, activerOnglets, lirePreferences, ecrirePreferences, ouvrirMenuContextuel, libelleRaccourci, confirmer, separateur, ouvrirModale, formatDate } from '@logibtp/socle/ui';
+import { echapper, creerCombo, actionDe, activerOnglets, lirePreferences, ecrirePreferences, ouvrirMenuContextuel, libelleRaccourci, confirmer, separateur, ouvrirModale, formatDate, formatDateHeure } from '@logibtp/socle/ui';
 import { ECHELLES, versMinutes, depuisMinutes, debutUnite, periodeFlottante, aujourdhui, DIFFUSION_PLANNING } from '@logibtp/planning';
 import { VuePlanning } from '@logibtp/planning/ui';
 import { ecrireDuree, lireDuree } from '@logibtp/pointage';
@@ -1043,7 +1043,7 @@ ${texte('planning_btp.aplanifier.budget', { budget: ecrireDuree(x.budget) || '0:
     const jalons = this.planning.jalons ?? [];
     this.#badge('jalons', jalons.length, pluriel('planning_btp.jalons.badge', jalons.length));
     const elements = await api.planning.elements().catch(() => []);
-    zone.innerHTML = `<ul class="alertes-planning">${jalons.map((j) => `<li>${iconeHtml('planning_btp_jalon')} ${j.quand.replace('T', ' ')} — ${echapper(TYPES_JALON[j.type] ?? j.type)} : ${echapper(j.libelle)}
+    zone.innerHTML = `<ul class="alertes-planning">${jalons.map((j) => `<li>${iconeHtml('planning_btp_jalon')} ${echapper(formatDateHeure(j.quand))} — ${echapper(TYPES_JALON[j.type] ?? j.type)} : ${echapper(j.libelle)}
         ${j.cle.startsWith('jalon:') ? `<button type="button" data-suppr-jalon="${j.cle.slice(6)}" title="${texteHtml('commun.supprimer')}" aria-label="${texteHtml('commun.supprimer')}">${iconeHtml('retirer')}</button>` : ''}</li>`).join('') || `<li class="aide">${texteHtml('planning_btp.jalons.aucun')}</li>`}</ul>
       <p class="ligne"><input type="datetime-local" data-jalon-quand> <span data-jalon-type></span></p>
       <p class="ligne"><input data-jalon-libelle placeholder="${texteHtml('planning_btp.jalons.libelle')}" size="18"> <span data-jalon-chantier></span> <button type="button" data-ajouter-jalon>${iconeHtml('ajouter')} ${texteHtml('planning_btp.jalons.jalon')}</button></p>`;

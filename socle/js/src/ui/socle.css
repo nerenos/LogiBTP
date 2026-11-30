@@ -250,6 +250,7 @@ input.champ-date {
   background-size: 1em 1em;
   background-repeat: no-repeat;
 }
+input.champ-date.champ-date-heure { width: 11.6em; }
 input.champ-date[readonly], input.champ-date:disabled { background-image: none; padding-right: 0.3em; }
 input.champ-date[readonly][placeholder="jj/mm/aaaa"]::placeholder, input.champ-date:disabled[placeholder="jj/mm/aaaa"]::placeholder { color: transparent; }
 input.champ-date.invalide { border-color: var(--erreur); background-color: var(--erreur-fond); }
