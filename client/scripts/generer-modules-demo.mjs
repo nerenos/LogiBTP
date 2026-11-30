@@ -277,17 +277,22 @@ await etape('Stock : entrée répartie sur deux lots (PARP20)', async () => {
   if (!article) return 'article PARP20 absent';
   const suivi = await appel('GET', `/stock/articles/${article.id}/suivi`);
   if (suivi.suivi !== 'LOT') await appel('PUT', `/stock/articles/${article.id}/suivi`, { ...suivi, suivi: 'LOT', perissable: false, duree: null });
-  const entree = (await appel('GET', `/stock/articles/${article.id}`)).mouvements.find((m) => m.type_piece === 'S_ENTREE' && m.ent_id);
+  // type_piece des mouvements est le libellé du type : l'entrée en stock se reconnaît au type de la pièce.
+  const pieces = [...new Set((await appel('GET', `/stock/articles/${article.id}`)).mouvements.filter((m) => m.ent_id && m.quantite > 0).map((m) => m.ent_id))];
+  let entree = null;
+  for (const p of pieces) {
+    if ((await appel('GET', `/documents/${p}`)).document.ent_tyd_id === tyd('S_ENTREE')) { entree = p; break; }
+  }
   if (!entree) return 'aucune entrée en stock à copier';
-  const copie = id(await appel('POST', `/documents/${entree.ent_id}/copie`));
+  const copie = id(await appel('POST', `/documents/${entree}/copie`));
   const c = await appel('GET', `/documents/${copie}`);
   const ligne = c.lignes.find((l) => l.lig_code === 'PARP20' || l.lig_proprietes?.element?.code === 'PARP20');
   if (!ligne) return 'ligne PARP20 absente de la copie';
   const qte = Number(ligne.lig_qte);
   const premier = Math.round(qte * 0.6);
   ligne.lig_proprietes = { ...ligne.lig_proprietes, lots: [
-    { numero: `LOT-${iso(aujourdhui).slice(0, 7)}-A`, quantite: premier, fabrication: iso(plus(aujourdhui, -28)), limite: null, coulee: 'NF EN 771-3' },
-    { numero: `LOT-${iso(aujourdhui).slice(0, 7)}-B`, quantite: qte - premier, fabrication: iso(plus(aujourdhui, -21)), limite: null, coulee: 'NF EN 771-3' }] };
+    { numero: `LOT-${iso(aujourdhui).slice(0, 7)}-A`, quantite: premier, fabrication: iso(plus(aujourdhui, -28)), limite: null, coulee: null, norme: 'NF EN 771-3' },
+    { numero: `LOT-${iso(aujourdhui).slice(0, 7)}-B`, quantite: qte - premier, fabrication: iso(plus(aujourdhui, -21)), limite: null, coulee: null, norme: 'NF EN 771-3' }] };
   await appel('PUT', `/documents/${copie}`, c);
   const v = await appel('GET', `/documents/${copie}`);
   await appel('POST', `/documents/${copie}/valider`, { ent_version: v.document.ent_version });

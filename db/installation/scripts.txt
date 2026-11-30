@@ -315,6 +315,7 @@ modules/import/db/1.1_reprise.sql
 modules/metre/db/1.1_metre_document.sql
 db/1.5_metre_document.sql
 db/1.6_metre_ligne_differable.sql
+db/1.7_facture_electronique_flux_piece.sql
 modules/traitement/db/1.1_traitement.sql
 
 # ---- rejouables de fin du socle : joués après les mineures (voir MIGRATIONS.md) ----
