@@ -93,7 +93,8 @@ export function activerOnglets(nav, { selecteur = 'button', classeActive = 'acti
 }
 
 /**
- * Arbre au clavier : éléments `[role=treeitem]` (sous-arbres en `[role=group]`, état `aria-expanded`), tabindex
+ * Arbre au clavier : éléments `[role=treeitem]` (sous-arbres en `[role=group]`, ou à plat avec `aria-level`, état
+ * `aria-expanded`), tabindex
  * itinérant, ↑ / ↓ (éléments visibles), → (déplier ou premier enfant), ← (replier ou parent), Début / Fin, Entrée ou
  * Espace (activer). `basculer(item, ouvrir)` déplie ou replie (sinon : clic sur `[data-basculer]` de l'élément) ;
  * `activer(item)` l'ouvre (sinon : clic sur l'élément). `cle(item)` : identifiant stable, pour rendre le focus à
@@ -104,7 +105,17 @@ export function activerArbre(racine, { basculer, activer, cle } = {}) {
   let derniere = null;
   const items = () => [...racine.querySelectorAll('[role=treeitem]')].filter(visible);
   const courant = () => racine.querySelector('[role=treeitem][tabindex="0"]');
-  const parent = (it) => it.parentElement?.closest('[role=treeitem]');
+  const niveau = (x) => Number(x.getAttribute('aria-level')) || 0;
+  // Parent : élément englobant (arbre imbriqué), sinon élément précédent de niveau inférieur (arbre à plat, aria-level).
+  const parent = (it) => {
+    const p = it.parentElement?.closest('[role=treeitem]');
+    if (p && racine.contains(p)) return p;
+    const n = niveau(it);
+    if (!n) return null;
+    const vs = items();
+    for (let i = vs.indexOf(it) - 1; i >= 0; i--) if (niveau(vs[i]) < n) return vs[i];
+    return null;
+  };
   const focaliser = (it) => {
     if (!it) return;
     for (const x of racine.querySelectorAll('[role=treeitem][tabindex="0"]')) if (x !== it) x.tabIndex = -1;

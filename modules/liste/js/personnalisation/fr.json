@@ -525,7 +525,13 @@
       "rechercher": "Aller à la recherche",
       "creer": "Créer (bouton de création de la vue)",
       "actualiser": "Actualiser la liste",
-      "saisie": "Mode saisie dans la liste"
+      "saisie": "Mode saisie dans la liste",
+      "saisie_groupe": "Listes : saisie dans une cellule",
+      "saisie_valider_bas": "Valider et descendre",
+      "saisie_valider_haut": "Valider et monter",
+      "saisie_valider_droite": "Valider et passer à la cellule suivante",
+      "saisie_valider_gauche": "Valider et revenir à la cellule précédente",
+      "saisie_annuler": "Annuler la saisie"
     }
   },
   "erreurs": {
