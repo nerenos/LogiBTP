@@ -203,6 +203,30 @@
       },
       "retirer": "Retirer {{jeton}}",
       "saisie": "Ajouter (Entrée ou virgule)"
+    },
+    "clavier": {
+      "menu_contextuel": "Actions",
+      "onglets": {
+        "groupe": "Onglets",
+        "precedent": "Onglet précédent",
+        "suivant": "Onglet suivant",
+        "premier": "Premier onglet",
+        "dernier": "Dernier onglet"
+      },
+      "arbre": {
+        "groupe": "Arbres (dossiers, familles, vues)",
+        "precedent": "Élément précédent",
+        "suivant": "Élément suivant",
+        "deplier": "Déplier ou aller au premier enfant",
+        "replier": "Replier ou aller au parent",
+        "premier": "Premier élément",
+        "dernier": "Dernier élément",
+        "activer": "Ouvrir l’élément"
+      },
+      "ligne": {
+        "groupe": "Lignes à ouvrir",
+        "ouvrir": "Ouvrir la ligne"
+      }
     }
   },
   "erreurs": {

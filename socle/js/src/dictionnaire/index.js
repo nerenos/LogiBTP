@@ -172,11 +172,15 @@ export function icone(nom, defaut = '') {
   return estFichier(v) ? '' : v;
 }
 
-/** Icône prête pour innerHTML : emoji échappé, ou image du répertoire images/. */
+/**
+ * Icône prête pour innerHTML : emoji dans un <span aria-hidden>, ou image décorative du répertoire images/. L'icône
+ * est décorative pour les lecteurs d'écran : un bouton à icône seule se nomme par son `aria-label` ou son `title`
+ * (`boutonIcone` du socle), jamais par le glyphe (« horloge », « flèche »…).
+ */
 export function iconeHtml(nom, defaut = '') {
   const v = etat.icones[nom];
-  if (v === undefined) return echapperHtml(defaut);
-  return estFichier(v) ? `<img class="icone-image" src="${echapperHtml(image(v))}" alt="">` : echapperHtml(v);
+  if (v === undefined) return defaut ? `<span class="icone" aria-hidden="true">${echapperHtml(defaut)}</span>` : '';
+  return estFichier(v) ? `<img class="icone-image" src="${echapperHtml(image(v))}" alt="">` : `<span class="icone" aria-hidden="true">${echapperHtml(v)}</span>`;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

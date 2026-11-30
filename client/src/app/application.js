@@ -5,7 +5,7 @@ import { accesSousArbre, autorise } from '@logibtp/droits';
 import { Bandeau, PanneauFenetres, confirmerFermetureSession, DISPOSITION_DEFAUT } from '@logibtp/navigation/ui';
 import { GestionThemes } from '@logibtp/liste/ui';
 import { ParametrageFiche } from '@logibtp/fiche/ui';
-import { echapper, appliquerTheme, appliquerDensite, actionDe, definirAideRaccourcis, confirmer, formatHeure, activerCombos, activerDates, activerNomsChamps, activerInfobulles, notifier } from '@logibtp/socle/ui';
+import { echapper, appliquerTheme, appliquerDensite, actionDe, definirAideRaccourcis, confirmer, formatHeure, activerCombos, activerDates, activerNomsChamps, activerLignesCliquables, activerInfobulles, notifier } from '@logibtp/socle/ui';
 import './raccourcis.js';
 import { api, ErreurApi } from './api.js';
 import { creerFournisseurListe, estTypeDocument, LIBELLES_ELEMENTS } from './listes.js';
@@ -62,6 +62,7 @@ export class Application {
     activerCombos(document.body);
     activerDates(document.body);
     activerNomsChamps(document.body);
+    activerLignesCliquables(document.body);
     // Infobulles du thème à la place des bulles natives des attributs title (I8).
     activerInfobulles();
     this.#lienEvitement();
