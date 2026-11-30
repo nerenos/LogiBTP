@@ -117,6 +117,10 @@ export class VuePlanning {
 
   /** HTML du contenu d'une barre (échappé). */
   contenuBarre(t) { return echapper(t.libelle ?? ''); }
+  /** Période de la barre pour les lecteurs d'écran, après le texte visible (le nom commence par ce que l'on voit). */
+  #periodeMasquee(t) {
+    return `<span class="visuellement-masque"> · ${echapper(`${depuisMinutes(t.debut).replace('T', ' ')} ${icone('planning_vers')} ${depuisMinutes(t.fin).replace('T', ' ')}`)}</span>`;
+  }
   /** Avancement d'une barre en % (barre de progression en bas de la barre ; null = aucune). */
   avancementBarre(t) { return t.avancement == null ? null : Math.max(0, Math.min(100, Number(t.avancement) || 0)); }
   /** Classes supplémentaires d'une barre. */
@@ -429,13 +433,15 @@ export class VuePlanning {
         const gauche = this.x(Math.max(t.debut, this.#o.debut));
         const largeur = Math.max(3, this.x(Math.min(t.fin, this.#o.fin)) - gauche);
         barres.push(`<div class="vp-barre ${this.classeBarre(t)}${t === this.selection ? ' selection' : ''}" data-cle="${echapper(String(t.cle))}" data-ligne="${i}"
-          id="${this.#idBarre(t)}" role="option" aria-selected="${t === this.selection}" aria-label="${echapper(this.titreBarre(t).replace(/\s*\n\s*/g, ' · '))}"
+          id="${this.#idBarre(t)}" role="option" aria-selected="${t === this.selection}"
           style="left:${gauche}px;width:${largeur}px;top:${y + 3 + v * this.#o.hauteurVoie}px;height:${this.#o.hauteurVoie - 2}px;${t.couleur ? `--vp-couleur:${t.couleur};` : ''}"
-          ${avecBulle ? '' : `title="${echapper(this.titreBarre(t))}"`}>${this.contenuBarre(t)}${this.#progression(t)}</div>`);
+          ${avecBulle ? '' : `title="${echapper(this.titreBarre(t))}"`}>${this.contenuBarre(t)}${this.#periodeMasquee(t)}${this.#progression(t)}</div>`);
       }
     }
     this.conteneur.querySelector('.vp-lignes-plan').innerHTML = lignes.join('');
     this.plan.querySelector('.vp-barres').innerHTML = barres.join('');
+    // Liste de choix seulement quand elle a des barres (une listbox vide est refusée par les lecteurs d'écran).
+    if (this.plan.querySelector('.vp-barre')) this.corps.setAttribute('role', 'listbox'); else this.corps.removeAttribute('role');
     const sel = this.selection && document.getElementById(this.#idBarre(this.selection));
     if (sel) this.corps.setAttribute('aria-activedescendant', sel.id); else this.corps.removeAttribute('aria-activedescendant');
   }

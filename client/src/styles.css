@@ -676,7 +676,7 @@ details.avertissement > summary { cursor: pointer; }
 .panneau-planning.panneau-reduit { width: 2.4rem; padding: 0 .15rem; overflow: hidden; }
 .panneau-planning.panneau-reduit [data-panneau], .panneau-planning.panneau-reduit [data-actions-tache],
 .panneau-planning.panneau-reduit .commandes-panneau button:not([data-panneau-reduire]) { display: none; }
-.panneau-planning.panneau-reduit .onglets { flex-direction: column; align-items: stretch; }
+.panneau-planning.panneau-reduit .onglets, .panneau-planning.panneau-reduit > .entete-panneau { flex-direction: column; align-items: stretch; }
 .panneau-planning.panneau-reduit .onglets > button[data-onglet] { padding: .2rem 0; text-align: center; }
 .panneau-planning.panneau-reduit .commandes-panneau { order: -1; margin: 0 0 .3rem; }
 /* Onglets en icônes (libellé et compteur détaillé dans la bulle), compteurs en badges. */
@@ -697,7 +697,10 @@ details.avertissement > summary { cursor: pointer; }
 .onglet-liste-corps thead th { position: sticky; top: 0; z-index: 1; background: var(--titre-fond); }
 .tuile-equipe { border-left: 3px solid var(--accent); }
 .ligne-equipe-onglet td:first-child { font-weight: 600; }
-.panneau-planning .onglets { flex-wrap: wrap; }
+/* Entête : la liste d'onglets (tablist, onglets seuls) puis les commandes du panneau, sur une ligne. */
+.panneau-planning > .entete-panneau { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem; }
+.panneau-planning > .entete-panneau > [data-actions-tache] { flex: 1 0 100%; }
+.panneau-planning .onglets { flex-wrap: wrap; flex: 1 1 auto; min-width: 0; }
 .panneau-planning .commandes-panneau { margin-left: auto; display: inline-flex; gap: 0; }
 .panneau-planning .commandes-panneau .bouton-icone { padding: 0 .3rem; min-width: 0; border-color: transparent; background: none; }
 .panneau-planning .onglets { gap: .15rem; }

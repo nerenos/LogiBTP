@@ -61,7 +61,7 @@ export class GestionReferentielsAnnuaire {
     zone.innerHTML = `<table class="bib-table tableau-compact largeur-contenu"><thead><tr>${colonnes.map((c) => `<th>${echapper(c.libelle)}</th>`).join('')}<th></th></tr></thead><tbody>
       ${[...lignes, ...(ro ? [] : [{ _nouveau: true, ordre: (lignes.at(-1)?.ordre ?? 0) + 10 }])].map((l, i) => `<tr data-i="${i}" class="${l._nouveau ? 'ajout' : ''}">
         ${colonnes.map((c) => `<td>${champ(c, l)}</td>`).join('')}
-        <td class="bib-actions">${ro ? '' : `<button type="button" data-action="enregistrer">${l._nouveau ? `${iconeHtml('ajouter')} ${texteHtml('commun.ajouter')}` : iconeHtml('annuaire_enregistrer')}</button>${l._nouveau ? '' : `<button type="button" data-action="supprimer" title="${texteHtml('annuaire.referentiels.supprimer_aide')}">${iconeHtml('supprimer')}</button>`}`}</td></tr>`).join('')}
+        <td class="bib-actions">${ro ? '' : `<button type="button" data-action="enregistrer" title="${texteHtml(l._nouveau ? 'commun.ajouter' : 'commun.enregistrer')}">${l._nouveau ? `${iconeHtml('ajouter')} ${texteHtml('commun.ajouter')}` : iconeHtml('annuaire_enregistrer')}</button>${l._nouveau ? '' : `<button type="button" data-action="supprimer" title="${texteHtml('annuaire.referentiels.supprimer_aide')}">${iconeHtml('supprimer')}</button>`}`}</td></tr>`).join('')}
       </tbody></table>
       ${this.onglet === 'casquettes' ? `<p class="aide">${texteHtml('annuaire.referentiels.aide_casquettes')}</p>` : ''}
       ${this.onglet === 'niveaux' ? `<p class="aide">${texteHtml('annuaire.referentiels.aide_niveaux')}</p>` : ''}`;
