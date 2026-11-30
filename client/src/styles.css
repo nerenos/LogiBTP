@@ -1110,3 +1110,10 @@ button.lien { background: none; border: none; padding: 0; color: var(--accent); 
 .grille .ecart-pa-ouvrage { color: var(--ecart-pa-ouvrage); margin-right: 2px; cursor: help; }
 .ecart-pa-liste { width: 100%; }
 .ecart-pa-liste .refus { color: var(--ecart-pa-plus-cher); }
+
+/* Audit d'interface, lot A8 : cibles de 24 px du panneau du planning, actions des alertes hors du résumé, Planifier… */
+.panneau-planning .commandes-panneau .bouton-icone, .panneau-planning .onglets > button[data-onglet],
+.ligne-actions-survol .las-actions .bouton-icone, .liste-ressources-tache .lr-actions .bouton-icone,
+.panneau-planning [data-planifier] { min-width: var(--cible-min); min-height: var(--cible-min); }
+.panneau-planning .alertes-commandes { margin: .2rem 0; }
+.tuile-aplanifier .ta-pied { display: flex; align-items: center; gap: .3rem; }

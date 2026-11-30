@@ -1,8 +1,28 @@
 import { texte, texteHtml, icone } from '@logibtp/socle/dictionnaire';
-import { echapper } from '@logibtp/socle/ui';
+import { echapper, declarerRaccourcis, actionDe } from '@logibtp/socle/ui';
 import { ECHELLES, colonnes, lignesEntete, aujourdhui, arrondirAuPas, depuisMinutes } from '../src/temps.js';
 import { empiler, cumuler, ligneA, visibles } from '../src/disposition.js';
 import { creerAxe } from '../src/axe.js';
+
+// Barres au clavier (WCAG 2.1.1, 2.5.7) : la zone du planning est un arrêt de Tab ; la barre sélectionnée est annoncée
+// (aria-activedescendant), les flèches en changent, Entrée l'ouvre, Maj+flèches la déplacent, Ctrl+Maj+flèches la
+// raccourcissent ou l'allongent d'une colonne de l'échelle (même chemin que le glisser : `actions.deplacer`).
+declarerRaccourcis('planning_barre', {
+  libelle: texte('planning.clavier.groupe'),
+  actions: {
+    precedente: { libelle: texte('planning.clavier.precedente'), defaut: 'ArrowLeft' },
+    suivante: { libelle: texte('planning.clavier.suivante'), defaut: 'ArrowRight' },
+    dessus: { libelle: texte('planning.clavier.dessus'), defaut: 'ArrowUp' },
+    dessous: { libelle: texte('planning.clavier.dessous'), defaut: 'ArrowDown' },
+    ouvrir: { libelle: texte('planning.clavier.ouvrir'), defaut: 'Enter' },
+    menu: { libelle: texte('planning.clavier.menu'), defaut: ['Shift+F10', 'ContextMenu'] },
+    reculer: { libelle: texte('planning.clavier.reculer'), defaut: 'Shift+ArrowLeft' },
+    avancer: { libelle: texte('planning.clavier.avancer'), defaut: 'Shift+ArrowRight' },
+    raccourcir: { libelle: texte('planning.clavier.raccourcir'), defaut: 'Ctrl+Shift+ArrowLeft' },
+    allonger: { libelle: texte('planning.clavier.allonger'), defaut: 'Ctrl+Shift+ArrowRight' },
+  },
+});
+let instances = 0;
 
 /**
  * Vue du planning (module Planning, sans métier) : axe du temps en colonnes, lignes (ressources, chantiers…) en
@@ -31,6 +51,7 @@ export class VuePlanning {
   #dureeMax = 0;
   #image = 0;
   #glisser = null;
+  #prefixe = '';
   #axe = null;
   selection = null;
 
@@ -42,6 +63,11 @@ export class VuePlanning {
     conteneur.innerHTML = `<div class="vp-poignee-entete" title="${texteHtml('planning.vue.largeur_titres')}"></div><div class="vp-coin"></div><div class="vp-entete"><div class="vp-entete-plan"></div></div>
       <div class="vp-lignes"><div class="vp-lignes-plan"></div></div><div class="vp-corps"><div class="vp-plan"><div class="vp-fond"></div><div class="vp-barres"></div><div class="vp-surcouche"></div></div></div>`;
     this.corps = conteneur.querySelector('.vp-corps');
+    this.#prefixe = `vp${++instances}`;
+    this.corps.tabIndex = 0;
+    this.corps.setAttribute('role', 'listbox');
+    this.corps.setAttribute('aria-label', this.#o.libelle ?? texte('planning.vue.nom'));
+    this.corps.addEventListener('keydown', (e) => this.#clavier(e));
     this.plan = conteneur.querySelector('.vp-plan');
     this.corps.addEventListener('scroll', () => this.#programmer(), { passive: true });
     this.corps.addEventListener('pointerdown', (e) => { this.#cacherBulle(); this.#appui(e); });
@@ -403,12 +429,90 @@ export class VuePlanning {
         const gauche = this.x(Math.max(t.debut, this.#o.debut));
         const largeur = Math.max(3, this.x(Math.min(t.fin, this.#o.fin)) - gauche);
         barres.push(`<div class="vp-barre ${this.classeBarre(t)}${t === this.selection ? ' selection' : ''}" data-cle="${echapper(String(t.cle))}" data-ligne="${i}"
+          id="${this.#idBarre(t)}" role="option" aria-selected="${t === this.selection}" aria-label="${echapper(this.titreBarre(t).replace(/\s*\n\s*/g, ' · '))}"
           style="left:${gauche}px;width:${largeur}px;top:${y + 3 + v * this.#o.hauteurVoie}px;height:${this.#o.hauteurVoie - 2}px;${t.couleur ? `--vp-couleur:${t.couleur};` : ''}"
           ${avecBulle ? '' : `title="${echapper(this.titreBarre(t))}"`}>${this.contenuBarre(t)}${this.#progression(t)}</div>`);
       }
     }
     this.conteneur.querySelector('.vp-lignes-plan').innerHTML = lignes.join('');
     this.plan.querySelector('.vp-barres').innerHTML = barres.join('');
+    const sel = this.selection && document.getElementById(this.#idBarre(this.selection));
+    if (sel) this.corps.setAttribute('aria-activedescendant', sel.id); else this.corps.removeAttribute('aria-activedescendant');
+  }
+
+  #idBarre(t) { return `${this.#prefixe}-${String(t.ligne).replace(/[^\w-]/g, '_')}-${String(t.cle).replace(/[^\w-]/g, '_')}`; }
+
+  /** Barre voisine au clavier : même ligne (précédente / suivante), ou ligne voisine non vide (barre la plus proche dans le temps). */
+  #voisine(t, action) {
+    if (!t) {
+      const i = Math.max(0, ligneA(this.#positions, this.corps.scrollTop));
+      const m = this.#instantCentre() ?? 0;
+      for (let k = i; k < this.#lignes.length; k++) {
+        const ts = this.tachesDe(this.#lignes[k].cle);
+        if (ts.length) return ts.reduce((a, b) => (Math.abs(b.debut - m) < Math.abs(a.debut - m) ? b : a));
+      }
+      return null;
+    }
+    const ts = this.tachesDe(t.ligne);
+    const j = ts.indexOf(t);
+    if (action === 'precedente') return ts[j - 1] ?? null;
+    if (action === 'suivante') return ts[j + 1] ?? null;
+    const pas = action === 'dessus' ? -1 : 1;
+    for (let k = this.#lignes.findIndex((l) => l.cle === t.ligne) + pas; k >= 0 && k < this.#lignes.length; k += pas) {
+      const autres = this.tachesDe(this.#lignes[k].cle);
+      if (autres.length) return autres.reduce((a, b) => (Math.abs(b.debut - t.debut) < Math.abs(a.debut - t.debut) ? b : a));
+    }
+    return null;
+  }
+
+  /** Fait défiler jusqu'à la barre si elle sort de la zone affichée. */
+  #rendreVisible(t) {
+    const c = this.corps;
+    const i = this.#lignes.findIndex((l) => l.cle === t.ligne);
+    const a = this.x(t.debut);
+    const horsX = a < c.scrollLeft || a > c.scrollLeft + c.clientWidth - 20;
+    const horsY = i >= 0 && (this.#positions[i] < c.scrollTop || this.#positions[i] + this.#hauteurs[i] > c.scrollTop + c.clientHeight);
+    if (horsX || horsY) this.montrer(t);
+  }
+
+  #clavier(e) {
+    if (e.target !== this.corps) return;
+    const action = actionDe(e, 'planning_barre');
+    if (!action) return;
+    const t = this.selection && this.tachesDe(this.selection.ligne).includes(this.selection) ? this.selection : null;
+    if (['precedente', 'suivante', 'dessus', 'dessous'].includes(action)) {
+      e.preventDefault();
+      const v = this.#voisine(t, action);
+      if (v) { this.#selectionner(v); this.#rendreVisible(v); }
+      return;
+    }
+    if (!t) return;
+    e.preventDefault();
+    if (action === 'ouvrir') { this.#o.actions.ouvrir?.(t); return; }
+    if (action === 'menu') {
+      if (!this.#o.actions.menu) return;
+      const b = document.getElementById(this.#idBarre(t));
+      const r = (b ?? this.corps).getBoundingClientRect();
+      const ev = { clientX: r.left + 4, clientY: r.bottom, pageX: r.left + 4 + scrollX, pageY: r.bottom + scrollY, target: b ?? this.corps, preventDefault() {}, stopPropagation() {} };
+      this.#o.actions.menu(ev, t, { ligne: this.#lignes.find((l) => l.cle === t.ligne), instant: t.debut });
+      return;
+    }
+    if (this.#o.lecture) return;
+    const d = ECHELLES[this.#o.echelle]?.minutes ?? 1440;
+    const pas = this.#o.pas;
+    const p = { avancer: [d, d, 'deplacer'], reculer: [-d, -d, 'deplacer'], allonger: [0, d, 'fin'], raccourcir: [0, -d, 'fin'] }[action];
+    if (!p) return;
+    const debut = arrondirAuPas(t.debut + p[0], pas);
+    const fin = Math.max(debut + pas, p[2] === 'deplacer' ? t.fin + (debut - t.debut) : arrondirAuPas(t.fin + p[1], pas));
+    this.#proposer({ tache: t, debut, fin, ligne: t.ligne, mode: p[2], copie: false });
+  }
+
+  /** Déplacement ou redimensionnement proposé (glisser ou clavier) : accepté par `actions.deplacer`, puis appliqué. */
+  async #proposer(proposition) {
+    let accepte = true;
+    if (this.#o.actions.deplacer) accepte = await this.#o.actions.deplacer(proposition);
+    if (accepte && !proposition.copie) this.majTache(proposition.tache, { debut: proposition.debut, fin: proposition.fin, ligne: proposition.ligne });
+    else this.#programmer();
   }
 
   #progression(t) {
@@ -567,10 +671,6 @@ export class VuePlanning {
     g.etiquette?.remove();
     if (!g.bouge) return;
     const ligne = this.#lignes[g.ligne]?.cle ?? g.t.ligne;
-    const proposition = { tache: g.t, debut: g.debut, fin: g.fin, ligne, mode: g.mode, copie: e.ctrlKey && g.mode === 'deplacer' };
-    let accepte = true;
-    if (this.#o.actions.deplacer) accepte = await this.#o.actions.deplacer(proposition);
-    if (accepte && !proposition.copie) this.majTache(g.t, { debut: g.debut, fin: g.fin, ligne });
-    else this.#programmer();
+    await this.#proposer({ tache: g.t, debut: g.debut, fin: g.fin, ligne, mode: g.mode, copie: e.ctrlKey && g.mode === 'deplacer' });
   }
 }

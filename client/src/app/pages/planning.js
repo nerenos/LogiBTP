@@ -2,7 +2,7 @@ import { urlFiche, TYPE_FICHE, MODULE_FACULTATIF, SUJET_FENETRE } from '../codes
 import { dateLocale, NIVEAU_NOTIFICATION } from '@logibtp/socle';
 import { PageBase } from '@logibtp/navigation';
 import { texte, texteHtml, textesParCode, pluriel, icone, iconeHtml, couleurTheme } from '@logibtp/socle/dictionnaire';
-import { echapper, creerCombo, actionDe, lirePreferences, ecrirePreferences, ouvrirMenuContextuel, libelleRaccourci, confirmer, separateur, ouvrirModale, formatDate } from '@logibtp/socle/ui';
+import { echapper, creerCombo, actionDe, activerOnglets, lirePreferences, ecrirePreferences, ouvrirMenuContextuel, libelleRaccourci, confirmer, separateur, ouvrirModale, formatDate } from '@logibtp/socle/ui';
 import { ECHELLES, versMinutes, depuisMinutes, debutUnite, periodeFlottante, aujourdhui, DIFFUSION_PLANNING } from '@logibtp/planning';
 import { VuePlanning } from '@logibtp/planning/ui';
 import { ecrireDuree, lireDuree } from '@logibtp/pointage';
@@ -181,7 +181,7 @@ export class PagePlanning extends PageBase {
         <span class="aide" data-etat></span></div>
       <div class="planning-corps"><div class="zone-planning"><div data-planning></div></div>
         <div class="separateur-panneau-planning" data-separateur-panneau title="${texteHtml('planning_btp.panneau.elargir')}"></div>
-        <aside class="panneau-planning"><div class="entete-panneau"><div class="onglets ligne">${Object.entries(ONGLETS_PANNEAU).map(([cle, o]) => `<button type="button" data-onglet="${cle}" class="onglet-icone${cle === 'aplanifier' ? ' actif' : ''}" title="${echapper(o.libelle)}" aria-label="${echapper(o.libelle)}">${o.icone}${o.compteur ? `<span class="badge-onglet" data-nb-${cle} hidden></span>` : ''}</button>`).join('')}
+        <aside class="panneau-planning"><div class="entete-panneau"><div class="onglets ligne">${Object.entries(ONGLETS_PANNEAU).map(([cle, o]) => `<button type="button" data-onglet="${cle}" class="onglet-icone${cle === 'aplanifier' ? ' actif' : ''}" title="${echapper(o.libelle)}" aria-label="${echapper(o.libelle)}">${o.icone}${o.compteur ? `<span class="badge-onglet" data-nb-${cle} aria-hidden="true" hidden></span>` : ''}</button>`).join('')}
               <span class="commandes-panneau"><button type="button" class="bouton-icone" data-panneau-reduire title="${texteHtml('planning_btp.panneau.reduire')}">${iconeHtml('planning_btp_reduire')}</button><button type="button" class="bouton-icone" data-panneau-fenetre title="${texteHtml('planning_btp.panneau.fenetre')}">${iconeHtml('planning_btp_fenetre')}</button><button type="button" class="bouton-icone" data-panneau-rattacher hidden title="${texteHtml('planning_btp.panneau.rattacher')}">${iconeHtml('planning_btp_rattacher')}</button></span></div>
             <div data-actions-tache hidden></div></div>
           ${Object.keys(ONGLETS_PANNEAU).map((cle) => `<div data-panneau="${cle}"${cle === 'aplanifier' ? '' : ' hidden'}></div>`).join('')}</aside></div></div>`;
@@ -215,6 +215,7 @@ export class PagePlanning extends PageBase {
     c.querySelector('[data-recherche]').addEventListener('change', (e) => { this.recherche = e.target.value; this.#charger(); });
     c.querySelector('[data-nouvelle]').addEventListener('click', () => this.#afficherTache(null));
     c.querySelectorAll('[data-onglet]').forEach((b) => b.addEventListener('click', () => this.#onglet(b.dataset.onglet)));
+    activerOnglets(c.querySelector('.panneau-planning .onglets'), { selecteur: '[data-onglet]', panneau: () => c.querySelector('[data-panneau]:not([hidden])') });
     this.#preparerSynchro();
     this.#preparerHistorique();
     if (this.consultation) {
@@ -930,7 +931,10 @@ export class PagePlanning extends PageBase {
     if (!b) return;
     b.hidden = !n;
     b.textContent = n > 99 ? '99+' : String(n);
-    b.closest('button').title = n ? texte('planning_btp.panneau.badge', { onglet: ONGLETS_PANNEAU[onglet].libelle, detail }) : ONGLETS_PANNEAU[onglet].libelle;
+    const bouton = b.closest('button');
+    bouton.title = n ? texte('planning_btp.panneau.badge', { onglet: ONGLETS_PANNEAU[onglet].libelle, detail }) : ONGLETS_PANNEAU[onglet].libelle;
+    // Nom accessible avec le compteur affiché (WCAG 2.5.3).
+    bouton.setAttribute('aria-label', n ? texte('planning_btp.panneau.onglet_compte', { libelle: ONGLETS_PANNEAU[onglet].libelle, n: b.textContent }) : ONGLETS_PANNEAU[onglet].libelle);
   }
 
   #rendreAPlanifier() {
@@ -959,17 +963,19 @@ export class PagePlanning extends PageBase {
     const reste = (x) => `<span class="${x.reste < 0 ? 'erreur' : ''}">${x.reste < 0 ? texteHtml('planning_btp.aplanifier.depasse', { duree: ecrireDuree(Math.abs(x.reste)) || '0:00' }) : ecrireDuree(x.reste) || '0:00'}</span>`;
     const date = (x) => `<input type="date" data-date-prevue value="${x.date_prevue ?? ''}" title="${texteHtml('planning_btp.aplanifier.date_titre')}">`;
     const index = (x) => this.listeAPlanifier.indexOf(x);
+    // Planifier sans glisser (WCAG 2.5.7) : la saisie d'une tâche pré-remplie (ressource et date au clavier).
+    const planifier = (x) => (x.reste > 0 ? `<button type="button" class="bouton-icone" data-planifier title="${texteHtml('planning_btp.aplanifier.planifier_titre')}" aria-label="${texteHtml('planning_btp.aplanifier.planifier', { element: `${x.code} ${x.libelle}` })}">${iconeHtml('ajouter')}</button>` : '');
     const jauge = (x) => (x.budget ? Math.min(100, Math.round((x.planifie * 100) / x.budget)) : 0);
     liste.innerHTML = this.tuilesAPlanifier
       ? `<div class="tuiles-aplanifier">${l.map((x) => `<div class="tuile-aplanifier ${x.reste > 0 ? 'glissable' : 'soldee'}" draggable="${x.reste > 0}" data-i="${index(x)}" title="${echapper(`${x.code} ${x.libelle}`)}">
           <div class="ta-entete"><b>${echapper(x.code)}</b><span class="ta-reste">${reste(x)}</span></div><div class="ta-libelle">${echapper(x.libelle)}</div>
           <div class="ta-service" style="--ta-couleur:${this.couleurs.get(x.srv_id) ?? 'var(--planning-service-aucun)'}">${echapper(x.service ?? '')}</div>
           <div class="ta-jauge" title="${texteHtml('planning_btp.aplanifier.jauge', { planifie: ecrireDuree(x.planifie) || '0:00', budget: ecrireDuree(x.budget) || '0:00' })}"><i style="width:${jauge(x)}%"></i></div>
-          <div>${date(x)}</div></div>`).join('')}</div>`
-      : `<table class="tableau-compact pleine-largeur liste-aplanifier"><thead><tr><th>${texteHtml('planning_btp.aplanifier.chantier')}</th><th>${texteHtml('planning_btp.bulle.service')}</th><th class="nombre">${texteHtml('planning_btp.tris.reste')}</th><th>${texteHtml('planning_btp.aplanifier.prevue')}</th></tr></thead><tbody>
+          <div class="ta-pied">${date(x)}${planifier(x)}</div></div>`).join('')}</div>`
+      : `<table class="tableau-compact pleine-largeur liste-aplanifier"><thead><tr><th>${texteHtml('planning_btp.aplanifier.chantier')}</th><th>${texteHtml('planning_btp.bulle.service')}</th><th class="nombre">${texteHtml('planning_btp.tris.reste')}</th><th>${texteHtml('planning_btp.aplanifier.prevue')}</th><th aria-label="${texteHtml('planning_btp.aplanifier.actions')}"></th></tr></thead><tbody>
         ${l.map((x) => `<tr draggable="${x.reste > 0}" data-i="${index(x)}" class="${x.reste > 0 ? 'glissable' : 'aide'}" title="${echapper(`${x.libelle}
 ${texte('planning_btp.aplanifier.budget', { budget: ecrireDuree(x.budget) || '0:00', planifie: ecrireDuree(x.planifie) || '0:00' })}`)}">
-          <td><b>${echapper(x.code)}</b><br><small>${echapper(x.libelle)}</small></td><td>${echapper(x.service ?? '')}</td><td class="nombre">${reste(x)}</td><td>${date(x)}</td></tr>`).join('')}</tbody></table>`;
+          <td><b>${echapper(x.code)}</b><br><small>${echapper(x.libelle)}</small></td><td>${echapper(x.service ?? '')}</td><td class="nombre">${reste(x)}</td><td>${date(x)}</td><td class="cellule-boutons">${planifier(x)}</td></tr>`).join('')}</tbody></table>`;
     liste.querySelectorAll('[data-i]').forEach((el) => {
       const x = this.listeAPlanifier[Number(el.dataset.i)];
       el.addEventListener('dragstart', (e) => {
@@ -977,6 +983,10 @@ ${texte('planning_btp.aplanifier.budget', { budget: ecrireDuree(x.budget) || '0:
         e.dataTransfer.setData(TYPE_GLISSER, JSON.stringify(x));
         e.dataTransfer.effectAllowed = 'copy';
       });
+      el.querySelector('[data-planifier]')?.addEventListener('click', () => this.#afficherTache(null, {
+        type_element: TYPE_FICHE.CHANTIER, id_element: x.id, srv_id: x.srv_id ?? null, heures: Math.max(15, Math.min(x.reste, 2100)),
+        libelle: x.service ?? texte('planning_btp.messages.travaux'), ...(x.date_prevue ? { debut: `${x.date_prevue}T08:00` } : {}),
+      }));
       el.querySelector('[data-date-prevue]').addEventListener('change', async (e) => {
         try {
           await api.planning.enregistrerPrevision({ type: x.type, id: x.id, srv_id: x.srv_id, date: e.target.value || null });
@@ -999,7 +1009,7 @@ ${texte('planning_btp.aplanifier.budget', { budget: ecrireDuree(x.budget) || '0:
     zone.innerHTML = l.length ? TYPES.filter((t) => l.some((n) => n.type === t)).map((t) => {
       const titre = `${iconeHtml(`planning_btp_alerte_${t.toLowerCase()}`)} ${texteHtml(`planning_btp.alertes.types.${t}`)}`;
       const n = l.filter((x) => x.type === t);
-      return `<details ${t === 'SOUSOCCUPATION' ? '' : 'open'}><summary><b>${titre}</b> (${n.length}) <button type="button" data-tout-traiter="${t}" title="${texteHtml('planning_btp.alertes.tout_traiter_titre')}">${iconeHtml('planning_btp_traitee')} ${texteHtml('planning_btp.alertes.tout')}</button></summary><ul class="alertes-planning">
+      return `<details ${t === 'SOUSOCCUPATION' ? '' : 'open'}><summary><b>${titre}</b> (${n.length})</summary><p class="alertes-commandes"><button type="button" data-tout-traiter="${t}" title="${texteHtml('planning_btp.alertes.tout_traiter_titre')}">${iconeHtml('planning_btp_traitee')} ${texteHtml('planning_btp.alertes.tout')}</button></p><ul class="alertes-planning">
         ${n.map((x) => `<li class="ligne-actions-survol ${x.etat === 'VUE' ? 'vue' : ''}" data-cle="${echapper(x.cle)}" tabindex="0"><span class="las-texte">${echapper(x.message)}</span>
           <span class="las-actions">${x.tache ? action('data-aller', x.tache, iconeHtml('planning_btp_aller'), texteHtml('planning_btp.alertes.aller')) : ''}${x.action === 'APPLIQUER_EQUIPE' ? action('data-equipe', `${x.tache}:${x.equipe}`, iconeHtml('planning_btp_alerte_equipe'), texteHtml('planning_btp.alertes.appliquer_equipe')) : ''}
           ${x.etat === 'VUE' ? '' : action('data-vue', '', iconeHtml('planning_btp_consultation'), texteHtml('planning_btp.alertes.marquer_vue'))}${action('data-traitee', '', iconeHtml('planning_btp_traitee'), texteHtml('planning_btp.alertes.marquer_traitee'))}</span></li>`).join('')}</ul></details>`;
