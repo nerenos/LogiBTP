@@ -40,12 +40,12 @@ export async function rendreTarifsFournisseur(corps, { bibliotheque, tiers, mess
       <td><input type="date" data-c="debut" value="${jour(t.debut)}"></td><td><input type="date" data-c="fin" value="${jour(t.fin)}"></td>
       <td><input type="checkbox" data-c="principal" ${t.principal ? 'checked' : ''} title="${texteHtml('annuaire_btp.tarifs.principal')}"></td>
       <td class="cellule-boutons">${actionsLigneTarif(t, modifiable).map((a) => (a === 'enregistrer'
-        ? `<button type="button" class="bouton-icone" data-enregistrer title="${texteHtml('annuaire_btp.tarifs.ajouter')}">${iconeHtml('ajouter')}</button>`
-        : `<button type="button" class="bouton-icone" data-supprimer title="${texteHtml('annuaire_btp.tarifs.retirer')}">${iconeHtml('retirer')}</button>`)).join('')}</td></tr>`;
+        ? `<button type="button" class="bouton-icone" data-enregistrer title="${texteHtml('annuaire_btp.tarifs.ajouter')}" aria-label="${texteHtml('annuaire_btp.tarifs.ajouter')}">${iconeHtml('ajouter')}</button>`
+        : `<button type="button" class="bouton-icone" data-supprimer title="${texteHtml('annuaire_btp.tarifs.retirer')}" aria-label="${texteHtml('annuaire_btp.tarifs.retirer')}">${iconeHtml('retirer')}</button>`)).join('')}</td></tr>`;
     const lignes = modifiable ? [...tarifs, nouveau] : tarifs;
     corps.innerHTML = `<div class="annuaire-tarifs"><div class="titre-actions"><h3>${texteHtml('annuaire_btp.tarifs.titre')}</h3><span class="titre-actions-boutons">
-        ${modifiable ? `<button type="button" class="bouton-icone" data-importer title="${texteHtml('annuaire_btp.tarifs.importer')}">${iconeHtml('annuaire_btp_tarif_importer')}</button>
-        <button type="button" class="bouton-icone" data-modele title="${texteHtml('annuaire_btp.tarifs.modele')}">${iconeHtml('annuaire_btp_tarif_modele')}</button>` : ''}</span></div>
+        ${modifiable ? `<button type="button" class="bouton-icone" data-importer title="${texteHtml('annuaire_btp.tarifs.importer')}" aria-label="${texteHtml('annuaire_btp.tarifs.importer')}">${iconeHtml('annuaire_btp_tarif_importer')}</button>
+        <button type="button" class="bouton-icone" data-modele title="${texteHtml('annuaire_btp.tarifs.modele')}" aria-label="${texteHtml('annuaire_btp.tarifs.modele')}">${iconeHtml('annuaire_btp_tarif_modele')}</button>` : ''}</span></div>
       <table class="tableau-compact largeur-contenu"><thead><tr>${['element', 'reference', 'libelle', 'prix_public', 'remise1', 'remise2', 'prix', 'unite', 'delai', 'code_barre', 'debut', 'fin'].map((c) => `<th>${texteHtml(`annuaire_btp.tarifs.colonnes.${c}`)}</th>`).join('')}
         <th title="${texteHtml('annuaire_btp.tarifs.principal')}">${iconeHtml('annuaire_btp_tarif_principal')}</th><th></th></tr></thead>
       <tbody>${lignes.map(ligne).join('') || `<tr><td colspan="14" class="aide">${texteHtml('annuaire_btp.tarifs.aucun')}</td></tr>`}</tbody></table>

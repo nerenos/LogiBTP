@@ -110,7 +110,7 @@ export class EditeurCoordonnees {
       return `<div class="coord-ligne lecture" data-i="${i}">${u.principal ? `<span class="coord-principal" title="${texteHtml('annuaire.coordonnees.principal')}">${iconeHtml('annuaire_principal')}</span>` : '<span class="coord-principal"></span>'}
         <span class="coord-usage">${echapper(libelleUsage(n.code, u.usage))}${u.libelle ? ` · ${echapper(u.libelle)}` : ''}</span>
         <span class="coord-valeur">${u.nature === 'WEB' && u.reseau ? `<small>${echapper(RESEAUX.find(([c]) => c === u.reseau)?.[1] ?? u.reseau)}</small> ` : ''}${lien(u)}</span>
-        <span class="coord-etat">${this.#etat(u)}</span>${u.coo_id && this.options.historique ? `<button type="button" class="coord-histo" data-historique title="${texteHtml('annuaire.coordonnees.historique_aide')}">${iconeHtml('annuaire_historique')}</button>` : ''}</div>`;
+        <span class="coord-etat">${this.#etat(u)}</span>${u.coo_id && this.options.historique ? `<button type="button" class="coord-histo" data-historique title="${texteHtml('annuaire.coordonnees.historique_aide')}" aria-label="${texteHtml('annuaire.coordonnees.historique_aide')}">${iconeHtml('annuaire_historique')}</button>` : ''}</div>`;
     }
     const champ = (c, place, classe = '', type = 'text') => `<input type="${type}" data-c="${c}" class="${classe}" placeholder="${echapper(place)}" value="${echapper(u[c] ?? '')}">`;
     const valeurs = {

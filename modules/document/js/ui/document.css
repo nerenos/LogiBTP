@@ -47,7 +47,7 @@ body.redimensionnement { user-select: none; cursor: col-resize; }
 .dock-entete { display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--bord); flex: none; }
 .dock-titre { font-weight: 600; font-size: 0.9rem; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dock-boutons { display: flex; gap: 0.15rem; }
-.dock-boutons button { padding: 0 0.35rem; line-height: 1.4; }
+.dock-boutons button { padding: 0 0.35rem; line-height: 1.4; min-width: var(--cible-min, 24px); min-height: var(--cible-min, 24px); }
 .dock-boutons button.actif { background: var(--accent-clair); border-color: var(--accent); }
 .dock-contenu { flex: 1; min-height: 0; overflow: auto; padding: 0.5rem 0.7rem; display: flex; flex-direction: column; gap: 0.6rem; }
 [data-zone="bas"] .dock-contenu { flex-direction: row; align-items: flex-start; }
