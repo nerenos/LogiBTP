@@ -40,7 +40,9 @@ export const CSP = [
 
 // Host conservé : l'API choisit la base de la société d'après le sous-domaine (demo.localhost:5173).
 // LOGIBTP_API : autre API (ex. instance de vérification sur un autre port).
-const proxy = { '/api': { target: process.env.LOGIBTP_API ?? 'http://localhost:5080', changeOrigin: false } };
+// Point des agents IA (module MCP : /mcp) et métadonnées OAuth (/.well-known) servis par l'API comme /api.
+const cible = { target: process.env.LOGIBTP_API ?? 'http://localhost:5080', changeOrigin: false };
+const proxy = { '/api': cible, '/mcp': cible, '/.well-known': cible };
 
 export default defineConfig({
   // Textes, thème et images (module Personnalisation) : /personnalisation/* servis en développement, écrits dans

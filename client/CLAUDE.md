@@ -5,7 +5,7 @@
 
 ## Rôle
 - Application web du cœur (`logibtp-client`, workspace npm) : spécialise les paquets JS des modules (`@logibtp/socle`, `metre`, `document`, `liste`, `fiche`, `ged`, `navigation`, `bibliotheque`, `graphe`, `annuaire`, `entreprises-fr`, `import`) ; aucun module ne dépend du client.
-- En ligne : API C# par `/api` (proxy Vite vers `http://localhost:5080`, ou `LOGIBTP_API` pour une autre instance ; `Host` conservé pour choisir la société). L'application exige l'API (plus de démo hors ligne) : injoignable au démarrage (`api.disponible()` sur `/api/sante`), écran « Serveur injoignable » recontrôlé toutes les 15 s puis rechargement (`Application.#attendreApi`) ; fournisseurs des modules toujours ceux de l'API (`services()`).
+- En ligne : API C# par `/api`, point MCP `/mcp` et `/.well-known` (proxy Vite vers `http://localhost:5080`, ou `LOGIBTP_API` pour une autre instance ; `Host` conservé pour choisir la société). L'application exige l'API (plus de démo hors ligne) : injoignable au démarrage (`api.disponible()` sur `/api/sante`), écran « Serveur injoignable » recontrôlé toutes les 15 s puis rechargement (`Application.#attendreApi`) ; fournisseurs des modules toujours ceux de l'API (`services()`).
 
 ## Repères
 - Inventaire de `src/` par module et par lot (pages, routes, fichiers, fonctions) : [CLIENT.md](../documentation/modules/CLIENT.md).
