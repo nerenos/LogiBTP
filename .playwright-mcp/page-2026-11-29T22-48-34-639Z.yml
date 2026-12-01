@@ -1,0 +1,95 @@
+- generic [ref=f10e1]:
+  - banner [ref=f10e3]:
+    - link [ref=f10e4] [cursor=pointer]:
+      - /url: /
+      - img "LogiBTP" [ref=f10e5]
+    - button "Revenir à la page précédente" [ref=f10e11] [cursor=pointer]: ◀
+    - menubar "Menu principal" [ref=f10e12]:
+      - menuitem "Res." [ref=f10e13] [cursor=pointer]
+      - menuitem "Tiers" [ref=f10e14] [cursor=pointer]
+      - menuitem "Bib" [ref=f10e16] [cursor=pointer]
+      - menuitem "Affaires" [ref=f10e17] [cursor=pointer]
+      - menuitem "Ventes" [ref=f10e19] [cursor=pointer]
+      - menuitem "Achats" [ref=f10e21] [cursor=pointer]
+      - menuitem "SsT" [ref=f10e23] [cursor=pointer]
+      - menuitem "Stock" [ref=f10e24] [cursor=pointer]
+      - menuitem "Exe" [ref=f10e26] [cursor=pointer]
+      - menuitem "Planning" [ref=f10e27] [cursor=pointer]
+      - menuitem "Pointage" [ref=f10e29] [cursor=pointer]
+      - menuitem "Compta" [ref=f10e31] [cursor=pointer]
+      - menuitem "Suivi" [ref=f10e32] [cursor=pointer]
+      - menuitem "Agents" [ref=f10e34] [cursor=pointer]
+      - menuitem "GED" [ref=f10e35] [cursor=pointer]
+      - menuitem "Param." [ref=f10e37] [cursor=pointer]
+      - menuitem "Fen." [ref=f10e38] [cursor=pointer]
+    - generic:
+      - status
+    - generic [ref=f10e39]:
+      - generic "Base principale" [ref=f10e40]: 🏢 Société principale
+      - generic "API connectée" [ref=f10e41]: ● API
+      - link "🔔 73" [ref=f10e42] [cursor=pointer]:
+        - /url: /notifications
+        - text: 🔔
+        - generic [ref=f10e43]: "73"
+      - link "👤 adm · ADMIN" [ref=f10e44] [cursor=pointer]:
+        - /url: /compte
+  - generic [ref=f10e46]:
+    - heading "📝 Nouvelle note" [level=1] [ref=f10e47]
+    - button "Enregistrer" [ref=f10e49] [cursor=pointer]
+    - generic [ref=f10e50]:
+      - generic [ref=f10e51]:
+        - generic [ref=f10e52]:
+          - generic [ref=f10e53]:
+            - text: Nature
+            - combobox "Nature" [ref=f10e54]: ⚡ Action
+          - generic [ref=f10e55]:
+            - text: État
+            - combobox "État" [ref=f10e56]: À faire
+          - generic [ref=f10e57]:
+            - text: Type
+            - combobox "Type" [ref=f10e58]
+          - generic [ref=f10e59]:
+            - text: Service
+            - combobox "Service" [ref=f10e60]
+          - generic [ref=f10e61]:
+            - text: Responsable
+            - combobox "Responsable" [ref=f10e62]
+          - generic [ref=f10e63]:
+            - text: Échéance
+            - textbox "Échéance" [ref=f10e64]
+        - generic [ref=f10e65]:
+          - text: Objet
+          - textbox "Objet" [ref=f10e66]:
+            - /placeholder: Objet de la note
+        - toolbar [ref=f10e68]:
+          - button "G" [ref=f10e69] [cursor=pointer]
+          - button "I" [ref=f10e70] [cursor=pointer]
+          - button "S" [ref=f10e71] [cursor=pointer]
+          - button "• ≡" [ref=f10e72] [cursor=pointer]
+          - button "1. ≡" [ref=f10e73] [cursor=pointer]
+          - button "⌫" [ref=f10e74] [cursor=pointer]
+        - generic [ref=f10e76]:
+          - generic "Visible de l'auteur, du responsable et des destinataires seulement" [ref=f10e77]:
+            - checkbox "Privée" [ref=f10e78]
+            - text: Privée
+          - 'generic "Données personnelles (santé, situation d''un salarié, litige avec un particulier) : lecture réservée au droit RGPD, journalisée" [ref=f10e79]':
+            - checkbox "Données personnelles (RGPD)" [ref=f10e80]
+            - text: Données personnelles (RGPD)
+          - generic "La note paraît dans le fil d'actualité de ses éléments" [ref=f10e81]:
+            - checkbox "Dans le fil d'actualité" [ref=f10e82]
+            - text: Dans le fil d'actualité
+      - complementary [ref=f10e83]:
+        - heading "Rattachée à" [level=2] [ref=f10e84]
+        - generic [ref=f10e85]:
+          - paragraph [ref=f10e86]: Aucun élément (note libre).
+          - generic [ref=f10e87]:
+            - combobox [ref=f10e88]: 🏢 Tiers
+            - textbox "Rechercher…" [ref=f10e89]
+            - button "Ajouter" [ref=f10e90] [cursor=pointer]
+        - heading "Destinataires" [level=2] [ref=f10e91]
+        - generic [ref=f10e92]:
+          - paragraph [ref=f10e93]: Aucun destinataire.
+          - generic [ref=f10e94]:
+            - combobox "Salarié de notre société" [ref=f10e95]
+            - button "Ajouter" [ref=f10e96] [cursor=pointer]
+        - paragraph [ref=f10e97]: "Pièces jointes : après le premier enregistrement."

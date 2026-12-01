@@ -1,0 +1,166 @@
+- generic [active] [ref=e1]:
+  - banner [ref=e3]:
+    - link [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img "LogiBTP" [ref=e5]
+    - button "Revenir à la page précédente" [ref=e11] [cursor=pointer]: ◀
+    - menubar "Menu principal" [ref=e12]:
+      - menuitem "Res." [ref=e13] [cursor=pointer]
+      - menuitem "Tiers" [ref=e14] [cursor=pointer]
+      - menuitem "Bib" [ref=e16] [cursor=pointer]
+      - menuitem "Affaires" [ref=e17] [cursor=pointer]
+      - menuitem "Ventes" [ref=e19] [cursor=pointer]
+      - menuitem "Achats" [ref=e21] [cursor=pointer]
+      - menuitem "SsT" [ref=e23] [cursor=pointer]
+      - menuitem "Stock" [ref=e24] [cursor=pointer]
+      - menuitem "Exe" [ref=e26] [cursor=pointer]
+      - menuitem "Planning" [ref=e27] [cursor=pointer]
+      - menuitem "Pointage" [ref=e29] [cursor=pointer]
+      - menuitem "Compta" [ref=e31] [cursor=pointer]
+      - menuitem "Suivi" [ref=e32] [cursor=pointer]
+      - menuitem "Agents" [ref=e34] [cursor=pointer]
+      - menuitem "GED" [ref=e35] [cursor=pointer]
+      - menuitem "Param." [ref=e37] [cursor=pointer]
+      - menuitem "Fen." [ref=e38] [cursor=pointer]
+    - generic:
+      - status
+    - generic [ref=e39]:
+      - generic "Base principale" [ref=e40]: 🏢 Société principale
+      - generic "API connectée" [ref=e41]: ● API
+      - link "🔔 73" [ref=e42] [cursor=pointer]:
+        - /url: /notifications
+        - text: 🔔
+        - generic [ref=e43]: "73"
+      - link "👤 adm · ADMIN" [ref=e44] [cursor=pointer]:
+        - /url: /compte
+  - generic [ref=e46]:
+    - heading "📎 Documents (GED)" [level=1] [ref=e47]
+    - generic [ref=e48]:
+      - generic [ref=e49]:
+        - generic [ref=e50]:
+          - button "Précédent" [disabled] [ref=e51]: ←
+          - button "Suivant" [disabled] [ref=e52]: →
+          - button "Dossier parent" [disabled] [ref=e53]: ↑
+        - generic "Chemin du dossier ; la saisie filtre le dossier, Entrée cherche dans toute la GED (contenu des fichiers compris)" [ref=e54]:
+          - button "🗂 Documents" [ref=e56] [cursor=pointer]
+          - searchbox "Filtrer le dossier ou rechercher" [ref=e57]
+        - generic [ref=e58]:
+          - button "Afficher ou masquer l'arbre des dossiers" [pressed] [ref=e59] [cursor=pointer]: 🌳
+          - 'button "Affichage : icônes ou détails" [ref=e60] [cursor=pointer]': ☰
+          - button "Nouveau dossier" [ref=e61] [cursor=pointer]: 📁＋
+          - button "Ajouter des documents (ou glisser-déposer)" [ref=e62] [cursor=pointer]
+          - button "Coffre-fort seulement" [ref=e64] [cursor=pointer]: 🔒
+          - button "Documents archivés" [ref=e65] [cursor=pointer]: 🗄
+          - button "Afficher les documents supprimés" [ref=e66] [cursor=pointer]: 🗑
+          - button "Vérifier toute la chaîne du coffre-fort" [ref=e67] [cursor=pointer]: 🛡
+          - 'button "Rétention : documents à archiver" [ref=e68] [cursor=pointer]': ⏳
+      - generic [ref=e69]:
+        - navigation "Dossiers" [ref=e70]:
+          - list [ref=e71]:
+            - listitem [ref=e72]:
+              - generic [ref=e73] [cursor=pointer]:
+                - button "Replier" [ref=e74]: ▾
+                - generic [ref=e75]: 🗂
+                - generic "Documents" [ref=e76]
+              - list [ref=e77]:
+                - listitem [ref=e78]:
+                  - generic [ref=e79] [cursor=pointer]:
+                    - button "Replier" [ref=e80]: ▾
+                    - generic [ref=e81]: 🗂
+                    - generic "Affaires" [ref=e82]
+                  - list [ref=e83]:
+                    - listitem [ref=e84]:
+                      - generic [ref=e85] [cursor=pointer]:
+                        - button "Déplier" [ref=e86]: ▸
+                        - generic [ref=e87]: 🗂
+                        - generic "AFF-2026-001" [ref=e88]
+                    - listitem [ref=e89]:
+                      - generic [ref=e90] [cursor=pointer]:
+                        - button "Déplier" [ref=e91]: ▸
+                        - generic [ref=e92]: 🗂
+                        - generic "AFF-2026-002" [ref=e93]
+                    - listitem [ref=e94]:
+                      - generic [ref=e95] [cursor=pointer]:
+                        - button "Déplier" [ref=e96]: ▸
+                        - generic [ref=e97]: 🗂
+                        - generic "AFF-GEST-2026" [ref=e98]
+                    - listitem [ref=e99]:
+                      - generic [ref=e100] [cursor=pointer]:
+                        - button "Déplier" [ref=e101]: ▸
+                        - generic [ref=e102]: 🗂
+                        - generic "DOTATIONS" [ref=e103]
+                    - listitem [ref=e104]:
+                      - generic [ref=e105] [cursor=pointer]:
+                        - button "Déplier" [ref=e106]: ▸
+                        - generic [ref=e107]: 🗂
+                        - generic "MATERIEL" [ref=e108]
+                    - listitem [ref=e109]:
+                      - generic [ref=e110] [cursor=pointer]:
+                        - button "Déplier" [ref=e111]: ▸
+                        - generic [ref=e112]: 🗂
+                        - generic "SAV" [ref=e113]
+                    - listitem [ref=e114]:
+                      - generic [ref=e115] [cursor=pointer]:
+                        - button "Déplier" [ref=e116]: ▸
+                        - generic [ref=e117]: 🗂
+                        - generic "STOCK" [ref=e118]
+                - listitem [ref=e119]:
+                  - generic [ref=e120] [cursor=pointer]:
+                    - button "Déplier" [ref=e121]: ▸
+                    - generic [ref=e122]: 🎯
+                    - generic "Projets" [ref=e123]
+                - listitem [ref=e124]:
+                  - generic [ref=e125] [cursor=pointer]:
+                    - button "Déplier" [ref=e126]: ▸
+                    - generic [ref=e127]: 📁
+                    - generic "Réunions e2e 848634" [ref=e128]
+        - separator [ref=e129]
+        - region "Contenu du dossier" [ref=e130]:
+          - generic [ref=e131]: 3 dossiers · 0 document
+          - table [ref=e134]:
+            - rowgroup [ref=e135]:
+              - row [ref=e136]:
+                - columnheader "Nom ▲" [ref=e137] [cursor=pointer]
+                - columnheader "Catégorie" [ref=e138] [cursor=pointer]
+                - columnheader "Date" [ref=e139] [cursor=pointer]
+                - columnheader "Auteur" [ref=e140] [cursor=pointer]
+                - columnheader "Taille" [ref=e141] [cursor=pointer]
+                - columnheader "Accès" [ref=e142] [cursor=pointer]
+            - rowgroup [ref=e143]:
+              - row [ref=e144] [cursor=pointer]:
+                - cell "🗂 Affaires" [ref=e145]:
+                  - generic [ref=e146]: 🗂
+                  - text: Affaires
+                - cell [ref=e147]
+                - cell [ref=e148]
+                - cell [ref=e149]
+                - cell [ref=e150]
+                - cell [ref=e151]
+              - row [ref=e152] [cursor=pointer]:
+                - cell "🎯 Projets" [ref=e153]:
+                  - generic [ref=e154]: 🎯
+                  - text: Projets
+                - cell [ref=e155]
+                - cell [ref=e156]
+                - cell [ref=e157]
+                - cell [ref=e158]
+                - cell [ref=e159]
+              - row [ref=e160] [cursor=pointer]:
+                - cell "📁 Réunions e2e 848634" [ref=e161]:
+                  - generic [ref=e162]: 📁
+                  - text: Réunions e2e 848634
+                - cell [ref=e163]
+                - cell [ref=e164]
+                - cell [ref=e165]
+                - cell [ref=e166]
+                - cell [ref=e167]
+        - separator [ref=e168]
+        - generic [ref=e169]:
+          - generic [ref=e170]:
+            - generic [ref=e171]:
+              - generic [ref=e172]: 🗂
+              - generic [ref=e173]:
+                - heading "Documents" [level=3] [ref=e174]
+                - text: Documents sans élément lié · 0 document
+            - paragraph [ref=e175]: Sélectionnez un document, ou déposez des fichiers.
+          - separator [ref=e176]

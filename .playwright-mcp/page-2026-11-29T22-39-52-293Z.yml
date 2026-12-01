@@ -1,0 +1,31 @@
+- generic [active] [ref=f2e1]:
+  - banner
+  - generic [ref=f2e2]:
+    - generic [aria-hidden]:
+      - generic:
+        - generic:
+          - generic:
+            - generic:
+              - generic:
+                - button: ✎
+                - generic:
+                  - button [disabled]: ⨯
+                  - button
+                  - button: ⇊
+                  - button: ⟳
+              - generic:
+                - complementary:
+                  - generic:
+                    - generic: Segments
+                    - button: ◧
+                    - button: ⬓
+                    - button: ◨
+                    - button: –
+            - complementary:
+              - generic:
+                - button: ⇥
+                - generic: Vues
+                - button
+                - button: ⚙
+              - searchbox
+              - tree
