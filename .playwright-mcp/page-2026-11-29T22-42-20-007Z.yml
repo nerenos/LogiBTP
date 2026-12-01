@@ -1,0 +1,250 @@
+- generic [active] [ref=f4e1]:
+  - banner [ref=f4e3]:
+    - link [ref=f4e4] [cursor=pointer]:
+      - /url: /
+      - img "LogiBTP" [ref=f4e5]
+    - button "Revenir à la page précédente" [ref=f4e11] [cursor=pointer]: ◀
+    - menubar "Menu principal" [ref=f4e12]:
+      - menuitem "Res." [ref=f4e13] [cursor=pointer]
+      - menuitem "Tiers" [ref=f4e14] [cursor=pointer]
+      - menuitem "Bib" [ref=f4e16] [cursor=pointer]
+      - menuitem "Affaires" [ref=f4e17] [cursor=pointer]
+      - menuitem "Ventes" [ref=f4e19] [cursor=pointer]
+      - menuitem "Achats" [ref=f4e21] [cursor=pointer]
+      - menuitem "SsT" [ref=f4e23] [cursor=pointer]
+      - menuitem "Stock" [ref=f4e24] [cursor=pointer]
+      - menuitem "Exe" [ref=f4e26] [cursor=pointer]
+      - menuitem "Planning" [ref=f4e27] [cursor=pointer]
+      - menuitem "Pointage" [ref=f4e29] [cursor=pointer]
+      - menuitem "Compta" [ref=f4e31] [cursor=pointer]
+      - menuitem "Suivi" [ref=f4e32] [cursor=pointer]
+      - menuitem "Agents" [ref=f4e34] [cursor=pointer]
+      - menuitem "GED" [ref=f4e35] [cursor=pointer]
+      - menuitem "Param." [ref=f4e37] [cursor=pointer]
+      - menuitem "Fen." [ref=f4e38] [cursor=pointer]
+    - generic:
+      - status
+    - generic [ref=f4e39]:
+      - generic "Base principale" [ref=f4e40]: 🏢 Société principale
+      - generic "API connectée" [ref=f4e41]: ● API
+      - link "🔔 73" [ref=f4e42] [cursor=pointer]:
+        - /url: /notifications
+        - text: 🔔
+        - generic [ref=f4e43]: "73"
+      - link "👤 adm · ADMIN" [ref=f4e44] [cursor=pointer]:
+        - /url: /compte
+  - generic [ref=f4e47]:
+    - banner [ref=f4e48]:
+      - generic [ref=f4e49]:
+        - generic [ref=f4e50]: Personne
+        - heading "Aciers du Rhône" [level=2] [ref=f4e51]
+        - generic [ref=f4e52]: 🏢 Société · T000022 · Fournisseur
+      - generic [ref=f4e53]: Consultation
+      - toolbar [ref=f4e54]:
+        - button "Modifier" [ref=f4e130] [cursor=pointer]: ✎
+        - generic [ref=f4e131]:
+          - button "Copier" [ref=f4e132] [cursor=pointer]: ⧉
+          - button "Supprimer" [ref=f4e133] [cursor=pointer]: 🗑
+        - generic [ref=f4e134]:
+          - generic "Ne pas masquer les informations confidentielles pendant cette session (onglet du navigateur)" [ref=f4e135]:
+            - checkbox "RGPD" [ref=f4e136]
+            - text: RGPD
+          - button "Synthèse" [pressed] [ref=f4e137] [cursor=pointer]: 📊
+        - generic [ref=f4e138]:
+          - button "📇 Vérifier dans l'annuaire" [ref=f4e139] [cursor=pointer]
+          - button "Établissement" [ref=f4e140] [cursor=pointer]
+          - button "⏸ Suspendre les relances" [ref=f4e141] [cursor=pointer]
+          - button "Imprimer" [ref=f4e142] [cursor=pointer]: 🖨
+          - button "Paramétrer" [ref=f4e143] [cursor=pointer]: ⚙
+        - button "Fermer" [ref=f4e145] [cursor=pointer]: ✕
+    - generic [ref=f4e72]:
+      - generic [ref=f4e146]:
+        - generic [ref=f4e147]: Adresse
+        - text: 8 rue de la Forge, 69120 Vaulx-en-Velin
+      - generic [ref=f4e148]:
+        - generic [ref=f4e149]: Téléphone
+        - link "04 78 80 00 00" [ref=f4e150] [cursor=pointer]:
+          - /url: tel:0478800000
+      - generic [ref=f4e151]:
+        - generic [ref=f4e152]: E-mail
+        - link "commandes@aciers-du-rhone.example" [ref=f4e153] [cursor=pointer]:
+          - /url: mailto:commandes@aciers-du-rhone.example
+    - navigation [ref=f4e81]:
+      - button "Identité" [ref=f4e154] [cursor=pointer]
+      - button "Coordonnées" [ref=f4e155] [cursor=pointer]
+      - button "Contacts" [ref=f4e156] [cursor=pointer]
+      - button "Facturation et règlement" [ref=f4e157] [cursor=pointer]
+      - button "Par relation" [ref=f4e158] [cursor=pointer]
+      - button "Liens" [ref=f4e159] [cursor=pointer]
+      - button "Graphe" [ref=f4e160] [cursor=pointer]
+      - button "Tarifs" [ref=f4e161] [cursor=pointer]
+      - button "Informations complémentaires" [ref=f4e162] [cursor=pointer]
+      - button "Pièces jointes" [ref=f4e163] [cursor=pointer]
+      - button "Logo" [ref=f4e164] [cursor=pointer]
+      - button "Suivi" [ref=f4e165] [cursor=pointer]
+    - generic [ref=f4e166]:
+      - generic [ref=f4e167]:
+        - heading "Tarifs du fournisseur" [level=3] [ref=f4e168]
+        - generic [ref=f4e169]:
+          - button "📥" [ref=f4e170] [cursor=pointer]
+          - button "📄" [ref=f4e171] [cursor=pointer]
+      - table [ref=f4e172]:
+        - rowgroup [ref=f4e173]:
+          - row [ref=f4e174]:
+            - columnheader "Élément" [ref=f4e175]
+            - columnheader "Réf. fournisseur" [ref=f4e176]
+            - columnheader "Libellé fournisseur" [ref=f4e177]
+            - columnheader "Prix public" [ref=f4e178]
+            - columnheader "Rem. 1 %" [ref=f4e179]
+            - columnheader "Rem. 2 %" [ref=f4e180]
+            - columnheader "Prix net" [ref=f4e181]
+            - columnheader "U." [ref=f4e182]
+            - columnheader "Délai (j)" [ref=f4e183]
+            - columnheader "Code-barres" [ref=f4e184]
+            - columnheader "Début" [ref=f4e185]
+            - columnheader "Fin" [ref=f4e186]
+            - columnheader "★" [ref=f4e187]
+            - columnheader [ref=f4e188]
+        - rowgroup [ref=f4e189]:
+          - row [ref=f4e190]:
+            - cell [ref=f4e191]:
+              - link "GEN:HA10" [ref=f4e192] [cursor=pointer]:
+                - /url: /fiche/element/1
+              - text: Acier HA10 – barre de 12 m Fe E500, NF A 35-080-1
+            - cell [ref=f4e193]:
+              - textbox [ref=f4e194]: HA10-12
+            - cell [ref=f4e195]:
+              - textbox [ref=f4e196]: HA10 L 12 m
+            - cell [ref=f4e197]:
+              - textbox [ref=f4e198]
+            - cell [ref=f4e199]:
+              - textbox [ref=f4e200]
+            - cell [ref=f4e201]:
+              - textbox [ref=f4e202]
+            - cell [ref=f4e203]:
+              - 'textbox "Prix net : saisi sans prix public, sinon calculé" [ref=f4e204]':
+                - /placeholder: ""
+                - text: "1150"
+            - cell [ref=f4e205]:
+              - combobox [ref=f4e206]: t
+            - cell [ref=f4e207]:
+              - textbox [ref=f4e208]
+            - cell [ref=f4e209]:
+              - textbox [ref=f4e210]
+            - cell [ref=f4e211]:
+              - 'textbox "Saisie abrégée : 15 → le 15 du mois, 16/05 → cette année, 15/05/23 → 2023, t → aujourd''hui, +3 → dans 3 jours ; F4 : calendrier" [ref=f4e212]':
+                - /placeholder: jj/mm/aaaa
+                - text: 01/01/2026
+            - cell [ref=f4e213]:
+              - 'textbox "Saisie abrégée : 15 → le 15 du mois, 16/05 → cette année, 15/05/23 → 2023, t → aujourd''hui, +3 → dans 3 jours ; F4 : calendrier" [ref=f4e214]':
+                - /placeholder: jj/mm/aaaa
+            - cell [ref=f4e215]:
+              - checkbox "Tarif principal de l'élément" [checked] [ref=f4e216]
+            - cell [ref=f4e217]:
+              - button "✕" [ref=f4e218] [cursor=pointer]
+          - row [ref=f4e219]:
+            - cell [ref=f4e220]:
+              - link "GEN:HA10" [ref=f4e221] [cursor=pointer]:
+                - /url: /fiche/element/1
+              - text: Acier HA10 – barre de 12 m Fe E500, NF A 35-080-1
+            - cell [ref=f4e222]:
+              - textbox [ref=f4e223]: HA10-12-P
+            - cell [ref=f4e224]:
+              - textbox [ref=f4e225]: HA10 promotion (fin de série)
+            - cell [ref=f4e226]:
+              - textbox [ref=f4e227]
+            - cell [ref=f4e228]:
+              - textbox [ref=f4e229]
+            - cell [ref=f4e230]:
+              - textbox [ref=f4e231]
+            - cell [ref=f4e232]:
+              - 'textbox "Prix net : saisi sans prix public, sinon calculé" [ref=f4e233]':
+                - /placeholder: ""
+                - text: "1080"
+            - cell [ref=f4e234]:
+              - combobox [ref=f4e235]: t
+            - cell [ref=f4e236]:
+              - textbox [ref=f4e237]
+            - cell [ref=f4e238]:
+              - textbox [ref=f4e239]
+            - cell [ref=f4e240]:
+              - 'textbox "Saisie abrégée : 15 → le 15 du mois, 16/05 → cette année, 15/05/23 → 2023, t → aujourd''hui, +3 → dans 3 jours ; F4 : calendrier" [ref=f4e241]':
+                - /placeholder: jj/mm/aaaa
+                - text: 01/01/2025
+            - cell [ref=f4e242]:
+              - 'textbox "Saisie abrégée : 15 → le 15 du mois, 16/05 → cette année, 15/05/23 → 2023, t → aujourd''hui, +3 → dans 3 jours ; F4 : calendrier" [ref=f4e243]':
+                - /placeholder: jj/mm/aaaa
+                - text: 31/12/2025
+            - cell [ref=f4e244]:
+              - checkbox "Tarif principal de l'élément" [ref=f4e245]
+            - cell [ref=f4e246]:
+              - button "✕" [ref=f4e247] [cursor=pointer]
+          - row [ref=f4e248]:
+            - cell [ref=f4e249]:
+              - link "GEN:HA12" [ref=f4e250] [cursor=pointer]:
+                - /url: /fiche/element/2
+              - text: Acier HA12 – barre de 12 m Fe E500, NF A 35-080-1
+            - cell [ref=f4e251]:
+              - textbox [ref=f4e252]: HA12-12
+            - cell [ref=f4e253]:
+              - textbox [ref=f4e254]: HA12 L 12 m
+            - cell [ref=f4e255]:
+              - textbox [ref=f4e256]
+            - cell [ref=f4e257]:
+              - textbox [ref=f4e258]
+            - cell [ref=f4e259]:
+              - textbox [ref=f4e260]
+            - cell [ref=f4e261]:
+              - 'textbox "Prix net : saisi sans prix public, sinon calculé" [ref=f4e262]':
+                - /placeholder: ""
+                - text: "1130"
+            - cell [ref=f4e263]:
+              - combobox [ref=f4e264]: t
+            - cell [ref=f4e265]:
+              - textbox [ref=f4e266]
+            - cell [ref=f4e267]:
+              - textbox [ref=f4e268]
+            - cell [ref=f4e269]:
+              - 'textbox "Saisie abrégée : 15 → le 15 du mois, 16/05 → cette année, 15/05/23 → 2023, t → aujourd''hui, +3 → dans 3 jours ; F4 : calendrier" [ref=f4e270]':
+                - /placeholder: jj/mm/aaaa
+                - text: 01/01/2026
+            - cell [ref=f4e271]:
+              - 'textbox "Saisie abrégée : 15 → le 15 du mois, 16/05 → cette année, 15/05/23 → 2023, t → aujourd''hui, +3 → dans 3 jours ; F4 : calendrier" [ref=f4e272]':
+                - /placeholder: jj/mm/aaaa
+            - cell [ref=f4e273]:
+              - checkbox "Tarif principal de l'élément" [checked] [ref=f4e274]
+            - cell [ref=f4e275]:
+              - button "✕" [ref=f4e276] [cursor=pointer]
+          - row [ref=f4e277]:
+            - cell [ref=f4e278]:
+              - 'combobox "Élément : code, libellé, code-barres…" [ref=f4e279]'
+            - cell [ref=f4e280]:
+              - textbox [ref=f4e281]
+            - cell [ref=f4e282]:
+              - textbox [ref=f4e283]
+            - cell [ref=f4e284]:
+              - textbox [ref=f4e285]
+            - cell [ref=f4e286]:
+              - textbox [ref=f4e287]
+            - cell [ref=f4e288]:
+              - textbox [ref=f4e289]
+            - cell [ref=f4e290]:
+              - 'textbox "Prix net : saisi sans prix public, sinon calculé" [ref=f4e291]':
+                - /placeholder: ""
+            - cell [ref=f4e292]:
+              - combobox [ref=f4e293]
+            - cell [ref=f4e294]:
+              - textbox [ref=f4e295]
+            - cell [ref=f4e296]:
+              - textbox [ref=f4e297]
+            - cell [ref=f4e298]:
+              - 'textbox "Saisie abrégée : 15 → le 15 du mois, 16/05 → cette année, 15/05/23 → 2023, t → aujourd''hui, +3 → dans 3 jours ; F4 : calendrier" [ref=f4e299]':
+                - /placeholder: jj/mm/aaaa
+            - cell [ref=f4e300]:
+              - 'textbox "Saisie abrégée : 15 → le 15 du mois, 16/05 → cette année, 15/05/23 → 2023, t → aujourd''hui, +3 → dans 3 jours ; F4 : calendrier" [ref=f4e301]':
+                - /placeholder: jj/mm/aaaa
+            - cell [ref=f4e302]:
+              - checkbox "Tarif principal de l'élément" [ref=f4e303]
+            - cell [ref=f4e304]:
+              - button "Ajouter le tarif" [ref=f4e305] [cursor=pointer]
+      - paragraph [ref=f4e306]: Prix net = prix public × (1 − remise 1) × (1 − remise 2), sinon le prix saisi ; il alimente le prix d'achat de l'élément (scénarios fournisseur principal et meilleur prix).

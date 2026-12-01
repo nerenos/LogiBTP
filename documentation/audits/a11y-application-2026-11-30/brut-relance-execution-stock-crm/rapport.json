@@ -1,0 +1,2290 @@
+{
+  "ecrans": [
+    {
+      "domaine": "Exécution et ordres",
+      "page": "Ordres",
+      "url": "/liste/ordres?vue=1000",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 85,
+        "cibles_total": 150,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "button.segment-titre 245×20",
+          "button.actif 49×23",
+          "button 112×23"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Exécution et ordres",
+      "page": "Document : ordre",
+      "url": "/document/18",
+      "theme": "light",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 7,
+        "cibles_total": 61,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "button.filtre-marqueurs 17×13",
+          "button.entete-bouton 23×15",
+          "button.entete-bouton 19×15"
+        ],
+        "h1": 2,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Exécution et ordres",
+      "page": "Ordres (autre vue)",
+      "url": "/liste/ordres?vue=1100",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 77,
+        "cibles_total": 142,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "button.segment-titre 245×20",
+          "button.actif 49×23",
+          "button.bouton-icone 24×22"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Exécution et ordres",
+      "page": "Synthèse d'exécution",
+      "url": "/execution/synthese",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 30,
+        "cibles_total": 55,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "a 90×17",
+          "a 91×17",
+          "a 93×17"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Exécution et ordres",
+      "page": "Atelier",
+      "url": "/execution/atelier",
+      "theme": "light",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 26,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Exécution et ordres",
+      "page": "Délégations",
+      "url": "/execution/delegations",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 4,
+        "cibles_total": 38,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "input 13×13"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Exécution et ordres",
+      "page": "Équipements SAV",
+      "url": "/liste/sav_equipements",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 51,
+        "cibles_total": 103,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "button.segment-titre 245×20",
+          "button.actif 49×23",
+          "button 89×23"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Exécution et ordres",
+      "page": "Équipement SAV",
+      "url": "/sav/equipement/1",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 36,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 2,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Exécution et ordres",
+      "page": "Nouvel équipement SAV",
+      "url": "/sav/equipement/nouveau",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [
+        "TypeError: Cannot set properties of null (setting 'value')\n    at i (http://localhost:4173/assets/application-Cp_u9Xkx.js:3354:83)\n    at #i (http://localhost:4173/assets/application-Cp_u9Xkx.js:3354:"
+      ],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 4,
+        "cibles_total": 32,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "button.bandeau-historique 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Stock",
+      "url": "/stock",
+      "theme": "light",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 5,
+        "cibles_total": 31,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "input 13×13",
+          "a 53×17"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Magasin",
+      "url": "/stock/magasin",
+      "theme": "light",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 8,
+        "cibles_total": 38,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "input 13×13",
+          "button.pastille 257×23",
+          "button.pastille 164×23"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Stock à valider",
+      "url": "/stock/a-valider",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 24,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Approvisionnement",
+      "url": "/stock/approvisionnement",
+      "theme": "light",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 31,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Clôtures",
+      "url": "/stock/clotures",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 29,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Dotations",
+      "url": "/stock/dotations",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 29,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "État valorisé",
+      "url": "/stock/etat-valorise",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 6,
+        "cibles_total": 32,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "input 13×13",
+          "a 33×17",
+          "a 53×17"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Inventaires",
+      "url": "/stock/inventaires",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 13,
+        "cibles_total": 36,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "a 148×17",
+          "a 146×17",
+          "a 143×17"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Projection",
+      "url": "/stock/projection",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "ei: Article introuvable\n    at Sr (http://localhost:4173/assets/application-Cp_u9Xkx.js:2:36003)\n    at async u3.ouvrir (http://localhost:4173/assets/application-Cp_u9Xkx.js:3271:1554)\n    at async #r"
+      ],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 4,
+        "cibles_total": 26,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "button.bandeau-historique 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Dépôts",
+      "url": "/liste/depots",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 48,
+        "cibles_total": 98,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "button.segment-titre 245×20",
+          "button.actif 49×23",
+          "button 92×23"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Mouvements de stock",
+      "url": "/liste/stk_mouvements",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 114,
+        "cibles_total": 173,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "button.segment-titre 245×20",
+          "button.actif 49×23",
+          "button 119×23"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Mouvement de stock",
+      "url": "/document/728",
+      "theme": "light",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 19,
+        "cibles_total": 80,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "button.filtre-marqueurs 17×13",
+          "button.entete-bouton 23×15",
+          "button.entete-bouton 19×15"
+        ],
+        "h1": 2,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Lots de stock",
+      "url": "/liste/stk_lots",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 51,
+        "cibles_total": 111,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "button.segment-titre 245×20",
+          "button.actif 49×23",
+          "button 73×23"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Lot de stock",
+      "url": "/stock/lot/1",
+      "theme": "light",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 4,
+        "cibles_total": 28,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "a 305×17"
+        ],
+        "h1": 2,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : notes",
+      "url": "/crm?vue=toutes",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 86,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : note",
+      "url": "/crm",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 86,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : nouvelle note",
+      "url": "/crm/note/nouveau",
+      "theme": "light",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 12,
+        "cibles_total": 46,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "input.combo 295×23",
+          "input.champ-date.champ-date-heure 138×23",
+          "input 14×14"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : demandes",
+      "url": "/crm/demandes",
+      "theme": "light",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 9,
+        "cibles_total": 37,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "a 110×17",
+          "a 127×17",
+          "a 111×17"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : demande",
+      "url": "/crm/demandes",
+      "theme": "light",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 9,
+        "cibles_total": 37,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "a 110×17",
+          "a 127×17",
+          "a 111×17"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : nouvelle demande",
+      "url": "/crm/demande/nouveau",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 9,
+        "cibles_total": 41,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "input 295×23",
+          "input.combo 295×23",
+          "input.champ-date 102×23"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : plans",
+      "url": "/crm/plans",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 6,
+        "cibles_total": 30,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "a 76×20",
+          "input 13×13",
+          "a 80×17"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : plan",
+      "url": "/crm/plan/1",
+      "theme": "light",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 12,
+        "cibles_total": 95,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "input 295×23",
+          "input 288×13",
+          "a 247×20"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : diffusions",
+      "url": "/crm/diffusions",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 5,
+        "cibles_total": 26,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "a 32×15",
+          "a 103×17"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : diffusion",
+      "url": "/crm/diffusions",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 5,
+        "cibles_total": 26,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "a 32×15",
+          "a 103×17"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : fil",
+      "url": "/crm/fil",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 29,
+        "cibles_total": 50,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "input 14×14",
+          "a 524×17",
+          "a 287×15"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : rappels",
+      "url": "/crm/rappels",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 4,
+        "cibles_total": 25,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "input 14×14"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : suivi",
+      "url": "/crm/suivi",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 32,
+        "cibles_total": 55,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "a 38×20",
+          "input 14×14",
+          "a.crm-note-objet 857×20"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "Mail",
+      "url": "/mail",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 10,
+        "cibles_total": 33,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "input 13×13"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "Nouveau mail",
+      "url": "/mail/nouveau",
+      "theme": "light",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [
+        "Failed to load resource: the server responded with a status of 409 (Conflict)"
+      ],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 24,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "GED",
+      "url": "/ged",
+      "theme": "light",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 42,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "GED : coffre",
+      "url": "/ged?coffre=1",
+      "theme": "light",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 42,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Exécution et ordres",
+      "page": "Ordres",
+      "url": "/liste/ordres?vue=1000",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 85,
+        "cibles_total": 150,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "button.segment-titre 245×20",
+          "button.actif 49×23",
+          "button 112×23"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Exécution et ordres",
+      "page": "Document : ordre",
+      "url": "/document/18",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 18,
+        "cibles_total": 78,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "button.filtre-marqueurs 17×13",
+          "button.entete-bouton 23×15",
+          "span.aide.aide-raccourcis 82×18"
+        ],
+        "h1": 2,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Exécution et ordres",
+      "page": "Ordres (autre vue)",
+      "url": "/liste/ordres?vue=1100",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 77,
+        "cibles_total": 142,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "button.segment-titre 245×20",
+          "button.actif 49×23",
+          "button.bouton-icone 24×22"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Exécution et ordres",
+      "page": "Synthèse d'exécution",
+      "url": "/execution/synthese",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 30,
+        "cibles_total": 55,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "a 90×17",
+          "a 91×17",
+          "a 93×17"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Exécution et ordres",
+      "page": "Atelier",
+      "url": "/execution/atelier",
+      "theme": "dark",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 26,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Exécution et ordres",
+      "page": "Délégations",
+      "url": "/execution/delegations",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 4,
+        "cibles_total": 38,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "input 13×13"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Exécution et ordres",
+      "page": "Équipements SAV",
+      "url": "/liste/sav_equipements",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 51,
+        "cibles_total": 103,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "button.segment-titre 245×20",
+          "button.actif 49×23",
+          "button 89×23"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Exécution et ordres",
+      "page": "Équipement SAV",
+      "url": "/sav/equipement/1",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 36,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 2,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Exécution et ordres",
+      "page": "Nouvel équipement SAV",
+      "url": "/sav/equipement/nouveau",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [
+        "TypeError: Cannot set properties of null (setting 'value')\n    at i (http://localhost:4173/assets/application-Cp_u9Xkx.js:3354:83)\n    at #i (http://localhost:4173/assets/application-Cp_u9Xkx.js:3354:"
+      ],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 4,
+        "cibles_total": 32,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "button.bandeau-historique 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Stock",
+      "url": "/stock",
+      "theme": "dark",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 5,
+        "cibles_total": 31,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "input 13×13",
+          "a 53×17"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Magasin",
+      "url": "/stock/magasin",
+      "theme": "dark",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 8,
+        "cibles_total": 38,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "input 13×13",
+          "button.pastille 257×23",
+          "button.pastille 164×23"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Stock à valider",
+      "url": "/stock/a-valider",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 24,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Approvisionnement",
+      "url": "/stock/approvisionnement",
+      "theme": "dark",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 31,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Clôtures",
+      "url": "/stock/clotures",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 29,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Dotations",
+      "url": "/stock/dotations",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 29,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "État valorisé",
+      "url": "/stock/etat-valorise",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 6,
+        "cibles_total": 32,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "input 13×13",
+          "a 33×17",
+          "a 53×17"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Inventaires",
+      "url": "/stock/inventaires",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 13,
+        "cibles_total": 36,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "a 148×17",
+          "a 146×17",
+          "a 143×17"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Projection",
+      "url": "/stock/projection",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "ei: Article introuvable\n    at Sr (http://localhost:4173/assets/application-Cp_u9Xkx.js:2:36003)\n    at async u3.ouvrir (http://localhost:4173/assets/application-Cp_u9Xkx.js:3271:1554)\n    at async #r"
+      ],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 4,
+        "cibles_total": 26,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "button.bandeau-historique 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Dépôts",
+      "url": "/liste/depots",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 48,
+        "cibles_total": 98,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "button.segment-titre 245×20",
+          "button.actif 49×23",
+          "button 92×23"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Mouvements de stock",
+      "url": "/liste/stk_mouvements",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 114,
+        "cibles_total": 173,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "button.segment-titre 245×20",
+          "button.actif 49×23",
+          "button 119×23"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Mouvement de stock",
+      "url": "/document/728",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 19,
+        "cibles_total": 80,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "button.filtre-marqueurs 17×13",
+          "button.entete-bouton 23×15",
+          "button.entete-bouton 19×15"
+        ],
+        "h1": 2,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Lots de stock",
+      "url": "/liste/stk_lots",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 51,
+        "cibles_total": 111,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "button.segment-titre 245×20",
+          "button.actif 49×23",
+          "button 73×23"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "Stock",
+      "page": "Lot de stock",
+      "url": "/stock/lot/1",
+      "theme": "dark",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 4,
+        "cibles_total": 28,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "a 305×17"
+        ],
+        "h1": 2,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : notes",
+      "url": "/crm?vue=toutes",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 86,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : note",
+      "url": "/crm",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 86,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : nouvelle note",
+      "url": "/crm/note/nouveau",
+      "theme": "dark",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 12,
+        "cibles_total": 46,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "input.combo 295×23",
+          "input.champ-date.champ-date-heure 138×23",
+          "input 14×14"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : demandes",
+      "url": "/crm/demandes",
+      "theme": "dark",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 9,
+        "cibles_total": 37,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "a 110×17",
+          "a 127×17",
+          "a 111×17"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : demande",
+      "url": "/crm/demandes",
+      "theme": "dark",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 9,
+        "cibles_total": 37,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "a 110×17",
+          "a 127×17",
+          "a 111×17"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : nouvelle demande",
+      "url": "/crm/demande/nouveau",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 9,
+        "cibles_total": 41,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "input 295×23",
+          "input.combo 295×23",
+          "input.champ-date 102×23"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : plans",
+      "url": "/crm/plans",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 6,
+        "cibles_total": 30,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "a 76×20",
+          "input 13×13",
+          "a 80×17"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : plan",
+      "url": "/crm/plan/1",
+      "theme": "dark",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 12,
+        "cibles_total": 95,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "input 295×23",
+          "input 288×13",
+          "a 247×20"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : diffusions",
+      "url": "/crm/diffusions",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 5,
+        "cibles_total": 26,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "a 32×15",
+          "a 103×17"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : diffusion",
+      "url": "/crm/diffusions",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 5,
+        "cibles_total": 26,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "a 32×15",
+          "a 103×17"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : fil",
+      "url": "/crm/fil",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 29,
+        "cibles_total": 50,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "input 14×14",
+          "a 524×17",
+          "a 287×15"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : rappels",
+      "url": "/crm/rappels",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 4,
+        "cibles_total": 25,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "input 14×14"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "CRM : suivi",
+      "url": "/crm/suivi",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 32,
+        "cibles_total": 55,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "a 38×20",
+          "input 14×14",
+          "a.crm-note-objet 857×20"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "Mail",
+      "url": "/mail",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 10,
+        "cibles_total": 33,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18",
+          "input 13×13"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "Nouveau mail",
+      "url": "/mail/nouveau",
+      "theme": "dark",
+      "etat": "ok (0 règle(s) en défaut)",
+      "erreurs": [
+        "Failed to load resource: the server responded with a status of 409 (Conflict)"
+      ],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 24,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "GED",
+      "url": "/ged",
+      "theme": "dark",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 42,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    },
+    {
+      "domaine": "CRM, mail et GED",
+      "page": "GED : coffre",
+      "url": "/ged?coffre=1",
+      "theme": "dark",
+      "etat": "ok (1 règle(s) en défaut)",
+      "erreurs": [],
+      "mesures": {
+        "selects_natifs": 0,
+        "cibles_sous_min": 3,
+        "cibles_total": 42,
+        "exemples_cibles": [
+          "button.bandeau-retour 22×18",
+          "a.cloche 17×18",
+          "a 99×18"
+        ],
+        "h1": 1,
+        "main": 1,
+        "debordement_horizontal": false
+      }
+    }
+  ],
+  "regles": {
+    "button-name": [
+      {
+        "domaine": "Exécution et ordres",
+        "page": "Atelier",
+        "theme": "light",
+        "regle": "button-name",
+        "impact": "critical",
+        "aide": "Buttons must have discernible text",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/button-name?application=playwright",
+        "noeuds": [
+          {
+            "cible": "button[type=\"submit\"]",
+            "html": "<button type=\"submit\"><span class=\"icone\" aria-hidden=\"true\">🔍</span></button>",
+            "resume": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  "
+          }
+        ]
+      },
+      {
+        "domaine": "Exécution et ordres",
+        "page": "Atelier",
+        "theme": "dark",
+        "regle": "button-name",
+        "impact": "critical",
+        "aide": "Buttons must have discernible text",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/button-name?application=playwright",
+        "noeuds": [
+          {
+            "cible": "button[type=\"submit\"]",
+            "html": "<button type=\"submit\"><span class=\"icone\" aria-hidden=\"true\">🔍</span></button>",
+            "resume": "Fix any of the following:\n  Element does not have inner text that is visible to screen readers\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  "
+          }
+        ]
+      }
+    ],
+    "label": [
+      {
+        "domaine": "Stock",
+        "page": "Stock",
+        "theme": "light",
+        "regle": "label",
+        "impact": "critical",
+        "aide": "Form elements must have labels",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/label?application=playwright",
+        "noeuds": [
+          {
+            "cible": "span[data-lieu=\"\"] > .combo[role=\"combobox\"][aria-haspopup=\"listbox\"]",
+            "html": "<input type=\"text\" autocomplete=\"off\" class=\"combo\" role=\"combobox\" aria-expanded=\"false\" aria-haspopup=\"listbox\">",
+            "resume": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Elem"
+          }
+        ]
+      },
+      {
+        "domaine": "Stock",
+        "page": "Magasin",
+        "theme": "light",
+        "regle": "label",
+        "impact": "critical",
+        "aide": "Form elements must have labels",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/label?application=playwright",
+        "noeuds": [
+          {
+            "cible": "span[data-lieu=\"\"] > .combo[type=\"text\"][autocomplete=\"off\"]",
+            "html": "<input type=\"text\" autocomplete=\"off\" class=\"combo\" role=\"combobox\" aria-expanded=\"false\" aria-haspopup=\"listbox\">",
+            "resume": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Elem"
+          }
+        ]
+      },
+      {
+        "domaine": "Stock",
+        "page": "Approvisionnement",
+        "theme": "light",
+        "regle": "label",
+        "impact": "critical",
+        "aide": "Form elements must have labels",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/label?application=playwright",
+        "noeuds": [
+          {
+            "cible": ".combo",
+            "html": "<input type=\"text\" autocomplete=\"off\" class=\"combo\" role=\"combobox\" aria-expanded=\"false\" aria-haspopup=\"listbox\">",
+            "resume": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Elem"
+          }
+        ]
+      },
+      {
+        "domaine": "Stock",
+        "page": "Lot de stock",
+        "theme": "light",
+        "regle": "label",
+        "impact": "critical",
+        "aide": "Form elements must have labels",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/label?application=playwright",
+        "noeuds": [
+          {
+            "cible": "input[type=\"file\"]",
+            "html": "<input type=\"file\" data-fichier=\"\">",
+            "resume": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Elem"
+          }
+        ]
+      },
+      {
+        "domaine": "CRM, mail et GED",
+        "page": "CRM : nouvelle note",
+        "theme": "light",
+        "regle": "label",
+        "impact": "critical",
+        "aide": "Form elements must have labels",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/label?application=playwright",
+        "noeuds": [
+          {
+            "cible": ".crm-ajout-lien > .combo[role=\"combobox\"][aria-haspopup=\"listbox\"]",
+            "html": "<input type=\"text\" autocomplete=\"off\" class=\"combo\" role=\"combobox\" aria-expanded=\"false\" aria-haspopup=\"listbox\">",
+            "resume": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Elem"
+          }
+        ]
+      },
+      {
+        "domaine": "CRM, mail et GED",
+        "page": "CRM : demandes",
+        "theme": "light",
+        "regle": "label",
+        "impact": "critical",
+        "aide": "Form elements must have labels",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/label?application=playwright",
+        "noeuds": [
+          {
+            "cible": ".combo",
+            "html": "<input type=\"text\" autocomplete=\"off\" class=\"combo\" role=\"combobox\" aria-expanded=\"false\" aria-haspopup=\"listbox\">",
+            "resume": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Elem"
+          }
+        ]
+      },
+      {
+        "domaine": "CRM, mail et GED",
+        "page": "CRM : demande",
+        "theme": "light",
+        "regle": "label",
+        "impact": "critical",
+        "aide": "Form elements must have labels",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/label?application=playwright",
+        "noeuds": [
+          {
+            "cible": ".combo",
+            "html": "<input type=\"text\" autocomplete=\"off\" class=\"combo\" role=\"combobox\" aria-expanded=\"false\" aria-haspopup=\"listbox\">",
+            "resume": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Elem"
+          }
+        ]
+      },
+      {
+        "domaine": "Stock",
+        "page": "Stock",
+        "theme": "dark",
+        "regle": "label",
+        "impact": "critical",
+        "aide": "Form elements must have labels",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/label?application=playwright",
+        "noeuds": [
+          {
+            "cible": "span[data-lieu=\"\"] > .combo[role=\"combobox\"][aria-haspopup=\"listbox\"]",
+            "html": "<input type=\"text\" autocomplete=\"off\" class=\"combo\" role=\"combobox\" aria-expanded=\"false\" aria-haspopup=\"listbox\">",
+            "resume": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Elem"
+          }
+        ]
+      },
+      {
+        "domaine": "Stock",
+        "page": "Magasin",
+        "theme": "dark",
+        "regle": "label",
+        "impact": "critical",
+        "aide": "Form elements must have labels",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/label?application=playwright",
+        "noeuds": [
+          {
+            "cible": "span[data-lieu=\"\"] > .combo[type=\"text\"][autocomplete=\"off\"]",
+            "html": "<input type=\"text\" autocomplete=\"off\" class=\"combo\" role=\"combobox\" aria-expanded=\"false\" aria-haspopup=\"listbox\">",
+            "resume": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Elem"
+          }
+        ]
+      },
+      {
+        "domaine": "Stock",
+        "page": "Approvisionnement",
+        "theme": "dark",
+        "regle": "label",
+        "impact": "critical",
+        "aide": "Form elements must have labels",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/label?application=playwright",
+        "noeuds": [
+          {
+            "cible": ".combo",
+            "html": "<input type=\"text\" autocomplete=\"off\" class=\"combo\" role=\"combobox\" aria-expanded=\"false\" aria-haspopup=\"listbox\">",
+            "resume": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Elem"
+          }
+        ]
+      },
+      {
+        "domaine": "Stock",
+        "page": "Lot de stock",
+        "theme": "dark",
+        "regle": "label",
+        "impact": "critical",
+        "aide": "Form elements must have labels",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/label?application=playwright",
+        "noeuds": [
+          {
+            "cible": "input[type=\"file\"]",
+            "html": "<input type=\"file\" data-fichier=\"\">",
+            "resume": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Elem"
+          }
+        ]
+      },
+      {
+        "domaine": "CRM, mail et GED",
+        "page": "CRM : nouvelle note",
+        "theme": "dark",
+        "regle": "label",
+        "impact": "critical",
+        "aide": "Form elements must have labels",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/label?application=playwright",
+        "noeuds": [
+          {
+            "cible": ".crm-ajout-lien > .combo[role=\"combobox\"][aria-haspopup=\"listbox\"]",
+            "html": "<input type=\"text\" autocomplete=\"off\" class=\"combo\" role=\"combobox\" aria-expanded=\"false\" aria-haspopup=\"listbox\">",
+            "resume": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Elem"
+          }
+        ]
+      },
+      {
+        "domaine": "CRM, mail et GED",
+        "page": "CRM : demandes",
+        "theme": "dark",
+        "regle": "label",
+        "impact": "critical",
+        "aide": "Form elements must have labels",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/label?application=playwright",
+        "noeuds": [
+          {
+            "cible": ".combo",
+            "html": "<input type=\"text\" autocomplete=\"off\" class=\"combo\" role=\"combobox\" aria-expanded=\"false\" aria-haspopup=\"listbox\">",
+            "resume": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Elem"
+          }
+        ]
+      },
+      {
+        "domaine": "CRM, mail et GED",
+        "page": "CRM : demande",
+        "theme": "dark",
+        "regle": "label",
+        "impact": "critical",
+        "aide": "Form elements must have labels",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/label?application=playwright",
+        "noeuds": [
+          {
+            "cible": ".combo",
+            "html": "<input type=\"text\" autocomplete=\"off\" class=\"combo\" role=\"combobox\" aria-expanded=\"false\" aria-haspopup=\"listbox\">",
+            "resume": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Elem"
+          }
+        ]
+      }
+    ],
+    "aria-required-attr": [
+      {
+        "domaine": "CRM, mail et GED",
+        "page": "CRM : plan",
+        "theme": "light",
+        "regle": "aria-required-attr",
+        "impact": "critical",
+        "aide": "Required ARIA attributes must be provided",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/aria-required-attr?application=playwright",
+        "noeuds": [
+          {
+            "cible": "div[data-sep=\"visu\"]",
+            "html": "<div class=\"ged-sep\" data-sep=\"visu\" role=\"separator\" aria-orientation=\"vertical\" tabindex=\"0\"></div>",
+            "resume": "Fix any of the following:\n  Required ARIA attribute not present: aria-valuenow"
+          },
+          {
+            "cible": ".ged-sep-h",
+            "html": "<div class=\"ged-sep ged-sep-h\" data-sep=\"dock\" role=\"separator\" aria-orientation=\"horizontal\" tabindex=\"0\"></div>",
+            "resume": "Fix any of the following:\n  Required ARIA attribute not present: aria-valuenow"
+          }
+        ]
+      },
+      {
+        "domaine": "CRM, mail et GED",
+        "page": "GED",
+        "theme": "light",
+        "regle": "aria-required-attr",
+        "impact": "critical",
+        "aide": "Required ARIA attributes must be provided",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/aria-required-attr?application=playwright",
+        "noeuds": [
+          {
+            "cible": "div[data-sep=\"arbre\"]",
+            "html": "<div class=\"ged-sep\" data-sep=\"arbre\" role=\"separator\" aria-orientation=\"vertical\" tabindex=\"0\"></div>",
+            "resume": "Fix any of the following:\n  Required ARIA attribute not present: aria-valuenow"
+          },
+          {
+            "cible": "div[data-sep=\"visu\"]",
+            "html": "<div class=\"ged-sep\" data-sep=\"visu\" role=\"separator\" aria-orientation=\"vertical\" tabindex=\"0\"></div>",
+            "resume": "Fix any of the following:\n  Required ARIA attribute not present: aria-valuenow"
+          },
+          {
+            "cible": ".ged-sep-h",
+            "html": "<div class=\"ged-sep ged-sep-h\" data-sep=\"dock\" role=\"separator\" aria-orientation=\"horizontal\" tabindex=\"0\"></div>",
+            "resume": "Fix any of the following:\n  Required ARIA attribute not present: aria-valuenow"
+          }
+        ]
+      },
+      {
+        "domaine": "CRM, mail et GED",
+        "page": "GED : coffre",
+        "theme": "light",
+        "regle": "aria-required-attr",
+        "impact": "critical",
+        "aide": "Required ARIA attributes must be provided",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/aria-required-attr?application=playwright",
+        "noeuds": [
+          {
+            "cible": "div[data-sep=\"arbre\"]",
+            "html": "<div class=\"ged-sep\" data-sep=\"arbre\" role=\"separator\" aria-orientation=\"vertical\" tabindex=\"0\"></div>",
+            "resume": "Fix any of the following:\n  Required ARIA attribute not present: aria-valuenow"
+          },
+          {
+            "cible": "div[data-sep=\"visu\"]",
+            "html": "<div class=\"ged-sep\" data-sep=\"visu\" role=\"separator\" aria-orientation=\"vertical\" tabindex=\"0\"></div>",
+            "resume": "Fix any of the following:\n  Required ARIA attribute not present: aria-valuenow"
+          },
+          {
+            "cible": ".ged-sep-h",
+            "html": "<div class=\"ged-sep ged-sep-h\" data-sep=\"dock\" role=\"separator\" aria-orientation=\"horizontal\" tabindex=\"0\"></div>",
+            "resume": "Fix any of the following:\n  Required ARIA attribute not present: aria-valuenow"
+          }
+        ]
+      },
+      {
+        "domaine": "CRM, mail et GED",
+        "page": "CRM : plan",
+        "theme": "dark",
+        "regle": "aria-required-attr",
+        "impact": "critical",
+        "aide": "Required ARIA attributes must be provided",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/aria-required-attr?application=playwright",
+        "noeuds": [
+          {
+            "cible": "div[data-sep=\"visu\"]",
+            "html": "<div class=\"ged-sep\" data-sep=\"visu\" role=\"separator\" aria-orientation=\"vertical\" tabindex=\"0\"></div>",
+            "resume": "Fix any of the following:\n  Required ARIA attribute not present: aria-valuenow"
+          },
+          {
+            "cible": ".ged-sep-h",
+            "html": "<div class=\"ged-sep ged-sep-h\" data-sep=\"dock\" role=\"separator\" aria-orientation=\"horizontal\" tabindex=\"0\"></div>",
+            "resume": "Fix any of the following:\n  Required ARIA attribute not present: aria-valuenow"
+          }
+        ]
+      },
+      {
+        "domaine": "CRM, mail et GED",
+        "page": "GED",
+        "theme": "dark",
+        "regle": "aria-required-attr",
+        "impact": "critical",
+        "aide": "Required ARIA attributes must be provided",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/aria-required-attr?application=playwright",
+        "noeuds": [
+          {
+            "cible": "div[data-sep=\"arbre\"]",
+            "html": "<div class=\"ged-sep\" data-sep=\"arbre\" role=\"separator\" aria-orientation=\"vertical\" tabindex=\"0\"></div>",
+            "resume": "Fix any of the following:\n  Required ARIA attribute not present: aria-valuenow"
+          },
+          {
+            "cible": "div[data-sep=\"visu\"]",
+            "html": "<div class=\"ged-sep\" data-sep=\"visu\" role=\"separator\" aria-orientation=\"vertical\" tabindex=\"0\"></div>",
+            "resume": "Fix any of the following:\n  Required ARIA attribute not present: aria-valuenow"
+          },
+          {
+            "cible": ".ged-sep-h",
+            "html": "<div class=\"ged-sep ged-sep-h\" data-sep=\"dock\" role=\"separator\" aria-orientation=\"horizontal\" tabindex=\"0\"></div>",
+            "resume": "Fix any of the following:\n  Required ARIA attribute not present: aria-valuenow"
+          }
+        ]
+      },
+      {
+        "domaine": "CRM, mail et GED",
+        "page": "GED : coffre",
+        "theme": "dark",
+        "regle": "aria-required-attr",
+        "impact": "critical",
+        "aide": "Required ARIA attributes must be provided",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/aria-required-attr?application=playwright",
+        "noeuds": [
+          {
+            "cible": "div[data-sep=\"arbre\"]",
+            "html": "<div class=\"ged-sep\" data-sep=\"arbre\" role=\"separator\" aria-orientation=\"vertical\" tabindex=\"0\"></div>",
+            "resume": "Fix any of the following:\n  Required ARIA attribute not present: aria-valuenow"
+          },
+          {
+            "cible": "div[data-sep=\"visu\"]",
+            "html": "<div class=\"ged-sep\" data-sep=\"visu\" role=\"separator\" aria-orientation=\"vertical\" tabindex=\"0\"></div>",
+            "resume": "Fix any of the following:\n  Required ARIA attribute not present: aria-valuenow"
+          },
+          {
+            "cible": ".ged-sep-h",
+            "html": "<div class=\"ged-sep ged-sep-h\" data-sep=\"dock\" role=\"separator\" aria-orientation=\"horizontal\" tabindex=\"0\"></div>",
+            "resume": "Fix any of the following:\n  Required ARIA attribute not present: aria-valuenow"
+          }
+        ]
+      }
+    ],
+    "color-contrast": [
+      {
+        "domaine": "Exécution et ordres",
+        "page": "Document : ordre",
+        "theme": "light",
+        "regle": "color-contrast",
+        "impact": "serious",
+        "aide": "Elements must meet minimum color contrast ratio thresholds",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=playwright",
+        "noeuds": [
+          {
+            "cible": "li[draggable=\"true\"] > .mt",
+            "html": "<span class=\"mt\">0,00</span>",
+            "resume": "Fix any of the following:\n  Element has insufficient color contrast of 4.49 (foreground color: #5d6678, background color: #d6e4fa, font size: 10.6pt (14.08px), font weight: normal). Expected contrast ratio of 4.5:1"
+          }
+        ]
+      },
+      {
+        "domaine": "Stock",
+        "page": "Mouvement de stock",
+        "theme": "light",
+        "regle": "color-contrast",
+        "impact": "serious",
+        "aide": "Elements must meet minimum color contrast ratio thresholds",
+        "url": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=playwright",
+        "noeuds": [
+          {
+            "cible": "li[draggable=\"true\"] > .mt",
+            "html": "<span class=\"mt\">0,00</span>",
+            "resume": "Fix any of the following:\n  Element has insufficient color contrast of 4.49 (foreground color: #5d6678, background color: #d6e4fa, font size: 10.6pt (14.08px), font weight: normal). Expected contrast ratio of 4.5:1"
+          }
+        ]
+      }
+    ]
+  }
+}

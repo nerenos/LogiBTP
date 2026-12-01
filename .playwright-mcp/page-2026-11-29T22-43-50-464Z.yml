@@ -1,0 +1,385 @@
+- generic [ref=f5e1]:
+  - banner [ref=f5e3]:
+    - link [ref=f5e4] [cursor=pointer]:
+      - /url: /
+      - img "LogiBTP" [ref=f5e5]
+    - button "Revenir à la page précédente" [ref=f5e11] [cursor=pointer]: ◀
+    - menubar "Menu principal" [ref=f5e12]:
+      - menuitem "Res." [ref=f5e13] [cursor=pointer]
+      - menuitem "Tiers" [ref=f5e14] [cursor=pointer]
+      - menuitem "Bib" [ref=f5e16] [cursor=pointer]
+      - menuitem "Affaires" [ref=f5e17] [cursor=pointer]
+      - menuitem "Ventes" [ref=f5e19] [cursor=pointer]
+      - menuitem "Achats" [ref=f5e21] [cursor=pointer]
+      - menuitem "SsT" [ref=f5e23] [cursor=pointer]
+      - menuitem "Stock" [ref=f5e24] [cursor=pointer]
+      - menuitem "Exe" [ref=f5e26] [cursor=pointer]
+      - menuitem "Planning" [ref=f5e27] [cursor=pointer]
+      - menuitem "Pointage" [ref=f5e29] [cursor=pointer]
+      - menuitem "Compta" [ref=f5e31] [cursor=pointer]
+      - menuitem "Suivi" [ref=f5e32] [cursor=pointer]
+      - menuitem "Agents" [ref=f5e34] [cursor=pointer]
+      - menuitem "GED" [ref=f5e35] [cursor=pointer]
+      - menuitem "Param." [ref=f5e37] [cursor=pointer]
+      - menuitem "Fen." [ref=f5e38] [cursor=pointer]
+    - generic:
+      - status
+    - generic [ref=f5e39]:
+      - generic "Base principale" [ref=f5e40]: 🏢 Société principale
+      - generic "API connectée" [ref=f5e41]: ● API
+      - link "🔔 73" [ref=f5e42] [cursor=pointer]:
+        - /url: /notifications
+        - text: 🔔
+        - generic [ref=f5e43]: "73"
+      - link "👤 adm · ADMIN" [ref=f5e44] [cursor=pointer]:
+        - /url: /compte
+  - generic [ref=f5e45]:
+    - toolbar [ref=f5e46]:
+      - tablist [ref=f5e47]:
+        - tab "Entête" [ref=f5e48] [cursor=pointer]
+        - tab "Règlements" [ref=f5e49] [cursor=pointer]
+        - tab "Lignes" [selected] [ref=f5e50] [cursor=pointer]
+        - 'tab "Alt+4 : coefficients par nature ou par tranche" [ref=f5e51] [cursor=pointer]'
+        - tab "📎" [ref=f5e52] [cursor=pointer]
+        - 'tab "Alt+6 : notes, tâches et courriels (module CRM), origine, documents liés et historique" [ref=f5e53] [cursor=pointer]'
+        - 'tab "Alt+8 : modèle de saisie, décimales, numérotation, calcul des ouvrages, bibliothèque, étiquettes" [ref=f5e54] [cursor=pointer]'
+      - generic [ref=f5e55]:
+        - button "↶" [disabled] [ref=f5e56]
+        - button "↷" [disabled] [ref=f5e57]
+        - button "📚 Bib" [ref=f5e58] [cursor=pointer]
+        - button "ⓜ Métré" [ref=f5e59] [cursor=pointer]
+      - generic [ref=f5e60]:
+        - 'combobox "Vue de colonnes (★ : vue par défaut d''un modèle · 🐞 : débogage)" [ref=f5e61]': Complet ★
+        - button "▦" [ref=f5e62] [cursor=pointer]
+      - generic [ref=f5e63]:
+        - button "☰ Plan" [ref=f5e64] [cursor=pointer]
+        - button "⚠ 0" [ref=f5e65] [cursor=pointer]
+        - button "🔍" [ref=f5e66] [cursor=pointer]
+      - generic [ref=f5e67]:
+        - generic [ref=f5e68]:
+          - button "Enregistrer" [disabled] [ref=f5e69]
+          - button "Autres actions du document" [ref=f5e70] [cursor=pointer]: ▾
+        - button "Demander à l'agent" [ref=f5e71] [cursor=pointer]: 🤖
+        - button "Aperçu et impression" [ref=f5e72] [cursor=pointer]: 🖨
+        - button "Envoyer par courriel" [ref=f5e73] [cursor=pointer]: 📧
+        - button "Fermer le document" [ref=f5e74] [cursor=pointer]: ✕
+    - main [ref=f5e75]:
+      - tabpanel [ref=f5e76]:
+        - complementary [ref=f5e78]:
+          - generic [ref=f5e79]:
+            - generic [ref=f5e80]: Plan du document
+            - generic [ref=f5e81]:
+              - button "◧" [ref=f5e82] [cursor=pointer]
+              - button "⬓" [ref=f5e83] [cursor=pointer]
+              - button "◨" [ref=f5e84] [cursor=pointer]
+              - button "–" [ref=f5e85] [cursor=pointer]
+              - button "✕" [ref=f5e86] [cursor=pointer]
+          - generic [ref=f5e88]:
+            - generic [ref=f5e674]:
+              - group "Clic sur une tranche" [ref=f5e675]:
+                - button "↧" [ref=f5e676] [cursor=pointer]
+                - button "⧩" [ref=f5e677] [cursor=pointer]
+              - group "Lignes de la grille" [ref=f5e678]:
+                - button "⊟" [disabled] [ref=f5e679]
+                - button "⊟" [ref=f5e680] [cursor=pointer]
+            - list [ref=f5e681]:
+              - listitem "Titre" [ref=f5e682]:
+                - generic [ref=f5e684]: "1"
+                - generic [ref=f5e686]: 0,00
+              - listitem "Pied du document" [ref=f5e687] [cursor=pointer]:
+                - generic [ref=f5e690]: 480,00
+            - group [ref=f5e691]:
+              - generic "Légende" [ref=f5e692] [cursor=pointer]
+              - generic [ref=f5e693]:
+                - strong [ref=f5e694]: Lignes
+                - list [ref=f5e695]:
+                  - listitem [ref=f5e696]: Titre
+                  - listitem [ref=f5e698]: Pied
+        - generic "Glisser pour redimensionner · double-clic pour réduire" [ref=f5e115]
+        - generic [ref=f5e116]:
+          - table [ref=f5e118]:
+            - rowgroup [ref=f5e119]:
+              - row [ref=f5e120]:
+                - columnheader "⏷" [ref=f5e121]:
+                  - button "⏷" [ref=f5e122] [cursor=pointer]
+                - columnheader "N°" [ref=f5e123]
+                - columnheader "Type" [ref=f5e125]
+                - columnheader "Code" [ref=f5e127]
+                - columnheader "Libellé ⇔" [ref=f5e129]:
+                  - text: Libellé
+                  - button "⇔" [ref=f5e131] [cursor=pointer]
+                - columnheader "Nature" [ref=f5e132]
+                - columnheader "Compte" [ref=f5e134]
+                - columnheader "Qté" [ref=f5e136]
+                - columnheader "U" [ref=f5e138]
+                - columnheader "PA" [ref=f5e140]
+                - columnheader "FG" [ref=f5e142]
+                - columnheader "Bénéf." [ref=f5e144]
+                - columnheader "PV" [ref=f5e146]
+                - columnheader "Remise ×" [ref=f5e148]:
+                  - text: Remise
+                  - button "×" [ref=f5e150] [cursor=pointer]
+                - columnheader "PV net" [ref=f5e151]
+                - columnheader "Montant HT" [ref=f5e153]
+                - columnheader "TVA" [ref=f5e155]
+                - columnheader "Commentaire" [ref=f5e157]
+            - rowgroup [ref=f5e159]:
+              - row [ref=f5e700]:
+                - cell "Sans étiquette — cliquer pour choisir l'étiquette ⋮⋮" [ref=f5e701]:
+                  - generic "Sans étiquette — cliquer pour choisir l'étiquette" [ref=f5e702] [cursor=pointer]
+                  - text: ⋮⋮
+                - cell "1" [ref=f5e703]
+                - cell "Titre" [ref=f5e704]
+                - cell [ref=f5e705]
+                - cell [ref=f5e706]
+                - cell [ref=f5e707]
+                - cell [ref=f5e708]
+                - cell [ref=f5e709]
+                - cell [ref=f5e710]
+                - cell [ref=f5e711]
+                - cell [ref=f5e712]
+                - cell [ref=f5e713]
+                - cell [ref=f5e714]
+                - cell [ref=f5e715]
+                - cell [ref=f5e716]
+                - cell "0,00" [ref=f5e717]
+                - cell [ref=f5e718]
+                - cell [ref=f5e719]
+              - row [ref=f5e720]:
+                - cell "Sans étiquette — cliquer pour choisir l'étiquette ⋮⋮" [ref=f5e721]:
+                  - generic "Sans étiquette — cliquer pour choisir l'étiquette" [ref=f5e722] [cursor=pointer]
+                  - text: ⋮⋮
+                - cell "2" [ref=f5e723]
+                - cell "Élément" [ref=f5e724]
+                - cell [ref=f5e725]
+                - cell "Gros œuvre e2e 385985" [ref=f5e726]
+                - cell "MO" [ref=f5e727]
+                - cell "704000" [ref=f5e728]
+                - cell "10,00" [ref=f5e730]
+                - cell "m2" [ref=f5e731]
+                - cell "40,00" [ref=f5e732]
+                - cell "1" [ref=f5e733]
+                - cell "1" [ref=f5e734]
+                - cell "🔒 40,00" [ref=f5e735]
+                - cell [ref=f5e736]
+                - cell "40,00" [ref=f5e737]
+                - cell "400,00" [ref=f5e738]
+                - cell "T20" [ref=f5e739]
+                - cell [ref=f5e740]
+              - row [ref=f5e741]:
+                - cell "▾" [ref=f5e742]
+                - cell "Pied" [ref=f5e744]
+                - cell [ref=f5e745]
+                - cell "Pied du document" [ref=f5e746]
+                - cell [ref=f5e747]
+                - cell [ref=f5e748]
+                - cell [ref=f5e749]
+                - cell [ref=f5e750]
+                - cell [ref=f5e751]
+                - cell [ref=f5e752]
+                - cell [ref=f5e753]
+                - cell [ref=f5e754]
+                - cell [ref=f5e755]
+                - cell [ref=f5e756]
+                - cell "480,00" [ref=f5e757]
+                - cell [ref=f5e758]
+                - cell [ref=f5e759]
+              - row [ref=f5e760]:
+                - cell [ref=f5e761]
+                - cell "Total" [ref=f5e762]
+                - cell [ref=f5e763]
+                - cell "Total HT" [ref=f5e764]
+                - cell [ref=f5e765]
+                - cell [ref=f5e766]
+                - cell [ref=f5e767]
+                - cell [ref=f5e768]
+                - cell [ref=f5e769]
+                - cell [ref=f5e770]
+                - cell [ref=f5e771]
+                - cell [ref=f5e772]
+                - cell [ref=f5e773]
+                - cell [ref=f5e774]
+                - cell "400,00" [ref=f5e775]
+                - cell [ref=f5e776]
+                - cell [ref=f5e777]
+              - row [ref=f5e778]:
+                - cell "▾" [ref=f5e779]
+                - cell "Groupe" [ref=f5e781]
+                - cell [ref=f5e782]
+                - cell "TVA" [ref=f5e783]
+                - cell [ref=f5e784]
+                - cell [ref=f5e785]
+                - cell [ref=f5e786]
+                - cell [ref=f5e787]
+                - cell [ref=f5e788]
+                - cell [ref=f5e789]
+                - cell [ref=f5e790]
+                - cell [ref=f5e791]
+                - cell [ref=f5e792]
+                - cell [ref=f5e793]
+                - cell "80,00" [ref=f5e794]
+                - cell [ref=f5e795]
+                - cell [ref=f5e796]
+              - row [ref=f5e797]:
+                - cell [ref=f5e798]
+                - cell "Taux" [ref=f5e799]
+                - cell [ref=f5e800]
+                - cell "T20 · 20 % sur 400,00" [ref=f5e801]
+                - cell [ref=f5e802]
+                - cell [ref=f5e803]
+                - cell [ref=f5e804]
+                - cell [ref=f5e805]
+                - cell [ref=f5e806]
+                - cell [ref=f5e807]
+                - cell [ref=f5e808]
+                - cell [ref=f5e809]
+                - cell [ref=f5e810]
+                - cell [ref=f5e811]
+                - cell "80,00" [ref=f5e812]
+                - cell [ref=f5e813]
+                - cell [ref=f5e814]
+              - row [ref=f5e815]:
+                - cell [ref=f5e816]
+                - cell "Total" [ref=f5e817]
+                - cell [ref=f5e818]
+                - cell "Net à payer" [ref=f5e819]
+                - cell [ref=f5e820]
+                - cell [ref=f5e821]
+                - cell [ref=f5e822]
+                - cell [ref=f5e823]
+                - cell [ref=f5e824]
+                - cell [ref=f5e825]
+                - cell [ref=f5e826]
+                - cell [ref=f5e827]
+                - cell [ref=f5e828]
+                - cell [ref=f5e829]
+                - cell "480,00" [ref=f5e830]
+                - cell [ref=f5e831]
+                - cell [ref=f5e832]
+          - generic [ref=f5e294]:
+            - button "Raccourcis ⓘ" [ref=f5e295] [cursor=pointer]
+            - generic [ref=f5e296]:
+              - generic [ref=f5e297]: Total HT 400,00
+              - 'generic "T20 : 80,00 sur 400,00" [ref=f5e298]': TVA 80,00
+              - generic [ref=f5e299]: TTC 480,00
+              - generic [ref=f5e300]: Net à payer 480,00
+        - generic "Glisser pour redimensionner · double-clic pour réduire" [ref=f5e301]
+        - complementary [ref=f5e303]:
+          - generic [ref=f5e304]:
+            - generic [ref=f5e305]: Détail de la ligne
+            - generic [ref=f5e306]:
+              - button "◧" [ref=f5e307] [cursor=pointer]
+              - button "⬓" [ref=f5e308] [cursor=pointer]
+              - button "◨" [ref=f5e309] [cursor=pointer]
+              - button "–" [ref=f5e310] [cursor=pointer]
+          - generic [ref=f5e312]:
+            - heading "2 Gros œuvre e2e 385985" [level=3] [ref=f5e833]
+            - generic [ref=f5e834]:
+              - button "⟳ Prix bibliothèque" [ref=f5e835] [cursor=pointer]
+              - button "📤 Vers la bibliothèque" [ref=f5e836] [cursor=pointer]
+            - generic [ref=f5e837]:
+              - generic [ref=f5e838]:
+                - text: Source de la quantité
+                - combobox [disabled] [ref=f5e839]: Saisie
+              - generic [ref=f5e840]:
+                - text: Coefficient de perte
+                - textbox "Coefficient de perte" [disabled] [ref=f5e841]: "1"
+              - generic [ref=f5e842]:
+                - text: Décimales quantité
+                - combobox [disabled] [ref=f5e843]: "2"
+              - generic [ref=f5e844]:
+                - text: Décimales PV
+                - combobox [disabled] [ref=f5e845]: "2"
+              - generic [ref=f5e846]:
+                - text: Type de prix
+                - combobox [disabled] [ref=f5e847]: Vendu
+              - generic [ref=f5e848]:
+                - checkbox "PV fixe (avant frais annexes et remise)" [checked] [disabled] [ref=f5e849]
+                - text: PV fixe (avant frais annexes et remise)
+              - generic [ref=f5e850]:
+                - checkbox "PV affiché fixe (avec frais annexes)" [disabled] [ref=f5e851]
+                - text: PV affiché fixe (avec frais annexes)
+              - generic [ref=f5e852]:
+                - text: PV affiché imposé
+                - textbox "PV affiché imposé" [disabled] [ref=f5e853]: "40"
+              - generic [ref=f5e854]:
+                - text: Unité
+                - textbox "Unité" [disabled] [ref=f5e855]: m2
+              - generic [ref=f5e856]:
+                - text: Nature *
+                - combobox [disabled] [ref=f5e857]: MO – Main-d'œuvre
+              - 'generic "Vide : compte de la ventilation (nature et taux de TVA, nature, taux, puis compte par défaut du type comptable du document)" [ref=f5e858]':
+                - text: Compte comptable
+                - 'textbox "Compte comptable 704000 – Travaux (hérité : nature MO)" [disabled] [ref=f5e859]':
+                  - /placeholder: "704000"
+                - generic [ref=f5e860]:
+                  - text: 704000 – Travaux
+                  - emphasis [ref=f5e861]: "(hérité : nature MO)"
+              - generic [ref=f5e862]:
+                - text: Code article
+                - textbox "Code article" [disabled] [ref=f5e863]
+              - generic [ref=f5e864]:
+                - text: ID article
+                - textbox "ID article" [disabled] [ref=f5e865]
+              - generic [ref=f5e866]:
+                - text: Départ de numérotation
+                - textbox "Départ de numérotation" [disabled] [ref=f5e867]
+              - generic [ref=f5e868]:
+                - checkbox "Ne pas imprimer" [disabled] [ref=f5e869]
+                - text: Ne pas imprimer
+              - generic [ref=f5e870]:
+                - text: Étiquette
+                - combobox [disabled] [ref=f5e871]
+              - generic [ref=f5e872]:
+                - text: Commentaire (non imprimé)
+                - textbox "Commentaire (non imprimé)" [disabled] [ref=f5e873]
+              - generic [ref=f5e874]:
+                - text: Lot technique
+                - textbox "Lot technique" [ref=f5e875]
+            - group "Style propre de la ligne" [ref=f5e876]:
+              - paragraph [ref=f5e878]: Appliqué à toute la ligne, au-dessus du style de sa classe.
+              - generic [ref=f5e880]:
+                - generic [ref=f5e881]:
+                  - generic [ref=f5e882]: Couleur du texte
+                  - generic [ref=f5e883]:
+                    - 'combobox "Couleur du texte #808080" [ref=f5e884]'
+                    - textbox "Couleur libre" [disabled] [ref=f5e885]: "#808080"
+                - generic [ref=f5e886]:
+                  - generic [ref=f5e887]: Fond
+                  - generic [ref=f5e888]:
+                    - 'combobox "Fond #808080" [ref=f5e889]'
+                    - textbox "Couleur libre" [disabled] [ref=f5e890]: "#808080"
+                - generic [ref=f5e891]:
+                  - generic [ref=f5e892]: Gras
+                  - switch "Gras" [disabled] [ref=f5e894]
+                - generic [ref=f5e895]:
+                  - generic [ref=f5e896]: Italique
+                  - switch "Italique" [disabled] [ref=f5e898]
+                - generic [ref=f5e899]:
+                  - generic [ref=f5e900]: Souligné
+                  - switch "Souligné" [disabled] [ref=f5e902]
+                - generic [ref=f5e903]:
+                  - generic [ref=f5e904]: Barré
+                  - switch "Barré" [disabled] [ref=f5e906]
+                - generic [ref=f5e907]:
+                  - generic [ref=f5e908]: Taille
+                  - combobox "Taille" [ref=f5e909]
+            - generic [ref=f5e910]:
+              - term [ref=f5e911]: Qté vendue
+              - definition [ref=f5e912]: "10"
+              - term [ref=f5e913]: Qté totale
+              - definition [ref=f5e914]: "10"
+              - term [ref=f5e915]: PR
+              - definition [ref=f5e916]: 40,0000
+              - term [ref=f5e917]: PV affiché
+              - definition [ref=f5e918]: 40,00
+              - term [ref=f5e919]: Coef FA
+              - definition [ref=f5e920]: "1"
+              - term [ref=f5e921]: Coef prorata
+              - definition [ref=f5e922]: "1"
+              - term [ref=f5e923]: Déboursé
+              - definition [ref=f5e924]: 400,00
+              - term [ref=f5e925]: Revient
+              - definition [ref=f5e926]: 400,00
+              - term [ref=f5e927]: Marge
+              - definition [ref=f5e928]: 0,00

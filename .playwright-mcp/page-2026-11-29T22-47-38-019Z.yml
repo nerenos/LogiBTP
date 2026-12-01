@@ -1,0 +1,236 @@
+- generic [ref=f8e1]:
+  - banner [ref=f8e3]:
+    - link [ref=f8e4] [cursor=pointer]:
+      - /url: /
+      - img "LogiBTP" [ref=f8e5]
+    - button "Revenir à la page précédente" [ref=f8e11] [cursor=pointer]: ◀
+    - menubar "Menu principal" [ref=f8e12]:
+      - menuitem "Res." [ref=f8e13] [cursor=pointer]
+      - menuitem "Tiers" [ref=f8e14] [cursor=pointer]
+      - menuitem "Bib" [ref=f8e16] [cursor=pointer]
+      - menuitem "Affaires" [ref=f8e17] [cursor=pointer]
+      - menuitem "Ventes" [ref=f8e19] [cursor=pointer]
+      - menuitem "Achats" [ref=f8e21] [cursor=pointer]
+      - menuitem "SsT" [ref=f8e23] [cursor=pointer]
+      - menuitem "Stock" [ref=f8e24] [cursor=pointer]
+      - menuitem "Exe" [ref=f8e26] [cursor=pointer]
+      - menuitem "Planning" [ref=f8e27] [cursor=pointer]
+      - menuitem "Pointage" [ref=f8e29] [cursor=pointer]
+      - menuitem "Compta" [ref=f8e31] [cursor=pointer]
+      - menuitem "Suivi" [ref=f8e32] [cursor=pointer]
+      - menuitem "Agents" [ref=f8e34] [cursor=pointer]
+      - menuitem "GED" [ref=f8e35] [cursor=pointer]
+      - menuitem "Param." [ref=f8e37] [cursor=pointer]
+      - menuitem "Fen." [ref=f8e38] [cursor=pointer]
+    - generic:
+      - status
+    - generic [ref=f8e39]:
+      - generic "Base principale" [ref=f8e40]: 🏢 Société principale
+      - generic "API connectée" [ref=f8e41]: ● API
+      - link "🔔 73" [ref=f8e42] [cursor=pointer]:
+        - /url: /notifications
+        - text: 🔔
+        - generic [ref=f8e43]: "73"
+      - link "👤 adm · ADMIN" [ref=f8e44] [cursor=pointer]:
+        - /url: /compte
+  - generic [ref=f8e46]:
+    - generic [ref=f8e47]:
+      - heading "⏱ Saisie des pointages" [level=1] [ref=f8e48]
+      - toolbar [ref=f8e49]:
+        - generic [ref=f8e50]:
+          - button "◀" [ref=f8e51] [cursor=pointer]
+          - 'textbox "Saisie abrégée : 15 → le 15 du mois, 16/05 → cette année, 15/05/23 → 2023, t → aujourd''hui, +3 → dans 3 jours ; F4 : calendrier" [ref=f8e52]':
+            - /placeholder: jj/mm/aaaa
+            - text: 23/11/2026
+          - button "▶" [ref=f8e53] [cursor=pointer]
+          - generic [ref=f8e54]: du 23/11 au 29/11
+        - generic [ref=f8e55]:
+          - combobox "Service" [ref=f8e57]: Direction
+          - searchbox "Salarié, matricule…" [ref=f8e58]: André
+    - generic [ref=f8e59]:
+      - complementary [ref=f8e60]:
+        - generic [ref=f8e61]:
+          - generic [ref=f8e62]: Salariés
+          - generic "Masquer les salariés sans pointage dans la semaine" [ref=f8e63]:
+            - checkbox "Pointés" [ref=f8e64]
+            - text: Pointés
+          - combobox "Intérimaires" [ref=f8e66]: Tous
+          - button "Réduire le panneau des salariés" [ref=f8e68] [cursor=pointer]: «
+        - table [ref=f8e70]:
+          - rowgroup [ref=f8e71]:
+            - row [ref=f8e72]:
+              - columnheader "Salarié matricule" [ref=f8e73]: Salariématricule
+              - columnheader "Lun 23/11" [ref=f8e74]: Lun23/11
+              - columnheader "Mar 24/11" [ref=f8e75]: Mar24/11
+              - columnheader "Mer 25/11" [ref=f8e76]: Mer25/11
+              - columnheader "Jeu 26/11" [ref=f8e77]: Jeu26/11
+              - columnheader "Ven 27/11" [ref=f8e78]: Ven27/11
+              - columnheader "Total semaine" [ref=f8e79]: Totalsemaine
+          - rowgroup [ref=f8e80]:
+            - row [ref=f8e81]:
+              - cell "André Frédéric P000012 · FAND12 · intérim" [ref=f8e82]: André FrédéricP000012 · FAND12 · intérim
+              - cell "·" [ref=f8e83]
+              - cell "·" [ref=f8e84]
+              - cell "·" [ref=f8e85]
+              - cell "·" [ref=f8e86]
+              - cell "·" [ref=f8e87]
+              - cell [ref=f8e88]
+            - row [ref=f8e89]:
+              - cell "André Noël P000063 · NAND63" [ref=f8e90]: André NoëlP000063 · NAND63
+              - cell "·" [ref=f8e91]
+              - cell "·" [ref=f8e92]
+              - cell "·" [ref=f8e93]
+              - cell "·" [ref=f8e94]
+              - cell "·" [ref=f8e95]
+              - cell [ref=f8e96]
+        - generic [ref=f8e97]: "Heures saisies de la semaine · clic : grille du salarié · 🔒 jour validé (correction par demande au service RH)"
+      - separator "Glisser pour élargir le panneau" [ref=f8e99]
+      - generic [ref=f8e100]:
+        - heading "André Frédéric P000012 · Direction À valider À valider À valider À valider À valider À valider À valider" [level=2] [ref=f8e101]:
+          - text: André Frédéric P000012 · Direction
+          - generic [ref=f8e102]:
+            - generic "À valider" [ref=f8e103]
+            - generic "À valider" [ref=f8e104]
+            - generic "À valider" [ref=f8e105]
+            - generic "À valider" [ref=f8e106]
+            - generic "À valider" [ref=f8e107]
+            - generic "À valider" [ref=f8e108]
+            - generic "À valider" [ref=f8e109]
+        - generic [ref=f8e110]:
+          - heading "Pointages de la semaine" [level=3] [ref=f8e111]
+          - button "💾 Enregistrer" [ref=f8e113] [cursor=pointer]
+        - generic [ref=f8e114]:
+          - table [ref=f8e115]:
+            - rowgroup [ref=f8e116]:
+              - row [ref=f8e117]:
+                - columnheader "Chantier ordre" [ref=f8e118]: Chantierordre
+                - columnheader "Type de MO sous-type (motif)" [ref=f8e119]: Type de MOsous-type (motif)
+                - columnheader "Lun 23/11" [ref=f8e120]: Lun23/11
+                - columnheader "Mar 24/11" [ref=f8e121]: Mar24/11
+                - columnheader "Mer 25/11" [ref=f8e122]: Mer25/11
+                - columnheader "Jeu 26/11" [ref=f8e123]: Jeu26/11
+                - columnheader "Ven 27/11" [ref=f8e124]: Ven27/11
+                - columnheader "Sam 28/11" [ref=f8e125]: Sam28/11
+                - columnheader "Dim 29/11" [ref=f8e126]: Dim29/11
+                - columnheader "Total" [ref=f8e127]
+                - columnheader [ref=f8e128]
+            - rowgroup [ref=f8e129]:
+              - row [ref=f8e130]:
+                - cell [ref=f8e131]:
+                  - combobox [active] [ref=f8e133]
+                  - combobox "Aucun ordre en cours sur ce chantier" [ref=f8e135]
+                - cell [ref=f8e136]:
+                  - combobox "Type de main-d'œuvre" [ref=f8e138]
+                  - combobox "Sous-type" [ref=f8e140]: Production
+                - cell [ref=f8e141]:
+                  - textbox [ref=f8e142]
+                - cell [ref=f8e143]:
+                  - textbox [ref=f8e144]
+                - cell [ref=f8e145]:
+                  - textbox [ref=f8e146]
+                - cell [ref=f8e147]:
+                  - textbox [ref=f8e148]
+                - cell [ref=f8e149]:
+                  - textbox [ref=f8e150]
+                - cell [ref=f8e151]:
+                  - textbox [ref=f8e152]
+                - cell [ref=f8e153]:
+                  - textbox [ref=f8e154]
+                - cell [ref=f8e155]
+                - cell [ref=f8e156]:
+                  - button "✕" [ref=f8e157] [cursor=pointer]
+            - rowgroup [ref=f8e158]:
+              - row [ref=f8e159]:
+                - columnheader "Total" [ref=f8e160]
+                - columnheader [ref=f8e161]
+                - columnheader [ref=f8e162]
+                - columnheader [ref=f8e163]
+                - columnheader [ref=f8e164]
+                - columnheader [ref=f8e165]
+                - columnheader [ref=f8e166]
+                - columnheader [ref=f8e167]
+                - columnheader [ref=f8e168]
+                - columnheader [ref=f8e169]
+          - paragraph [ref=f8e170]:
+            - button "Ligne" [ref=f8e171] [cursor=pointer]
+            - button "⇥ Compléter la ligne" [ref=f8e172] [cursor=pointer]
+            - text: "Durées au pas de 15 min : « 7:30 », « 7h30 » ou « 7,5 ». Entrée : case suivante · ↑ ↓ : ligne · Ctrl+Entrée : nouvelle ligne · Alt+Entrée : recopier jusqu'au vendredi · Ctrl+D : dupliquer (raccourcis personnalisables)."
+        - generic [ref=f8e173]:
+          - heading "🏖 Congés" [level=3] [ref=f8e174]
+          - button "Demander un congé…" [ref=f8e176] [cursor=pointer]
+        - paragraph [ref=f8e178]: Aucun congé demandé ou validé sur la semaine et les huit suivantes.
+        - heading "🍽 Repas au restaurant" [level=3] [ref=f8e180]
+        - generic [ref=f8e181]:
+          - table [ref=f8e182]:
+            - rowgroup [ref=f8e183]:
+              - row [ref=f8e184]:
+                - columnheader "lun. 23" [ref=f8e185]
+                - columnheader "mar. 24" [ref=f8e186]
+                - columnheader "mer. 25" [ref=f8e187]
+                - columnheader "jeu. 26" [ref=f8e188]
+                - columnheader "ven. 27" [ref=f8e189]
+            - rowgroup [ref=f8e190]:
+              - row [ref=f8e191]:
+                - cell [ref=f8e192]:
+                  - button "—" [ref=f8e193] [cursor=pointer]
+                - cell [ref=f8e194]:
+                  - button "—" [ref=f8e195] [cursor=pointer]
+                - cell [ref=f8e196]:
+                  - button "—" [ref=f8e197] [cursor=pointer]
+                - cell [ref=f8e198]:
+                  - button "—" [ref=f8e199] [cursor=pointer]
+                - cell [ref=f8e200]:
+                  - button "—" [ref=f8e201] [cursor=pointer]
+          - paragraph [ref=f8e202]: Restaurants proposés du plus proche au plus loin du chantier du jour (adresses géocodées).
+  - tooltip "Chantier"
+  - listbox [ref=f8e203]:
+    - option "CH-2026-110 Chantier e2e 467822" [ref=f8e204] [cursor=pointer]
+    - option "CH-2026-109 Dépôt e2e 354234" [ref=f8e206] [cursor=pointer]
+    - option "CH-2026-108 Dépôt magasin e2e 340226" [ref=f8e208] [cursor=pointer]
+    - option "CH-2026-107 Dépôt inventaire e2e 327373" [ref=f8e210] [cursor=pointer]
+    - option "CH-2026-106 Chantier Mairie plomberie e2e 288371" [ref=f8e212] [cursor=pointer]
+    - option "CH-2026-105 Chantier ordres e2e 976800" [ref=f8e214] [cursor=pointer]
+    - option "CH-2026-104 Dépôt ordres e2e 976800" [ref=f8e216] [cursor=pointer]
+    - option "CH-2026-103 Dépôt demandes e2e 783172" [ref=f8e218] [cursor=pointer]
+    - option "CH-2026-102 Chantier N+1 e2e 742731" [ref=f8e220] [cursor=pointer]
+    - option "CH-2026-101 Chantier e2e 687653" [ref=f8e222] [cursor=pointer]
+    - option "CH-2026-100 Dépôt e2e 699911" [ref=f8e224] [cursor=pointer]
+    - option "CH-2026-099 Dépôt magasin e2e 689731" [ref=f8e226] [cursor=pointer]
+    - option "CH-2026-098 Dépôt inventaire e2e 681857" [ref=f8e228] [cursor=pointer]
+    - option "CH-2026-097 Chantier Mairie plomberie e2e 644541" [ref=f8e230] [cursor=pointer]
+    - option "CH-2026-096 Chantier e2e 541947" [ref=f8e232] [cursor=pointer]
+    - option "CH-2026-095 Chantier ordres e2e 178638" [ref=f8e234] [cursor=pointer]
+    - option "CH-2026-094 Dépôt ordres e2e 178638" [ref=f8e236] [cursor=pointer]
+    - option "CH-2026-093 Dépôt demandes e2e 037422" [ref=f8e238] [cursor=pointer]
+    - option "CH-2026-092 Chantier N+1 e2e 004139" [ref=f8e240] [cursor=pointer]
+    - option "CH-2026-091 Chantier ordres e2e 824149" [ref=f8e242] [cursor=pointer]
+    - option "CH-2026-090 Dépôt ordres e2e 824149" [ref=f8e244] [cursor=pointer]
+    - option "CH-2026-089 Dépôt demandes e2e 665305" [ref=f8e246] [cursor=pointer]
+    - option "CH-2026-088 Chantier N+1 e2e 628615" [ref=f8e248] [cursor=pointer]
+    - option "CH-2026-087 Dépôt magasin e2e 516609" [ref=f8e250] [cursor=pointer]
+    - option "CH-2026-086 Dépôt inventaire e2e 516393" [ref=f8e252] [cursor=pointer]
+    - option "CH-2026-085 Dépôt demandes e2e 503411" [ref=f8e254] [cursor=pointer]
+    - option "CH-2026-084 Dépôt ordres e2e 503418" [ref=f8e256] [cursor=pointer]
+    - option "CH-2026-083 Chantier ordres e2e 244498" [ref=f8e258] [cursor=pointer]
+    - option "CH-2026-082 Chantier N+1 e2e 244688" [ref=f8e260] [cursor=pointer]
+    - option "CH-2026-081 Dépôt ordres e2e 244498" [ref=f8e262] [cursor=pointer]
+    - option "CH-2026-080 Dépôt demandes e2e 244324" [ref=f8e264] [cursor=pointer]
+    - option "CH-2026-079 Chantier ordres e2e 029504" [ref=f8e266] [cursor=pointer]
+    - option "CH-2026-078 Dépôt ordres e2e 029504" [ref=f8e268] [cursor=pointer]
+    - option "CH-2026-077 Dépôt demandes e2e 887355" [ref=f8e270] [cursor=pointer]
+    - option "CH-2026-076 Chantier N+1 e2e 847547" [ref=f8e272] [cursor=pointer]
+    - option "CH-2026-075 Chantier ordres e2e 665024" [ref=f8e274] [cursor=pointer]
+    - option "CH-2026-074 Dépôt ordres e2e 665024" [ref=f8e276] [cursor=pointer]
+    - option "CH-2026-073 Dépôt demandes e2e 509671" [ref=f8e278] [cursor=pointer]
+    - option "CH-2026-072 Chantier N+1 e2e 469298" [ref=f8e280] [cursor=pointer]
+    - option "CH-2026-071 Dépôt e2e 129735" [ref=f8e282] [cursor=pointer]
+    - option "CH-2026-070 Chantier Mairie plomberie e2e 114521" [ref=f8e284] [cursor=pointer]
+    - option "CH-2026-069 Dépôt magasin e2e 123197" [ref=f8e286] [cursor=pointer]
+    - option "CH-2026-068 Dépôt inventaire e2e 119855" [ref=f8e288] [cursor=pointer]
+    - option "CH-2026-067 Chantier e2e 095283" [ref=f8e290] [cursor=pointer]
+    - option "CH-2026-066 Chantier N+1 e2e 100352" [ref=f8e292] [cursor=pointer]
+    - option "CH-2026-065 Dépôt ordres e2e 100816" [ref=f8e294] [cursor=pointer]
+    - option "CH-2026-064 Dépôt demandes e2e 100571" [ref=f8e296] [cursor=pointer]
+    - option "CH-2026-063 Dépôt e2e 017507" [ref=f8e298] [cursor=pointer]
+    - option "CH-2026-062 Chantier Mairie plomberie e2e 006282" [ref=f8e300] [cursor=pointer]
+    - option "CH-2026-061 Dépôt inventaire e2e 007643" [ref=f8e302] [cursor=pointer]

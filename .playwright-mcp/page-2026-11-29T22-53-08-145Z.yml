@@ -1,0 +1,65 @@
+- generic [ref=f5e1]:
+  - banner [ref=f5e3]:
+    - link [ref=f5e4] [cursor=pointer]:
+      - /url: /
+      - img "LogiBTP" [ref=f5e5]
+    - button "Revenir à la page précédente" [ref=f5e11] [cursor=pointer]: ◀
+    - button "☰ Menus" [expanded] [active] [ref=f5e12] [cursor=pointer]:
+      - text: ☰
+      - generic [ref=f5e13]: Menus
+    - tree "Menu principal" [ref=f5e103]:
+      - generic [ref=f5e104]:
+        - treeitem "Terrain ▾" [expanded] [ref=f5e105] [cursor=pointer]:
+          - generic [ref=f5e106]: Terrain
+          - generic [ref=f5e107]: ▾
+        - group [ref=f5e108]:
+          - treeitem "📱 Mon terrain" [ref=f5e109] [cursor=pointer]:
+            - generic [ref=f5e110]: 📱
+            - generic [ref=f5e111]: Mon terrain
+          - treeitem "⏱ Pointage" [ref=f5e112] [cursor=pointer]:
+            - generic [ref=f5e113]: ⏱
+            - generic [ref=f5e114]: Pointage
+          - treeitem "📦 Mes demandes" [ref=f5e115] [cursor=pointer]:
+            - generic [ref=f5e116]: 📦
+            - generic [ref=f5e117]: Mes demandes
+          - treeitem "🧰 SAV" [ref=f5e118] [cursor=pointer]:
+            - generic [ref=f5e119]: 🧰
+            - generic [ref=f5e120]: SAV
+      - button "⇄ Menu classique" [ref=f5e121] [cursor=pointer]:
+        - text: ⇄
+        - generic [ref=f5e122]: Menu classique
+    - generic [ref=f5e14]:
+      - generic "Base principale" [ref=f5e15]: 🏢
+      - generic "API connectée" [ref=f5e16]: ●
+      - link "🔔 73" [ref=f5e17] [cursor=pointer]:
+        - /url: /notifications
+        - text: 🔔
+        - generic [ref=f5e18]: "73"
+      - link "👤" [ref=f5e19] [cursor=pointer]:
+        - /url: /compte
+  - generic [ref=f5e21]:
+    - tablist [ref=f5e22]:
+      - tab "Aujourd'hui" [ref=f5e23] [cursor=pointer]
+      - tab "Semaine" [ref=f5e24] [cursor=pointer]
+      - tab "⏱ Pointage" [selected] [ref=f5e25] [cursor=pointer]
+      - tab "Ordres" [ref=f5e26] [cursor=pointer]
+      - tab "🧰 SAV" [ref=f5e27] [cursor=pointer]
+      - tab "📦 Demandes" [ref=f5e28] [cursor=pointer]
+    - generic [ref=f5e29]:
+      - button "Période précédente" [ref=f5e30] [cursor=pointer]: ◀
+      - generic [ref=f5e31]: dim. 29/11/2026
+      - button "Période suivante" [ref=f5e32] [cursor=pointer]: ▶
+      - button "Aujourd'hui" [ref=f5e33] [cursor=pointer]
+      - link "Réglages du terrain (itinéraire, présaisie)" [ref=f5e34] [cursor=pointer]:
+        - /url: /parametres#terrain
+        - text: ⚙
+    - generic [ref=f5e91]:
+      - paragraph [ref=f5e92]: Prévu 0:00 h · saisi 0:00 h
+      - paragraph [ref=f5e94]: Aucun pointage ce jour.
+      - generic [ref=f5e95]:
+        - button "🛠 Saisie libre" [ref=f5e96] [cursor=pointer]
+        - button "⇥ Compléter la journée" [ref=f5e97] [cursor=pointer]
+      - paragraph [ref=f5e98]:
+        - generic [ref=f5e99]: 🍽 Pas de repas au restaurant
+        - button "🍽 Repas" [ref=f5e100] [cursor=pointer]
+      - button "💾 Enregistrer la journée" [ref=f5e102] [cursor=pointer]

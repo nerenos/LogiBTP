@@ -1,0 +1,108 @@
+- generic [active] [ref=f4e1]:
+  - banner [ref=f4e3]:
+    - link [ref=f4e4] [cursor=pointer]:
+      - /url: /
+      - img "LogiBTP" [ref=f4e5]
+    - button "Revenir à la page précédente" [ref=f4e11] [cursor=pointer]: ◀
+    - menubar "Menu principal" [ref=f4e12]:
+      - menuitem "Res." [ref=f4e13] [cursor=pointer]
+      - menuitem "Tiers" [ref=f4e14] [cursor=pointer]
+      - menuitem "Bib" [ref=f4e16] [cursor=pointer]
+      - menuitem "Affaires" [ref=f4e17] [cursor=pointer]
+      - menuitem "Ventes" [ref=f4e19] [cursor=pointer]
+      - menuitem "Achats" [ref=f4e21] [cursor=pointer]
+      - menuitem "SsT" [ref=f4e23] [cursor=pointer]
+      - menuitem "Stock" [ref=f4e24] [cursor=pointer]
+      - menuitem "Exe" [ref=f4e26] [cursor=pointer]
+      - menuitem "Planning" [ref=f4e27] [cursor=pointer]
+      - menuitem "Pointage" [ref=f4e29] [cursor=pointer]
+      - menuitem "Compta" [ref=f4e31] [cursor=pointer]
+      - menuitem "Suivi" [ref=f4e32] [cursor=pointer]
+      - menuitem "Agents" [ref=f4e34] [cursor=pointer]
+      - menuitem "GED" [ref=f4e35] [cursor=pointer]
+      - menuitem "Param." [ref=f4e37] [cursor=pointer]
+      - menuitem "Fen." [ref=f4e38] [cursor=pointer]
+    - generic:
+      - status
+    - generic [ref=f4e39]:
+      - generic "Base principale" [ref=f4e40]: 🏢 Société principale
+      - generic "API connectée" [ref=f4e41]: ● API
+      - link "🔔 73" [ref=f4e42] [cursor=pointer]:
+        - /url: /notifications
+        - text: 🔔
+        - generic [ref=f4e43]: "73"
+      - link "👤 adm · ADMIN" [ref=f4e44] [cursor=pointer]:
+        - /url: /compte
+  - generic [ref=f4e47]:
+    - banner [ref=f4e48]:
+      - generic [ref=f4e49]:
+        - generic [ref=f4e50]: Personne
+        - heading "Aciers du Rhône" [level=2] [ref=f4e51]
+        - generic [ref=f4e52]: 🏢 Société · T000022 · Fournisseur
+      - generic [ref=f4e53]: Consultation
+      - toolbar [ref=f4e54]:
+        - button "Modifier" [ref=f4e56] [cursor=pointer]: ✎
+        - generic [ref=f4e57]:
+          - button "Copier" [ref=f4e58] [cursor=pointer]: ⧉
+          - button "Supprimer" [ref=f4e59] [cursor=pointer]: 🗑
+        - generic [ref=f4e60]:
+          - generic "Ne pas masquer les informations confidentielles pendant cette session (onglet du navigateur)" [ref=f4e61]:
+            - checkbox "RGPD" [ref=f4e62]
+            - text: RGPD
+          - button "Synthèse" [pressed] [ref=f4e63] [cursor=pointer]: 📊
+        - generic [ref=f4e64]:
+          - button "📇 Vérifier dans l'annuaire" [ref=f4e65] [cursor=pointer]
+          - button "Établissement" [ref=f4e66] [cursor=pointer]
+          - button "⏸ Suspendre les relances" [ref=f4e67] [cursor=pointer]
+          - button "Imprimer" [ref=f4e68] [cursor=pointer]: 🖨
+          - button "Paramétrer" [ref=f4e69] [cursor=pointer]: ⚙
+        - button "Fermer" [ref=f4e71] [cursor=pointer]: ✕
+    - generic [ref=f4e72]:
+      - generic [ref=f4e73]:
+        - generic [ref=f4e74]: Adresse
+        - text: 8 rue de la Forge, 69120 Vaulx-en-Velin
+      - generic [ref=f4e75]:
+        - generic [ref=f4e76]: Téléphone
+        - link "04 78 80 00 00" [ref=f4e77] [cursor=pointer]:
+          - /url: tel:0478800000
+      - generic [ref=f4e78]:
+        - generic [ref=f4e79]: E-mail
+        - link "commandes@aciers-du-rhone.example" [ref=f4e80] [cursor=pointer]:
+          - /url: mailto:commandes@aciers-du-rhone.example
+    - navigation [ref=f4e81]:
+      - button "Identité" [ref=f4e82] [cursor=pointer]
+      - button "Coordonnées" [ref=f4e83] [cursor=pointer]
+      - button "Contacts" [ref=f4e84] [cursor=pointer]
+      - button "Facturation et règlement" [ref=f4e85] [cursor=pointer]
+      - button "Par relation" [ref=f4e86] [cursor=pointer]
+      - button "Liens" [ref=f4e87] [cursor=pointer]
+      - button "Graphe" [ref=f4e88] [cursor=pointer]
+      - button "Tarifs" [ref=f4e89] [cursor=pointer]
+      - button "Informations complémentaires" [ref=f4e90] [cursor=pointer]
+      - button "Pièces jointes" [ref=f4e91] [cursor=pointer]
+      - button "Logo" [ref=f4e92] [cursor=pointer]
+      - button "Suivi" [ref=f4e93] [cursor=pointer]
+    - generic [ref=f4e95]:
+      - generic [ref=f4e96]:
+        - heading "🏠 Adresses" [level=4] [ref=f4e97]
+        - generic [ref=f4e98]:
+          - generic "Principal" [ref=f4e99]: ★
+          - generic [ref=f4e100]: Siège
+          - generic [ref=f4e101]: 8 rue de la Forge, 69120 Vaulx-en-Velin
+          - button "🕘" [ref=f4e102] [cursor=pointer]
+      - generic [ref=f4e103]:
+        - heading "📞 Téléphones" [level=4] [ref=f4e104]
+        - generic [ref=f4e105]:
+          - generic "Principal" [ref=f4e106]: ★
+          - generic [ref=f4e107]: Standard
+          - link "04 78 80 00 00" [ref=f4e109] [cursor=pointer]:
+            - /url: tel:0478800000
+          - button "🕘" [ref=f4e110] [cursor=pointer]
+      - generic [ref=f4e111]:
+        - heading "✉️ E-mails" [level=4] [ref=f4e112]
+        - generic [ref=f4e113]:
+          - generic "Principal" [ref=f4e114]: ★
+          - generic [ref=f4e115]: Commande
+          - link "commandes@aciers-du-rhone.example" [ref=f4e117] [cursor=pointer]:
+            - /url: mailto:commandes@aciers-du-rhone.example
+          - button "🕘" [ref=f4e118] [cursor=pointer]
