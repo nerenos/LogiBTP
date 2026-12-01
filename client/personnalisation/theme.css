@@ -131,3 +131,60 @@
   --ecart-pa-moins-cher: #067647;
   --ecart-pa-ouvrage: #98a2b3;
 }
+
+/* Textes posés sur une couleur pleine (bouton actif, pastille d'état), aperçu des éditions, pastille de compteur. */
+:root {
+  --texte-sur-couleur: #fff;
+  --edition-fond-apercu: #6b717a;
+  --edition-texte-apercu: #ffffff;
+  --edition-papier: #fff;
+  --edition-numero: #fff;
+  --pastille-compteur-fond: #dc2626;
+  --pastille-compteur-texte: #fff;
+}
+
+/* Thème sombre (même règle que le socle : celui du système, sauf choix explicite data-theme sur <html>) : fonds pâles
+   assombris, textes foncés éclaircis (contraste 4,5:1 au moins sur --surface). Couleurs pleines portant un texte blanc,
+   couleurs d'impression et corps des courriels inchangés. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --edition-fond-apercu: #2b2f36;
+    --edition-texte-apercu: #e6e8eb;
+    --edition-numero: #e6e8eb;
+    --pointage-avertissement-texte: #fbbf72;
+    --borne-test-fond: #3a2e1a;
+    --borne-test-texte: #ffcf8a;
+    --crm-valide-fond: #173a26;
+    --crm-valide-texte: #8be3b0;
+    --planning-conge-hachure: #2b323c;
+    --planning-conge-hachure-fonce: #363f4b;
+    --planning-conge-texte: #d0d7e1;
+    --stock-entree: #6fd59d;
+    --execution-alerte: #ff8a80;
+    --sous-traitance-conforme: #5fd39a;
+    --sous-traitance-non-conforme: #ff8a80;
+    --sous-traitance-a-echeance: #ffb86b;
+    --ecart-pa-plus-cher: #ff8a80;
+    --ecart-pa-moins-cher: #5fd39a;
+  }
+}
+:root[data-theme="dark"] {
+  --edition-fond-apercu: #2b2f36;
+  --edition-texte-apercu: #e6e8eb;
+  --edition-numero: #e6e8eb;
+  --pointage-avertissement-texte: #fbbf72;
+  --borne-test-fond: #3a2e1a;
+  --borne-test-texte: #ffcf8a;
+  --crm-valide-fond: #173a26;
+  --crm-valide-texte: #8be3b0;
+  --planning-conge-hachure: #2b323c;
+  --planning-conge-hachure-fonce: #363f4b;
+  --planning-conge-texte: #d0d7e1;
+  --stock-entree: #6fd59d;
+  --execution-alerte: #ff8a80;
+  --sous-traitance-conforme: #5fd39a;
+  --sous-traitance-non-conforme: #ff8a80;
+  --sous-traitance-a-echeance: #ffb86b;
+  --ecart-pa-plus-cher: #ff8a80;
+  --ecart-pa-moins-cher: #5fd39a;
+}

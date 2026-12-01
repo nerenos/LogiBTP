@@ -1,0 +1,11 @@
+/* Module Traitement : couleurs du panneau, surchargeables par le cœur et l'installation. */
+:root {
+  --traitement-fond-actif: color-mix(in srgb, var(--accent) 8%, transparent);
+  --traitement-pastille-fond: var(--accent);
+  --traitement-pastille-texte: #ffffff;
+  --traitement-erreur: #b91c1c;
+  --traitement-avertissement: #b45309;
+  --traitement-succes: #15803d;
+  --traitement-fini: #6b7280;
+  --traitement-barre-fond: color-mix(in srgb, var(--accent) 15%, transparent);
+}

@@ -1,7 +1,7 @@
 import { texte, texteHtml, pluriel, icone, iconeHtml, textesParCode, pairesParCode } from '@logibtp/socle/dictionnaire';
 import { urlDocument, urlFiche, TYPE_FICHE, TYPE_POSTE_MARCHE, TYPE_DOCUMENT, MODULE_FACULTATIF } from '../codes.js';
 import { MODES } from '@logibtp/fiche';
-import { echapper, formatDate, formatNombre, formatLibre, lireNombre, creerCombo, lirePreferences, ecrirePreferences, confirmer } from '@logibtp/socle/ui';
+import { echapper, formatDate, formatNombre, formatLibre, lireNombre, creerCombo, lirePreferences, ecrirePreferences, confirmer, actionDe } from '@logibtp/socle/ui';
 import { rendrePieces } from '../sous-traitance/pieces.js';
 import { rendrePaiements, rendreRetenue } from '../sous-traitance/paiements.js';
 import { rendreRevision } from '../structure/revision-marche.js';
@@ -155,7 +155,7 @@ export class FicheStructure extends FicheLogiBTP {
       this.rendre();
     };
     span.querySelector('[data-liste-tiers]').addEventListener('click', ouvrirListe);
-    input.addEventListener('keydown', (e) => { if (e.key === 'F4') { e.preventDefault(); ouvrirListe(); } });
+    input.addEventListener('keydown', (e) => { if (actionDe(e, 'champ') === 'ouvrirListe') { e.preventDefault(); ouvrirListe(); } });
     input.addEventListener('dblclick', ouvrirListe);
     input.addEventListener('input', () => {
       clearTimeout(minuterie);
@@ -551,11 +551,13 @@ export class FicheMarche extends FicheStructure {
     const regle = (x) => (reglements ? `<td class="nombre">${f(etat(x, 'pointe'))}</td><td class="nombre">${f(etat(x, 'reste'))}</td>` : '');
     const totalRegle = (cle) => facturesComptees.reduce((s, x) => s.plus(Dz(etat(x, cle))), D(0)).toString();
 
-    // Regroupement repliable : titre, boutons de création (sans replier), contenu.
+    // Regroupement repliable : titre, boutons de création (sans replier), contenu. Boutons hors du <summary> (un élément
+    // interactif dans un <summary> n'est pas atteignable au clavier), posés sur sa ligne.
     const reduits = new Set(lirePreferences().gestionMarcheReduits ?? []);
-    const groupe = (code, titre, boutons, contenu) => `<details class="groupe-gestion" data-groupe="${code}" ${reduits.has(code) ? '' : 'open'}>
-      <summary><h3>${titre}</h3><span class="groupe-gestion-boutons">${boutons.map((x) => `<button type="button" data-creer="${x.type}" title="${echapper(x.titre)}">${echapper(x.libelle)}</button>`).join('')}</span></summary>
-      ${contenu}</details>`;
+    const groupe = (code, titre, boutons, contenu) => `<div class="groupe-gestion-cadre"><span class="groupe-gestion-boutons">${boutons.map((x) => `<button type="button" data-creer="${x.type}" title="${echapper(x.titre)}">${echapper(x.libelle)}</button>`).join('')}</span>
+      <details class="groupe-gestion" data-groupe="${code}" ${reduits.has(code) ? '' : 'open'}>
+      <summary><h3>${titre}</h3></summary>
+      ${contenu}</details></div>`;
     const creation = this.creationPossible();
     const B = (type) => (creation ? [CREATIONS_MARCHE[type]] : []);
 

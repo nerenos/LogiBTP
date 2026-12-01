@@ -63,7 +63,21 @@
       "periode_masquee": "Période masquée",
       "glisser_debut": "début {{date}}",
       "glisser_copie": "copie",
-      "glisser_fin": "fin {{date}}"
+      "glisser_fin": "fin {{date}}",
+      "nom": "Planning : barres des tâches (flèches pour choisir, Entrée pour ouvrir)"
+    },
+    "clavier": {
+      "groupe": "Planning : barres",
+      "precedente": "Barre précédente de la ligne",
+      "suivante": "Barre suivante de la ligne",
+      "dessus": "Barre de la ligne au-dessus",
+      "dessous": "Barre de la ligne au-dessous",
+      "ouvrir": "Ouvrir la tâche",
+      "menu": "Menu de la tâche",
+      "reculer": "Reculer d'une colonne",
+      "avancer": "Avancer d'une colonne",
+      "raccourcir": "Raccourcir d'une colonne",
+      "allonger": "Allonger d'une colonne"
     }
   },
   "erreurs": {

@@ -4,7 +4,8 @@ import { analyserScript } from '../src/script/analyseur.js';
 import { modifierDeclaration, litteral } from '../src/script/edition.js';
 import { FONCTIONS } from '../src/script/fonctions.js';
 import { DictionnaireMetre } from './dictionnaire.js';
-import { EditeurScript, STRUCTURES, modeleFonction } from './editeur-script.js';
+import { STRUCTURES, modeleFonction } from './editeur-modeles.js';
+import { EditeurScriptDiffere } from './editeur-differe.js';
 
 const PORTEES = pairesParCode('metre.panneau.portees', [['@', 'ligne'], ['@@', 'ouvrage'], ['$', 'titre'], ['$$', 'document']])
   .map(([valeur, libelle]) => ({ valeur, libelle }));
@@ -96,7 +97,8 @@ export class PanneauMetre {
 
     this.ouverts = new Set(['variables', 'g:Variables', 'g:Ligne']);
     const zoneEditeur = racine.querySelector('.metre-editeur');
-    this.editeur = new EditeurScript(zoneEditeur, {
+    // CodeMirror chargé à la demande (premier panneau ouvert), pas au démarrage de l'application.
+    this.editeur = new EditeurScriptDiffere(zoneEditeur, {
       surChangement: () => this.planifierEnregistrement(),
       surEchap: () => this.fermer(),
       dictionnaire: () => (this.ligId === null && !this.modeDocument ? [] : this.entreesDictionnaire()),

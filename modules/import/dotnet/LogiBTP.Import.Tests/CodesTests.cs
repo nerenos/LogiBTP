@@ -21,5 +21,6 @@ public class CodesTests
     [InlineData("NIVEAU_ANOMALIE", typeof(NiveauAnomalie))]
     [InlineData("ERREUR_FUSION", typeof(ErreurFusion))]
     [InlineData("CODE_ANOMALIE", typeof(CodeAnomalie))]
+    [InlineData("TRAITEMENT_REPRISE", typeof(TraitementsReprise))]
     public void Parite_avec_le_js(string nom, Type type) => Assert.Empty(Constantes.Ecarts(Fichier, nom, type));
 }

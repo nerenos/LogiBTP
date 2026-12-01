@@ -1,6 +1,35 @@
 import { echapper } from './format.js';
 import { normaliser } from '../calcul/accents.js';
 
+let compteur = 0;
+
+/**
+ * Attributs d'accessibilité du champ et de sa liste (motif « combobox » : le focus reste dans le champ, l'option active
+ * est désignée par `aria-activedescendant`) : lecteurs d'écran informés de l'ouverture et de l'option parcourue.
+ */
+function lierChamp(champ, popup) {
+  popup.id = `liste-deroulante-${++compteur}`;
+  if (!champ.getAttribute('role')) champ.setAttribute('role', 'combobox');
+  champ.setAttribute('aria-autocomplete', 'list');
+  champ.setAttribute('aria-controls', popup.id);
+  champ.setAttribute('aria-expanded', 'false');
+}
+
+/** Ouverture et option active reportées sur le champ (après chaque rendu ou fermeture). */
+function majAria(champ, popup, actif) {
+  const ouverte = !popup.hidden;
+  champ.setAttribute('aria-expanded', String(ouverte));
+  if (ouverte && actif >= 0) champ.setAttribute('aria-activedescendant', `${popup.id}-${actif}`);
+  else champ.removeAttribute('aria-activedescendant');
+}
+
+/** Champ rendu à son état sans liste (liste détruite). */
+function delierChamp(champ) {
+  champ.setAttribute('aria-expanded', 'false');
+  champ.removeAttribute('aria-activedescendant');
+  champ.removeAttribute('aria-controls');
+}
+
 /**
  * Liste de choix attachée à un champ texte : la saisie reste libre, la liste propose les valeurs
  * existantes filtrées sur le texte déjà tapé (code ou libellé, sans tenir compte des accents).
@@ -23,6 +52,7 @@ export class ListeDeroulante {
     this.popup = document.createElement('div');
     this.popup.className = 'liste-deroulante';
     this.popup.setAttribute('role', 'listbox');
+    lierChamp(champ, this.popup);
     // Dans une fenêtre modale (couche supérieure), la liste y est rattachée pour s'afficher au-dessus d'elle.
     (champ.closest?.('dialog[open]') ?? document.body).appendChild(this.popup);
     this.popup.addEventListener('mousedown', (e) => {
@@ -96,16 +126,17 @@ export class ListeDeroulante {
   }
 
   rendre() {
-    if (this.filtrees.length === 0) { this.popup.hidden = true; return; }
+    if (this.filtrees.length === 0) { this.popup.hidden = true; majAria(this.champ, this.popup, -1); return; }
     this.popup.hidden = false;
     // Titre de groupe avant la première option de chaque groupe (options regroupées : propriété `groupe`).
     const titres = this.filtrees.map((o, i) => (o.groupe && o.groupe !== this.filtrees[i - 1]?.groupe ? `<p class="groupe">${echapper(o.groupe)}</p>` : ''));
     this.popup.innerHTML = this.filtrees.map((o, i) => `${titres[i]}
-      <div role="option" data-index="${i}" class="${i === this.actif ? 'active' : ''}" aria-selected="${i === this.actif}">
+      <div role="option" id="${this.popup.id}-${i}" data-index="${i}" class="${i === this.actif ? 'active' : ''}" aria-selected="${i === this.actif}">
         ${this.strict ? '' : `<strong>${echapper(o.valeur)}</strong>`}<span>${o.couleur ? `<i class="pastille-option" style="background:${echapper(o.couleur)}"></i>` : ''}${echapper(o.libelle)}</span>${o.detail ? `<em>${echapper(o.detail)}</em>` : ''}
       </div>`).join('');
     this.positionner();
     this.popup.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
+    majAria(this.champ, this.popup, this.actif);
   }
 
   positionner() {
@@ -152,11 +183,13 @@ export class ListeDeroulante {
 
   fermer() {
     this.popup.hidden = true;
+    majAria(this.champ, this.popup, -1);
   }
 
   detruire() {
     this.champ.removeEventListener('click', this.surClic);
     this.popup.remove();
+    delierChamp(this.champ);
   }
 }
 
@@ -175,6 +208,7 @@ export class AssistantFormule {
     this.popup.className = 'liste-deroulante';
     this.popup.setAttribute('role', 'listbox');
     this.popup.hidden = true;
+    lierChamp(champ, this.popup);
     // Dans une fenêtre modale (couche supérieure), la liste y est rattachée pour s'afficher au-dessus d'elle.
     (champ.closest?.('dialog[open]') ?? document.body).appendChild(this.popup);
     this.popup.addEventListener('mousedown', (e) => {
@@ -208,11 +242,12 @@ export class AssistantFormule {
     this.popup.innerHTML = this.filtrees.map((o, i) => {
       const titre = o.groupe && o.groupe !== groupe ? `<p class="groupe">${echapper(o.groupe)}</p>` : '';
       groupe = o.groupe;
-      return `${titre}<div role="option" data-index="${i}" class="${i === this.actif ? 'active' : ''}">
+      return `${titre}<div role="option" id="${this.popup.id}-${i}" data-index="${i}" class="${i === this.actif ? 'active' : ''}" aria-selected="${i === this.actif}">
         <strong>${echapper(o.valeur)}</strong><span>${echapper(o.libelle)}</span><em>${echapper(String(o.detail ?? ''))}</em></div>`;
     }).join('');
     ListeDeroulante.prototype.positionner.call(this);
     this.popup.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
+    majAria(this.champ, this.popup, this.actif);
   }
 
   choisir(index) {
@@ -251,9 +286,11 @@ export class AssistantFormule {
 
   fermer() {
     this.popup.hidden = true;
+    majAria(this.champ, this.popup, -1);
   }
 
   detruire() {
     this.popup.remove();
+    delierChamp(this.champ);
   }
 }

@@ -21,8 +21,47 @@ const THEMES = ['light', 'dark'] as const;
 const DOSSIER = join('test-results', 'a11y-application');
 const EXEMPLES_PAR_REGLE = 8;
 
-/** Écran à auditer : `detail` ouvre en plus la première ligne de la liste (fiche, document…) sous ce nom. */
-type Ecran = { nom: string; url: string; detail?: string };
+/**
+ * Écran à auditer : `detail` ouvre en plus la première ligne de la liste (fiche, document…) sous ce nom ; `parametres`
+ * complète l'adresse d'un écran qui en exige (chantier, dépôt, article, document), lus par l'API de la base auditée
+ * (null : donnée absente, écran noté non ouvert).
+ */
+type Ecran = { nom: string; url: string; detail?: string; parametres?: (page: Page) => Promise<string | null> };
+
+/** Lecture JSON de l'API avec la session de la page (null en cas d'échec). */
+async function lireApi<T>(page: Page, chemin: string): Promise<T | null> {
+  const r = await page.request.get(chemin).catch(() => null);
+  return r?.ok() ? ((await r.json().catch(() => null)) as T | null) : null;
+}
+
+/** Premier chantier d'un client (ni dépôt ni chantier interne), sinon le premier chantier ouvert. */
+async function chantierAudite(page: Page) {
+  const chantiers = await lireApi<{ id: number; interne: boolean; client: string | null }[]>(page, '/api/pointage/chantiers');
+  return (chantiers?.find((c) => !c.interne && c.client) ?? chantiers?.[0])?.id ?? null;
+}
+
+const PARAMETRES = {
+  /** Faits de rentabilité d'un chantier. */
+  faits: async (page: Page) => { const c = await chantierAudite(page); return c ? `?chantier=${c}` : null; },
+  /** Projection d'un article de stock (PARP20 de la démonstration, sinon le premier) dans le premier dépôt. */
+  projection: async (page: Page) => {
+    const lieux = await lireApi<{ id: number; depot: boolean }[]>(page, '/api/stock/lieux');
+    const articles = await lireApi<{ id: number; code: string }[]>(page, '/api/stock/articles');
+    const lieu = lieux?.find((l) => l.depot) ?? lieux?.[0];
+    const article = articles?.find((a) => a.code === 'PARP20') ?? articles?.[0];
+    return lieu && article ? `?lieu=${lieu.id}&article=${article.id}` : null;
+  },
+  /** Aperçu de l'édition du premier devis. */
+  edition: async (page: Page) => {
+    const types = await lireApi<{ tyd_id: number; tyd_code: string }[]>(page, '/api/types-document');
+    const devis = types?.find((t) => t.tyd_code === 'V_DEVIS')?.tyd_id;
+    const documents = await lireApi<{ ent_id: number; ent_tyd_id: number }[]>(page, '/api/documents');
+    const d = documents?.find((x) => x.ent_tyd_id === devis) ?? documents?.[0];
+    return d ? `?source=document&id=${d.ent_id}` : null;
+  },
+  /** Suivi CRM d'un chantier. */
+  suivi: async (page: Page) => { const c = await chantierAudite(page); return c ? `?type=chantier&id=${c}` : null; },
+};
 
 const DOMAINES: Record<string, Ecran[]> = {
   'Accueil et compte': [
@@ -60,7 +99,7 @@ const DOMAINES: Record<string, Ecran[]> = {
     { nom: 'Marchés', url: '/liste/marches', detail: 'Fiche : marché' },
     { nom: 'Rentabilité', url: '/rentabilite' },
     { nom: 'Rentabilité : facturation', url: '/rentabilite/facturation' },
-    { nom: 'Rentabilité : faits', url: '/rentabilite/faits' },
+    { nom: 'Rentabilité : faits', url: '/rentabilite/faits', parametres: PARAMETRES.faits },
   ],
   'Exécution et ordres': [
     { nom: 'Ordres', url: '/liste/ordres?vue=1000', detail: 'Document : ordre' },
@@ -110,7 +149,7 @@ const DOMAINES: Record<string, Ecran[]> = {
     { nom: 'Dotations', url: '/stock/dotations' },
     { nom: 'État valorisé', url: '/stock/etat-valorise' },
     { nom: 'Inventaires', url: '/stock/inventaires' },
-    { nom: 'Projection', url: '/stock/projection' },
+    { nom: 'Projection', url: '/stock/projection', parametres: PARAMETRES.projection },
     { nom: 'Dépôts', url: '/liste/depots' },
     { nom: 'Mouvements de stock', url: '/liste/stk_mouvements', detail: 'Mouvement de stock' },
     { nom: 'Lots de stock', url: '/liste/stk_lots', detail: 'Lot de stock' },
@@ -124,7 +163,7 @@ const DOMAINES: Record<string, Ecran[]> = {
     { nom: 'CRM : diffusions', url: '/crm/diffusions', detail: 'CRM : diffusion' },
     { nom: 'CRM : fil', url: '/crm/fil' },
     { nom: 'CRM : rappels', url: '/crm/rappels' },
-    { nom: 'CRM : suivi', url: '/crm/suivi' },
+    { nom: 'CRM : suivi', url: '/crm/suivi', parametres: PARAMETRES.suivi },
     { nom: 'Mail', url: '/mail' },
     { nom: 'Nouveau mail', url: '/mail/nouveau' },
     { nom: 'GED', url: '/ged' },
@@ -135,7 +174,7 @@ const DOMAINES: Record<string, Ecran[]> = {
     { nom: 'Tiers comptables', url: '/comptabilite/tiers' },
     { nom: 'Ventilation', url: '/comptabilite/ventilation' },
     { nom: 'Export comptable', url: '/comptabilite/export' },
-    { nom: 'Éditions', url: '/edition' },
+    { nom: 'Éditions', url: '/edition', parametres: PARAMETRES.edition },
     { nom: 'Import carburant', url: '/import/carburant' },
     { nom: 'Import OptimBTP', url: '/import/optimbtp' },
     { nom: 'Traitements', url: '/parametres/traitements' },
@@ -218,10 +257,16 @@ async function auditerEcran(page: Page, domaine: string, e: Ecran, theme: string
   page.on('console', surConsole);
   page.on('pageerror', surErreur);
   try {
-    await ouvrir(page, e.url);
+    const parametres = e.parametres ? await e.parametres(page) : '';
+    if (parametres === null) {
+      ecrans.push({ domaine, page: e.nom, url: e.url, theme, etat: 'non ouvert : donnée absente pour les paramètres de l\'adresse', erreurs: [] });
+      return;
+    }
+    const url = `${e.url}${parametres}`;
+    await ouvrir(page, url);
     const mesures = await mesurerRegles(page, cibleMin);
     const n = await scanner(page, domaine, e.nom, theme, mesures);
-    ecrans.push({ domaine, page: e.nom, url: e.url, theme, etat: `ok (${n} règle(s) en défaut)`, erreurs: [...erreurs], mesures });
+    ecrans.push({ domaine, page: e.nom, url, theme, etat: `ok (${n} règle(s) en défaut)`, erreurs: [...erreurs], mesures });
 
     if (e.detail) {
       erreurs.length = 0;

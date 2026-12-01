@@ -1,6 +1,6 @@
 import { texteHtml, textesParCode } from '@logibtp/socle/dictionnaire';
 import { urlFiche, TYPE_FICHE } from '../codes.js';
-import { echapper, formatNombre, ouvrirModale } from '@logibtp/socle/ui';
+import { echapper, formatNombre, ouvrirModale, actionDe } from '@logibtp/socle/ui';
 
 // Choix d'un projet, d'une affaire, d'un chantier ou d'un marché dans une liste (double-clic sur la zone de code du
 // rattachement) : recherche sur le code, le libellé et le parent, flèches + Entrée ou double-clic pour choisir.
@@ -73,7 +73,7 @@ export function choisirRattachement({ type, titre, liste, refs, courant = null, 
     $('[data-vider]').addEventListener('click', () => choisir({ id: null }));
     dlg.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); index = Math.min(lignes.length - 1, Math.max(0, index + (e.key === 'ArrowDown' ? 1 : -1))); marquer(); }
-      if (e.key === 'Enter') { e.preventDefault(); if (lignes[index]) choisir(lignes[index]); }
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (lignes[index]) choisir(lignes[index]); }
     });
     rendre();
     ouvrirModale(dlg, () => dlg.close());
@@ -109,7 +109,7 @@ export function champRattachement({ type, refs, valeur, choisir, titre = null, l
     else input.value = x?.code ?? '';
   };
   input.addEventListener('dblclick', () => ouvrir());
-  input.addEventListener('keydown', (e) => { if (e.key === 'F4') { e.preventDefault(); ouvrir(); } });
+  input.addEventListener('keydown', (e) => { if (actionDe(e, 'champ') === 'ouvrirListe') { e.preventDefault(); ouvrir(); } });
   input.addEventListener('change', () => {
     const code = input.value.trim().toLowerCase();
     if (!code) { input.blur(); choisir(null); return; }

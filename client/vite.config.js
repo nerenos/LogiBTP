@@ -50,6 +50,14 @@ export default defineConfig({
   plugins: [personnalisation({
     couches: COUCHES, precharger: PRECHARGES, icone: 'images/icone.svg', modules: ['src/app/application.js'],
   }), serviceWorker()],
+  build: {
+    rollupOptions: {
+      // Module Édition sans effet de bord à l'import (client seulement : le paquet du serveur, construit par esbuild, est
+      // inchangé) : seul ce que le client utilise est gardé, et le moteur chargé à la demande par la page /edition
+      // (fontkit, pdf-lib) sort du code lu au démarrage.
+      treeshake: { moduleSideEffects: (id) => !/[\\/]modules[\\/]edition[\\/]js[\\/]src[\\/]/.test(id) },
+    },
+  },
   server: {
     port: 5173,
     headers: { 'Content-Security-Policy-Report-Only': CSP },

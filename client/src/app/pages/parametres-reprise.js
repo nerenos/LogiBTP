@@ -1,8 +1,8 @@
 import { texte, texteHtml, icone, iconeHtml, textesParCode, langue } from '@logibtp/socle/dictionnaire';
 import { PageBase } from '@logibtp/navigation';
 import { echapper, creerCombo, confirmer, formatDateHeure, telechargerFichier } from '@logibtp/socle/ui';
-import { erreursParChamp, ErreurApi } from '@logibtp/socle';
-import { SOURCE_REPRISE, ETAT_REPRISE, ETAPE_REPRISE, NIVEAU_ANOMALIE, VOLUME_MDE, groupesFusion, controlerFusions, choixDepuisFusions } from '@logibtp/import';
+import { erreursParChamp, ErreurApi, ETAT_TRAITEMENT } from '@logibtp/socle';
+import { SOURCE_REPRISE, ETAT_REPRISE, ETAPE_REPRISE, ERREUR_REPRISE, TRAITEMENT_REPRISE, NIVEAU_ANOMALIE, VOLUME_MDE, groupesFusion, controlerFusions, choixDepuisFusions } from '@logibtp/import';
 import { api } from '../api.js';
 
 const SOURCES = textesParCode('parametres_btp.reprise.sources', Object.values(SOURCE_REPRISE));
@@ -42,8 +42,21 @@ export function sectionsRapport(r) {
   ];
 }
 
-/** Intervalle d'interrogation de l'avancement d'une reprise en tâche de fond (ms). */
-export const INTERVALLE_SUIVI = 2000;
+/**
+ * Tâche du mécanisme commun (traitement `reprise`) ramenée à la forme du suivi de l'écran. L'étape de la tâche est
+ * « ETAPE|élément|lignes du domaine|lignes lues|écrites|détails » (miroir de `EtapeSuiviReprise`, C#) ; `connu` : source
+ * et type (simulation) de la demande, lus par `GET /api/reprise`.
+ */
+export function tacheDepuisTraitement(t, connu = {}) {
+  const [etape, element, lignes, lignesTotal, ecrites, details] = String(t.etape ?? '').split('|');
+  return {
+    id: t.id, source: connu.source, simulation: connu.simulation ?? false, auteur: t.demandeur, debut: t.commence_le ?? t.demande_le ?? new Date().toISOString(), fin: t.fini_le,
+    etat: t.etat, attente: t.etat === ETAT_TRAITEMENT.EN_ATTENTE, etape: etape || ETAPE_REPRISE.PREPARATION, element: element || null,
+    faits: t.faits ?? 0, total: t.total ?? 0, lignes: Number(lignes) || 0, lignes_total: Number(lignesTotal) || 0,
+    ecrites: Number(ecrites) || 0, details: Number(details) || 0, chronos: [], arret_demande: !!t.arret_demande,
+    reprise_id: t.resultat?.reprise_id ?? null, erreur: t.erreur_code ?? null, message: t.erreur_message ?? null,
+  };
+}
 
 /** Durée écoulée lisible « 1 h 05 min 03 s » depuis `debut` (ISO) jusqu'à `fin` (ISO ou maintenant). */
 export function dureeEcoulee(debut, fin = null, maintenant = Date.now()) {
@@ -110,6 +123,7 @@ export class PageParametresReprise extends PageBase {
 
   async ouvrir() {
     this.titre = t('titre');
+    this.ferme = false;
     this.correspondances = null;
     this.conteneur.innerHTML = `<div class="page-parametres page-reprise"><div class="entete-page"><h1 class="page-titre">${iconeHtml('parametres_btp_reprise')} ${th('titre')}</h1></div>
       <p class="aide">${th('aide')}</p><div data-etat></div>
@@ -163,15 +177,18 @@ export class PageParametresReprise extends PageBase {
     this.etat = await api.reprise.etat();
     const zone = this.conteneur.querySelector('[data-etat]');
     // base_vide : null pendant une reprise en cours (tables verrouillées jusqu'à sa fin, contrôle non fait).
-    const enCours = this.tache || this.etat.tache?.etat === ETAT_REPRISE.EN_COURS;
+    const enCours = this.tache || this.etat.tache;
     zone.innerHTML = this.etat.base_vide === false ? `<p class="erreur">${iconeHtml('avertissement')} ${th('base_non_vide')}</p>`
       : this.etat.base_vide === null && !enCours ? `<p class="erreur">${iconeHtml('avertissement')} ${th('base_verrouillee')}</p>` : '';
-    this.activerBoutons(!this.tache && this.etat.tache?.etat !== ETAT_REPRISE.EN_COURS);
+    this.activerBoutons(!this.tache && !this.etat.tache);
     this.rendreHistorique();
     if (!this.decimalesProposees) { this.proposerDecimales(); this.decimalesProposees = true; }
     this.synchroniser();
     // Reprise toujours en cours (page rechargée ou rouverte) : le suivi reprend.
-    if (!this.tache && this.etat.tache?.etat === ETAT_REPRISE.EN_COURS) this.suivre(this.etat.tache);
+    if (!this.tache && this.etat.tache) {
+      const { id, source, simulation } = this.etat.tache;
+      this.suivre(await api.traitements.lire(id), { source, simulation });
+    }
   }
 
   /** Décimales proposées pour la source choisie (MDE : quantités 3, prix 2) ; vide : celles de la source. */
@@ -222,7 +239,7 @@ export class PageParametresReprise extends PageBase {
         decimales_prix: lireDecimales(champ('decimales_prix').value),
         volume_mde: source === SOURCE_REPRISE.MDE ? this.comboVolume.valeurCombo || VOLUME_MDE.SURFACE : null,
       });
-      this.suivre(tache);
+      this.suivre(tache, { source, simulation });
     } catch (e) {
       this.activerBoutons(true);
       const champs = erreursParChamp(e).filter((d) => d.champ === 'connexion');
@@ -236,33 +253,19 @@ export class PageParametresReprise extends PageBase {
     this.conteneur.querySelectorAll('[data-action="simuler"], [data-action="lancer"]').forEach((b) => { b.disabled = !actifs || !this.etat?.base_vide; });
   }
 
-  /** Suivi d'une tâche de fond : avancement affiché, interrogé toutes les 2 s jusqu'à la fin, puis rapport ou erreur. */
-  suivre(tache) {
-    clearTimeout(this.minuterieSuivi);
-    this.tache = tache;
-    if (!tache) return;
-    if (tache.etat === ETAT_REPRISE.EN_COURS) {
-      this.activerBoutons(false);
-      this.rendreSuivi(tache);
-      this.minuterieSuivi = setTimeout(() => this.interroger(), INTERVALLE_SUIVI);
-      return;
-    }
-    this.terminer(tache).catch((x) => this.app.erreur(x));
-  }
-
-  async interroger() {
-    if (this.suiviArrete) return;
-    let tache;
-    try {
-      ({ tache } = await api.reprise.tache());
-    } catch {
-      // Serveur momentanément injoignable (l'application le signale) : nouvel essai, la tâche continue côté serveur.
-      this.minuterieSuivi = setTimeout(() => this.interroger(), INTERVALLE_SUIVI * 3);
-      return;
-    }
-    if (this.suiviArrete) return;
-    if (!tache || tache.id !== this.tache?.id) { this.rendreSuiviPerdu(); return; }
-    this.suivre(tache);
+  /** Suivi d'une tâche du mécanisme commun : avancement affiché à chaque relecture, puis rapport ou erreur à la fin. */
+  async suivre(instantane, connu = {}) {
+    if (this.suiviId === instantane.id) return;
+    this.suiviId = instantane.id;
+    this.connu = connu;
+    this.tache = tacheDepuisTraitement(instantane, connu);
+    this.activerBoutons(false);
+    this.rendreSuivi(this.tache);
+    // Chargé à l'usage : le suivi du cœur tire le panneau des traitements, inutile aux fonctions pures de cette page.
+    const { suivre } = await import('../traitements.js');
+    suivre(instantane, { surAvancement: (t) => { if (!this.ferme && this.suiviId === t.id) { this.tache = tacheDepuisTraitement(t, this.connu); this.rendreSuivi(this.tache); } } })
+      .then((t) => this.terminer(tacheDepuisTraitement(t, connu)), (e) => this.terminer(tacheDepuisTraitement(e.tache ?? { id: instantane.id, etat: ETAT_TRAITEMENT.ERREUR }, connu)))
+      .catch((x) => this.app.erreur(x));
   }
 
   /** Avancement : étape, barre de progression, durée écoulée, bouton d'arrêt. */
@@ -270,7 +273,7 @@ export class PageParametresReprise extends PageBase {
     const zone = this.conteneur.querySelector('[data-rapport]');
     const valeur = tache.etape === ETAPE_REPRISE.DOMAINE || tache.etape === ETAPE_REPRISE.ENREGISTREMENT ? ` value="${tache.faits}"` : '';
     zone.innerHTML = `<div class="reprise-suivi" role="status" aria-live="polite" data-suivi>
-      <p><strong>${th(tache.simulation ? 'simulation_en_cours' : 'reprise_en_cours')}</strong></p>
+      <p><strong>${th(tache.attente ? 'suivi.en_attente' : tache.simulation ? 'simulation_en_cours' : 'reprise_en_cours')}</strong></p>
       <p><progress max="${Math.max(1, tache.total)}"${valeur}></progress> ${echapper(libelleEtape(tache))}</p>
       ${compteursSuivi(tache).map((c) => `<p>${echapper(c)}</p>`).join('')}
       <p class="aide">${th('suivi.depuis', { duree: dureeEcoulee(tache.debut), debut: formatDateHeure(tache.debut) })}${tache.auteur ? ` · ${echapper(tache.auteur)}` : ''}</p>
@@ -279,42 +282,36 @@ export class PageParametresReprise extends PageBase {
     </div>`;
   }
 
-  rendreSuiviPerdu() {
-    this.tache = null;
-    this.conteneur.querySelector('[data-rapport]').innerHTML = `<p class="erreur">${iconeHtml('avertissement')} ${th('suivi.perdu')}</p>`;
-    this.charger().catch((x) => this.app.erreur(x));
-  }
-
   async arreter() {
     if (!await confirmer(t('suivi.confirmer_arret'))) return;
-    const { tache } = await api.reprise.arreter();
-    if (tache) this.rendreSuivi(tache);
+    await api.traitements.arreter(this.tache.id);
   }
 
   /** Fin de la tâche : rapport de l'exécution enregistrée, ou erreur (rien n'a été écrit). */
   async terminer(tache) {
     this.tache = null;
+    this.suiviId = null;
+    if (this.ferme) return;
     this.conteneur.querySelector('[data-rapport]').innerHTML = '';
     await this.charger();
     if (tache.reprise_id) {
       const rapport = await api.reprise.rapport(tache.reprise_id);
-      const ok = rapport.etat === ETAT_REPRISE.TERMINEE;
-      this.app.message(ok ? t(tache.simulation ? 'simulation_terminee' : 'reprise_terminee') : t('reprise_echec'), ok ? 'succes' : 'avertissement');
+      if (rapport.etat !== ETAT_REPRISE.TERMINEE) this.app.message(t('reprise_echec'), 'avertissement');
       this.rendreRapport(tache.reprise_id, rapport);
       return;
     }
     this.conteneur.querySelector('[data-rapport]').innerHTML = `<p class="erreur">${iconeHtml('avertissement')} ${th('suivi.echec', { duree: dureeEcoulee(tache.debut, tache.fin) })}</p>`;
-    this.app.erreur(new ErreurApi(422, tache.erreur ?? 'HTTP', tache.message ?? ''));
+    // Arrêtée à la demande ou interrompue par un redémarrage du serveur : rien n'a été écrit (D1 : la trace reste dans le panneau).
+    if (tache.etat === ETAT_TRAITEMENT.ARRETE) this.app.erreur(new ErreurApi(422, ERREUR_REPRISE.INTERROMPUE, t('suivi.arretee')));
+    else if (tache.etat === ETAT_TRAITEMENT.INTERROMPU) this.app.erreur(new ErreurApi(422, ERREUR_REPRISE.INTERROMPUE, t('suivi.interrompue')));
+    else this.app.erreur(new ErreurApi(422, tache.erreur ?? 'HTTP', tache.message ?? ''));
   }
 
-  masquer() { this.suiviArrete = true; clearTimeout(this.minuterieSuivi); }
+  masquer() {}
 
-  async reprendre() {
-    this.suiviArrete = false;
-    if (this.tache) await this.interroger();
-  }
+  async reprendre() {}
 
-  fermer() { this.masquer(); }
+  fermer() { this.ferme = true; }
 
   rendreHistorique() {
     const zone = this.conteneur.querySelector('[data-historique]');

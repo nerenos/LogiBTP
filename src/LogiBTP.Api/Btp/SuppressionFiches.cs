@@ -34,7 +34,7 @@ public static class SuppressionFiches
         [
             new("ligne(s) de document", "SELECT count(*)::int AS \"Value\" FROM document_ligne WHERE lig_art_id = @id"),
             new("composition(s) d'autres éléments", """
-                SELECT count(*)::int AS "Value" FROM element WHERE ele_id <> @id AND jsonb_path_exists(coalesce(ele_composition, '{}'),
+                SELECT count(*)::int AS "Value" FROM element WHERE ele_id <> @id AND jsonb_path_exists(coalesce(ele_composition, jsonb_build_object()),
                     '$.lignes[*] ? (@.lig_art_id == $id || @.lig_proprietes.element.id == $id)', jsonb_build_object('id', @id))
                 """),
         ],

@@ -77,7 +77,7 @@ export class PanneauSuivi {
         <a href="/crm/note/${n.id}" class="crm-note-objet">${n.masquee ? `${iconeHtml('verrou')} ` : ''}${echapper(n.objet)}</a>
         ${pastilleEtat(n)}
         <span class="crm-note-qui">${echapper(n.responsable ?? (n.a_prendre ? texte('crm_btp.suivi.a_prendre', { service: n.service ?? '' }) : n.service ?? ''))}</span>
-        <span class="crm-note-echeance ${e.classe}">${echapper(e.texte)}</span>
+        <span class="crm-note-echeance ${e.classe}">${e.html}</span>
         <span class="aide">${echapper(n.cree_par)} · ${echapper(formatDateHeure(n.cree_le))}${n.nb_reponses ? ` · ${iconeHtml('crm_btp_note')} ${n.nb_reponses}` : ''}</span></li>`;
     }).join('')}</ul>${page.total > page.notes.length ? `<p class="aide">${texteHtml('crm_btp.suivi.tronquee', { nombre: page.notes.length, total: page.total })}</p>` : ''}`;
   }

@@ -41,7 +41,7 @@ button {
 }
 button:hover:not(:disabled) { border-color: var(--accent); }
 button:disabled { opacity: 0.45; cursor: default; }
-button.principal { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.principal { background: var(--accent); border-color: var(--accent); color: var(--texte-sur-accent); }
 /* Bouton en icône seule : le libellé est dans la bulle (title) et aria-label. */
 button.bouton-icone { min-width: 2.1em; padding-left: 0.35em; padding-right: 0.35em; text-align: center; }
 input, select { background: var(--surface); border: 1px solid var(--bord); border-radius: 3px; padding: 0.15rem 0.3rem; }
@@ -50,7 +50,7 @@ code { font-size: 0.92em; background: var(--titre-fond); padding: 0 0.25em; bord
 /* Grille */
 .grille { overflow: auto; outline: none; }
 #grille { flex: 1; min-height: 0; }
-.grille:focus-visible { box-shadow: 0 0 0 2px var(--accent-clair); }
+.grille:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .grille table { border-collapse: collapse; width: 100%; }
 .grille th {
   position: sticky; top: 0; background: var(--surface); z-index: 1;
@@ -74,6 +74,8 @@ code { font-size: 0.92em; background: var(--titre-fond); padding: 0 0.25em; bord
 .grille .col-montant { font-weight: 600; }
 .grille .col-num { font-variant-numeric: tabular-nums; min-width: 5rem; }
 .grille .col-type { color: var(--discret); font-size: 0.9em; }
+/* Ligne sélectionnée : texte secondaire à la couleur du texte (--discret sur --selection < 4,5:1). */
+.grille tr.selectionnee td.col-type, .grille tr.selectionnee td.col-coef { color: inherit; }
 .grille td.poignee, .grille th.poignee { width: 1.2rem; padding: 0 0.2rem; color: var(--bord); cursor: grab; user-select: none; text-align: center; }
 .grille tr:hover td.poignee { color: var(--discret); }
 /* Pastille de la poignée : couleur principale en haut à gauche, seconde couleur en bas à droite (diagonale). */
@@ -122,7 +124,7 @@ code { font-size: 0.92em; background: var(--titre-fond); padding: 0 0.25em; bord
 .grille tr.depot-interdit td { background: var(--erreur-fond); cursor: not-allowed; }
 /* Badge près du pointeur pendant un glisser : comment la ligne sera intégrée. */
 .badge-depot { position: fixed; z-index: 2000; pointer-events: none; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.82rem;
-  background: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); white-space: nowrap; max-width: 28rem; overflow: hidden; text-overflow: ellipsis; }
+  background: var(--accent); color: var(--texte-sur-accent); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); white-space: nowrap; max-width: 28rem; overflow: hidden; text-overflow: ellipsis; }
 .badge-depot.interdit { background: var(--erreur); }
 
 /* Liste de choix d'une cellule (unités…) */
@@ -188,6 +190,7 @@ input.combo.avec-pastille[readonly] { background-image: radial-gradient(circle, 
 .menu-contextuel button { display: flex; width: 100%; align-items: center; gap: 1.5rem; justify-content: space-between; padding: 0.25rem 0.8rem;
   border: none; border-radius: 0; background: transparent; color: inherit; text-align: left; font: inherit; }
 .menu-contextuel button:hover:not(:disabled), .menu-contextuel button:focus-visible { background: var(--accent-clair); outline: none; }
+.menu-contextuel button:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
 .menu-contextuel button:disabled { opacity: 0.45; }
 .menu-contextuel kbd { font: inherit; font-size: 0.85em; color: var(--discret); white-space: nowrap; }
 .menu-contextuel hr { border: none; border-top: 1px solid var(--bord); margin: 0.25rem 0; }
@@ -211,7 +214,9 @@ input.combo.avec-pastille[readonly] { background-image: radial-gradient(circle, 
 /* Fenêtres d'interaction : toutes par l'élément <dialog> (dialogue.js), même cadre, même fond assombri. */
 /* Spécificité nulle (:where) : les classes propres à chaque fenêtre l'emportent. */
 :where(dialog) { border: 1px solid var(--bord); border-radius: 8px; background: var(--surface); color: var(--texte); box-shadow: 0 12px 40px rgb(0 0 0 / 0.3); }
-:where(dialog)::backdrop { background: rgb(0 0 0 / 0.35); }
+:where(dialog)::backdrop { background: rgb(0 0 0 / 0.35); overflow: hidden; overscroll-behavior: contain; }
+/* La molette sur le voile ou en bout de défilement d'une fenêtre ne fait pas défiler la page derrière. */
+:where(dialog:modal) { overscroll-behavior: contain; }
 dialog.dialogue { width: min(30rem, calc(100vw - 32px)); padding: 0.9rem 1rem 0.8rem; }
 .dialogue-titre { margin: 0 0 0.6rem; font-size: 1.05rem; }
 .dialogue-message { margin: 0 0 0.6rem; white-space: pre-line; overflow-wrap: anywhere; max-height: 60vh; overflow: auto; }
@@ -245,6 +250,7 @@ input.champ-date {
   background-size: 1em 1em;
   background-repeat: no-repeat;
 }
+input.champ-date.champ-date-heure { width: 11.6em; }
 input.champ-date[readonly], input.champ-date:disabled { background-image: none; padding-right: 0.3em; }
 input.champ-date[readonly][placeholder="jj/mm/aaaa"]::placeholder, input.champ-date:disabled[placeholder="jj/mm/aaaa"]::placeholder { color: transparent; }
 input.champ-date.invalide { border-color: var(--erreur); background-color: var(--erreur-fond); }
@@ -283,6 +289,12 @@ button.lien { background: none; border: none; padding: 0; color: var(--accent); 
 .infobulle[hidden] { display: none; }
 .infobulle kbd { font: inherit; font-size: 0.92em; padding: 0 0.3em; border-radius: 3px; border: 1px solid currentColor; opacity: 0.9; }
 
+/* Éléments flottants affichés en popover au-dessus des fenêtres modales (couche.js) : chacun garde sa position, sans le
+   centrage ni le cadre que le navigateur donne par défaut aux popovers. */
+.menu-contextuel[popover], .aide-memoire[popover], .infobulle[popover] { inset: auto; margin: 0; }
+.infobulle[popover] { border: 0; overflow: visible; }
+.notifications-pile[popover] { inset: auto 1rem 1rem auto; margin: 0; padding: 0; border: 0; background: transparent; }
+
 /* Barres d'outils (I7) : groupes séparés par un trait vertical (navigation | édition | affichage | actions | fermer). */
 .barre-outils { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem; }
 .groupe-outils { display: inline-flex; align-items: center; gap: 0.25rem; }
@@ -293,7 +305,7 @@ button.lien { background: none; border: none; padding: 0; color: var(--accent); 
 
 /* Jetons (mots-clés) */
 .jetons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25em; padding: 0.2em 0.35em; background: var(--surface); border: 1px solid var(--bord); border-radius: 4px; }
-.jetons:focus-within { box-shadow: 0 0 0 2px var(--accent-clair); }
+.jetons:focus-within { box-shadow: 0 0 0 2px var(--focus); }
 .jetons .jeton { display: inline-flex; align-items: center; gap: 0.2em; padding: 0.05em 0.2em 0.05em 0.5em; background: var(--accent-clair); color: var(--texte); border-radius: 999px; }
 .jetons .jeton-retirer { min-width: 0; padding: 0 0.25em; border: 0; background: transparent; color: var(--discret); cursor: pointer; }
 .jetons .jeton-retirer:hover { color: var(--erreur); }
@@ -316,3 +328,27 @@ input[type=checkbox].interrupteur:checked::before { left: calc(100% - 1.02em); }
 input[type=checkbox].interrupteur:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 input[type=checkbox].interrupteur:disabled { cursor: default; opacity: 0.6; }
 input[type=checkbox].interrupteur.herite { opacity: 0.45; border-style: dashed; }
+
+/* Contraste élevé (couleurs imposées par le système) : les repères faits de fonds ou de bords colorés disparaissent ;
+   le focus, la cellule courante de la grille et l'option active des listes gardent un contour du système. */
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid Highlight !important; outline-offset: 1px; }
+  .grille td.cellule { outline: 2px solid Highlight; outline-offset: -2px; }
+  .liste-deroulante [role="option"].active { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
+/* Suivi d'un traitement long (suivi-traitement.js) : état, icône et avancement, couleurs du thème seulement. */
+.traitement-etat { display: inline-flex; align-items: center; gap: 0.35rem; }
+.traitement-etat.EN_ATTENTE { color: var(--texte-discret, inherit); }
+.traitement-etat.EN_COURS { color: var(--accent); }
+.traitement-etat.TERMINE { color: var(--succes); }
+.traitement-etat.ERREUR { color: var(--erreur); }
+.traitement-etat.INTERROMPU, .traitement-etat.ARRETE { color: var(--alerte); }
+button.traitement-actif, button.traitement-actif:disabled { cursor: progress; }
+
+/* Attribut hidden toujours prioritaire sur le display d'une classe (bouton vide affiché et focusable sinon). */
+[hidden] { display: none !important; }
+/* Repère du focus clavier commun (WCAG 2.4.7, 1.4.11) : contour du thème ; une règle plus précise peut l'adapter. */
+:where(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px; }
+/* Texte réservé aux lecteurs d'écran (titres de page sans titre visible, compléments d'un nom). */
+.visuellement-masque { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }

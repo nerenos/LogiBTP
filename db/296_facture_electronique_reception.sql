@@ -21,7 +21,8 @@ SELECT coalesce(d.ent_id, f.ffl_id) AS id, coalesce(t.tyd_code, 'fe_flux')::text
        f.ffl_derniere_erreur::text AS erreur,
        (f.ffl_etat <> 'ABANDONNE' AND (d.ent_id IS NULL OR NOT d.ent_verrouille)) AS a_traiter
 FROM fe_flux f
-LEFT JOIN document d ON f.ffl_type_element = 'DOCUMENT' AND f.ffl_id_element ~ '^\d+$' AND d.ent_id = f.ffl_id_element::bigint
+-- Cast gardé par CASE : l'ordre d'évaluation d'un AND n'est pas garanti (identifiant « FE… » d'un flux émis : 422 sinon).
+LEFT JOIN document d ON f.ffl_type_element = 'DOCUMENT' AND d.ent_id = CASE WHEN f.ffl_id_element ~ '^\d+$' THEN f.ffl_id_element::bigint END
 LEFT JOIN type_document t ON t.tyd_id = d.ent_tyd_id
 LEFT JOIN statut_document s ON s.std_id = d.ent_std_id
 LEFT JOIN personne p ON p.per_id = d.ent_tiers_id

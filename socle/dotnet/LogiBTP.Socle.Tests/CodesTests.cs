@@ -20,5 +20,8 @@ public class CodesTests
     [InlineData("GARDE_FOU", typeof(GardeFou))]
     [InlineData("MODELE_PLAFOND", typeof(ModelePlafond))]
     [InlineData("ERREUR_AGENT", typeof(ErreursAgent))]
+    [InlineData("ETAT_TRAITEMENT", typeof(EtatsTraitement))]
+    [InlineData("ERREUR_TRAITEMENT", typeof(ErreursTraitement))]
+    [InlineData("SUJET_DIFFUSION", typeof(SujetsDiffusion))]
     public void Parite_avec_le_js(string nom, Type type) => Assert.Empty(Constantes.Ecarts(Fichier, nom, type));
 }

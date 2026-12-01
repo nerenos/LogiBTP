@@ -49,8 +49,15 @@
 .bib-noeud label { display: flex; align-items: center; gap: 0.25rem; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .bib-noeud small { color: var(--discret); font-variant-numeric: tabular-nums; }
 .bib-noeud-bib { font-weight: 600; }
-.bib-ouvrir { width: 1rem; text-align: center; color: var(--discret); cursor: pointer; flex: none; }
-.bib-arbre li.vide > .bib-noeud { opacity: 0.5; }
+.bib-ouvrir { width: var(--cible-min, 24px); min-height: var(--cible-min, 24px); text-align: center; color: var(--discret); cursor: pointer; flex: none; }
+button.bib-ouvrir { padding: 0; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; }
+.bib-noeud label { min-height: var(--cible-min, 24px); }
+.bib-noeud input[type=checkbox] { inline-size: 1rem; block-size: 1rem; }
+.bib-arbre li[role=treeitem]:focus-visible > .bib-noeud { outline: 2px solid var(--focus, var(--accent)); outline-offset: -1px; }
+.bib-arbre li[role=treeitem]:focus-visible { outline: none; }
+.bib-arbre-familles li[role=treeitem]:focus-visible { outline: none; }
+.bib-arbre-familles li[role=treeitem]:focus-visible > .bib-famille { outline: 2px solid var(--focus, var(--accent)); outline-offset: -1px; }
+.bib-arbre li.vide > .bib-noeud { color: var(--discret); font-style: italic; }
 
 /* Familles en arbre (paramétrage) */
 .bib-familles { display: grid; grid-template-columns: minmax(16rem, 1fr) minmax(18rem, 1.2fr); gap: 1rem; align-items: start; margin-top: 0.5rem; }

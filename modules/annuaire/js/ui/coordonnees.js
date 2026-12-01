@@ -110,7 +110,7 @@ export class EditeurCoordonnees {
       return `<div class="coord-ligne lecture" data-i="${i}">${u.principal ? `<span class="coord-principal" title="${texteHtml('annuaire.coordonnees.principal')}">${iconeHtml('annuaire_principal')}</span>` : '<span class="coord-principal"></span>'}
         <span class="coord-usage">${echapper(libelleUsage(n.code, u.usage))}${u.libelle ? ` · ${echapper(u.libelle)}` : ''}</span>
         <span class="coord-valeur">${u.nature === 'WEB' && u.reseau ? `<small>${echapper(RESEAUX.find(([c]) => c === u.reseau)?.[1] ?? u.reseau)}</small> ` : ''}${lien(u)}</span>
-        <span class="coord-etat">${this.#etat(u)}</span>${u.coo_id && this.options.historique ? `<button type="button" class="coord-histo" data-historique title="${texteHtml('annuaire.coordonnees.historique_aide')}">${iconeHtml('annuaire_historique')}</button>` : ''}</div>`;
+        <span class="coord-etat">${this.#etat(u)}</span>${u.coo_id && this.options.historique ? `<button type="button" class="coord-histo" data-historique title="${texteHtml('annuaire.coordonnees.historique_aide')}" aria-label="${texteHtml('annuaire.coordonnees.historique_aide')}">${iconeHtml('annuaire_historique')}</button>` : ''}</div>`;
     }
     const champ = (c, place, classe = '', type = 'text') => `<input type="${type}" data-c="${c}" class="${classe}" placeholder="${echapper(place)}" value="${echapper(u[c] ?? '')}">`;
     const valeurs = {
@@ -202,18 +202,19 @@ export class EditeurCoordonnees {
 export function dialogue(titre, html, action = null, { large = false } = {}) {
   const fond = document.createElement('dialog');
   fond.className = 'fiche-dialogue-fond dialogue-plein';
-  fond.innerHTML = `<section class="fiche-dialogue annuaire-dialogue ${large ? 'large' : ''}" role="dialog" aria-label="${echapper(titre)}">
+  fond.setAttribute('aria-label', titre);
+  fond.innerHTML = `<section class="fiche-dialogue annuaire-dialogue ${large ? 'large' : ''}">
     <header><h2>${echapper(titre)}</h2><button type="button" data-fermer title="${texteHtml('commun.fermer_echap')}">${iconeHtml('retirer')}</button></header>
     <div class="fiche-dialogue-corps">${html}</div>
     <footer><span class="fiche-dialogue-message"></span>${action ? `<button type="button" data-annuler>${texteHtml('commun.annuler')}</button><button type="button" class="principal" data-ok>${echapper(action)}</button>` : `<button type="button" data-annuler>${texteHtml('commun.fermer')}</button>`}</footer></section>`;
-  ouvrirModale(fond);
   let resoudre;
   const resultat = new Promise((r) => { resoudre = r; });
   const fermer = (v = false) => { fond.remove(); resoudre(v); };
+  // Échap : par ouvrirModale (événement cancel) ; le focus revient au déclencheur à la fermeture.
+  ouvrirModale(fond, () => fermer());
   fond.querySelector('[data-fermer]').addEventListener('click', () => fermer());
   fond.querySelector('[data-annuler]').addEventListener('click', () => fermer());
   fond.querySelector('[data-ok]')?.addEventListener('click', () => fermer(true));
-  fond.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermer(); } });
   (fond.querySelector('input, select, [data-ok], [data-annuler]'))?.focus();
   return { corps: fond.querySelector('.fiche-dialogue-corps'), message: fond.querySelector('.fiche-dialogue-message'), fermer, resultat, fond };
 }

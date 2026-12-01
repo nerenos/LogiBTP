@@ -2,10 +2,12 @@ import { echapper } from './format.js';
 import { catalogueRaccourcis, libelleTouches, aideRaccourcisDisponible, ouvrirAideRaccourcis } from './raccourcis.js';
 import { lirePreferences, ecrirePreferences } from './preferences.js';
 import { texte, icone } from '../dictionnaire/index.js';
+import { afficherAuDessus } from './couche.js';
 
 // Aide-mémoire des raccourcis : petite fenêtre flottante, déplaçable par sa barre de titre, fermable (×, Échap), qui
 // laisse la page utilisable. Elle liste les touches effectives (personnalisées ou par défaut) des groupes demandés,
 // puis des gestes sans raccourci personnalisable (notes). Une seule à la fois ; position gardée dans le navigateur.
+// Rattachée à la fenêtre modale du dessus (couche.js) : visible aussi quand une fenêtre est ouverte.
 
 let ouverte = null;
 
@@ -34,7 +36,7 @@ export function basculerAideMemoire({ titre = texte('socle.aide_memoire.titre'),
       ${blocs.map((b) => `<h4>${echapper(b.libelle)}</h4><table><tbody>${b.actions.filter((a) => a.touches.length).map((a) => ligne(a.touches, a.libelle)).join('')}</tbody></table>`).join('')}
     </div>
     ${aideRaccourcisDisponible() ? `<footer><button type="button" data-personnaliser>${echapper(texte('socle.aide_memoire.personnaliser'))}</button></footer>` : ''}`;
-  document.body.append(fen);
+  afficherAuDessus(fen);
 
   // Position mémorisée (gardée dans la fenêtre), sinon en bas à droite.
   const placer = (x, y) => {

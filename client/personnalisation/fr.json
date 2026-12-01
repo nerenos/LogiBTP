@@ -1360,6 +1360,8 @@
       "date": "Date :"
     },
     "riche": {
+      "barre": "Mise en forme",
+      "zone": "Texte",
       "gras": "Gras (Ctrl+B)",
       "gras_court": "G",
       "italique": "Italique (Ctrl+I)",
@@ -1469,6 +1471,8 @@
     "liste": {
       "reduire": "Réduire le panneau",
       "recherche": "Recherche",
+      "retard": "En retard",
+      "vues": "Vues des notes",
       "recherche_aide": "Objet, message",
       "etat": "État",
       "nature": "Nature",
@@ -2300,7 +2304,8 @@
       "titre": "Planning — panneau",
       "autre_fenetre": "Panneau dans une autre fenêtre",
       "deplier": "Déplier le panneau",
-      "badge": "{{onglet}} : {{detail}}"
+      "badge": "{{onglet}} : {{detail}}",
+      "onglet_compte": "{{libelle}} ({{n}})"
     },
     "services": {
       "vue": "Vue : {{services}}",
@@ -2386,7 +2391,10 @@
       "jauge": "Planifié {{planifie}} h sur {{budget}} h",
       "chantier": "Chantier",
       "prevue": "Prévue le",
-      "budget": "Budget {{budget}} h · planifié {{planifie}} h"
+      "budget": "Budget {{budget}} h · planifié {{planifie}} h",
+      "actions": "Actions",
+      "planifier": "Planifier {{element}}…",
+      "planifier_titre": "Planifier… : nouvelle tâche pré-remplie (ressource et date à choisir), sans glisser"
     },
     "alertes": {
       "badge_un": "{{nombre}} alerte à examiner",
@@ -3955,6 +3963,7 @@
       "jour_ferme": "Jour fermé",
       "periode": "Période de fermeture",
       "dates": "Dates de l'année",
+      "annee": "Année",
       "pont": "Pont",
       "fermeture": "Fermeture",
       "sans_libelle": "(sans libellé)",
@@ -5392,6 +5401,10 @@
         "parametres_reprise": {
           "libelle": "Reprise de données (MDE, OptimBTP)",
           "titre": "Remplir une base neuve depuis l'ancien logiciel : simulation, rapport, fusion des doublons, reprise"
+        },
+        "parametres_traitements": {
+          "libelle": "Traitements de la société",
+          "titre": "Tous les traitements longs de la base : état, avancement, arrêt, relance"
         }
       },
       "fenetres": {
@@ -5446,6 +5459,10 @@
       "focalisation_refusee": "Le navigateur ne permet pas de mettre cette fenêtre au premier plan : elle est signalée"
     },
     "raccourcis": {
+      "champ": {
+        "groupe": "Champs de saisie",
+        "ouvrirListe": "Ouvrir la liste de choix du champ"
+      },
       "application": {
         "groupe": "Toute l'application",
         "enregistrer": "Enregistrer la page",
@@ -5593,6 +5610,7 @@
       "perdue_pwa": "Serveur injoignable : consultation des données gardées sur ce poste, enregistrements impossibles",
       "perdue": "L'API ne répond plus : les modifications ne peuvent pas être enregistrées",
       "retrouvee": "API de nouveau connectée",
+      "aller_contenu": "Aller au contenu",
       "injoignable_titre": "Serveur injoignable",
       "reessayer": "Réessayer maintenant",
       "fermeture_refusee": "Le navigateur ne laisse fermer par l'application que les fenêtres qu'elle a ouvertes : fermez celle-ci avec Ctrl+W",
@@ -8369,6 +8387,15 @@
       "bilan": "Bibliothèque : {{bilan}}"
     }
   },
+  "traitements_btp": {
+    "routes": {
+      "administration": "Traitements de la société"
+    },
+    "libelles": {
+      "documents_plusieurs": "Transformation de plusieurs pièces",
+      "reprise": "Reprise de données"
+    }
+  },
   "parametres_btp": {
     "general": {
       "titre": "Paramètres",
@@ -8812,7 +8839,9 @@
         "arreter": "Arrêter",
         "arret_demande": "Arrêt demandé…",
         "confirmer_arret": "Arrêter la reprise en cours ? Tout ce qui a été fait est annulé, rien n'est écrit dans la base.",
-        "perdu": "Le suivi de la reprise est perdu (serveur redémarré ?) : consultez les exécutions ci-dessous.",
+        "en_attente": "Reprise en attente : une autre reprise de cette base se termine d'abord.",
+        "arretee": "Reprise arrêtée à la demande : rien n'a été écrit dans la base.",
+        "interrompue": "Reprise interrompue par l'arrêt du serveur : rien n'a été écrit dans la base. Relancez-la depuis la liste des traitements ou cet écran.",
         "echec": "La reprise s'est arrêtée au bout de {{duree}} sans rapport : rien n'a été écrit dans la base.",
         "etapes": {
           "PREPARATION": "Préparation…",

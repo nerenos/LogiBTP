@@ -1,4 +1,4 @@
-import { ajouterJours, ajouterMois, aujourdhui, completerDate, texteDate } from '../calcul/dates.js';
+import { ajouterJours, ajouterMois, ajouterMinutes, aujourdhui, completerDate, completerDateHeure, texteDate, texteDateHeure } from '../calcul/dates.js';
 import { texte } from '../dictionnaire/index.js';
 
 // Champs de date à saisie abrégée (décision du 31/10/2026, I3 de l'analyse d'ergonomie) : un `<input type="date">` du
@@ -10,6 +10,9 @@ import { texte } from '../dictionnaire/index.js';
 //   - icône du calendrier dans le champ (clic, F4 ou Alt+↓) : calendrier du navigateur ; min / max repris ;
 //   - ↑ / ↓ : jour, mois ou année sous le curseur + ou − 1, `input` à chaque pas, `change` à la sortie ou à Entrée.
 // Un champ marqué `data-natif` reste un champ de date du navigateur.
+// Date et heure (`<input type="datetime-local">`, règle des dates étendue à l'heure) : même principe, texte
+// « JJ/MM/AAAA HH:MM », `value` en « AAAA-MM-JJTHH:MM » ; heure saisie en dernier (« 15/05 8h30 », « t 14h ») ou
+// minuit (`data-heure-defaut` sinon) ; ↑ / ↓ aussi sur l'heure et les minutes ; calendrier date et heure du navigateur.
 
 // Accès à la valeur affichée (texte brut) sous la propriété `value` redéfinie ; lu à la demande (tests sans DOM).
 let descripteur = null;
@@ -18,50 +21,63 @@ const brut = {
   lire: (el) => natif().get.call(el),
   ecrire: (el, v) => natif().set.call(el, v),
 };
-const SELECTEUR = 'input[type="date"]:not([data-natif])';
+const SELECTEUR = 'input:is([type="date"], [type="datetime-local"]):not([data-natif])';
+
+// Règles d'un champ selon son type d'origine : lecture de la saisie, texte affiché, forme complète.
+const MODES = {
+  date: { lire: (t) => completerDate(t), texte: texteDate, complet: /^\d{2}\/\d{2}\/\d{4}$/, place: 'jj/mm/aaaa', aide: 'socle.date.aide' },
+  'datetime-local': {
+    lire: (t, el) => completerDateHeure(t, aujourdhui(), el?.dataset.heureDefaut || '00:00'), texte: texteDateHeure,
+    complet: /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/, place: 'jj/mm/aaaa hh:mm', aide: 'socle.date.aide_heure',
+  },
+};
 
 /** Transforme un `<input type="date">` en champ de date à saisie abrégée (sans effet s'il l'est déjà). */
 export function champDate(el) {
   if (el.dataset.champDate) return el;
+  const type = el.type === 'datetime-local' ? 'datetime-local' : 'date';
+  const mode = MODES[type];
   const initial = brut.lire(el);
   // Valeur annoncée aux pages : un `input` n'est émis que si elle a changé.
   let annoncee = '';
-  el.dataset.champDate = '1';
+  el.dataset.champDate = type === 'date' ? '1' : type;
   el.type = 'text';
   el.autocomplete = 'off';
   el.classList.add('champ-date');
-  if (!el.placeholder) el.placeholder = 'jj/mm/aaaa';
-  if (!el.title) el.title = texte('socle.date.aide');
+  if (type !== 'date') el.classList.add('champ-date-heure');
+  if (!el.placeholder) el.placeholder = mode.place;
+  if (!el.title) el.title = texte(mode.aide);
 
   Object.defineProperty(el, 'value', {
     configurable: true,
     get() {
       // Seule une date complète « JJ/MM/AAAA » (ou un champ vide) a une valeur : une saisie en cours n'en a pas.
       const t = brut.lire(el).trim();
-      return t === '' || /^\d{2}\/\d{2}\/\d{4}$/.test(t) ? (lireTexte(t) ?? '') : '';
+      return t === '' || mode.complet.test(t) ? (lireTexte(t, mode, el) ?? '') : '';
     },
     set(v) {
-      brut.ecrire(el, texteDate(v));
-      annoncee = texteDate(v) ? String(v).slice(0, 10) : '';
+      const t = mode.texte(v);
+      brut.ecrire(el, t);
+      annoncee = t ? (lireTexte(t, mode, el) ?? '') : '';
       el.classList.remove('invalide');
       el.removeAttribute('aria-invalid');
     },
   });
   Object.defineProperty(el, 'valueAsDate', {
     configurable: true,
-    get() { return el.value ? new Date(`${el.value}T00:00:00`) : null; },
+    get() { return el.value ? new Date(type === 'date' ? `${el.value}T00:00:00` : `${el.value}:00`) : null; },
   });
   el.value = initial;
 
   const completer = () => {
     const saisie = brut.lire(el);
-    const iso = completerDate(saisie);
+    const iso = mode.lire(saisie, el);
     if (iso === null) {
       el.classList.add('invalide');
       el.setAttribute('aria-invalid', 'true');
       return false;
     }
-    const affiche = texteDate(iso);
+    const affiche = mode.texte(iso);
     el.classList.remove('invalide');
     el.removeAttribute('aria-invalid');
     if (affiche !== saisie) brut.ecrire(el, affiche);
@@ -89,25 +105,25 @@ export function champDate(el) {
   el.addEventListener('keydown', (e) => {
     // Entrée : le navigateur émet ensuite `change` (champ texte), la saisie est complétée avant.
     if (e.key === 'Enter') { completer(); signaler(); confirmer(); return; }
-    if (e.key === 'F4' || (e.altKey && e.key === 'ArrowDown')) { e.preventDefault(); ouvrirCalendrier(el, signaler); return; }
+    if (e.key === 'F4' || (e.altKey && e.key === 'ArrowDown')) { e.preventDefault(); ouvrirCalendrier(el, signaler, type); return; }
     if (!e.altKey && !e.ctrlKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault();
-      if (decalerDate(el, e.key === 'ArrowUp' ? 1 : -1)) { signaler(); aConfirmer = true; }
+      if (decalerDate(el, e.key === 'ArrowUp' ? 1 : -1, mode)) { signaler(); aConfirmer = true; }
     }
   }, { capture: true });
 
   // Icône de calendrier dessinée dans le champ (comme la flèche des combos) : un clic sur elle ouvre le calendrier.
   el.addEventListener('click', (e) => {
-    if (e.offsetX >= el.clientWidth - 22) ouvrirCalendrier(el, signaler);
+    if (e.offsetX >= el.clientWidth - 22) ouvrirCalendrier(el, signaler, type);
   });
   return el;
 }
 
-/** Texte « JJ/MM/AAAA » d'un champ → « AAAA-MM-JJ », null s'il ne désigne aucune date. */
-function lireTexte(saisie) {
+/** Texte d'un champ (« JJ/MM/AAAA », « JJ/MM/AAAA HH:MM ») → valeur ISO, null s'il ne désigne aucune date. */
+function lireTexte(saisie, mode = MODES.date, el = null) {
   const t = String(saisie ?? '').trim();
   if (t === '') return '';
-  return completerDate(t);
+  return mode.lire(t, el);
 }
 
 // Parties du texte « JJ/MM/AAAA » (positions du curseur) et leur décalage d'un pas.
@@ -116,21 +132,29 @@ const PARTIES = [
   { debut: 3, fin: 5, decaler: (iso, n) => ajouterMois(iso, n) },
   { debut: 6, fin: 10, decaler: (iso, n) => ajouterMois(iso, 12 * n) },
 ];
+// Date et heure : jour, mois, année (date gardée avec son heure), puis heures et minutes.
+const avecHeure = (f) => (iso, n) => `${f(iso.slice(0, 10), n)}${iso.slice(10)}`;
+const PARTIES_HEURE = [
+  ...PARTIES.map((p) => ({ ...p, decaler: avecHeure(p.decaler) })),
+  { debut: 11, fin: 13, decaler: (iso, n) => ajouterMinutes(iso, 60 * n) },
+  { debut: 14, fin: 16, decaler: (iso, n) => ajouterMinutes(iso, n) },
+];
 
 /**
  * ↑ / ↓ : jour, mois ou année sous le curseur + ou − 1 (le jour passe au mois voisin, le 31 ramené à la fin du mois) ;
  * curseur laissé à sa place ; saisie complétée d'abord, champ vide → aujourd'hui, saisie impossible ou sortie de
  * min / max : sans effet.
  */
-function decalerDate(el, sens) {
+function decalerDate(el, sens, mode = MODES.date) {
   if (el.readOnly || el.disabled) return false;
-  const saisie = completerDate(brut.lire(el));
+  const saisie = mode.lire(brut.lire(el), el);
   if (saisie === null) return false;
   const position = el.selectionStart ?? 0;
-  const partie = PARTIES.find((p) => position <= p.fin) ?? PARTIES[2];
-  const iso = saisie === '' ? aujourdhui() : partie.decaler(saisie, sens);
+  const parties = mode === MODES.date ? PARTIES : PARTIES_HEURE;
+  const partie = parties.find((p) => position <= p.fin) ?? parties.at(-1);
+  const iso = saisie === '' ? mode.lire('t', el) : partie.decaler(saisie, sens);
   if ((el.min && iso < el.min) || (el.max && iso > el.max)) return false;
-  brut.ecrire(el, texteDate(iso));
+  brut.ecrire(el, mode.texte(iso));
   el.classList.remove('invalide');
   el.removeAttribute('aria-invalid');
   el.setSelectionRange(position, position);
@@ -138,10 +162,10 @@ function decalerDate(el, sens) {
 }
 
 /** Calendrier du navigateur (champ de date caché, showPicker) ; le choix est écrit dans le champ. */
-function ouvrirCalendrier(el, signaler) {
+function ouvrirCalendrier(el, signaler, type = 'date') {
   if (el.readOnly || el.disabled) return;
   const cache = document.createElement('input');
-  cache.type = 'date';
+  cache.type = type;
   cache.dataset.natif = '1';
   cache.className = 'champ-date-cache';
   cache.tabIndex = -1;
@@ -152,7 +176,7 @@ function ouvrirCalendrier(el, signaler) {
   const retirer = () => cache.remove();
   cache.addEventListener('change', () => {
     if (cache.value) {
-      brut.ecrire(el, texteDate(cache.value));
+      brut.ecrire(el, MODES[type].texte(cache.value));
       el.classList.remove('invalide');
       if (signaler()) el.dispatchEvent(new Event('change', { bubbles: true }));
     }

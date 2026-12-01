@@ -33,6 +33,18 @@ declarerRaccourcis('liste', {
     saisie: { libelle: texte('liste.raccourcis.saisie'), defaut: [] },
   },
 });
+// Saisie dans une cellule (mode Saisie) : touches de l'éditeur en place (groupe liste_saisie, personnalisable).
+declarerRaccourcis('liste_saisie', {
+  libelle: texte('liste.raccourcis.saisie_groupe'),
+  actions: {
+    validerBas: { libelle: texte('liste.raccourcis.saisie_valider_bas'), defaut: 'Enter' },
+    validerHaut: { libelle: texte('liste.raccourcis.saisie_valider_haut'), defaut: 'Shift+Enter' },
+    validerDroite: { libelle: texte('liste.raccourcis.saisie_valider_droite'), defaut: 'Tab' },
+    validerGauche: { libelle: texte('liste.raccourcis.saisie_valider_gauche'), defaut: 'Shift+Tab' },
+    annuler: { libelle: texte('liste.raccourcis.saisie_annuler'), defaut: 'Escape' },
+  },
+});
+let instances = 0;
 /** Fonctions de la page (hors focus de la liste). */
 const ACTIONS_PAGE = new Set(['rechercher', 'creer', 'actualiser', 'saisie']);
 /** Touches d'une action suivies des gestes de souris : « Entrée · double-clic ». */
@@ -118,6 +130,7 @@ export class ListeDonnees {
     this.generation = 0;
     this.marques = new Map();      // id → 'nouvelle' | 'modifiee'
     this.selection = null;         // ligne courante (Entrée, ↑↓, saisie)
+    this.prefixeId = `liste-${++instances}`;
     this.selections = new Set();   // lignes sélectionnées (Ctrl+clic, Maj+clic, Maj+↑↓) : glisser plusieurs lignes
     this.ancre = null;
     this.#construire();
@@ -154,7 +167,7 @@ export class ListeDonnees {
       <div class="liste-barre">
         <button type="button" data-action="concevoir" title="${texteHtml('liste.liste.concevoir')}">${iconeHtml('liste_saisie')}</button>
         <span class="liste-groupe liste-groupe-recherche">
-          <input type="search" class="liste-recherche" placeholder="${texteHtml('liste.liste.rechercher')}" title="${texteHtml('liste.liste.rechercher_aide')}">
+          <input type="search" class="liste-recherche" aria-label="${texteHtml('liste.liste.rechercher_aide')}" placeholder="${texteHtml('liste.liste.rechercher')}" title="${texteHtml('liste.liste.rechercher_aide')}">
           <span class="liste-filtres-vue" hidden></span>
           <span class="liste-compteur"></span>
         </span>
@@ -181,7 +194,7 @@ export class ListeDonnees {
       <p class="liste-erreurs" hidden></p>
       <div class="liste-indicateurs" hidden></div>
       <div class="liste-corps">
-        <div class="liste-zone" tabindex="0">
+        <div class="liste-zone" tabindex="0" role="group">
           <table class="liste-table"><colgroup></colgroup><thead></thead><tbody></tbody></table>
           <div class="liste-suite"></div>
         </div>
@@ -189,10 +202,10 @@ export class ListeDonnees {
         <aside class="liste-panneau">
           <header>
             <span class="liste-panneau-titre">${texteHtml('liste.liste.segments')}</span>
-            <button type="button" data-dock="gauche" title="${texteHtml('liste.liste.dock.gauche')}">${iconeHtml('liste_ancrer_gauche')}</button>
-            <button type="button" data-dock="bas" title="${texteHtml('liste.liste.dock.bas')}">${iconeHtml('liste_ancrer_bas')}</button>
-            <button type="button" data-dock="droite" title="${texteHtml('liste.liste.dock.droite')}">${iconeHtml('liste_ancrer_droite')}</button>
-            <button type="button" data-action="reduire">${iconeHtml('liste_reduire')}</button>
+            <button type="button" data-dock="gauche" class="bouton-icone" aria-pressed="false" title="${texteHtml('liste.liste.dock.gauche')}">${iconeHtml('liste_ancrer_gauche')}</button>
+            <button type="button" data-dock="bas" class="bouton-icone" aria-pressed="false" title="${texteHtml('liste.liste.dock.bas')}">${iconeHtml('liste_ancrer_bas')}</button>
+            <button type="button" data-dock="droite" class="bouton-icone" aria-pressed="false" title="${texteHtml('liste.liste.dock.droite')}">${iconeHtml('liste_ancrer_droite')}</button>
+            <button type="button" data-action="reduire" class="bouton-icone">${iconeHtml('liste_reduire')}</button>
           </header>
           <div class="liste-panneau-contenu">
             <div class="liste-panneau-specifique" hidden></div>
@@ -722,10 +735,14 @@ export class ListeDonnees {
     c.classList.toggle('dock-reduit', !!this.prefs.reduit);
     c.style.setProperty('--panneau-largeur', `${this.prefs.largeur}px`);
     c.style.setProperty('--panneau-hauteur', `${this.prefs.hauteur}px`);
-    this.racine.querySelectorAll('[data-dock]').forEach((b) => b.classList.toggle('actif', b.dataset.dock === this.prefs.dock));
+    this.racine.querySelectorAll('[data-dock]').forEach((b) => {
+      b.classList.toggle('actif', b.dataset.dock === this.prefs.dock);
+      b.setAttribute('aria-pressed', String(b.dataset.dock === this.prefs.dock));
+    });
     const b = this.racine.querySelector('.liste-panneau [data-action="reduire"]');
-    b.textContent = icone(this.prefs.reduit ? 'liste_agrandir' : 'liste_reduire');
+    b.innerHTML = iconeHtml(this.prefs.reduit ? 'liste_agrandir' : 'liste_reduire');
     b.title = texte(this.prefs.reduit ? 'liste.liste.panneau_agrandir' : 'liste.liste.panneau_reduire');
+    b.setAttribute('aria-label', b.title);
     const t = this.racine.querySelector('[data-action="tout"]');
     t.classList.toggle('actif', !!this.modeTout);
     t.setAttribute('aria-pressed', String(!!this.modeTout));
@@ -819,16 +836,16 @@ export class ListeDonnees {
       return `<div class="segment${reduit ? ' reduit' : ''}" data-segment="${echapper(s.colonne)}">
         <button type="button" class="segment-titre" data-replier aria-expanded="${!reduit}"
           title="${texteHtml(reduit ? 'liste.liste.segment_deplier' : 'liste.liste.segment_reduire')}"><span class="segment-chevron">${iconeHtml(reduit ? 'liste_segment_replie' : 'liste_segment_deplie')}</span>${echapper(titre.replace(/\n/g, ' '))}${actives.size ? ` <small class="segment-filtre">(${actives.size})</small>` : ''}</button>
-        <span class="segment-valeurs"${reduit ? ' hidden' : ''}><button type="button" data-tout class="${actives.size ? '' : 'actif'}">${texteHtml('liste.liste.segment_tous')}</button>
+        <span class="segment-valeurs"${reduit ? ' hidden' : ''}><button type="button" data-tout class="${actives.size ? '' : 'actif'}" aria-pressed="${!actives.size}">${texteHtml('liste.liste.segment_tous')}</button>
         ${comptes[i].map((c) => {
           const libelle = c.valeur === null ? texte('liste.liste.vide') : col ? this.modele.texte(c.valeur, col) || c.valeur : c.valeur;
           const bulle = c.horsFiltre ? texte('liste.liste.segment_hors_filtre', { libelle })
             : calcules[i].partiel ? texte('liste.liste.segment_partiel', { libelle }) : libelle;
           return `<button type="button" data-valeur="${c.valeur === null ? '' : echapper(c.valeur)}" data-vide="${c.valeur === null}"
-            class="${actives.has(c.valeur) ? 'actif' : ''}${c.horsFiltre ? ' hors-filtre' : ''}" title="${echapper(bulle)}">${this.#imageSegment(col, c.valeur)}${echapper(libelle)} <small>${c.nombre}${calcules[i].partiel && !c.horsFiltre ? '+' : ''}</small></button>`;
+            class="${actives.has(c.valeur) ? 'actif' : ''}${c.horsFiltre ? ' hors-filtre' : ''}" aria-pressed="${actives.has(c.valeur)}" title="${echapper(bulle)}">${this.#imageSegment(col, c.valeur)}${echapper(libelle)} <small>${c.nombre}${calcules[i].partiel && !c.horsFiltre ? '+' : ''}</small></button>`;
         }).join('')}
         ${[...actives].filter((v) => !comptes[i].some((c) => c.valeur === v)).map((v) =>
-          `<button type="button" class="actif" data-valeur="${echapper(v ?? '')}" data-vide="${v === null}">${echapper(v ?? texte('liste.liste.vide'))} <small>0</small></button>`).join('')}
+          `<button type="button" class="actif" aria-pressed="true" data-valeur="${echapper(v ?? '')}" data-vide="${v === null}">${echapper(v ?? texte('liste.liste.vide'))} <small>0</small></button>`).join('')}
       </span></div>`;
     }).join('');
     zone.querySelectorAll('[data-segment]').forEach((div) => {
@@ -890,6 +907,7 @@ export class ListeDonnees {
   // ---------------------------------------------------------------- en-têtes, tri, filtres
 
   #rendreEntete() {
+    this.zone.setAttribute('aria-label', this.vue?.vli_nom ?? texte('liste.raccourcis.groupe'));
     const visibles = this.#visibles();
     const thead = this.table.tHead;
     const tr = document.createElement('tr');
@@ -911,6 +929,8 @@ export class ListeDonnees {
       const triL = this.triLocal?.code === c.code ? this.triLocal : null;
       const sens = triL?.sens ?? triB?.sens ?? null;
       const actif = filtreActif(this.filtres.get(c.code));
+      // Tri annoncé sur l'en-tête (aria-sort) ; boutons nommés par leur infobulle (icône décorative).
+      if (sens) th.setAttribute('aria-sort', sens === 'asc' ? 'ascending' : 'descending');
       th.innerHTML = `<div class="liste-th">
         <span class="liste-th-titre">${echapper(c.titre ?? c.code)}</span>
         <span class="liste-poignee" title="${texteHtml('liste.liste.poignee')}"></span>
@@ -998,6 +1018,9 @@ export class ListeDonnees {
     const tr = document.createElement('tr');
     const id = String(ligne._id);
     tr.dataset.id = id;
+    // Ligne désignée par aria-activedescendant de la zone (ligne courante annoncée au lecteur d'écran).
+    tr.id = `${this.prefixeId}-${id}`;
+    tr.setAttribute('aria-selected', 'false');
     const marque = this.marques.get(id);
     if (marque) tr.classList.add(marque);
     if (this.glisser?.({ ligne, definition: this.definition })) {
@@ -1349,7 +1372,9 @@ export class ListeDonnees {
     for (const tr of this.corps.rows) {
       tr.classList.toggle('selectionnee', this.selections.has(tr.dataset.id));
       tr.classList.toggle('courante', tr.dataset.id === id);
+      tr.setAttribute('aria-selected', String(this.selections.has(tr.dataset.id)));
     }
+    this.#majLigneActive();
     this.corps.querySelector(`tr[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
     this.#majActionsElements();
   }
@@ -1416,6 +1441,12 @@ export class ListeDonnees {
   }
 
   /** Raccourcis des lignes (groupe liste), la liste ayant le focus. */
+  /** Ligne courante désignée par la zone (aria-activedescendant), retirée si elle n'est plus affichée. */
+  #majLigneActive() {
+    const tr = this.selection == null ? null : this.corps.querySelector(`tr[data-id="${CSS.escape(this.selection)}"]`);
+    if (tr) this.zone.setAttribute('aria-activedescendant', tr.id); else this.zone.removeAttribute('aria-activedescendant');
+  }
+
   #clavier(e) {
     if (e.target !== this.zone) return;
     const action = actionDe(e, 'liste');
@@ -1474,7 +1505,11 @@ export class ListeDonnees {
     this.#selectionner(ids[0]);
     this.#selectionner(ids[ids.length - 1], { etendre: true });
     this.selection = courante;
-    for (const tr of this.corps.rows) tr.classList.toggle('courante', tr.dataset.id === courante);
+    for (const tr of this.corps.rows) {
+      tr.classList.toggle('courante', tr.dataset.id === courante);
+      tr.setAttribute('aria-selected', String(this.selections.has(tr.dataset.id)));
+    }
+    this.#majLigneActive();
   }
 
   /** Lignes sélectionnées (données), dans l'ordre affiché ; sans sélection multiple, la ligne courante. */
@@ -1568,9 +1603,13 @@ export class ListeDonnees {
       if (mouvement) this.#saisieSuivante(id, code, mouvement);
     };
     ed.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fini = true; this.#rendreLigne(id); this.zone.focus(); }
-      else if (e.key === 'Enter' && !(ed.tagName === 'TEXTAREA' && (e.shiftKey || e.altKey))) { e.preventDefault(); terminer(e.shiftKey ? 'haut' : 'bas'); }
-      else if (e.key === 'Tab') { e.preventDefault(); terminer(e.shiftKey ? 'gauche' : 'droite'); }
+      const action = actionDe(e, 'liste_saisie');
+      if (!action) return;
+      // Zone de texte : Maj+Entrée (ou Alt+Entrée) garde le retour à la ligne.
+      if (ed.tagName === 'TEXTAREA' && (action === 'validerHaut' || e.altKey) && e.key === 'Enter') return;
+      e.preventDefault();
+      if (action === 'annuler') { e.stopPropagation(); fini = true; this.#rendreLigne(id); this.zone.focus(); return; }
+      terminer({ validerBas: 'bas', validerHaut: 'haut', validerDroite: 'droite', validerGauche: 'gauche' }[action]);
     });
     // Combo : un choix à la souris termine la saisie.
     if (ed.resoudre) ed.addEventListener('change', () => terminer(null));

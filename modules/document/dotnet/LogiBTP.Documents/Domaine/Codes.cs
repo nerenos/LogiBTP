@@ -133,3 +133,9 @@ public static class ErreursZoneEntete
     public const string Obligatoire = "ZONE_OBLIGATOIRE";
     public const string ValeurInvalide = "ZONE_VALEUR_INVALIDE";
 }
+
+/// <summary>Traitements longs du module Document (↔ TRAITEMENT_DOCUMENT du js).</summary>
+public static class TraitementsDocument
+{
+    public const string TransformationMultiple = "documents.plusieurs";
+}

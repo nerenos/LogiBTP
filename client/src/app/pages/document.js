@@ -59,11 +59,11 @@ const enteteDock = (titre, fermer = '') => `
         <header class="dock-entete">
           <span class="dock-titre">${titre}</span>
           <div class="dock-boutons">
-            <button data-dock="gauche" title="${texteHtml('document_btp.page.dock.gauche')}">${iconeHtml('document_btp_ancrer_gauche')}</button>
-            <button data-dock="bas" title="${texteHtml('document_btp.page.dock.bas')}">${iconeHtml('document_btp_ancrer_bas')}</button>
-            <button data-dock="droite" title="${texteHtml('document_btp.page.dock.droite')}">${iconeHtml('document_btp_ancrer_droite')}</button>
-            <button data-action="reduire" title="${texteHtml('document_btp.page.dock.reduire')}">${iconeHtml('document_reduire')}</button>
-            ${fermer ? `<button data-action="fermer" title="${fermer}">${iconeHtml('retirer')}</button>` : ''}
+            <button type="button" data-dock="gauche" aria-pressed="false" title="${texteHtml('document_btp.page.dock.gauche')}" aria-label="${texteHtml('document_btp.page.dock.gauche')}">${iconeHtml('document_btp_ancrer_gauche')}</button>
+            <button type="button" data-dock="bas" aria-pressed="false" title="${texteHtml('document_btp.page.dock.bas')}" aria-label="${texteHtml('document_btp.page.dock.bas')}">${iconeHtml('document_btp_ancrer_bas')}</button>
+            <button type="button" data-dock="droite" aria-pressed="false" title="${texteHtml('document_btp.page.dock.droite')}" aria-label="${texteHtml('document_btp.page.dock.droite')}">${iconeHtml('document_btp_ancrer_droite')}</button>
+            <button type="button" data-action="reduire" title="${texteHtml('document_btp.page.dock.reduire')}" aria-label="${texteHtml('document_btp.page.dock.reduire')}">${iconeHtml('document_reduire')}</button>
+            ${fermer ? `<button type="button" data-action="fermer" title="${fermer}" aria-label="${fermer}">${iconeHtml('retirer')}</button>` : ''}
           </div>
         </header>`;
 const separateur = (cote) => `<div class="separateur" data-sep="${cote}" title="${texteHtml('document_btp.page.separateur')}"></div>`;
@@ -74,11 +74,11 @@ const gabarit = () => `
       <button role="tab" data-onglet-vue="entete" title="${texteHtml('document_btp.page.onglets.entete_aide', { raccourci: libelleRaccourci('ongletEntete', 'document') })}">${texteHtml('document_btp.page.onglets.entete')}</button>
       <button role="tab" data-onglet-vue="reglements" data-titre="${texteHtml('document_btp.page.onglets.reglements')}" data-court="${texteHtml('document_btp.page.onglets.reglements_court')}" data-aide="${texteHtml('document_btp.page.onglets.reglements_aide', { raccourci: libelleRaccourci('ongletReglements', 'document') })}" title="${texteHtml('document_btp.page.onglets.reglements_aide', { raccourci: libelleRaccourci('ongletReglements', 'document') })}">${texteHtml('document_btp.page.onglets.reglements')}</button>
       <button role="tab" data-onglet-vue="lignes" title="${texteHtml('document_btp.page.onglets.lignes_aide', { raccourci: libelleRaccourci('ongletLignes', 'document') })}">${texteHtml('document_btp.page.onglets.lignes')}</button>
-      <button role="tab" data-onglet-vue="analyse" title="${texteHtml('document_btp.page.onglets.analyse_aide', { raccourci: libelleRaccourci('ongletAnalyse', 'document') })}">${iconeHtml('document_btp_analyse')}</button>
-      <button role="tab" data-onglet-vue="pieces" title="${texteHtml('document_btp.page.onglets.pieces_aide', { raccourci: libelleRaccourci('ongletPieces', 'document') })}">${iconeHtml('navigation_btp_ged')}</button>
-      <button role="tab" data-onglet-vue="suivi" title="${texteHtml('document_btp.page.onglets.suivi_aide', { raccourci: libelleRaccourci('ongletSuivi', 'document') })}">${iconeHtml('document_btp_suivi')}</button>
-      <button role="tab" data-onglet-vue="chronologie" hidden title="${texteHtml('document_btp.page.onglets.chronologie_aide', { raccourci: libelleRaccourci('ongletChronologie', 'document') })}">${iconeHtml('document_btp_chronologie')}</button>
-      <button role="tab" data-onglet-vue="options" title="${texteHtml('document_btp.page.onglets.options_aide', { raccourci: libelleRaccourci('ongletOptions', 'document') })}">${iconeHtml('document_btp_options')}</button>
+      <button role="tab" data-onglet-vue="analyse" title="${texteHtml('document_btp.page.onglets.analyse_aide', { raccourci: libelleRaccourci('ongletAnalyse', 'document') })}" aria-label="${texteHtml('document_btp.page.onglets.analyse_aide', { raccourci: libelleRaccourci('ongletAnalyse', 'document') })}">${iconeHtml('document_btp_analyse')}</button>
+      <button role="tab" data-onglet-vue="pieces" title="${texteHtml('document_btp.page.onglets.pieces_aide', { raccourci: libelleRaccourci('ongletPieces', 'document') })}" aria-label="${texteHtml('document_btp.page.onglets.pieces_aide', { raccourci: libelleRaccourci('ongletPieces', 'document') })}">${iconeHtml('navigation_btp_ged')}</button>
+      <button role="tab" data-onglet-vue="suivi" title="${texteHtml('document_btp.page.onglets.suivi_aide', { raccourci: libelleRaccourci('ongletSuivi', 'document') })}" aria-label="${texteHtml('document_btp.page.onglets.suivi_aide', { raccourci: libelleRaccourci('ongletSuivi', 'document') })}">${iconeHtml('document_btp_suivi')}</button>
+      <button role="tab" data-onglet-vue="chronologie" hidden title="${texteHtml('document_btp.page.onglets.chronologie_aide', { raccourci: libelleRaccourci('ongletChronologie', 'document') })}" aria-label="${texteHtml('document_btp.page.onglets.chronologie_aide', { raccourci: libelleRaccourci('ongletChronologie', 'document') })}">${iconeHtml('document_btp_chronologie')}</button>
+      <button role="tab" data-onglet-vue="options" title="${texteHtml('document_btp.page.onglets.options_aide', { raccourci: libelleRaccourci('ongletOptions', 'document') })}" aria-label="${texteHtml('document_btp.page.onglets.options_aide', { raccourci: libelleRaccourci('ongletOptions', 'document') })}">${iconeHtml('document_btp_options')}</button>
     </nav>
     <div class="groupe groupe-outils">
       <button data-action="annuler" title="${texteHtml('document_btp.page.annuler')}">${iconeHtml('document_btp_annuler')}</button>
@@ -89,8 +89,8 @@ const gabarit = () => `
       <button data-action="suivant" hidden>${iconeHtml('suivant')}</button>
     </div>
     <span class="groupe groupe-outils" data-vues></span>
-    <span class="groupe groupe-outils"><button data-basculer-dock="plan" title="${texteHtml('document_btp.page.plan_aide')}">${iconeHtml('document_btp_plan')} ${texteHtml('document_btp.page.plan')}</button>
-      <button data-basculer-dock="notifications" class="compteur-notifications" title="${texteHtml('document_btp.page.notifications_aide')}">${iconeHtml('avertissement')} 0</button>
+    <span class="groupe groupe-outils"><button type="button" data-basculer-dock="plan" aria-pressed="false" title="${texteHtml('document_btp.page.plan_aide')}">${iconeHtml('document_btp_plan')} ${texteHtml('document_btp.page.plan')}</button>
+      <button type="button" data-basculer-dock="notifications" aria-pressed="false" class="compteur-notifications" title="${texteHtml('document_btp.page.notifications_aide')}">${iconeHtml('avertissement')} 0</button>
       <button data-action="rechercher" title="${texteHtml('document_btp.page.rechercher')}">${iconeHtml('rechercher')}</button></span>
     <!-- Calé à droite : Enregistrer (clic) et ses suites dans le menu ▾, puis Aperçu, Envoyer, Fermer en icônes. -->
     <div class="groupe groupe-outils barre-droite">
@@ -124,7 +124,7 @@ const gabarit = () => `
   <div class="document-completude-fe" hidden></div>
   <div class="document-envoi-fe" hidden></div>
   <div class="document-agent" hidden></div>
-  <main class="document-zone">
+  <div class="document-zone">
     <section id="vue-entete" class="vue vue-entete" role="tabpanel">
       <div id="entete" class="panneau entete"></div>
       <section id="totaux-entete" class="panneau totaux-entete"></section>
@@ -179,7 +179,7 @@ const gabarit = () => `
         <div class="dock-contenu"><section id="notifications"></section></div>
       </aside>
     </section>
-  </main>
+  </div>
   <aside id="metre" class="tiroir" hidden></aside>`;
 
 /**

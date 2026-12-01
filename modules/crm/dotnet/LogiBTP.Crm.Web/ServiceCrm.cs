@@ -82,8 +82,9 @@ public partial class ServiceCrm(CrmDbContext db, SpecialisationCrm specialisatio
             await specialisation.ServicesAsync(db, ct), await TypesNotes(ct));
     }
 
-    /// <summary>Éléments de l'application décrits (libellé, page, icône).</summary>
-    public Task<List<ElementDecrit>> Decrire(List<ElementCrm> elements, CancellationToken ct) => DecrireAsync(elements.Take(200).ToList(), ct);
+    /// <summary>Éléments de l'application décrits (libellé, page, icône) ; un élément sans type ni identifiant est ignoré.</summary>
+    public Task<List<ElementDecrit>> Decrire(List<ElementCrm> elements, CancellationToken ct) =>
+        DecrireAsync(elements.Where(e => e is not null && !string.IsNullOrWhiteSpace(e.Type) && !string.IsNullOrWhiteSpace(e.Id)).Take(200).ToList(), ct);
 
     /// <summary>
     /// Éléments décrits : ceux du module (notes, demandes) par lui-même, les autres par la spécialisation ; un élément

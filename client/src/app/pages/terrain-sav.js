@@ -104,7 +104,7 @@ export class PageSavTerrain extends PageBase {
     const champ = this.conteneur.querySelector('[data-eq-recherche]');
     if (!champ.dataset.branche) {
       champ.dataset.branche = '1';
-      champ.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this.#equipements(champ.value.trim()); } });
+      champ.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.#equipements(champ.value.trim()); } });
     }
     let liste = [];
     try { liste = await api.terrain.equipementsSav(recherche, this.ordre); } catch { this.avecEquipement = false; zone.textContent = ''; return; }

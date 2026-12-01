@@ -20,6 +20,7 @@ public static class EcrituresBtp
         // Session, préférences et connexions.
         new("/api/auth", Session), new("/api/oauth", Session), new("/api/preferences", Session),
         new("/api/notifications", Session), new("/api/notifications/executer", Lot),
+        new("/api/traitements/{id}/arreter", Action), new("/api/traitements/{id}/relancer", Action),
         new("/api/listes/vues", Session), new("/api/rentabilite/vues", Session), new("/api/planning/vues", Session),
 
         // Lectures par POST (critères ou contenu dans le corps).
@@ -36,7 +37,7 @@ public static class EcrituresBtp
         new("/api/fiches/{type}/{id}/verrou", Action), new("/api/fiches/{type}/code", Lecture),
         new("/api/fiches/{type}/chrono", Parametrage), new("/api/fiches/{type}/parametrage", Parametrage),
         new("/api/champs-supplementaires", Parametrage),
-        new("/api/reprise/executer", Lot), new("/api/reprise/tache/arreter", Action), new("/api/reprise/fusions/{source}", Parametrage),
+        new("/api/reprise/executer", Lot), new("/api/reprise/fusions/{source}", Parametrage),
         new("/api/documents", Document), new("/api/documents/{id}", Document), new("/api/documents/{id}/copie", Document),
         new("/api/documents/{id}/indices", Document), new("/api/documents/{id}/transformer", Document),
         new("/api/documents/{id}/*", Action),

@@ -2,10 +2,10 @@ import { texte, texteHtml, pluriel, icone, iconeHtml } from '@logibtp/socle/dict
 import { SUJET_FENETRE } from '../codes.js';
 import { dateLocale } from '@logibtp/socle';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, creerCombo, formatNombre, formatDate } from '@logibtp/socle/ui';
+import { echapper, creerCombo, formatNombre, formatDate, activerOnglets } from '@logibtp/socle/ui';
 import { ETATS_DEMANDE, ETATS_DEMANDE_CLOS, MOTIFS_SANS_SUITE } from '@logibtp/crm';
 import { api } from '../api.js';
-import { lienElement } from '../crm/crm.js';
+import { lienElement, marqueRetard } from '../crm/crm.js';
 
 const VUES = [
   { code: 'mes', libelle: texte('crm_btp.demandes.vues.mes.libelle'), aide: texte('crm_btp.demandes.vues.mes.aide') },
@@ -34,6 +34,7 @@ export class PageDemandesCrm extends PageBase {
       <div class="crm-filtres"><input type="search" data-recherche placeholder="${texteHtml('crm_btp.demandes.recherche')}" value="${echapper(this.filtre.recherche)}"><span data-etat></span>
         <button type="button" class="principal" data-nouvelle title="${texteHtml('crm_btp.demandes.nouvelle_titre')}">${iconeHtml('ajouter')} ${texteHtml('crm_btp.demandes.nouvelle')}</button></div>
       <div data-corps></div></div>`;
+    activerOnglets(this.conteneur.querySelector('.crm-vues'), { selecteur: '[data-vue]', panneau: () => this.conteneur.querySelector('[data-corps]') });
     const $ = (s) => this.conteneur.querySelector(s);
     this.conteneur.querySelectorAll('[data-vue]').forEach((b) => b.addEventListener('click', () => { this.filtre.vue = b.dataset.vue; this.filtre.page = 1; this.charger(); }));
     const etat = creerCombo({ options: [{ valeur: 'ouvertes', libelle: texte('crm_btp.liste.ouvertes') }, ...ETATS_DEMANDE], valeur: this.filtre.etat });
@@ -71,7 +72,7 @@ export class PageDemandesCrm extends PageBase {
         const clos = ETATS_DEMANDE_CLOS.includes(d.etat);
         return `<tr class="${clos ? 'discret' : ''}"><td><a href="/crm/demande/${d.id}">${echapper(d.numero)}</a></td><td>${echapper(d.objet)}${d.nb_notes ? ` <span class="aide">${iconeHtml('crm_btp_note')} ${d.nb_notes}</span>` : ''}</td>
           <td>${lienElement(d.tiers)}</td><td>${pastilleDemande(d)}</td><td>${echapper(d.responsable ?? (d.service ? texte('crm_btp.liste.service_a_prendre', { service: d.service }) : ''))}</td>
-          <td class="${!clos && d.echeance && d.echeance < aujourdhui ? 'crm-retard' : ''}">${d.echeance ? formatDate(d.echeance) : ''}</td>
+          <td class="${!clos && d.echeance && d.echeance < aujourdhui ? 'crm-retard' : ''}">${!clos && d.echeance && d.echeance < aujourdhui ? marqueRetard() : ''}${d.echeance ? formatDate(d.echeance) : ''}</td>
           <td class="nombre">${formatNombre(d.montant_estime, 0)}</td><td>${lienElement(d.cible)}</td>
           <td>${d.a_prendre ? `<button type="button" data-prendre="${d.id}">${texteHtml('crm_btp.liste.prendre')}</button>` : ''}</td></tr>`;
       }).join('')}</tbody></table>

@@ -82,7 +82,8 @@ export class PageEquipement extends PageBase {
   /** Champs de saisie : combos article (création seulement) et chantier, tiers, valeurs de l'équipement. */
   #champs(z) {
     const e = this.eq;
-    const val = (sel, v) => { z.querySelector(sel).value = v ?? ''; };
+    // Champ absent selon le mode (date de retrait en modification seulement) : rien à remplir.
+    const val = (sel, v) => { const c = z.querySelector(sel); if (c) c.value = v ?? ''; };
     val('[data-numero]', e?.numero); val('[data-libelle]', e?.libelle); val('[data-pose]', e?.pose?.slice(0, 10)); val('[data-mois]', e?.garantie_mois);
     val('[data-retrait]', new Date().toISOString().slice(0, 10));
     val('[data-fin]', e?.fin_garantie_saisie?.slice(0, 10)); val('[data-commentaire]', e?.commentaire);

@@ -34,6 +34,9 @@ public sealed class OptionsSocietes
 public sealed class PorteeSociete
 {
     public SocieteCourante? Imposee { get; set; }
+
+    /// <summary>Délai des commandes SQL de la portée (traitement long, Q19) ; null : celui du pilote. Lu à la création de la connexion de la portée.</summary>
+    public TimeSpan? DelaiCommandes { get; set; }
 }
 
 public sealed class SocieteConfiguree
@@ -113,10 +116,12 @@ public static class ExtensionsSocietes
     /// Portée de services travaillant sur la base d'une société donnée, hors requête HTTP (tâche de fond) : les
     /// contextes EF et services de la portée prennent la connexion de cette société.
     /// </summary>
-    public static AsyncServiceScope CreerPorteeSociete(this IServiceProvider services, SocieteCourante societe)
+    public static AsyncServiceScope CreerPorteeSociete(this IServiceProvider services, SocieteCourante societe, TimeSpan? delaiCommandes = null)
     {
         var portee = services.CreateAsyncScope();
-        portee.ServiceProvider.GetRequiredService<PorteeSociete>().Imposee = societe;
+        var p = portee.ServiceProvider.GetRequiredService<PorteeSociete>();
+        p.Imposee = societe;
+        p.DelaiCommandes = delaiCommandes;
         return portee;
     }
 

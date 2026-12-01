@@ -6,7 +6,7 @@ import { echapper, creerCombo, confirmer, formatDate } from '@logibtp/socle/ui';
 import { ExplorateurGed } from '@logibtp/ged/ui';
 import { choisirPersonne } from '@logibtp/annuaire/ui';
 import { api } from '../api.js';
-import { zoneRiche, lienElement } from '../crm/crm.js';
+import { zoneRiche, lienElement, marqueRetard } from '../crm/crm.js';
 import { PanneauSuivi } from '../crm/panneau-suivi.js';
 import { extraireNomPlan, caseTerrainPlan } from '@logibtp/crm';
 import { pastillePlan } from './crm-plans.js';
@@ -136,7 +136,7 @@ export class PagePlanCrm extends PageBase {
       ${(() => { const f = this.pieces.filter((x) => i.rge_id && x.repertoire_id === i.rge_id && x.id !== i.dge_id); return f.length ? `<ul class="crm-liens">${f.map((x) => `<li>${iconeHtml('crm_btp_document')} <a href="/ged/${x.id}">${echapper(x.titre)}</a></li>`).join('')}</ul>` : ''; })()}
       ${i.visas.length ? `<table class="crm-table"><thead><tr><th>${texteHtml('crm_btp.demandes.tiers')}</th><th>${texteHtml('crm_btp.plan.attendu_le')}</th><th>${texteHtml('crm_btp.diffusion.visa')}</th><th>${texteHtml('crm_btp.plan.recu_le')}</th><th>${texteHtml('crm_btp.plan.observation')}</th><th>${texteHtml('crm_btp.plan.retour')}</th><th></th></tr></thead><tbody>
         ${i.visas.map((v) => `<tr data-visa="${v.id}"><td>${lienElement(v.tiers)}${v.contact ? `<br><small>${lienElement(v.contact)}</small>` : ''}${v.diffusion_numero ? `<br><small class="aide">${echapper(v.diffusion_numero)}</small>` : ''}</td>
-          <td class="${!v.statut && v.attendu_le && v.attendu_le < aujourdhui() ? 'crm-retard' : ''}">${formatDate(v.attendu_le)}</td>
+          <td class="${!v.statut && v.attendu_le && v.attendu_le < aujourdhui() ? 'crm-retard' : ''}">${!v.statut && v.attendu_le && v.attendu_le < aujourdhui() ? marqueRetard() : ''}${formatDate(v.attendu_le)}</td>
           <td><span data-statut></span></td><td><input type="date" data-recu value="${v.recu_le ?? ''}"></td>
           <td><input data-observation size="22" value="${echapper(v.observation ?? '')}"></td><td><span data-retour></span></td>
           <td><button type="button" data-enregistrer-visa title="${texteHtml('crm_btp.plan.enregistrer_visa')}">${iconeHtml('crm_btp_lu')}</button><button type="button" data-supprimer-visa title="${texteHtml('commun.retirer')}">${iconeHtml('retirer')}</button></td></tr>`).join('')}</tbody></table>`

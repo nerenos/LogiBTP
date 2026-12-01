@@ -79,6 +79,8 @@
       "sans_famille": "(sans famille)",
       "sans_nature": "(sans nature)",
       "aucune": "Aucune entrée",
+      "deplier": "Déplier {{libelle}}",
+      "replier": "Replier {{libelle}}",
       "retenues_un": "{{nombre}} retenue",
       "retenues_autre": "{{nombre}} retenues"
     },
