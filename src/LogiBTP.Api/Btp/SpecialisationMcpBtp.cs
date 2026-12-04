@@ -44,8 +44,31 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
 
     private static readonly JsonElement SchemaBibliotheque = Schema("""
         {"type":"object","required":["recherche"],"properties":{
-          "recherche":{"type":"string"},"type":{"type":"string","enum":["ARTICLE","OUVRAGE","ENSEMBLE"]},"bib":{"type":"integer"}}}
+          "recherche":{"type":"string"},"type":{"type":"string","enum":["ARTICLE","OUVRAGE","ENSEMBLE"]},"bib":{"type":"integer"},
+          "decalage":{"type":"integer","minimum":0,"description":"Page suivante : valeur de « suite » de la réponse précédente (0 par défaut)"}}}
         """);
+
+    private static readonly JsonElement SchemaVues = Schema("""
+        {"type":"object","properties":{
+          "contexte":{"type":"string","description":"Type d'élément des vues (celui du champ _type de rechercher, ex. V_DEVIS, chantier)"}}}
+        """);
+
+    /// <summary>
+    /// Recherche de bibliothèque paginée : le décalage est toujours transmis (la route rend alors { elements, tronque }) ;
+    /// <c>suite</c> = décalage de la page suivante si des éléments restent, sinon nul (contrat de <c>rechercher</c>).
+    /// </summary>
+    public static async Task<ReponseInterne> RechercherBibliothequeAsync(ExecutionOutil x, CancellationToken ct)
+    {
+        var decalage = Math.Max(0, OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("decalage")) ?? 0);
+        var args = new Dictionary<string, JsonNode?>(x.Arguments) { ["decalage"] = decalage };
+        if (!ServiceMcp.Requete(x.Outil, args, out var chemin, out _, out var manquant))
+            return new ReponseInterne(422, new JsonObject { ["code"] = ErreurMcp.McpOutilParametre, ["details"] = manquant }.ToJsonString());
+        var r = await x.EnvoyerAsync("GET", chemin, null, ct);
+        if (r.Statut >= 400) return r;
+        if (JsonNode.Parse(r.Corps) is not JsonObject page || page["elements"] is not JsonArray elements) return r;
+        page["suite"] = page["tronque"]?.GetValue<bool>() == true ? decalage + elements.Count : null;
+        return new ReponseInterne(r.Statut, page.ToJsonString());
+    }
 
     private static readonly JsonElement SchemaStock = Schema("""
         {"type":"object","required":["lieu"],"properties":{
@@ -254,8 +277,13 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         new("rechercher_bibliotheque", "mcp_btp.outils.rechercher_bibliotheque", SchemaBibliotheque, "GET", "/api/bibliotheque/elements", "bibliotheque",
             ActionsDroits.Consulter, ClasseOutil.Lecture)
         {
-            TypeElement = TypesFiche.Element, CleIdentifiant = "id",
+            CleListe = "elements", TypeElement = TypesFiche.Element, CleIdentifiant = "id", Execution = RechercherBibliothequeAsync,
             ClesSensibles = new Dictionary<string, IReadOnlyList<string>> { [GardeFou.Couts] = CoutsBibliotheque },
+        },
+        // Lot 13 : vues de liste visibles du délégant (règle du module Liste), filtrées par contexte.
+        new("lister_vues", "mcp_btp.outils.lister_vues", SchemaVues, "GET", "/api/listes/vues", "listes", ActionsDroits.Consulter, ClasseOutil.Lecture)
+        {
+            TypeElement = "vue_liste", CleIdentifiant = "vli_id",
         },
         new("lire_stock", "mcp_btp.outils.lire_stock", SchemaStock, "GET", "/api/stock/lieux/{lieu}/etat", "stock", ActionsDroits.Consulter, ClasseOutil.Lecture)
         {

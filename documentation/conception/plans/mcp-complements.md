@@ -204,7 +204,7 @@ Règles communes à tous les lots du cœur :
 - Règles : vues visibles du délégant seulement ; contrat de suite aligné sur `rechercher`.
 - Tests : vues filtrées par type ; vue d'un autre utilisateur non partagée absente ; deux pages de bibliothèque et signal de troncature.
 - Critère de fin : tests verts.
-- Statut : `A FAIRE`
+- Statut : `FAIT`
 
 ## Lot 14 : Cœur MCP, lectures de fiches (`lire_tiers`, `lire_affaire`, `lire_element`)
 

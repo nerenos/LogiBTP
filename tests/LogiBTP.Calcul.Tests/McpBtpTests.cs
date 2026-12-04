@@ -120,7 +120,7 @@ public class McpBtpTests
     public void Outils_de_lecture_declares_dans_les_droits_avec_description_et_parametres()
     {
         var lecture = Specialisation.Outils.Where(o => o.Classe == ClasseOutil.Lecture).ToList();
-        Assert.Equal(["rechercher", "lire_document", "lire_marche", "lire_chantier", "rechercher_bibliotheque", "lire_stock", "lister_modeles", "designer_tiers",
+        Assert.Equal(["rechercher", "lire_document", "lire_marche", "lire_chantier", "rechercher_bibliotheque", "lister_vues", "lire_stock", "lister_modeles", "designer_tiers",
              "proposer_ventilation"], lecture.Select(o => o.Nom));
         var routes = new SpecialisationDroitsBtp().Routes;
         foreach (var o in lecture)
@@ -140,6 +140,53 @@ public class McpBtpTests
         }
         Assert.Equal(SpecialisationMcpBtp.TaillePageMax, Specialisation.Outil("rechercher")!.LimiteMax);
         Assert.Equal(ModulesFacultatifs.Mcp, Specialisation.Module);
+    }
+
+    /// <summary>Lot 13 : deux pages de bibliothèque (décalage toujours transmis, suite et signal de troncature).</summary>
+    [Fact]
+    public async Task Bibliotheque_deux_pages_avec_suite_et_troncature()
+    {
+        var outil = Specialisation.Outil("rechercher_bibliotheque")!;
+        var chemins = new List<string>();
+        Task<ReponseInterne> Envoyer(string m, string chemin, string? corps, CancellationToken _)
+        {
+            chemins.Add(chemin);
+            var decalage = int.Parse(chemin.Split("decalage=")[1].Split('&')[0]);
+            var page = new JsonObject { ["elements"] = new JsonArray(new JsonObject { ["id"] = decalage + 1 }, new JsonObject { ["id"] = decalage + 2 }), ["tronque"] = decalage == 0 };
+            return Task.FromResult(new ReponseInterne(200, page.ToJsonString()));
+        }
+        ExecutionOutil Executer(Dictionary<string, JsonNode?> a) => new(outil, a, [], Envoyer);
+
+        var p1 = JsonNode.Parse((await SpecialisationMcpBtp.RechercherBibliothequeAsync(Executer(new() { ["recherche"] = "bet" }), default)).Corps)!;
+        Assert.True(p1["tronque"]!.GetValue<bool>());
+        Assert.Equal(2, p1["suite"]!.GetValue<int>());
+        var p2 = JsonNode.Parse((await SpecialisationMcpBtp.RechercherBibliothequeAsync(Executer(new() { ["recherche"] = "bet", ["decalage"] = p1["suite"]!.DeepClone() }), default)).Corps)!;
+        Assert.False(p2["tronque"]!.GetValue<bool>());
+        Assert.Null(p2["suite"]);
+        Assert.Equal(3, p2["elements"]![0]!["id"]!.GetValue<int>());
+        Assert.Contains("decalage=0", chemins[0]);
+        Assert.Contains("decalage=2", chemins[1]);
+        Assert.Equal("elements", outil.CleListe);
+    }
+
+    /// <summary>Lot 13 : lister_vues enveloppe la route des vues (filtre par contexte) ; règle de visibilité du module Liste (vue personnelle d'un autre absente).</summary>
+    [Fact]
+    public void Lister_vues_par_contexte_et_visibilite_du_delegant()
+    {
+        var outil = Specialisation.Outil("lister_vues")!;
+        Assert.True(ServiceMcp.Requete(outil, new Dictionary<string, JsonNode?> { ["contexte"] = "V_DEVIS", ["ignore"] = 1 }, out var chemin, out _, out _));
+        Assert.Equal("/api/listes/vues?contexte=V_DEVIS", chemin);
+        Assert.Equal("listes", outil.Noeud);
+
+        var liste = new LogiBTP.Listes.Web.SpecialisationListe();
+        var moi = new Utilisateur("moi", "COMMERCIAL", "G1");
+        LogiBTP.Listes.Web.VueListe Vue(string proprietaire, string partage, string? groupe = null) =>
+            new() { VliProprietaire = proprietaire, VliPartage = partage, VliGroupe = groupe };
+        Assert.True(liste.PeutVoir(Vue("moi", "P"), moi));
+        Assert.False(liste.PeutVoir(Vue("autre", "P"), moi));
+        Assert.True(liste.PeutVoir(Vue("autre", "T"), moi));
+        Assert.True(liste.PeutVoir(Vue("autre", "G", "G1"), moi));
+        Assert.False(liste.PeutVoir(Vue("autre", "G", "G2"), moi));
     }
 
     [Fact]
