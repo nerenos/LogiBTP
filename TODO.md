@@ -42,7 +42,7 @@ Analyses validées le 23/10/2026 : [ANALYSE-MODULE-MAIL.md](documentation/concep
   rafraîchissement rotatif, machines connues, double facteur par courriel, exclusion d'IP, identifiants API, deux clés
   (`.env`, données) ; profil par défaut = saisie mobile (A5 révisée) ; à reprendre par le Mail (comptes, boîtes,
   « À rapprocher ») et l'OAuth (reconnexion des connexions).
-- [ ] **Compléments MCP** ([plan](documentation/conception/plans/mcp-complements.md)) : lot 19 (recette de l'essai du 01/12) fait le 04/12/2026 ; reste à rejouer `McpRecetteFabricationPoseBaseTests` une fois `modules/bibliotheque/db/1.1_bibliotheque_provisoire.sql` appliqué (le pied `ajouter_pied` rend 500 sur la base 5433) ; `MCP_TVA_AMBIGUE` : sur la base de développement, 20 % désigne T20, AL20 et IC20, la recette laisse donc la TVA par défaut.
+- [ ] **Compléments MCP** ([plan](documentation/conception/plans/mcp-complements.md)) : lot 19 (recette de l'essai du 01/12) fait le 04/12/2026 ; reste à rejouer `McpRecetteFabricationPoseBaseTests` une fois `modules/bibliotheque/db/1.1_bibliotheque_provisoire.sql` appliqué (le pied `ajouter_pied` rend 500 sur la base 5433) ; `MCP_TVA_AMBIGUE` corrigé (code du taux accepté, valeur partagée = catégorie normale ; recette avec `tva: 20`).
 - [ ] **Module MCP** (agents IA au nom d'un utilisateur, [plan](documentation/conception/plans/mcp.md), lots 0 à 14 faits
   le 13/11/2026 : audit des routes, contrats du socle, règles de délégation `modules/mcp`, plafond appliqué par les
   Droits, jetons délégués, point `/mcp`, délégations, journal, outils de lecture du cœur et garde-fous du BTP, activation

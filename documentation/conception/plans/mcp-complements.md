@@ -16,7 +16,7 @@
 | Q3 | (b) Deux appels ; chaque outil d'ajout rend le `lig_id` créé. |
 | Q4 | (b) PV fixé ; déboursé (PA, coefficients) facultatif, refusé sous COUTS. |
 | Q5 | Unité du référentiel (refus sinon), **nature obligatoire**, TVA par `TauxParDefaut` sauf taux donné. |
-| Q6 | (c) TVA désignée par valeur ; taux du type listés dans la réponse de `lire_document`. |
+| Q6 | (c) TVA désignée par valeur ; taux du type listés dans la réponse de `lire_document`. | **Correctif du 04/12/2026 (recette du lot 19)** : « 20 » désignait trois taux (T20, AL20, IC20) donc `MCP_TVA_AMBIGUE` en pratique ; `tva` accepte aussi le code du taux (`ttv_code`, insensible à la casse) et, pour une valeur partagée, retient le taux unique de catégorie normale `N` (ou le seul `ttv_defaut` parmi les normaux) ; `MCP_TVA_AMBIGUE` seulement si l'ambiguïté subsiste.
 | Q7 | (a) Titre : libellé, `parent_id` ou `apres_id`, TVA facultative portée par le titre. |
 | Q8 | (b) Texte libre, texte de bibliothèque, postes de pied de bibliothèque ; jamais de pied libre. |
 | Q9 | (a) Arguments d'entête dans `creer_devis` + outil `modifier_entete` (liste fermée, tiers jamais modifié). |

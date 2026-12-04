@@ -173,8 +173,18 @@ public static class OperationsLignesBtp
     public static int ResoudreTaux(IReadOnlyList<TauxTva> taux, JsonNode? valeur)
     {
         var disponibles = new JsonArray([.. taux.Where(t => t.TtvActif).Select(t => (JsonNode?)DecrireTaux(t))]);
-        var v = Nombre(valeur) ?? throw Refus(ErreursMcpBtp.TvaInconnue, "Taux de TVA attendu en valeur (ex. 20, 10, 5.5)", disponibles);
+        if (valeur is JsonValue js && js.TryGetValue<string>(out var code) && !string.IsNullOrWhiteSpace(code)
+            && taux.FirstOrDefault(t => t.TtvActif && string.Equals(t.TtvCode, code.Trim(), StringComparison.OrdinalIgnoreCase)) is { } parCode)
+            return parCode.TtvId;
+        var v = Nombre(valeur) ?? throw Refus(ErreursMcpBtp.TvaInconnue, "Taux de TVA attendu en valeur (ex. 20, 10, 5.5) ou en code (ex. AL20)", disponibles);
         var trouves = taux.Where(t => t.TtvActif && t.TtvTaux == v).ToList();
+        if (trouves.Count > 1)
+        {
+            // Valeur partagée (autoliquidation, intracommunautaire…) : le taux de la catégorie normale l'emporte s'il est unique.
+            var normaux = trouves.Where(t => t.TtvCategorie == "N").ToList();
+            if (normaux.Count == 1) return normaux[0].TtvId;
+            if (normaux.Count > 1 && normaux.Count(t => t.TtvDefaut) == 1) return normaux.Single(t => t.TtvDefaut).TtvId;
+        }
         return trouves.Count switch
         {
             1 => trouves[0].TtvId,

@@ -530,6 +530,27 @@ public class McpDocumentsBtpTests
     }
 
     [Theory]
+    [InlineData("A0", 4)]
+    [InlineData("e0", 5)]
+    [InlineData("N10", 2)]
+    public void Tva_par_code_du_taux(string code, int attendu) =>
+        Assert.Equal(attendu, OperationsLignesBtp.ResoudreTaux(TauxValeurs, JsonValue.Create(code)));
+
+    [Fact]
+    public void Tva_valeur_partagee_retient_la_categorie_normale()
+    {
+        List<TauxTva> taux =
+        [
+            new() { TtvId = 1, TtvCode = "AL20", TtvTaux = 20m, TtvCategorie = "A" }, new() { TtvId = 2, TtvCode = "T20", TtvTaux = 20m },
+            new() { TtvId = 3, TtvCode = "IC20", TtvTaux = 20m, TtvCategorie = "I" },
+        ];
+        Assert.Equal(2, OperationsLignesBtp.ResoudreTaux(taux, JsonValue.Create(20m)));
+        Assert.Equal(1, OperationsLignesBtp.ResoudreTaux(taux, JsonValue.Create("AL20")));
+        taux.Add(new() { TtvId = 4, TtvCode = "T20B", TtvTaux = 20m });
+        Assert.Equal(ErreursMcpBtp.TvaAmbigue, Assert.Throws<ErreurOutilMcp>(() => OperationsLignesBtp.ResoudreTaux(taux, JsonValue.Create(20m))).Code);
+    }
+
+    [Theory]
     [InlineData("7", ErreursMcpBtp.TvaInconnue)]
     [InlineData("abc", ErreursMcpBtp.TvaInconnue)]
     [InlineData("0", ErreursMcpBtp.TvaAmbigue)]

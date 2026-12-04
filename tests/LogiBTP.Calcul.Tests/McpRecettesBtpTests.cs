@@ -91,7 +91,7 @@ public static class RecetteFabricationPose
     public sealed record Resultat(long Id, decimal HtAvantPied, decimal? HtApresPied, int Version);
 
     private static string Ligne(long id, long parent, string designation, int quantite, string unite, string nature, decimal pv) =>
-        $$"""{"id":{{id}},"parent_id":{{parent}},"designation":"{{designation}}","quantite":{{quantite}},"unite":"{{unite}}","nature":"{{nature}}","pv":{{pv.ToString(System.Globalization.CultureInfo.InvariantCulture)}}}""";
+        $$"""{"id":{{id}},"parent_id":{{parent}},"designation":"{{designation}}","quantite":{{quantite}},"unite":"{{unite}}","nature":"{{nature}}","pv":{{pv.ToString(System.Globalization.CultureInfo.InvariantCulture)}},"tva":20}""";
 
     private static decimal Ht(JsonObject o) => o["ent_total_ht"]!.GetValue<decimal>();
 

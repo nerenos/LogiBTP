@@ -202,7 +202,7 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
 
     /// <summary>Taux de TVA d'une ligne, par valeur (propriété de schéma commune des outils de lignes : taux listés par lire_document).</summary>
     internal const string ProprieteTva = """
-        "tva":{"type":["number","string"],"description":"Taux de TVA en valeur (20, 10, 5.5), parmi taux_tva_disponibles de lire_document ; sans valeur, taux par défaut de la tranche"}
+        "tva":{"type":["number","string"],"description":"Taux de TVA en valeur (20, 10, 5.5 : la catégorie normale l'emporte) ou en code (AL20, IC20), parmi taux_tva_disponibles de lire_document ; sans valeur, taux par défaut de la tranche"}
         """;
 
     /// <summary>
