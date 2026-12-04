@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using LogiBTP.Annuaire.Web;
+using LogiBTP.Bibliotheque.Web;
 using LogiBTP.Documents;
 using LogiBTP.Documents.Web;
 using LogiBTP.Domaine;
@@ -38,8 +39,11 @@ public static class McpPropositionsBtp
     public const string EnvoyerDocument = "envoyer_document";
     public const string CreerTiersProvisoire = "creer_tiers_provisoire";
     public const string SupprimerPiece = "supprimer_piece";
+    public const string CreerArticleProvisoire = "creer_article_provisoire";
 
     public const string RouteDesignation = "/api/designation/tiers";
+    public const string RouteElements = "/api/bibliotheque/elements";
+    private const string NoeudBibliotheque = "bibliotheque";
 
     /// <summary>Nœud et droit exigés pour appliquer une ventilation : gestion du stock (réservations, réappros), comme PeutGererAsync.</summary>
     public const string NoeudStock = "stock";
@@ -331,6 +335,59 @@ public static class McpPropositionsBtp
         };
     }
 
+    /// <summary>
+    /// proposer_article (lot 15, décisions L2a à L2d) : article provisoire (code, libellé, unité de stock, bibliothèque facultative ;
+    /// ni famille ni prix : la famille est choisie à la validation par l'humain). Les éléments de code ou de libellé voisin sont
+    /// rendus en avertissements ; un code déjà pris est refusé. Proposition « creer_article_provisoire » au nœud de la
+    /// bibliothèque (droit CREER), acceptée par un humain sous son identité.
+    /// </summary>
+    public static Task<ReponseInterne> ProposerArticleAsync(ExecutionOutil x, CancellationToken ct) => Executer(async () =>
+    {
+        string code;
+        try { code = ServiceBibliotheque.CodeProvisoire(OperationsLignesBtp.Texte(x.Arguments.GetValueOrDefault("code"))); }
+        catch (ExceptionMetier e) { throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, e.Message); }
+        var libelle = OperationsLignesBtp.Texte(x.Arguments.GetValueOrDefault("libelle"))?.Trim();
+        if (string.IsNullOrEmpty(libelle)) throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Libellé attendu");
+        var unite = OperationsLignesBtp.Texte(x.Arguments.GetValueOrDefault("unite"))?.Trim();
+        if (string.IsNullOrEmpty(unite)) throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Unité de stock attendue");
+        var bib = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("bib"));
+        var proches = new JsonArray();
+        var vus = new HashSet<string>();
+        foreach (var recherche in new[] { code, libelle })
+        {
+            var chemin = RouteElements + "?recherche=" + Uri.EscapeDataString(recherche) + "&decalage=0" + (bib is { } b ? "&bib=" + b : "");
+            if (await AppelAsync(x, "GET", chemin, null, ct) is not JsonObject page || page["elements"] is not JsonArray elements) continue;
+            foreach (var e in elements.Take(5))
+            {
+                if (e is not JsonObject o || !vus.Add(OperationsLignesBtp.Texte(o["id"]) ?? "")) continue;
+                if (string.Equals(OperationsLignesBtp.Texte(o["code"]), code, StringComparison.OrdinalIgnoreCase))
+                    throw new ErreurOutilMcp(409, ErreursMcpBtp.ArticleExistant, $"Le code {code} existe déjà (élément {OperationsLignesBtp.Texte(o["id"])}) : l'utiliser ou en choisir un autre");
+                proches.Add(o.DeepClone());
+            }
+        }
+        var avertissements = new JsonArray([.. proches.Select(p => (JsonNode?)new JsonObject { ["code"] = ErreursMcpBtp.ArticleProche, ["element"] = p?.DeepClone() })]);
+        x.Proposer(new PropositionPreparee(CreerArticleProvisoire, NoeudBibliotheque, ActionsDroits.Creer, $"Créer l'article provisoire {code} ({libelle})",
+            new JsonObject { ["code"] = code, ["libelle"] = libelle, ["unite"] = unite, ["bib"] = bib }, TypesFiche.Element, null, avertissements, Jours: Jours(x)));
+        return new JsonObject { ["code"] = code, ["libelle"] = libelle, ["unite"] = unite, ["proches"] = proches.DeepClone() };
+    });
+
+    /// <summary>
+    /// creer_article_provisoire : route du lot 2 (<c>POST /api/bibliotheque/elements/provisoire</c>) sous l'identité de l'humain ;
+    /// rend <c>ele_id</c> pour que l'agent puisse ajouter l'article au devis. Code en double, unité inconnue : refus du service.
+    /// </summary>
+    public static async Task<JsonObject> CreerArticleAsync(ExecutionProposition x, CancellationToken ct)
+    {
+        var bibliotheque = x.Services.GetRequiredService<ServiceBibliotheque>();
+        var cree = await bibliotheque.CreerProvisoire(new SaisieElementProvisoire(
+            OperationsLignesBtp.Texte(x.Contenu["code"]) ?? "", OperationsLignesBtp.Texte(x.Contenu["libelle"]) ?? "",
+            OperationsLignesBtp.Texte(x.Contenu["unite"]) ?? "", OperationsLignesBtp.Entier(x.Contenu["bib"]) is { } b ? (int)b : null), x.Humain, ct);
+        return new JsonObject
+        {
+            ["identifiants"] = new JsonArray(cree.Id), ["ele_id"] = cree.Id, ["code"] = cree.Code, ["bib_code"] = cree.BibCode,
+            ["adresse"] = AdressesApp.UrlFiche(TypesFiche.Element, cree.Id),
+        };
+    }
+
     private sealed record LigneDemandeSql(long LigId, decimal Qte);
 
     /// <summary>
@@ -474,5 +531,6 @@ public static class McpPropositionsBtp
         new(EnvoyerDocument, EnvoyerAsync) { TypeElement = TypeDocumentElement },
         new(SupprimerPiece, SupprimerAsync) { TypeElement = TypeDocumentElement },
         new(CreerTiersProvisoire, CreerTiersAsync) { TypeElement = CiblesProposition.PrefixeFiche + TypesFiche.Personne },
+        new(CreerArticleProvisoire, CreerArticleAsync) { TypeElement = CiblesProposition.PrefixeFiche + TypesFiche.Element },
     ];
 }

@@ -22,7 +22,7 @@ public class McpPropositionsBtpTests
     public void Outils_de_proposition_en_lecture_seule_et_executeurs_declares()
     {
         var propositions = Specialisation.Outils.Where(o => o.Classe == ClasseOutil.Proposition).ToList();
-        Assert.Equal(["proposer_validation", "proposer_envoi", "proposer_tiers"], propositions.Select(o => o.Nom));
+        Assert.Equal(["proposer_validation", "proposer_envoi", "proposer_tiers", "proposer_article"], propositions.Select(o => o.Nom));
         Assert.All(propositions, o =>
         {
             Assert.NotNull(o.Execution);
@@ -31,7 +31,7 @@ public class McpPropositionsBtpTests
         });
         Assert.True(Specialisation.Outil("proposer_envoi")!.Envoi);
         // Chaque action proposée par le cœur a son exécuteur ; aucune route de proposition dans la liste blanche.
-        Assert.Equal([McpPropositionsBtp.ValiderPiece, McpPropositionsBtp.AppliquerVentilation, McpPropositionsBtp.EnvoyerDocument, McpPropositionsBtp.SupprimerPiece, McpPropositionsBtp.CreerTiersProvisoire],
+        Assert.Equal([McpPropositionsBtp.ValiderPiece, McpPropositionsBtp.AppliquerVentilation, McpPropositionsBtp.EnvoyerDocument, McpPropositionsBtp.SupprimerPiece, McpPropositionsBtp.CreerTiersProvisoire, McpPropositionsBtp.CreerArticleProvisoire],
             Specialisation.Executeurs.Select(e => e.Action));
         Assert.DoesNotContain(PlafondMcp.RoutesEcriture(Specialisation), r => r.Methode == "GET");
         Assert.Equal("/agents/propositions/12", Specialisation.AdresseProposition(12));
@@ -78,5 +78,59 @@ public class McpPropositionsBtpTests
         foreach (var faux in new JsonNode?[] { nature, negative, depot, article, new JsonArray(), null })
             Assert.Equal([ErreurMcp.McpContenuInvalide], McpPropositionsBtp.ControlerVentilation(faux));
         Assert.Contains(NaturePartAppro.Achat, c.ToJsonString());
+    }
+
+    private static ExecutionOutil OutilArticle(JsonObject arguments, string elements, List<string> chemins)
+    {
+        Task<ReponseInterne> Envoyer(string m, string chemin, string? corps, CancellationToken _)
+        {
+            chemins.Add(m + " " + chemin);
+            return Task.FromResult(new ReponseInterne(200, elements));
+        }
+        return new ExecutionOutil(Specialisation.Outil("proposer_article")!, arguments.ToDictionary(kv => kv.Key, kv => kv.Value), [], Envoyer, lectureSeule: true);
+    }
+
+    private static JsonObject ArgumentsArticle(string code = "tube-pvc") => new() { ["code"] = code, ["libelle"] = "Tube PVC 100", ["unite"] = "ml" };
+
+    /// <summary>Lot 15 : proposition au nœud bibliothèque (CREER), proches en avertissements, lectures seules, rien créé par l'agent.</summary>
+    [Fact]
+    public async Task Proposer_article_depose_la_proposition_avec_les_proches()
+    {
+        var chemins = new List<string>();
+        var x = OutilArticle(ArgumentsArticle(), """{"elements":[{"id":9,"code":"TUBE-PVC-80","libelle":"Tube PVC 80"}],"tronque":false}""", chemins);
+        var r = await McpPropositionsBtp.ProposerArticleAsync(x, CancellationToken.None);
+        Assert.Equal(200, r.Statut);
+        var p = x.Proposition!;
+        Assert.Equal(McpPropositionsBtp.CreerArticleProvisoire, p.Action);
+        Assert.Equal("bibliotheque", p.Noeud);
+        Assert.Equal(ActionsDroits.Creer, p.Droit);
+        Assert.Equal("TUBE-PVC", p.Contenu!["code"]!.GetValue<string>());
+        Assert.Single(p.Avertissements!);
+        Assert.Equal(ErreursMcpBtp.ArticleProche, p.Avertissements![0]!["code"]!.GetValue<string>());
+        Assert.All(chemins, c => Assert.StartsWith("GET /api/bibliotheque/elements?", c));
+    }
+
+    /// <summary>Lot 15 : code déjà pris refusé (aucune proposition), code invalide refusé.</summary>
+    [Fact]
+    public async Task Proposer_article_refuse_code_en_double_ou_invalide()
+    {
+        var x = OutilArticle(ArgumentsArticle(), """{"elements":[{"id":9,"code":"TUBE-PVC","libelle":"Tube"}],"tronque":false}""", []);
+        var r = await McpPropositionsBtp.ProposerArticleAsync(x, CancellationToken.None);
+        Assert.Equal(409, r.Statut);
+        Assert.Contains(ErreursMcpBtp.ArticleExistant, r.Corps);
+        Assert.Null(x.Proposition);
+
+        var y = OutilArticle(ArgumentsArticle("avec espace"), """{"elements":[],"tronque":false}""", []);
+        Assert.Equal(422, (await McpPropositionsBtp.ProposerArticleAsync(y, CancellationToken.None)).Statut);
+        Assert.Null(y.Proposition);
+    }
+
+    [Fact]
+    public void Proposer_article_declare_au_noeud_bibliotheque_et_executeur_sur_la_fiche_element()
+    {
+        var droit = LogiBTP.Droits.Web.RoutesDroits.Trouver(new SpecialisationDroitsBtp().Routes, McpPropositionsBtp.RouteElements);
+        Assert.NotNull(droit);
+        Assert.Equal("bibliotheque", Specialisation.Outil("proposer_article")!.Noeud);
+        Assert.Equal(CiblesProposition.PrefixeFiche + TypesFiche.Element, Specialisation.Executeurs.Single(e => e.Action == McpPropositionsBtp.CreerArticleProvisoire).TypeElement);
     }
 }

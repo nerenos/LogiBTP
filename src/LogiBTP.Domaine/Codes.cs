@@ -408,6 +408,10 @@ public static class ErreursMcpBtp
     public const string SuppressionAgent = "MCP_SUPPRESSION_AGENT";
     /// <summary>Entête (lot 12 des compléments) : aucun champ de la liste fermée donné, ou valeur invalide (durée, identifiant, texte trop long).</summary>
     public const string EnteteInvalide = "MCP_ENTETE_INVALIDE";
+    /// <summary>proposer_article (lot 15) : code déjà pris par un élément de la bibliothèque (409), proposition refusée.</summary>
+    public const string ArticleExistant = "MCP_ARTICLE_EXISTANT";
+    /// <summary>proposer_article : avertissement d'un élément de code ou de libellé voisin déjà en bibliothèque.</summary>
+    public const string ArticleProche = "MCP_ARTICLE_PROCHE";
 }
 
 /// <summary>

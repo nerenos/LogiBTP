@@ -339,6 +339,8 @@ export const ERREUR_MCP_BTP = Object.freeze({
   COUTS_REFUSES: 'MCP_COUTS_REFUSES',
   SUPPRESSION_AGENT: 'MCP_SUPPRESSION_AGENT',
   ENTETE_INVALIDE: 'MCP_ENTETE_INVALIDE',
+  ARTICLE_EXISTANT: 'MCP_ARTICLE_EXISTANT',
+  ARTICLE_PROCHE: 'MCP_ARTICLE_PROCHE',
 });
 
 /** Motif d'une ligne retenue ou écartée par le filtre d'un ordre d'exécution (outil MCP preparer_ordre_execution, lot 9). */

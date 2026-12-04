@@ -295,6 +295,14 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
           "jours":{"type":"integer","minimum":1,"maximum":30} } }
         """);
 
+    private static readonly JsonElement SchemaArticleProvisoire = Schema("""
+        {"type":"object","required":["code","libelle","unite"],"properties":{
+          "code":{"type":"string","description":"Au plus 30 caractères, ni espace ni « : » ; mis en majuscules"},
+          "libelle":{"type":"string"},"unite":{"type":"string","description":"Unité de stock (code du référentiel des unités)"},
+          "bib":{"type":"integer","description":"Bibliothèque ; par défaut celle par défaut"},
+          "jours":{"type":"integer","minimum":1,"maximum":30} } }
+        """);
+
     /// <summary>Routes d'une modification de lignes : verrou (état, prise, libération), lecture, enregistrement, définition du type, élément, avertissements.</summary>
     private static readonly RouteOutil[] RoutesModification =
     [
@@ -437,6 +445,9 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         },
         new("proposer_tiers", "mcp_btp.outils.proposer_tiers", SchemaTiersProvisoire, "GET", McpPropositionsBtp.RouteDesignation, "documents",
             ActionsDroits.Consulter, ClasseOutil.Proposition) { TypeElement = $"fiche/{TypesFiche.Personne}", Execution = McpPropositionsBtp.ProposerTiersAsync },
+        // Lot 15 : article provisoire (code, libellé, unité) ; les éléments voisins sont lus par la recherche de bibliothèque.
+        new("proposer_article", "mcp_btp.outils.proposer_article", SchemaArticleProvisoire, "GET", McpPropositionsBtp.RouteElements, "bibliotheque",
+            ActionsDroits.Consulter, ClasseOutil.Proposition) { TypeElement = $"fiche/{TypesFiche.Element}", Execution = McpPropositionsBtp.ProposerArticleAsync },
     ];
 
     /// <summary>Exécuteurs des propositions acceptées (lot 10) : sous l'identité de l'humain, par les services des routes existantes.</summary>

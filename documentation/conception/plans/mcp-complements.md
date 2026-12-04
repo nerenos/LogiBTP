@@ -225,7 +225,7 @@ Règles communes à tous les lots du cœur :
 - Règles : proposition au nœud `bibliotheque`, droit CREER ; l'humain corrige le contenu avant d'accepter ; l'exécuteur crée l'article `ele_provisoire` ; pas de rattachement automatique d'une ligne libre à l'article créé.
 - Tests : proposition déposée avec avertissements de proches ; acceptation → article provisoire ; refus de l'humain sans effet ; code en double refusé.
 - Critère de fin : tests verts.
-- Statut : `A FAIRE` (dépend de L2a à L2d)
+- Statut : `FAIT`
 
 ## Lot 16 : Cœur MCP, options (`marquer_option`, `demarquer_option`)
 
