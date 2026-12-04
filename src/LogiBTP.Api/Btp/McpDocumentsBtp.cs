@@ -197,11 +197,13 @@ public static class McpDocumentsBtp
     /// <c>modifier_entete</c> : champs d'entête de la liste fermée (<see cref="ChampsEntete"/>) d'un devis BROUILLON, PUT complet sous verrou.
     /// Aucun champ donné : refus. Tiers, statut, numéro, indice : absents du schéma, jamais modifiés. Pas de <c>lig_id</c>.
     /// </summary>
-    public static Task<ReponseInterne> ModifierEnteteAsync(ExecutionOutil x, CancellationToken ct)
+    public static Task<ReponseInterne> ModifierEnteteAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VDevis)
     {
+        if (typeDocument != TypesDocument.VDevis && x.Arguments.ContainsKey("validite_jours"))
+            return Task.FromResult(Erreur(EnteteRefus("validite_jours ne s'applique qu'au devis")));
         if (!AEntete(x.Arguments))
             return Task.FromResult(Erreur(EnteteRefus("Aucun champ d'entête donné (" + string.Join(", ", ChampsEntete) + ")")));
-        return OperationAsync(x, (d, c) => AppliquerEntete(d, c.Arguments, c.Taux), ct, ligneCreee: false);
+        return OperationAsync(x, (d, c) => AppliquerEntete(d, c.Arguments, c.Taux), ct, typeDocument, ligneCreee: false);
     }
 
     /// <summary>Clés des opérations qui désignent une ligne.</summary>
@@ -283,11 +285,11 @@ public static class McpDocumentsBtp
 
     // ------------------------------------------------------------------ modifier_lignes
 
-    public static Task<ReponseInterne> ModifierLignesAsync(ExecutionOutil x, CancellationToken ct) => Executer(async () =>
+    public static Task<ReponseInterne> ModifierLignesAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VDevis) => Executer(async () =>
     {
-        var id = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("id")) ?? throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Devis attendu (id)");
+        var id = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("id")) ?? throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Pièce attendue (id)");
         var version = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("version"));
-        var definition = await LireAsync<DefinitionType>(x, Chemin(RouteDefinition, TypesDocument.VDevis), ct);
+        var definition = await LireAsync<DefinitionType>(x, Chemin(RouteDefinition, typeDocument), ct);
         return await ModifierAsync(x, id, version is long v ? (int)v : null, x.Arguments.GetValueOrDefault("operations") as JsonArray, definition, ct);
     });
 
@@ -382,7 +384,7 @@ public static class McpDocumentsBtp
     /// <c>ajouter_ligne_libre</c> : ligne de prix sans article de bibliothèque, prix de vente fixé (<see cref="OperationsLignesBtp.LigneLibre"/>).
     /// Unités et natures lues avant le verrou : un refus de contenu ne prend pas le verrou de la pièce. Rend aussi le <c>lig_id</c> définitif.
     /// </summary>
-    public static async Task<ReponseInterne> AjouterLigneLibreAsync(ExecutionOutil x, CancellationToken ct)
+    public static async Task<ReponseInterne> AjouterLigneLibreAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VDevis)
     {
         try
         {
@@ -390,7 +392,7 @@ public static class McpDocumentsBtp
             var natures = await LireAsync<List<NatureDto>>(x, RouteNatures, ct);
             var couts = x.GardesFous.Contains(GardeFou.Couts);
             return await OperationAsync(x, (d, c) =>
-                OperationsLignesBtp.Inserer(d, OperationsLignesBtp.LigneLibre(c.Arguments, unites, natures, c.TauxArgument(), couts), c.Arguments, c.Taux), ct);
+                OperationsLignesBtp.Inserer(d, OperationsLignesBtp.LigneLibre(c.Arguments, unites, natures, c.TauxArgument(), couts), c.Arguments, c.Taux), ct, typeDocument);
         }
         catch (ErreurOutilMcp e) { return Erreur(e); }
         catch (EchecAppel e) { return e.Reponse; }
@@ -402,8 +404,8 @@ public static class McpDocumentsBtp
     /// <c>ajouter_titre</c> : titre ou sous-titre (<see cref="OperationsLignesBtp.Titre"/>), TVA facultative portée par le titre.
     /// Rend le <c>lig_id</c> définitif, réutilisable comme <c>parent_id</c>.
     /// </summary>
-    public static Task<ReponseInterne> AjouterTitreAsync(ExecutionOutil x, CancellationToken ct) =>
-        OperationAsync(x, (d, c) => OperationsLignesBtp.Inserer(d, OperationsLignesBtp.Titre(c.Arguments, c.TauxArgument()), c.Arguments, c.Taux), ct);
+    public static Task<ReponseInterne> AjouterTitreAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VDevis) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.Inserer(d, OperationsLignesBtp.Titre(c.Arguments, c.TauxArgument()), c.Arguments, c.Taux), ct, typeDocument);
 
     // ------------------------------------------------------------------ ajouter_texte
 
@@ -411,13 +413,13 @@ public static class McpDocumentsBtp
     /// <c>ajouter_texte</c> : ligne de texte libre (<c>texte</c>) ou de bibliothèque (<c>element_id</c> de type TEXTE, lu avant le verrou),
     /// sans prix (<see cref="OperationsLignesBtp.LigneTexte"/>). Rend le <c>lig_id</c> définitif.
     /// </summary>
-    public static async Task<ReponseInterne> AjouterTexteAsync(ExecutionOutil x, CancellationToken ct)
+    public static async Task<ReponseInterne> AjouterTexteAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VDevis)
     {
         try
         {
             var element = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("element_id")) is long id
                 ? await LireAsync<ElementDetailDto>(x, Chemin(RouteElement, id), ct) : null;
-            return await OperationAsync(x, (d, c) => OperationsLignesBtp.Inserer(d, OperationsLignesBtp.LigneTexte(d, c.Arguments, element), c.Arguments, c.Taux), ct);
+            return await OperationAsync(x, (d, c) => OperationsLignesBtp.Inserer(d, OperationsLignesBtp.LigneTexte(d, c.Arguments, element), c.Arguments, c.Taux), ct, typeDocument);
         }
         catch (ErreurOutilMcp e) { return Erreur(e); }
         catch (EchecAppel e) { return e.Reponse; }
@@ -429,13 +431,13 @@ public static class McpDocumentsBtp
     /// <c>ajouter_pied</c> : poste de pied de la bibliothèque (<c>element_id</c> de type POSTE_PIED, lu avant le verrou) posé en pied du document
     /// ou d'une section (<see cref="OperationsLignesBtp.InsererPied"/>), valeur modifiable. Rend le <c>lig_id</c> définitif.
     /// </summary>
-    public static async Task<ReponseInterne> AjouterPiedAsync(ExecutionOutil x, CancellationToken ct)
+    public static async Task<ReponseInterne> AjouterPiedAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VDevis)
     {
         try
         {
             var element = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("element_id")) is long id
                 ? await LireAsync<ElementDetailDto>(x, Chemin(RouteElement, id), ct) : null;
-            return await OperationAsync(x, (d, c) => OperationsLignesBtp.InsererPied(d, c.Arguments, element, c.Taux), ct);
+            return await OperationAsync(x, (d, c) => OperationsLignesBtp.InsererPied(d, c.Arguments, element, c.Taux), ct, typeDocument);
         }
         catch (ErreurOutilMcp e) { return Erreur(e); }
         catch (EchecAppel e) { return e.Reponse; }
@@ -447,10 +449,10 @@ public static class McpDocumentsBtp
     /// <c>modifier_prix</c> : prix de vente fixé ou retour au calculé, déboursé et coefficients hors COUTS (<see cref="OperationsLignesBtp.ModifierPrix"/>).
     /// Aucune ligne créée : pas de <c>lig_id</c> rendu.
     /// </summary>
-    public static Task<ReponseInterne> ModifierPrixAsync(ExecutionOutil x, CancellationToken ct)
+    public static Task<ReponseInterne> ModifierPrixAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VDevis)
     {
         var couts = x.GardesFous.Contains(GardeFou.Couts);
-        return OperationAsync(x, (d, c) => OperationsLignesBtp.ModifierPrix(d, c.Arguments, couts), ct, ligneCreee: false);
+        return OperationAsync(x, (d, c) => OperationsLignesBtp.ModifierPrix(d, c.Arguments, couts), ct, typeDocument, ligneCreee: false);
     }
 
     // ------------------------------------------------------------------ marquer_option, demarquer_option

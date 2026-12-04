@@ -279,7 +279,7 @@ Règles communes à tous les lots du cœur :
 - Règles : un outil par type de pièce ; aucune validation ; garde-fous identiques à ceux du devis.
 - Point `OUVERT` (L20) : liste des outils déclinés pour la commande (lignes, prix, entête, choix d'options…) et convention de nommage (`<outil>_commande` ou autre).
 - Critère de fin : tests verts ; outils du devis refusés sur une commande et réciproquement.
-- Statut : `A FAIRE` (bloqué par L20)
+- Statut : `FAIT` (outils `modifier_lignes`, `ajouter_ligne_libre`, `ajouter_titre`, `ajouter_texte`, `ajouter_pied`, `modifier_prix`, `modifier_entete` suffixés `_commande` ; ni options ni variantes ; `supprimer_brouillon` inchangé)
 
 ## Lots 21 à 24 : chaîne aval (situations, factures, avoirs)
 

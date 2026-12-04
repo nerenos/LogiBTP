@@ -470,11 +470,11 @@ public class McpDocumentsBtpTests
     {
         // Outils d'écriture directe (brouillons) ; les outils de proposition (lot 10) n'écrivent pas : McpPropositionsBtpTests.
         var ecriture = Specialisation.Outils.Where(o => o.Classe is not (ClasseOutil.Lecture or ClasseOutil.Proposition)).ToList();
-        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "ajouter_texte", "ajouter_pied", "modifier_prix", "modifier_entete", "marquer_option", "demarquer_option", "retenir_option", "ecarter_option", "choisir_variante", "supprimer_brouillon", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
+        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "ajouter_texte", "ajouter_pied", "modifier_prix", "modifier_entete", "marquer_option", "demarquer_option", "retenir_option", "ecarter_option", "choisir_variante", "modifier_lignes_commande", "ajouter_ligne_libre_commande", "ajouter_titre_commande", "ajouter_texte_commande", "ajouter_pied_commande", "modifier_prix_commande", "modifier_entete_commande", "supprimer_brouillon", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
         Assert.All(ecriture, o => Assert.Equal(ClasseOutil.Brouillon, o.Classe));
-        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
+        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
             ecriture.Select(o => o.Noeud));
-        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Supprimer, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
+        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Supprimer, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
         // Liste blanche du plafond : exactement ces routes d'écriture (ni valider, ni envoyer, ni numéro, ni verrou forcé…).
         Assert.Equal(
             ["DELETE /api/documents/{id}", "DELETE /api/documents/{id}/verrou", "POST /api/documents/avec-contenu", "POST /api/documents/{id}/copie", "POST /api/documents/{id}/transformer",
@@ -1352,5 +1352,103 @@ public class McpDocumentsBtpTests
         Assert.Equal("Cordialement", d["ent_texte_fin_html"]!.GetValue<string>());
         Assert.Equal("CMD-1", d["ent_reference_externe"]!.GetValue<string>());
         Assert.NotNull(d["ent_tva_id"]);
+    }
+
+    // ------------------------------------------------------------------ commande brouillon (lot 20)
+
+    private static readonly string[] OutilsCommandeAttendus =
+        ["modifier_lignes_commande", "ajouter_ligne_libre_commande", "ajouter_titre_commande", "ajouter_texte_commande", "ajouter_pied_commande", "modifier_prix_commande", "modifier_entete_commande"];
+
+    /// <summary>Serveur dont la pièce 10 est une commande (type 2) : ses statuts et taux viennent de la définition de V_COMMANDE.</summary>
+    private static Serveur ServeurCommande()
+    {
+        var s = ServeurLigneLibre();
+        var commande = Devis();
+        commande.Document.EntTydId = 2;
+        commande.Document.EntTiersId = 77;
+        s.Json("GET /api/documents/10", commande);
+        var definition = Definition(2, TypesDocument.VCommande);
+        definition.TauxTva = TauxValeurs;
+        s.Json("GET /api/types-document/V_COMMANDE/definition", definition);
+        return s;
+    }
+
+    private static Task<ReponseInterne> Lancer(Serveur s, string outil, string arguments) =>
+        Specialisation.Outil(outil)!.Execution!(s.Execution(outil, arguments), default);
+
+    [Fact]
+    public void Commande_outils_generes_sur_le_noeud_exact_avec_le_droit_modifier()
+    {
+        var commande = Specialisation.Outils.Where(o => o.Nom.EndsWith(SpecialisationMcpBtp.SuffixeCommande)).ToList();
+        Assert.Equal(OutilsCommandeAttendus.Order(), commande.Select(o => o.Nom).Order());
+        Assert.Equal("documents/V/V_COMMANDE", McpDocumentsBtp.NoeudCommande);
+        Assert.All(commande, o =>
+        {
+            Assert.Equal(McpDocumentsBtp.NoeudCommande, o.Noeud);
+            Assert.Equal(ActionsDroits.Modifier, o.Action);
+            Assert.Equal(ClasseOutil.Brouillon, o.Classe);
+            Assert.NotEqual(o.Description, Specialisation.Texte(o.Description));
+        });
+        // Les outils du devis restent sur le nœud du devis ; pas d'outil d'option ni de variante pour la commande.
+        Assert.Equal(McpDocumentsBtp.NoeudDevis, Specialisation.Outil("ajouter_titre")!.Noeud);
+        Assert.DoesNotContain(commande, o => o.Nom.Contains("option") || o.Nom.Contains("variante"));
+    }
+
+    [Fact]
+    public void Commande_entete_sans_tiers_statut_ni_validite()
+    {
+        var proprietes = Specialisation.Outil("modifier_entete_commande")!.Schema.GetProperty("properties").EnumerateObject().Select(p => p.Name).ToList();
+        Assert.Equal(new[] { "id", "version" }.Concat(McpDocumentsBtp.ChampsEntete.Where(c => c != "validite_jours")).Order(), proprietes.Order());
+    }
+
+    [Fact]
+    public async Task Commande_ajouter_titre_commande_pose_le_titre_sur_la_commande()
+    {
+        var s = ServeurCommande();
+        var r = await Lancer(s, "ajouter_titre_commande", """{"id":10,"libelle":"Lot gros oeuvre"}""");
+        Assert.Equal(200, r.Statut);
+        Assert.Equal(TypesDocument.VCommande, JsonNode.Parse(r.Corps)!["type"]!.GetValue<string>());
+        Assert.Contains(s.Appels, a => a.Methode == "GET" && a.Chemin.StartsWith("/api/types-document/V_COMMANDE/definition"));
+        Assert.Contains(s.Appels, a => a.Methode == "PUT");
+    }
+
+    [Fact]
+    public async Task Commande_modifier_lignes_commande_et_entete_ne_touchent_jamais_le_tiers()
+    {
+        var s = ServeurCommande();
+        var r = await Lancer(s, "modifier_lignes_commande", """{"id":10,"operations":[]}""");
+        Assert.Equal(200, r.Statut);
+        var e = ServeurCommande();
+        var r2 = await Lancer(e, "modifier_entete_commande", """{"id":10,"chantier_id":21,"reference_client":"CMD","tiers_id":999,"ent_tiers_id":999}""");
+        Assert.Equal(200, r2.Statut);
+        var d = DocumentPut(e);
+        Assert.Equal(77, d["ent_tiers_id"]!.GetValue<int>());
+        Assert.Equal(21, d["ent_chantier_id"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public async Task Commande_validite_jours_refusee_sur_une_commande()
+    {
+        var s = ServeurCommande();
+        var r = await Lancer(s, "modifier_entete_commande", """{"id":10,"validite_jours":30}""");
+        Assert.Equal(422, r.Statut);
+        Assert.Equal(ErreursMcpBtp.EnteteInvalide, JsonNode.Parse(r.Corps)!["code"]!.GetValue<string>());
+        Assert.DoesNotContain(s.Appels, a => a.Methode == "PUT");
+    }
+
+    [Theory]
+    [InlineData("ajouter_titre_commande", """{"id":10,"libelle":"X"}""", TypesDocument.VDevis)]
+    [InlineData("modifier_lignes_commande", """{"id":10,"operations":[]}""", TypesDocument.VDevis)]
+    [InlineData("modifier_entete_commande", """{"id":10,"chantier_id":3}""", TypesDocument.VDevis)]
+    [InlineData("ajouter_titre", """{"id":10,"libelle":"X"}""", TypesDocument.VCommande)]
+    [InlineData("modifier_lignes", """{"id":10,"operations":[]}""", TypesDocument.VCommande)]
+    [InlineData("modifier_entete", """{"id":10,"chantier_id":3}""", TypesDocument.VCommande)]
+    public async Task Commande_outils_du_devis_refuses_sur_une_commande_et_reciproquement(string outil, string arguments, string typeDeLaPiece)
+    {
+        var s = typeDeLaPiece == TypesDocument.VDevis ? ServeurLigneLibre() : ServeurCommande();
+        var r = await Lancer(s, outil, arguments);
+        Assert.Equal(422, r.Statut);
+        Assert.Equal(ErreursMcpBtp.TypeNonPermis, JsonNode.Parse(r.Corps)!["code"]!.GetValue<string>());
+        Assert.DoesNotContain(s.Appels, a => a.Methode == "PUT");
     }
 }

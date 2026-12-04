@@ -160,6 +160,10 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
 
     private static readonly JsonElement SchemaModifierEntete = SchemaOperation(ProprietesEntete, position: false);
 
+    /// <summary>Entête d'une commande : celui du devis sans la durée de validité (propre au devis).</summary>
+    private static readonly JsonElement SchemaModifierEnteteCommande = SchemaOperation(
+        string.Join(Environment.NewLine, ProprietesEntete.Split(["\r\n", "\n"], StringSplitOptions.None).Where(l => !l.Contains("\"validite_jours\""))), position: false);
+
     private static readonly JsonElement SchemaCreerDevis = Schema($$"""
         {"type":"object","properties":{
           {{ProprietesEntete}},
@@ -167,6 +171,13 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
           "modele":{"type":"string","description":"Code du modèle de saisie (lister_modeles), si pas de devis source"},
           "tiers_id":{"type":"integer","description":"Client désigné par designer_tiers (per_id)"},
           "objet":{"type":"string"},
+          "operations":{{SchemaOperations}} } }
+        """);
+
+    private static readonly JsonElement SchemaModifierLignesCommande = Schema($$"""
+        {"type":"object","required":["id","operations"],"properties":{
+          "id":{"type":"integer","description":"Commande client brouillon (ent_id)"},
+          "version":{"type":"integer","description":"ent_version lue : refus 409 si la commande a changé depuis"},
           "operations":{{SchemaOperations}} } }
         """);
 
@@ -210,8 +221,18 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
     /// de lignes ; exécution par <see cref="McpDocumentsBtp.OperationAsync"/>. Le nom donne la clé de texte <c>mcp_btp.outils.&lt;nom&gt;</c>.
     /// </summary>
     internal static OutilMcp OutilOperation(string nom, JsonElement schema, Func<ExecutionOutil, CancellationToken, Task<ReponseInterne>> execution,
+        params RouteOutil[] routesSupplementaires) => OutilOperationSur(nom, McpDocumentsBtp.NoeudDevis, schema, execution, routesSupplementaires);
+
+    /// <summary>Suffixe des outils d'une commande client brouillon (L20) : même définition que ceux du devis, autre type de pièce.</summary>
+    public const string SuffixeCommande = "_commande";
+
+    /// <summary>
+    /// Outil d'une opération sur le nœud <paramref name="noeud"/> (droit Modifier, classe BROUILLON). Un outil de commande est la déclinaison
+    /// d'un outil du devis : même schéma et même exécution, paramétrée par le type de pièce ; la pièce d'un autre type est refusée (TYPE_NON_PERMIS).
+    /// </summary>
+    private static OutilMcp OutilOperationSur(string nom, string noeud, JsonElement schema, Func<ExecutionOutil, CancellationToken, Task<ReponseInterne>> execution,
         params RouteOutil[] routesSupplementaires) =>
-        new(nom, $"mcp_btp.outils.{nom}", schema, "PUT", McpDocumentsBtp.RouteDocument, McpDocumentsBtp.NoeudDevis, ActionsDroits.Modifier, ClasseOutil.Brouillon)
+        new(nom, $"mcp_btp.outils.{nom}", schema, "PUT", McpDocumentsBtp.RouteDocument, noeud, ActionsDroits.Modifier, ClasseOutil.Brouillon)
         {
             TypeElement = "document", CleIdentifiant = "ent_id", Execution = execution, Routes = [.. RoutesModification, .. routesSupplementaires],
         };
@@ -331,6 +352,34 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
     /// <summary>Clés de valorisation de l'état du stock (EtatStock, LigneEtatStock) : coûts (PMP, dernier PA).</summary>
     private static readonly string[] CoutsStock = ["valeur", "valeur_unitaire", "pmp", "dernier_pa", "prix_inventaire", "valeur_inventaire"];
 
+    /// <summary>
+    /// Outils d'une commande client brouillon (L20, Q18 b) : <c>&lt;outil&gt;_commande</c>, nœud <c>documents/V/V_COMMANDE</c>, droit Modifier.
+    /// Lignes, ligne libre, titre, texte, pied, prix et entête ; ni options ni variantes (traitées sur le devis avant la transformation) ;
+    /// l'entête d'une commande ne touche jamais le tiers (figé, issu du devis) et n'a pas de durée de validité.
+    /// </summary>
+    private static readonly OutilMcp[] OutilsCommande = GenererOutilsCommande();
+
+    private static OutilMcp[] GenererOutilsCommande()
+    {
+        const string type = TypesDocument.VCommande;
+        OutilMcp Op(string nom, JsonElement schema, Func<ExecutionOutil, CancellationToken, string, Task<ReponseInterne>> f, params RouteOutil[] routes) =>
+            OutilOperationSur(nom + SuffixeCommande, McpDocumentsBtp.NoeudCommande, schema, (x, ct) => f(x, ct, type), routes);
+        return
+        [
+            new("modifier_lignes" + SuffixeCommande, "mcp_btp.outils.modifier_lignes" + SuffixeCommande, SchemaModifierLignesCommande, "PUT", McpDocumentsBtp.RouteDocument,
+                McpDocumentsBtp.NoeudCommande, ActionsDroits.Modifier, ClasseOutil.Brouillon)
+            {
+                TypeElement = "document", CleIdentifiant = "ent_id", Execution = (x, ct) => McpDocumentsBtp.ModifierLignesAsync(x, ct, type), Routes = RoutesModification,
+            },
+            Op("ajouter_ligne_libre", SchemaLigneLibre, McpDocumentsBtp.AjouterLigneLibreAsync, new RouteOutil("GET", McpDocumentsBtp.RouteUnites), new RouteOutil("GET", McpDocumentsBtp.RouteNatures)),
+            Op("ajouter_titre", SchemaTitre, McpDocumentsBtp.AjouterTitreAsync),
+            Op("ajouter_texte", SchemaTexte, McpDocumentsBtp.AjouterTexteAsync),
+            Op("ajouter_pied", SchemaPied, McpDocumentsBtp.AjouterPiedAsync),
+            Op("modifier_prix", SchemaPrix, McpDocumentsBtp.ModifierPrixAsync),
+            Op("modifier_entete", SchemaModifierEnteteCommande, McpDocumentsBtp.ModifierEnteteAsync),
+        ];
+    }
+
     public override IReadOnlyList<OutilMcp> Outils { get; } =
     [
         new("rechercher", "mcp_btp.outils.rechercher", SchemaRechercher, "POST", "/api/listes/lot", "listes", ActionsDroits.Consulter, ClasseOutil.Lecture)
@@ -395,21 +444,21 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         new("modifier_lignes", "mcp_btp.outils.modifier_lignes", SchemaModifierLignes, "PUT", McpDocumentsBtp.RouteDocument, McpDocumentsBtp.NoeudDevis,
             ActionsDroits.Modifier, ClasseOutil.Brouillon)
         {
-            TypeElement = "document", CleIdentifiant = "ent_id", Execution = McpDocumentsBtp.ModifierLignesAsync, Routes = RoutesModification,
+            TypeElement = "document", CleIdentifiant = "ent_id", Execution = (x, ct) => McpDocumentsBtp.ModifierLignesAsync(x, ct), Routes = RoutesModification,
         },
         // Lot 6 (plans/mcp-complements.md) : ligne libre à prix de vente fixé ; unités et natures lues par leurs routes de référentiel.
-        OutilOperation("ajouter_ligne_libre", SchemaLigneLibre, McpDocumentsBtp.AjouterLigneLibreAsync,
+        OutilOperation("ajouter_ligne_libre", SchemaLigneLibre, (x, ct) => McpDocumentsBtp.AjouterLigneLibreAsync(x, ct),
             new RouteOutil("GET", McpDocumentsBtp.RouteUnites), new RouteOutil("GET", McpDocumentsBtp.RouteNatures)),
         // Lot 7 (plans/mcp-complements.md) : titre ou sous-titre, TVA facultative portée par le titre.
-        OutilOperation("ajouter_titre", SchemaTitre, McpDocumentsBtp.AjouterTitreAsync),
+        OutilOperation("ajouter_titre", SchemaTitre, (x, ct) => McpDocumentsBtp.AjouterTitreAsync(x, ct)),
         // Lot 8 : ligne de texte libre ou de bibliothèque (TEXTE) ; l'élément est lu par la route déjà déclarée de la modification de lignes.
-        OutilOperation("ajouter_texte", SchemaTexte, McpDocumentsBtp.AjouterTexteAsync),
+        OutilOperation("ajouter_texte", SchemaTexte, (x, ct) => McpDocumentsBtp.AjouterTexteAsync(x, ct)),
         // Lot 9 : poste de pied de bibliothèque (remise, prorata, retenue) en pied du document ou d'une section, valeur modifiable (L9).
-        OutilOperation("ajouter_pied", SchemaPied, McpDocumentsBtp.AjouterPiedAsync),
+        OutilOperation("ajouter_pied", SchemaPied, (x, ct) => McpDocumentsBtp.AjouterPiedAsync(x, ct)),
         // Lot 10 : prix de vente fixé ou calculé, déboursé et coefficients (refusés sous COUTS).
-        OutilOperation("modifier_prix", SchemaPrix, McpDocumentsBtp.ModifierPrixAsync),
+        OutilOperation("modifier_prix", SchemaPrix, (x, ct) => McpDocumentsBtp.ModifierPrixAsync(x, ct)),
         // Lot 12 : entête (liste fermée), tiers jamais modifié.
-        OutilOperation("modifier_entete", SchemaModifierEntete, McpDocumentsBtp.ModifierEnteteAsync),
+        OutilOperation("modifier_entete", SchemaModifierEntete, (x, ct) => McpDocumentsBtp.ModifierEnteteAsync(x, ct)),
         // Lot 16 : option (type de prix « O » de la ligne ou du titre) posée ou retirée.
         OutilOperation("marquer_option", SchemaOption, McpDocumentsBtp.MarquerOptionAsync),
         OutilOperation("demarquer_option", SchemaOption, McpDocumentsBtp.DemarquerOptionAsync),
@@ -417,6 +466,8 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         OutilOperation("retenir_option", SchemaChoix, McpDocumentsBtp.RetenirOptionAsync),
         OutilOperation("ecarter_option", SchemaChoix, McpDocumentsBtp.EcarterOptionAsync),
         OutilOperation("choisir_variante", SchemaChoix, McpDocumentsBtp.ChoisirVarianteAsync),
+        // Lot 20 : mêmes outils pour une commande client brouillon (nœud exact V_COMMANDE), générés depuis les définitions du devis.
+        .. OutilsCommande,
         // Lot 11 : suppression d'un brouillon de l'agent ; garde côté serveur (DELETE de la liste blanche), proposition sinon.
         new("supprimer_brouillon", "mcp_btp.outils.supprimer_brouillon", SchemaId, "DELETE", McpDocumentsBtp.RouteDocument, McpDocumentsBtp.NoeudDevis,
             ActionsDroits.Supprimer, ClasseOutil.Brouillon)
