@@ -50,6 +50,9 @@ public static class McpDocumentsBtp
     public static readonly string NoeudAvoir = FamillesDocument.NoeudDroits(FamillesDocument.Vente, TypesDocument.VAvoir);
     public static readonly string NoeudFacture = FamillesDocument.NoeudDroits(FamillesDocument.Vente, TypesDocument.VFactureAvt);
 
+    /// <summary>Type de la chaîne aval (situation, facture d'avancement, avoir) : garde-fou FACTURATION.</summary>
+    public static bool EstChaineAval(string? code) => code is TypesDocument.VSituation or TypesDocument.VFactureAvt or TypesDocument.VAvoir;
+
     private static readonly JsonSerializerOptions Json = OperationsLignesBtp.Json;
 
     /// <summary>Réponse d'erreur d'une route intermédiaire : rendue telle quelle à l'agent.</summary>

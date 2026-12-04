@@ -402,6 +402,8 @@ public static class ErreursMcpBtp
     public const string NatureInconnue = "MCP_NATURE_INCONNUE";
     /// <summary>Ligne libre : prix de vente fixé obligatoire, absent ou négatif.</summary>
     public const string PvAbsent = "MCP_PV_ABSENT";
+    /// <summary>proposer_validation (lot 24, A5) d'une situation, facture d'avancement ou avoir alors que le garde-fou FACTURATION est actif (403).</summary>
+    public const string FacturationRefusee = "MCP_FACTURATION_REFUSEE";
     /// <summary>Déboursé (PA) ou coefficient donné alors que le garde-fou COUTS est actif : refus explicite, jamais masqué.</summary>
     public const string CoutsRefuses = "MCP_COUTS_REFUSES";
     /// <summary>Suppression sous jeton délégué d'une pièce qui n'est pas un brouillon créé par un agent sans écriture humaine depuis (409, lot 11 des compléments).</summary>

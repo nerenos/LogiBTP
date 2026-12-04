@@ -47,6 +47,11 @@
     ],
     "COUTS": [
       "rentabilite/couts"
+    ],
+    "FACTURATION": [
+      "documents/V_SITUATION",
+      "documents/V_FACTURE_AVT",
+      "documents/V_AVOIR"
     ]
   },
   "profils": {
@@ -141,7 +146,8 @@
         "CRM_NOTES",
         "ENVOI",
         "VALIDATION",
-        "VOLUME"
+        "VOLUME",
+        "FACTURATION"
       ]
     },
     {
@@ -160,7 +166,8 @@
         "CRM_NOTES",
         "ENVOI",
         "VALIDATION",
-        "VOLUME"
+        "VOLUME",
+        "FACTURATION"
       ]
     },
     {
@@ -180,7 +187,8 @@
         "CRM_NOTES",
         "ENVOI",
         "VALIDATION",
-        "VOLUME"
+        "VOLUME",
+        "FACTURATION"
       ]
     },
     {
@@ -203,7 +211,8 @@
         "GED_CONFIDENTIEL",
         "CRM_NOTES",
         "ENVOI",
-        "VOLUME"
+        "VOLUME",
+        "FACTURATION"
       ]
     }
   ],
@@ -972,6 +981,97 @@
     }
   ],
   "classements": [
+    {
+      "nom": "FACTURATION actif : création d'une situation retirée",
+      "outil": {
+        "noeud": "documents/V_SITUATION",
+        "action": "CREER"
+      },
+      "profil": "chef",
+      "plafond": {
+        "modele": "PREPARATION"
+      },
+      "gardes_fous": [
+        "FACTURATION"
+      ],
+      "attendu": "INTERDIT"
+    },
+    {
+      "nom": "FACTURATION actif : modification d'un avoir retirée",
+      "outil": {
+        "noeud": "documents/V_AVOIR",
+        "action": "MODIFIER"
+      },
+      "profil": "chef",
+      "plafond": {
+        "modele": "PREPARATION"
+      },
+      "gardes_fous": [
+        "FACTURATION"
+      ],
+      "attendu": "INTERDIT"
+    },
+    {
+      "nom": "FACTURATION actif : validation d'une facture jamais proposée",
+      "outil": {
+        "noeud": "documents/V_FACTURE_AVT",
+        "action": "VALIDER"
+      },
+      "profil": "chef",
+      "plafond": {
+        "modele": "PREPARATION"
+      },
+      "gardes_fous": [
+        "FACTURATION",
+        "VALIDATION"
+      ],
+      "attendu": "INTERDIT"
+    },
+    {
+      "nom": "FACTURATION levé : création d'une situation",
+      "outil": {
+        "noeud": "documents/V_SITUATION",
+        "action": "CREER"
+      },
+      "profil": "chef",
+      "plafond": {
+        "modele": "PREPARATION"
+      },
+      "gardes_fous": [
+        "VALIDATION"
+      ],
+      "attendu": "BROUILLON"
+    },
+    {
+      "nom": "FACTURATION levé : validation d'une facture proposée",
+      "outil": {
+        "noeud": "documents/V_FACTURE_AVT",
+        "action": "VALIDER"
+      },
+      "profil": "chef",
+      "plafond": {
+        "modele": "PREPARATION"
+      },
+      "gardes_fous": [
+        "VALIDATION"
+      ],
+      "attendu": "PROPOSITION"
+    },
+    {
+      "nom": "FACTURATION actif : le devis reste ouvert",
+      "outil": {
+        "noeud": "documents/V_DEVIS",
+        "action": "CREER"
+      },
+      "profil": "chef",
+      "plafond": {
+        "modele": "PREPARATION"
+      },
+      "gardes_fous": [
+        "FACTURATION"
+      ],
+      "attendu": "BROUILLON"
+    },
     {
       "nom": "lecture d'un devis",
       "outil": {

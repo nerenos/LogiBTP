@@ -185,6 +185,56 @@ public class McpBtpTests
         Assert.Equal("/fiche/personne/5", Specialisation.Adresse(outil, new JsonObject { ["id"] = "5" }));
     }
 
+    /// <summary>Lot 24 (A6) : FACTURATION actif retire tous les outils d'écriture de la chaîne aval ; levé, ils reviennent ; le devis reste ouvert.</summary>
+    [Fact]
+    public void Garde_fou_facturation_retire_les_outils_de_la_chaine_aval()
+    {
+        var options = new OptionsDelegation(null, Specialisation.NoeudsRetenus, Specialisation.Interdits);
+        var plafond = new PlafondDelegation(ModelePlafond.Preparation);
+        var droits = new Dictionary<string, IReadOnlyDictionary<string, string>>
+        {
+            ["documents"] = Tout(ActionsDroits.Consulter, ActionsDroits.Creer, ActionsDroits.Modifier),
+        };
+        var profil = new DroitsMcp(false, droits);
+        var aval = new[] { McpDocumentsBtp.NoeudSituation, McpDocumentsBtp.NoeudFacture, McpDocumentsBtp.NoeudAvoir };
+        var outils = Specialisation.Outils.Where(o => aval.Contains(o.Noeud) && o.Action != ActionsDroits.Consulter).ToList();
+        Assert.True(outils.Count >= 9);
+        Assert.Contains(GardeFou.Facturation, ReglesDelegation.GardesFous);
+        foreach (var o in outils)
+        {
+            var outil = new OutilAgent(o.Noeud, o.Action);
+            Assert.Equal(ClasseOutil.Interdit, ReglesDelegation.ClasserOutil(outil, profil, plafond, [GardeFou.Facturation], options));
+            Assert.Equal(ClasseOutil.Brouillon, ReglesDelegation.ClasserOutil(outil, profil, plafond, [GardeFou.Rgpd], options));
+        }
+        var devis = new OutilAgent(LogiBTP.Documents.FamillesDocument.NoeudDroits(LogiBTP.Documents.FamillesDocument.Vente, TypesDocument.VDevis), ActionsDroits.Creer);
+        Assert.Equal(ClasseOutil.Brouillon, ReglesDelegation.ClasserOutil(devis, profil, plafond, [GardeFou.Facturation], options));
+        // Jamais de proposition de validation par le classement : l'outil proposer_validation refuse lui-même.
+        Assert.Equal(ClasseOutil.Interdit, ReglesDelegation.ClasserOutil(
+            new OutilAgent(McpDocumentsBtp.NoeudFacture, ActionsDroits.Valider), profil, plafond, [GardeFou.Facturation, GardeFou.Validation], options));
+    }
+
+    /// <summary>Lot 24 (A5, A6) : proposer_validation d'une pièce de la chaîne aval refusé sous FACTURATION, accepté une fois levé.</summary>
+    [Theory]
+    [InlineData(TypesDocument.VSituation)]
+    [InlineData(TypesDocument.VFactureAvt)]
+    [InlineData(TypesDocument.VAvoir)]
+    public async Task Proposer_validation_de_la_chaine_aval_selon_le_garde_fou(string type)
+    {
+        Task<ReponseInterne> Envoyer(string m, string chemin, string? corps, CancellationToken _) => Task.FromResult(new ReponseInterne(200,
+            chemin.Contains("/types", StringComparison.Ordinal)
+                ? $$"""[{"tyd_id":9,"tyd_code":"{{type}}","tyd_famille":"VENTE","tyd_libelle":"Pièce"}]"""
+                : chemin.Contains("avertissements", StringComparison.Ordinal) ? "[]"
+                : """{"document":{"ent_id":5,"ent_tyd_id":9,"ent_verrouille":false,"ent_version":1,"ent_numero":"X1"},"lignes":[]}"""));
+        ExecutionOutil Exec(string[] gardes) => new(Specialisation.Outil("proposer_validation")!, new Dictionary<string, JsonNode?> { ["id"] = 5L }, gardes, Envoyer, lectureSeule: true);
+        var refuse = await McpPropositionsBtp.ProposerValidationAsync(Exec([GardeFou.Facturation]), default);
+        Assert.True(refuse.Statut == 403, refuse.Corps);
+        Assert.Contains(ErreursMcpBtp.FacturationRefusee, refuse.Corps);
+        var x = Exec([GardeFou.Validation]);
+        var accepte = await McpPropositionsBtp.ProposerValidationAsync(x, default);
+        Assert.Equal(200, accepte.Statut);
+        Assert.NotNull(x.Proposition);
+    }
+
     /// <summary>Lot 14 : nœud exact par type, refusé sans droit ou sous TIERS (403 côté module Droits, outil retiré du catalogue).</summary>
     [Fact]
     public void Lire_fiches_noeud_exact_et_refus()

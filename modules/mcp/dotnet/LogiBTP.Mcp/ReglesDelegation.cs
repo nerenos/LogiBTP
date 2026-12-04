@@ -68,7 +68,7 @@ public static class ReglesDelegation
     public static readonly IReadOnlyList<string> GardesFous =
     [
         GardeFou.Rgpd, GardeFou.Tiers, GardeFou.Salaries, GardeFou.Paie, GardeFou.Couts, GardeFou.GedConfidentiel,
-        GardeFou.CrmNotes, GardeFou.Envoi, GardeFou.Validation, GardeFou.Volume,
+        GardeFou.CrmNotes, GardeFou.Envoi, GardeFou.Validation, GardeFou.Volume, GardeFou.Facturation,
     ];
 
     private static readonly HashSet<string> Actions = typeof(ActionsDroits).GetFields()

@@ -82,6 +82,8 @@ public static class McpPropositionsBtp
         var id = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("id")) ?? throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Document attendu (id)");
         var (doc, type) = await LireCibleAsync(x, id, ct);
         var d = doc.Document;
+        if (x.GardesFous.Contains(GardeFou.Facturation) && McpDocumentsBtp.EstChaineAval(type.TydCode))
+            throw new ErreurOutilMcp(403, ErreursMcpBtp.FacturationRefusee, $"Garde-fou FACTURATION actif : {Designation(d, type)} ne se propose pas à la validation");
         if (d.EntVerrouille) throw new ErreurOutilMcp(409, ErreursMcpBtp.DejaValide, $"{Designation(d, type)} est déjà validé(e)");
         var avertissements = new JsonArray();
         var gestion = await x.EnvoyerAsync("GET", Chemin(RouteAvertissements, id, "action=" + ActionsDroits.Valider), null, ct);

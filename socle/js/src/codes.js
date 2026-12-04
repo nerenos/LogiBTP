@@ -99,6 +99,7 @@ export const GARDE_FOU = Object.freeze({
   ENVOI: 'ENVOI',
   VALIDATION: 'VALIDATION',
   VOLUME: 'VOLUME',
+  FACTURATION: 'FACTURATION',
 });
 
 /** Modèles de plafond d'une délégation ↔ `ModelePlafond` (C#). */
