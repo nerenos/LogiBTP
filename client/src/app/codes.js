@@ -344,6 +344,8 @@ export const ERREUR_MCP_BTP = Object.freeze({
   OPTION_NON_TRAITEE: 'MCP_OPTION_NON_TRAITEE',
   METRE_INVALIDE: 'MCP_METRE_INVALIDE',
   METRE_ABSENT: 'MCP_METRE_ABSENT',
+  SOURCE_NON_VALIDEE: 'MCP_SOURCE_NON_VALIDEE',
+  AVANCEMENT_INVALIDE: 'MCP_AVANCEMENT_INVALIDE',
 });
 
 /** Motif d'une ligne retenue ou écartée par le filtre d'un ordre d'exécution (outil MCP preparer_ordre_execution, lot 9). */

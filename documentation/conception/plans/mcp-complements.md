@@ -300,7 +300,7 @@ Découpe prévue (un lot par type de pièce, cœur seul) :
 
 | Lot | Titre | Dépendances | Statut |
 |---|---|---|---|
-| 21 | Cœur MCP, situation brouillon | 20 | `A FAIRE` (bloqué par A1, A2, A7) |
+| 21 | Cœur MCP, situation brouillon | 20 | `FAIT` (04/12/2026) |
 | 22 | Cœur MCP, facture brouillon | 20, 21 | `A FAIRE` (bloqué par A3, A7, A8) |
 | 23 | Cœur MCP, avoir brouillon | 22 | `A FAIRE` (bloqué par A4, A7) |
 | 24 | Cœur MCP, propositions de validation de la chaîne aval | 21, 22, 23 | `A FAIRE` (bloqué par A5, A6) |

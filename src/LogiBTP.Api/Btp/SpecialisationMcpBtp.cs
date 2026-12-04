@@ -392,6 +392,42 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         ];
     }
 
+    // ------------------------------------------------------------------ situation brouillon (lot 21, A1 / A2 / A7)
+
+    /// <summary>Suffixe des outils d'une situation de travaux brouillon (L21).</summary>
+    public const string SuffixeSituation = "_situation";
+
+    private static readonly JsonElement SchemaCreerSituation = Schema("""
+        {"type":"object","required":["id"],"properties":{"id":{"type":"integer","description":"Commande client VALIDÉE (ent_id) dont on tire la situation brouillon ; retenues et pieds sont repris de la commande, jamais saisis"}}}
+        """);
+
+    private static readonly JsonElement SchemaAvancement = SchemaOperation("""
+        "lig_id":{"type":"integer","description":"Ligne d'avancement de la situation (lig_id lu par lire_document : lig_avt_mode renseigné)"},
+        "pourcentage":{"type":"number","minimum":0,"description":"Avancement cumulé de la ligne en % du marché (exclusif avec quantite_cumulee)"},
+        "quantite_cumulee":{"type":"number","minimum":0,"description":"Quantité cumulée exécutée depuis le début du marché (exclusif avec pourcentage)"}
+        """, position: false, "lig_id");
+
+    private static readonly JsonElement SchemaDesignation = SchemaOperation($$"""
+        "designation":{"type":"string","maxLength":{{OperationsLignesBtp.DesignationMax}},"description":"Désignation (objet) de la situation, texte brut"}
+        """, position: false, "designation");
+
+    /// <summary>
+    /// Outils d'une situation de travaux brouillon (L21) : création depuis une commande validée, avancement d'une ligne (% ou quantité cumulée,
+    /// jamais un prix), désignation, texte. Nœud <c>documents/V/V_SITUATION</c> ; aucune route de validation.
+    /// </summary>
+    private static readonly OutilMcp[] OutilsSituation =
+    [
+        new("creer" + SuffixeSituation, "mcp_btp.outils.creer" + SuffixeSituation, SchemaCreerSituation, "POST", McpDocumentsBtp.RouteTransformer, McpDocumentsBtp.NoeudSituation,
+            ActionsDroits.Creer, ClasseOutil.Brouillon)
+        {
+            TypeElement = "document", CleIdentifiant = "ent_id", Execution = McpDocumentsBtp.CreerSituationAsync,
+            Routes = [new("GET", McpDocumentsBtp.RouteDocument), new("GET", McpDocumentsBtp.RouteDefinition), new("GET", McpDocumentsBtp.RouteAvertissements)],
+        },
+        OutilOperationSur("saisir_avancement" + SuffixeSituation, McpDocumentsBtp.NoeudSituation, SchemaAvancement, McpDocumentsBtp.SaisirAvancementAsync),
+        OutilOperationSur("modifier_designation" + SuffixeSituation, McpDocumentsBtp.NoeudSituation, SchemaDesignation, McpDocumentsBtp.ModifierDesignationAsync),
+        OutilOperationSur("ajouter_texte" + SuffixeSituation, McpDocumentsBtp.NoeudSituation, SchemaTexte, (x, ct) => McpDocumentsBtp.AjouterTexteAsync(x, ct, TypesDocument.VSituation)),
+    ];
+
     public override IReadOnlyList<OutilMcp> Outils { get; } =
     [
         new("rechercher", "mcp_btp.outils.rechercher", SchemaRechercher, "POST", "/api/listes/lot", "listes", ActionsDroits.Consulter, ClasseOutil.Lecture)
@@ -483,6 +519,8 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         OutilOperation("retirer_metre", SchemaRetirerMetre, (x, ct) => McpDocumentsBtp.RetirerMetreAsync(x, ct)),
         // Lot 20 : mêmes outils pour une commande client brouillon (nœud exact V_COMMANDE), générés depuis les définitions du devis.
         .. OutilsCommande,
+        // Lot 21 : situation brouillon depuis une commande validée (A1, A2, A7, A8).
+        .. OutilsSituation,
         // Lot 11 : suppression d'un brouillon de l'agent ; garde côté serveur (DELETE de la liste blanche), proposition sinon.
         new("supprimer_brouillon", "mcp_btp.outils.supprimer_brouillon", SchemaId, "DELETE", McpDocumentsBtp.RouteDocument, McpDocumentsBtp.NoeudDevis,
             ActionsDroits.Supprimer, ClasseOutil.Brouillon)
@@ -633,7 +671,7 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
     {
         "rechercher" => AdresseElement(Texte(element["_type"]), Texte(element["_id"])),
         "lire_document" => element["document"]?["ent_id"] is { } ent && long.TryParse(Texte(ent), out var id) ? AdressesApp.UrlDocument(id) : null,
-        "creer_devis" or "modifier_lignes" or "transformer" or "preparer_ordre_execution" or "preparer_demandes_appro" or "proposer_ventilation"
+        "creer_devis" or "modifier_lignes" or "transformer" or "creer_situation" or "preparer_ordre_execution" or "preparer_demandes_appro" or "proposer_ventilation"
             or "proposer_validation" or "proposer_envoi" => long.TryParse(Texte(element["ent_id"]), out var p) && p > 0 ? AdressesApp.UrlDocument(p) : null,
         "lire_marche" => Texte(element["id"]) is { Length: > 0 } m ? AdressesApp.UrlFiche(TypesFiche.Marche, m) : null,
         "lire_chantier" => Texte(element["id"]) is { Length: > 0 } c ? AdressesApp.UrlFiche(TypesFiche.Chantier, c) : null,

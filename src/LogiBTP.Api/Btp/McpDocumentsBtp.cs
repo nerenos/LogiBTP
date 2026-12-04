@@ -46,6 +46,7 @@ public static class McpDocumentsBtp
     /// <summary>Nœuds de droits des outils (type exact : le classement ne dépend pas d'un droit sur un autre type).</summary>
     public static readonly string NoeudDevis = FamillesDocument.NoeudDroits(FamillesDocument.Vente, TypesDocument.VDevis);
     public static readonly string NoeudCommande = FamillesDocument.NoeudDroits(FamillesDocument.Vente, TypesDocument.VCommande);
+    public static readonly string NoeudSituation = FamillesDocument.NoeudDroits(FamillesDocument.Vente, TypesDocument.VSituation);
 
     private static readonly JsonSerializerOptions Json = OperationsLignesBtp.Json;
 
@@ -544,6 +545,38 @@ public static class McpDocumentsBtp
         return await ResumeAsync(x, cree, null, commande, ct);
     });
 
+    // ------------------------------------------------------------------ situation brouillon (lot 21)
+
+    /// <summary>
+    /// <c>creer_situation</c> (lot 21, A1) : situation de travaux BROUILLON depuis une commande client VALIDÉE, par la transformation du module
+    /// Document (<c>POST /api/documents/{id}/transformer</c>, comme l'écran de situation). Jamais depuis un brouillon (SOURCE_NON_VALIDEE) ni
+    /// depuis un autre type (le devis → situation validerait la commande d'office) ; seule une règle directe, sans type intermédiaire, est
+    /// acceptée. Retenues et pieds sont repris de la commande par la transformation : l'agent ne les saisit pas (A2). Aucune validation.
+    /// </summary>
+    public static Task<ReponseInterne> CreerSituationAsync(ExecutionOutil x, CancellationToken ct) => Executer(async () =>
+    {
+        var id = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("id")) ?? throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Commande attendue (id)");
+        var commande = await LireAsync<DefinitionType>(x, Chemin(RouteDefinition, TypesDocument.VCommande), ct);
+        var situation = await LireAsync<DefinitionType>(x, Chemin(RouteDefinition, TypesDocument.VSituation), ct);
+        var source = await LireAsync<DocumentCompletBtp>(x, Chemin(RouteDocument, id), ct);
+        if (source.Document.EntTydId != commande.Type.TydId) throw TypeNonPermis($"Le document {id} n'est pas une commande client");
+        if (!source.Document.EntVerrouille)
+            throw new ErreurOutilMcp(422, ErreursMcpBtp.SourceNonValidee, "La commande est un brouillon : seule une commande validée se transforme en situation (proposer_validation)");
+        var regle = commande.Transformations.FirstOrDefault(t => t.TraSourceTydId == commande.Type.TydId && t.TraCibleTydId == situation.Type.TydId);
+        if (regle is null || regle.TraIntermediaireTydId is not null) throw TypeNonPermis("Transformation commande → situation non permise sans validation");
+        var cible = await AppelAsync(x, "POST", Chemin(RouteTransformer, id), new JsonObject { ["cible_tyd_id"] = situation.Type.TydId }, ct);
+        var cree = cible.Deserialize<DocumentCompletBtp>(Json) ?? throw new EchecAppel(new ReponseInterne(500, ""));
+        return await ResumeAsync(x, cree, null, situation, ct);
+    });
+
+    /// <summary><c>saisir_avancement_situation</c> : pourcentage cumulé ou quantité cumulée d'une ligne de la situation (<see cref="OperationsLignesBtp.SaisirAvancement"/>).</summary>
+    public static Task<ReponseInterne> SaisirAvancementAsync(ExecutionOutil x, CancellationToken ct) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.SaisirAvancement(d, c.Arguments), ct, TypesDocument.VSituation, ligneCreee: false);
+
+    /// <summary><c>modifier_designation_situation</c> : objet de la situation (<see cref="OperationsLignesBtp.ModifierDesignation"/>).</summary>
+    public static Task<ReponseInterne> ModifierDesignationAsync(ExecutionOutil x, CancellationToken ct) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.ModifierDesignation(d, c.Arguments), ct, TypesDocument.VSituation, ligneCreee: false);
+
     /// <summary>Code du refus du module Document (<c>TransformationService</c>) : options et variantes non traitées.</summary>
     private const string CodeOptionNonTraitee = "OPTION_NON_TRAITEE";
 
@@ -646,9 +679,19 @@ public static class McpDocumentsBtp
                 ["lig_id"] = l.LigId, ["lig_parent_id"] = l.LigParentId, ["lig_tyl_id"] = l.LigTylId, ["lig_numerotation"] = l.LigNumerotation,
                 ["lig_code"] = l.LigCode, ["lig_libelle"] = l.LigLibelleBrut ?? l.LigLibelleAffiche ?? l.LigLibelleHtml, ["lig_qte"] = l.LigQte,
                 ["lig_unt_code"] = l.LigUntCode, ["lig_pv"] = l.LigPv, ["lig_coef_remise"] = l.LigCoefRemise, ["lig_montant_ht"] = l.LigMontantHt,
-            })]),
+            }.AvecAvancement(l))]),
         };
         if (copieDe is long c) o["copie_de"] = c;
+        return o;
+    }
+
+    /// <summary>Avancement d'une ligne de situation (mode P ou Q saisi, % et quantité cumulés, précédents) ajouté au résumé ; rien hors d'un document d'avancement.</summary>
+    private static JsonObject AvecAvancement(this JsonObject o, DocumentLigneBtp l)
+    {
+        if (string.IsNullOrEmpty(l.LigAvtMode)) return o;
+        o["lig_avt_mode"] = l.LigAvtMode; o["lig_avt_valeur"] = l.LigAvtValeur; o["lig_avt_pct"] = l.LigAvtPct; o["lig_avt_qte_cumul"] = l.LigAvtQteCumul;
+        o["lig_avt_pct_precedent"] = l.LigAvtPctPrecedent; o["lig_avt_qte_precedent"] = l.LigAvtQtePrecedent;
+        o["lig_avt_qte_marche"] = l.LigAvtQteMarche; o["lig_avt_montant_cumul"] = l.LigAvtMontantCumul;
         return o;
     }
 }

@@ -470,11 +470,11 @@ public class McpDocumentsBtpTests
     {
         // Outils d'écriture directe (brouillons) ; les outils de proposition (lot 10) n'écrivent pas : McpPropositionsBtpTests.
         var ecriture = Specialisation.Outils.Where(o => o.Classe is not (ClasseOutil.Lecture or ClasseOutil.Proposition)).ToList();
-        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "ajouter_texte", "ajouter_pied", "modifier_prix", "modifier_entete", "marquer_option", "demarquer_option", "retenir_option", "ecarter_option", "choisir_variante", "poser_metre", "retirer_metre", "modifier_lignes_commande", "ajouter_ligne_libre_commande", "ajouter_titre_commande", "ajouter_texte_commande", "ajouter_pied_commande", "modifier_prix_commande", "modifier_entete_commande", "poser_metre_commande", "retirer_metre_commande", "supprimer_brouillon", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
+        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "ajouter_texte", "ajouter_pied", "modifier_prix", "modifier_entete", "marquer_option", "demarquer_option", "retenir_option", "ecarter_option", "choisir_variante", "poser_metre", "retirer_metre", "modifier_lignes_commande", "ajouter_ligne_libre_commande", "ajouter_titre_commande", "ajouter_texte_commande", "ajouter_pied_commande", "modifier_prix_commande", "modifier_entete_commande", "poser_metre_commande", "retirer_metre_commande", "creer_situation", "saisir_avancement_situation", "modifier_designation_situation", "ajouter_texte_situation", "supprimer_brouillon", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
         Assert.All(ecriture, o => Assert.Equal(ClasseOutil.Brouillon, o.Classe));
-        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
+        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudSituation, McpDocumentsBtp.NoeudSituation, McpDocumentsBtp.NoeudSituation, McpDocumentsBtp.NoeudSituation, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
             ecriture.Select(o => o.Noeud));
-        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Supprimer, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
+        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Supprimer, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
         // Liste blanche du plafond : exactement ces routes d'écriture (ni valider, ni envoyer, ni numéro, ni verrou forcé…).
         Assert.Equal(
             ["DELETE /api/documents/{id}", "DELETE /api/documents/{id}/verrou", "POST /api/documents/avec-contenu", "POST /api/documents/{id}/copie", "POST /api/documents/{id}/transformer",
@@ -1551,5 +1551,166 @@ public class McpDocumentsBtpTests
         Assert.Equal(422, r.Statut);
         Assert.Equal(ErreursMcpBtp.TypeNonPermis, JsonNode.Parse(r.Corps)!["code"]!.GetValue<string>());
         Assert.DoesNotContain(s.Appels, a => a.Methode == "PUT");
+    }
+
+    // ------------------------------------------------------------------ situation brouillon (lot 21)
+
+    private static readonly string[] OutilsSituationAttendus = ["creer_situation", "saisir_avancement_situation", "modifier_designation_situation", "ajouter_texte_situation"];
+
+    /// <summary>Serveur d'une commande (type 2) validée ou non, dont la situation (type 3) est créée par la transformation directe.</summary>
+    private static Serveur ServeurCreerSituation(bool validee, int? intermediaire = null)
+    {
+        var s = ServeurCommande();
+        var commande = Devis();
+        commande.Document.EntTydId = 2;
+        commande.Document.EntVerrouille = validee;
+        s.Json("GET /api/documents/10", commande);
+        var definition = Definition(2, TypesDocument.VCommande);
+        definition.Transformations = [new TransformationAutorisee { TraSourceTydId = 2, TraCibleTydId = 3, TraIntermediaireTydId = intermediaire }];
+        s.Json("GET /api/types-document/V_COMMANDE/definition", definition);
+        s.Json("GET /api/types-document/V_SITUATION/definition", Definition(3, TypesDocument.VSituation));
+        s.Routes["POST /api/documents/10/transformer"] = corps =>
+        {
+            var d = Devis();
+            d.Document.EntId = 12;
+            d.Document.EntTydId = JsonNode.Parse(corps!)!["cible_tyd_id"]!.GetValue<int>();
+            d.Document.EntAvtPresentation = "C";
+            d.Lignes[1].LigAvtMode = "M";
+            d.Lignes[1].LigAvtValeur = 0;
+            return new ReponseInterne(200, JsonSerializer.Serialize(d, OperationsLignesBtp.Json));
+        };
+        return s;
+    }
+
+    [Fact]
+    public async Task Situation_creee_depuis_une_commande_validee_sans_validation()
+    {
+        var s = ServeurCreerSituation(validee: true);
+        var r = await Lancer(s, "creer_situation", """{"id":10}""");
+        Assert.Equal(200, r.Statut);
+        var corps = JsonNode.Parse(r.Corps)!;
+        Assert.Equal(TypesDocument.VSituation, corps["type"]!.GetValue<string>());
+        Assert.Equal("M", corps["lignes"]!.AsArray().Single(l => l!["lig_id"]!.GetValue<long>() == 2)!["lig_avt_mode"]!.GetValue<string>());
+        // Un seul appel d'écriture : la transformation vers la situation (jamais de validation, ni de PUT).
+        var posts = s.Appels.Where(a => a.Methode != "GET").ToList();
+        Assert.Equal([("POST", "/api/documents/10/transformer")], posts.Select(a => (a.Methode, a.Chemin)));
+        Assert.Equal(3, JsonNode.Parse(posts[0].Corps!)!["cible_tyd_id"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public async Task Situation_refusee_depuis_un_brouillon_ou_un_autre_type_ou_un_intermediaire()
+    {
+        var brouillon = ServeurCreerSituation(validee: false);
+        var r = await Lancer(brouillon, "creer_situation", """{"id":10}""");
+        Assert.Equal(422, r.Statut);
+        Assert.Equal(ErreursMcpBtp.SourceNonValidee, JsonNode.Parse(r.Corps)!["code"]!.GetValue<string>());
+        Assert.DoesNotContain(brouillon.Appels, a => a.Methode == "POST");
+
+        var devis = ServeurCreerSituation(validee: true);
+        devis.Json("GET /api/documents/10", Devis());
+        Assert.Equal(ErreursMcpBtp.TypeNonPermis, JsonNode.Parse((await Lancer(devis, "creer_situation", """{"id":10}""")).Corps)!["code"]!.GetValue<string>());
+
+        var intermediaire = ServeurCreerSituation(validee: true, intermediaire: 5);
+        Assert.Equal(ErreursMcpBtp.TypeNonPermis, JsonNode.Parse((await Lancer(intermediaire, "creer_situation", """{"id":10}""")).Corps)!["code"]!.GetValue<string>());
+        Assert.DoesNotContain(intermediaire.Appels, a => a.Methode == "POST");
+    }
+
+    /// <summary>Serveur dont la pièce 10 est une situation brouillon (type 3) : ligne 2 reprise de la commande (mode M, cumul précédent 100).</summary>
+    private static Serveur ServeurSituation()
+    {
+        var s = ServeurCommande();
+        var situation = Devis();
+        situation.Document.EntTydId = 3;
+        situation.Document.EntAvtPresentation = "C";
+        situation.Lignes[1].LigAvtMode = "M";
+        situation.Lignes[1].LigAvtValeur = 100m;
+        s.Json("GET /api/documents/10", situation);
+        s.Json("GET /api/types-document/V_SITUATION/definition", Definition(3, TypesDocument.VSituation));
+        return s;
+    }
+
+    [Theory]
+    [InlineData("""{"id":10,"lig_id":2,"pourcentage":35}""", "P", 35)]
+    [InlineData("""{"id":10,"lig_id":2,"quantite_cumulee":"4.5"}""", "Q", 4.5)]
+    public async Task Situation_avancement_en_pourcentage_ou_quantite_cumulee(string arguments, string mode, double valeur)
+    {
+        var s = ServeurSituation();
+        var r = await Lancer(s, "saisir_avancement_situation", arguments);
+        Assert.Equal(200, r.Statut);
+        var l = LignePut(s, 2);
+        Assert.Equal(mode, l["lig_avt_mode"]!.GetValue<string>());
+        Assert.Equal((decimal)valeur, l["lig_avt_valeur"]!.GetValue<decimal>());
+    }
+
+    [Theory]
+    [InlineData("""{"id":10,"lig_id":2}""")]
+    [InlineData("""{"id":10,"lig_id":2,"pourcentage":10,"quantite_cumulee":2}""")]
+    [InlineData("""{"id":10,"lig_id":2,"pourcentage":-1}""")]
+    [InlineData("""{"id":10,"lig_id":2,"pourcentage":"abc"}""")]
+    public async Task Situation_avancement_invalide_refuse_sans_ecriture(string arguments)
+    {
+        var s = ServeurSituation();
+        var r = await Lancer(s, "saisir_avancement_situation", arguments);
+        Assert.Equal(422, r.Statut);
+        Assert.Equal(ErreursMcpBtp.AvancementInvalide, JsonNode.Parse(r.Corps)!["code"]!.GetValue<string>());
+        Assert.DoesNotContain(s.Appels, a => a.Methode == "PUT");
+    }
+
+    [Fact]
+    public async Task Situation_avancement_refuse_sur_une_ligne_non_reprise_et_jamais_de_prix()
+    {
+        var s = ServeurSituation();
+        var r = await Lancer(s, "saisir_avancement_situation", """{"id":10,"lig_id":4,"pourcentage":10}""");
+        Assert.Equal(ErreursMcpBtp.Ligne, JsonNode.Parse(r.Corps)!["code"]!.GetValue<string>());
+        var proprietes = Specialisation.Outil("saisir_avancement_situation")!.Schema.GetProperty("properties").EnumerateObject().Select(p => p.Name).ToList();
+        Assert.DoesNotContain(proprietes, p => p is "pv" or "pa" or "montant" or "prix" || p.StartsWith("coef", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Situation_designation_et_texte_sans_toucher_statut_ni_tiers()
+    {
+        var s = ServeurSituation();
+        var r = await Lancer(s, "modifier_designation_situation", """{"id":10,"designation":"Situation n°2 - gros oeuvre"}""");
+        Assert.Equal(200, r.Statut);
+        Assert.Equal("Situation n°2 - gros oeuvre", DocumentPut(s)["ent_objet"]!.GetValue<string>());
+        var vide = await Lancer(ServeurSituation(), "modifier_designation_situation", """{"id":10,"designation":" "}""");
+        Assert.Equal(ErreursMcpBtp.Operation, JsonNode.Parse(vide.Corps)!["code"]!.GetValue<string>());
+
+        var t = ServeurSituation();
+        var texte = await Lancer(t, "ajouter_texte_situation", """{"id":10,"texte":"Réception partielle du 3 décembre"}""");
+        Assert.Equal(200, texte.Statut);
+        Assert.Equal(TypesDocument.VSituation, JsonNode.Parse(texte.Corps)!["type"]!.GetValue<string>());
+    }
+
+    [Theory]
+    [InlineData("saisir_avancement_situation", """{"id":10,"lig_id":2,"pourcentage":10}""")]
+    [InlineData("modifier_designation_situation", """{"id":10,"designation":"X"}""")]
+    [InlineData("ajouter_texte_situation", """{"id":10,"texte":"X"}""")]
+    public async Task Situation_outils_refuses_sur_une_commande(string outil, string arguments)
+    {
+        var s = ServeurCommande();
+        s.Json("GET /api/types-document/V_SITUATION/definition", Definition(3, TypesDocument.VSituation));
+        var r = await Lancer(s, outil, arguments);
+        Assert.Equal(ErreursMcpBtp.TypeNonPermis, JsonNode.Parse(r.Corps)!["code"]!.GetValue<string>());
+        Assert.DoesNotContain(s.Appels, a => a.Methode == "PUT");
+    }
+
+    [Fact]
+    public void Situation_outils_sur_le_noeud_exact_et_aucune_route_de_validation_en_liste_blanche()
+    {
+        var outils = Specialisation.Outils.Where(o => o.Nom.EndsWith(SpecialisationMcpBtp.SuffixeSituation)).ToList();
+        Assert.Equal(OutilsSituationAttendus.Order(), outils.Select(o => o.Nom).Order());
+        Assert.Equal("documents/V/V_SITUATION", McpDocumentsBtp.NoeudSituation);
+        Assert.All(outils, o =>
+        {
+            Assert.Equal(McpDocumentsBtp.NoeudSituation, o.Noeud);
+            Assert.Equal(ClasseOutil.Brouillon, o.Classe);
+            Assert.NotEqual(o.Description, Specialisation.Texte(o.Description));
+            foreach (var r in o.ToutesRoutes) Assert.NotNull(LogiBTP.Droits.Web.RoutesDroits.Trouver(new SpecialisationDroitsBtp().Routes, r.Route));
+        });
+        Assert.Equal(ActionsDroits.Creer, Specialisation.Outil("creer_situation")!.Action);
+        // Critère de fin du lot 21 : aucune route de validation (ni envoi, ni transmission) dans la liste blanche du plafond.
+        var routes = PlafondMcp.RoutesEcriture(Specialisation).Select(r => r.Gabarit).ToList();
+        Assert.DoesNotContain(routes, g => new[] { "valider", "devalider", "envoyer", "emettre", "transmettre", "rejeter" }.Any(m => g.Contains(m, StringComparison.OrdinalIgnoreCase)));
     }
 }

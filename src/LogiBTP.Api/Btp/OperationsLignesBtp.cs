@@ -484,6 +484,36 @@ public static class OperationsLignesBtp
         if (quantite is decimal n) l.LigQte = n;
     }
 
+    /// <summary>
+    /// Avancement d'une ligne de situation (outil <c>saisir_avancement_situation</c>, lot 21 ; saisie <c>avt:P</c> / <c>avt:Q</c> de l'éditeur) :
+    /// pourcentage cumulé (mode P) ou quantité cumulée (mode Q), l'un ou l'autre ; jamais un prix ni un montant. Seule une ligne reprise de la
+    /// commande (mode d'avancement posé par la transformation) se saisit. Les autres valeurs (montant cumulé, période) et le dépassement du marché
+    /// sont calculés et contrôlés par le moteur du serveur à l'enregistrement.
+    /// </summary>
+    public static void SaisirAvancement(DocumentCompletBtp d, IReadOnlyDictionary<string, JsonNode?> a)
+    {
+        var l = Ligne(d, new JsonObject { ["lig_id"] = a.GetValueOrDefault("lig_id")?.DeepClone() }, 0);
+        if (string.IsNullOrEmpty(l.LigAvtMode) || string.IsNullOrEmpty(d.Document.EntAvtPresentation))
+            throw Refus(ErreursMcpBtp.Ligne, $"La ligne {l.LigId} n'est pas une ligne d'avancement de la situation", null, l.LigId);
+        var pourcentage = a.GetValueOrDefault("pourcentage");
+        var quantite = a.GetValueOrDefault("quantite_cumulee");
+        if ((pourcentage is null) == (quantite is null))
+            throw Refus(ErreursMcpBtp.AvancementInvalide, "Un pourcentage cumulé ou une quantité cumulée, l'un des deux seulement", null, l.LigId);
+        var valeur = Nombre(pourcentage ?? quantite) ?? throw Refus(ErreursMcpBtp.AvancementInvalide, "Valeur invalide (nombre attendu)", null, l.LigId);
+        if (valeur < 0) throw Refus(ErreursMcpBtp.AvancementInvalide, "L'avancement cumulé ne peut pas être négatif", null, l.LigId);
+        l.LigAvtMode = pourcentage is not null ? "P" : "Q";
+        l.LigAvtValeur = valeur;
+    }
+
+    /// <summary>Désignation (objet) d'une pièce brouillon, outil <c>modifier_designation_situation</c> : texte brut de 1 à <see cref="DesignationMax"/> caractères.</summary>
+    public static void ModifierDesignation(DocumentCompletBtp d, IReadOnlyDictionary<string, JsonNode?> a)
+    {
+        var designation = Texte(a.GetValueOrDefault("designation"))?.Trim();
+        if (string.IsNullOrEmpty(designation) || designation.Length > DesignationMax)
+            throw Refus(ErreursMcpBtp.Operation, $"designation attendue (1 à {DesignationMax} caractères)");
+        d.Document.EntObjet = designation;
+    }
+
     /// <summary>Ligne de prix (élément ou ouvrage, hors écart d'arrondi) qui peut porter un métré (<c>peutAvoirMetre</c> de l'éditeur).</summary>
     private static DocumentLigneBtp LigneMetre(DocumentCompletBtp d, IReadOnlyDictionary<string, JsonNode?> a)
     {

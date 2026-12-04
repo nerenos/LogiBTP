@@ -418,6 +418,10 @@ public static class ErreursMcpBtp
     public const string MetreInvalide = "MCP_METRE_INVALIDE";
     /// <summary>retirer_metre : la ligne n'a pas de métré à retirer.</summary>
     public const string MetreAbsent = "MCP_METRE_ABSENT";
+    /// <summary>creer_situation (lot 21) : la commande source est un brouillon (seule une commande validée se transforme en situation), 422.</summary>
+    public const string SourceNonValidee = "MCP_SOURCE_NON_VALIDEE";
+    /// <summary>saisir_avancement_situation : ni pourcentage ni quantité cumulée, les deux, ou valeur négative.</summary>
+    public const string AvancementInvalide = "MCP_AVANCEMENT_INVALIDE";
 }
 
 /// <summary>
