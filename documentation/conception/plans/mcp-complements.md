@@ -235,7 +235,7 @@ Règles communes à tous les lots du cœur :
 - Dépendances : 5.
 - Tests : ligne et titre marqués / démarqués ; totaux hors options recalculés ; ligne de texte refusée.
 - Critère de fin : tests verts.
-- Statut : `A FAIRE`
+- Statut : `FAIT`
 
 ## Lot 17 : Cœur MCP, choix d'options et de variantes (`retenir_option`, `ecarter_option`, `choisir_variante`)
 

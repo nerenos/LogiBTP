@@ -470,11 +470,11 @@ public class McpDocumentsBtpTests
     {
         // Outils d'écriture directe (brouillons) ; les outils de proposition (lot 10) n'écrivent pas : McpPropositionsBtpTests.
         var ecriture = Specialisation.Outils.Where(o => o.Classe is not (ClasseOutil.Lecture or ClasseOutil.Proposition)).ToList();
-        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "ajouter_texte", "ajouter_pied", "modifier_prix", "modifier_entete", "supprimer_brouillon", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
+        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "ajouter_texte", "ajouter_pied", "modifier_prix", "modifier_entete", "marquer_option", "demarquer_option", "supprimer_brouillon", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
         Assert.All(ecriture, o => Assert.Equal(ClasseOutil.Brouillon, o.Classe));
-        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
+        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
             ecriture.Select(o => o.Noeud));
-        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Supprimer, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
+        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Supprimer, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
         // Liste blanche du plafond : exactement ces routes d'écriture (ni valider, ni envoyer, ni numéro, ni verrou forcé…).
         Assert.Equal(
             ["DELETE /api/documents/{id}", "DELETE /api/documents/{id}/verrou", "POST /api/documents/avec-contenu", "POST /api/documents/{id}/copie", "POST /api/documents/{id}/transformer",
@@ -1006,6 +1006,69 @@ public class McpDocumentsBtpTests
     {
         var s = ServeurLigneLibre();
         var r = await Prix(s, arguments);
+        Assert.Equal(422, r.Statut);
+        Assert.Equal(code, JsonNode.Parse(r.Corps)!["code"]!.GetValue<string>());
+        Assert.DoesNotContain(s.Appels, a => a.Methode == "PUT");
+    }
+
+    // ------------------------------------------------------------------ options (lot 16)
+
+    private static Task<ReponseInterne> Option(Serveur s, bool marquer, string arguments) =>
+        marquer ? McpDocumentsBtp.MarquerOptionAsync(s.Execution("marquer_option", arguments, []), default)
+                : McpDocumentsBtp.DemarquerOptionAsync(s.Execution("demarquer_option", arguments, []), default);
+
+    [Fact]
+    public async Task Option_ligne_et_titre_marques_puis_demarques()
+    {
+        var s = ServeurLigneLibre();
+        var r = await Option(s, true, """{"id":10,"lig_id":2}""");
+        Assert.Equal(200, r.Statut);
+        Assert.Null(JsonNode.Parse(r.Corps)!["lig_id"]);
+        Assert.Equal("O", LignePut(s, 2)["lig_type_prix"]!.GetValue<string>());
+        // Titre : le type de prix effectif de ses lignes devient « O » (hérité), idempotent si déjà en option.
+        var s2 = ServeurLigneLibre();
+        Assert.Equal(200, (await Option(s2, true, """{"id":10,"lig_id":5}""")).Statut);
+        Assert.Equal("O", LignePut(s2, 5)["lig_type_prix"]!.GetValue<string>());
+        // Retrait : la ligne revient à « V » (l'ouvrage 3 est marqué d'abord, sur le devis lu, par un appel complet).
+        var d = Devis();
+        d.Lignes.Single(l => l.LigId == 2).LigTypePrix = "O";
+        OperationsLignesBtp.ChangerOption(d, new Dictionary<string, JsonNode?> { ["lig_id"] = JsonValue.Create(2L) }, false);
+        Assert.Equal("V", d.Lignes.Single(l => l.LigId == 2).LigTypePrix);
+    }
+
+    [Fact]
+    public void Option_totaux_hors_options_recalcules_par_le_moteur()
+    {
+        var d = Devis();
+        var a = new Dictionary<string, JsonNode?> { ["lig_id"] = JsonValue.Create(1L) };
+        OperationsLignesBtp.ChangerOption(d, a, true);
+        // L'option est lue par ses ancêtres : la ligne 2 (sous le titre 1) est hors vente.
+        Assert.Equal("O", d.Lignes.Single(l => l.LigId == 1).LigTypePrix);
+        var ex = Assert.Throws<ErreurOutilMcp>(() => OperationsLignesBtp.ChangerOption(d, new Dictionary<string, JsonNode?> { ["lig_id"] = JsonValue.Create(2L) }, true));
+        Assert.Equal(ErreursMcpBtp.Ligne, ex.Code);
+    }
+
+    [Fact]
+    public void Option_titre_marque_et_demarque_propage_a_tout_le_sous_arbre_comme_l_editeur()
+    {
+        var d = Devis();
+        var titre = new Dictionary<string, JsonNode?> { ["lig_id"] = JsonValue.Create(1L) };
+        OperationsLignesBtp.ChangerOption(d, titre, true);
+        Assert.All(new long[] { 1, 2, 3, 4 }, id => Assert.Equal("O", d.Lignes.Single(l => l.LigId == id).LigTypePrix));
+        Assert.Equal("V", d.Lignes.Single(l => l.LigId == 5).LigTypePrix);
+        OperationsLignesBtp.ChangerOption(d, titre, false);
+        Assert.All(new long[] { 1, 2, 3, 4, 5 }, id => Assert.Equal("V", d.Lignes.Single(l => l.LigId == id).LigTypePrix));
+    }
+
+    [Theory]
+    [InlineData(true, """{"id":10,"lig_id":9}""", ErreursMcpBtp.Ligne)]
+    [InlineData(true, """{"id":10,"lig_id":999}""", ErreursMcpBtp.Ligne)]
+    [InlineData(true, """{"id":10}""", ErreursMcpBtp.Operation)]
+    [InlineData(false, """{"id":10,"lig_id":2}""", ErreursMcpBtp.Ligne)]
+    public async Task Option_invalide_refuse_sans_ecriture(bool marquer, string arguments, string code)
+    {
+        var s = ServeurLigneLibre();
+        var r = await Option(s, marquer, arguments);
         Assert.Equal(422, r.Statut);
         Assert.Equal(code, JsonNode.Parse(r.Corps)!["code"]!.GetValue<string>());
         Assert.DoesNotContain(s.Appels, a => a.Methode == "PUT");

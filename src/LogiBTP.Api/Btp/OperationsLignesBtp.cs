@@ -379,6 +379,39 @@ public static class OperationsLignesBtp
         if (benef is decimal cb) l.LigCoefBenef = ArrondiCalcul.Arr6(cb);
     }
 
+    private const string PrixVendu = "V";
+    private const string PrixOption = "O";
+
+    /// <summary>
+    /// Option (outils <c>marquer_option</c> et <c>demarquer_option</c>, lot 16 des compléments) : pose <c>lig_type_prix</c> « O » sur un titre,
+    /// un ouvrage ou une ligne de prix (ce que l'éditeur pose par le type de prix du panneau), ou le remet à « V ». Le moteur lit le type
+    /// effectif par les ancêtres : une ligne déjà dans une option (ou une variante, un pour mémoire, des frais) ne se marque ni ne se démarque
+    /// seule. Aucune règle de calcul ici : le serveur recalcule, l'option reste hors des totaux vendus.
+    /// </summary>
+    public static void ChangerOption(DocumentCompletBtp d, IReadOnlyDictionary<string, JsonNode?> a, bool marquer)
+    {
+        var l = Ligne(d, new JsonObject { ["lig_id"] = a.GetValueOrDefault("lig_id")?.DeepClone() }, 0);
+        if (l.LigTylId != TL.Titre && !TL.EstChiffree(l))
+            throw Refus(ErreursMcpBtp.Ligne, $"La ligne {l.LigId} n'est ni un titre, ni un élément, ni un ouvrage : pas d'option possible", null, l.LigId);
+        var propre = l.LigTypePrix ?? PrixVendu;
+        var index = Index(d);
+        if (Ancetres(index, l.LigParentId).FirstOrDefault(x => (x.LigTypePrix ?? PrixVendu) != PrixVendu) is { } englobant)
+            throw Refus(ErreursMcpBtp.Ligne, $"La ligne {l.LigId} est déjà dans la tranche {englobant.LigId} de type de prix « {englobant.LigTypePrix} » : agir sur cette tranche", null, l.LigId);
+        if (marquer)
+        {
+            if (propre != PrixVendu && propre != PrixOption)
+                throw Refus(ErreursMcpBtp.Ligne, $"La ligne {l.LigId} a un type de prix « {propre} » (ni vendu, ni option) : refusé", null, l.LigId);
+            l.LigTypePrix = PrixOption;
+        }
+        else
+        {
+            if (propre != PrixOption) throw Refus(ErreursMcpBtp.Ligne, $"La ligne {l.LigId} n'est pas une option", null, l.LigId);
+            l.LigTypePrix = PrixVendu;
+        }
+        // Comme l'éditeur (regles.js, changement de lig_type_prix) : le type se pose sur tout le sous-arbre.
+        foreach (var x in SousArbre(d, l.LigId).Where(x => x != l.LigId)) index[x].LigTypePrix = l.LigTypePrix;
+    }
+
     /// <summary>Identifiant temporaire (négatif) d'une nouvelle ligne : sous tous ceux du document (lignes, métrés, variables).</summary>
     public static long NouvelId(DocumentCompletBtp d) =>
         Math.Min(0, d.Lignes.Select(l => l.LigId).Concat(d.Metres.Select(m => m.MtrId)).Concat(d.Variables.Select(v => v.VarId)).DefaultIfEmpty(0).Min()) - 1;

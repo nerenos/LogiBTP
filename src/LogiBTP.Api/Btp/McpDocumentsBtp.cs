@@ -453,6 +453,16 @@ public static class McpDocumentsBtp
         return OperationAsync(x, (d, c) => OperationsLignesBtp.ModifierPrix(d, c.Arguments, couts), ct, ligneCreee: false);
     }
 
+    // ------------------------------------------------------------------ marquer_option, demarquer_option
+
+    /// <summary><c>marquer_option</c> : titre, ouvrage ou ligne de prix en option (<see cref="OperationsLignesBtp.ChangerOption"/>). Aucune ligne créée.</summary>
+    public static Task<ReponseInterne> MarquerOptionAsync(ExecutionOutil x, CancellationToken ct) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.ChangerOption(d, c.Arguments, true), ct, ligneCreee: false);
+
+    /// <summary><c>demarquer_option</c> : retire l'option d'une ligne marquée (retour au vendu). Aucune ligne créée.</summary>
+    public static Task<ReponseInterne> DemarquerOptionAsync(ExecutionOutil x, CancellationToken ct) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.ChangerOption(d, c.Arguments, false), ct, ligneCreee: false);
+
     // ------------------------------------------------------------------ supprimer_brouillon
 
     /// <summary>

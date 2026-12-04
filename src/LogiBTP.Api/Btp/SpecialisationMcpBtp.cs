@@ -245,6 +245,10 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         "base_id":{"type":"integer","description":"Sous-total de pied (lig_id) servant de base, pour un poste dont la base est une ligne"}
         """, position: false, "element_id");
 
+    private static readonly JsonElement SchemaOption = SchemaOperation("""
+        "lig_id":{"type":"integer","description":"Titre, ouvrage ou ligne de prix (lig_id lu par lire_document ou rendu par un outil d'ajout)"}
+        """, position: false, "lig_id");
+
     private static readonly JsonElement SchemaPrix = SchemaOperation("""
         "lig_id":{"type":"integer","description":"Ligne de prix ou ouvrage (lig_id lu par lire_document ou rendu par un outil d'ajout)"},
         "pv":{"type":"number","minimum":0,"description":"Prix de vente unitaire HT fixé (pose le blocage du prix de vente)"},
@@ -396,6 +400,9 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         OutilOperation("modifier_prix", SchemaPrix, McpDocumentsBtp.ModifierPrixAsync),
         // Lot 12 : entête (liste fermée), tiers jamais modifié.
         OutilOperation("modifier_entete", SchemaModifierEntete, McpDocumentsBtp.ModifierEnteteAsync),
+        // Lot 16 : option (type de prix « O » de la ligne ou du titre) posée ou retirée ; le choix d'une option est au lot 17.
+        OutilOperation("marquer_option", SchemaOption, McpDocumentsBtp.MarquerOptionAsync),
+        OutilOperation("demarquer_option", SchemaOption, McpDocumentsBtp.DemarquerOptionAsync),
         // Lot 11 : suppression d'un brouillon de l'agent ; garde côté serveur (DELETE de la liste blanche), proposition sinon.
         new("supprimer_brouillon", "mcp_btp.outils.supprimer_brouillon", SchemaId, "DELETE", McpDocumentsBtp.RouteDocument, McpDocumentsBtp.NoeudDevis,
             ActionsDroits.Supprimer, ClasseOutil.Brouillon)
