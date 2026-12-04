@@ -1111,6 +1111,7 @@ public class DocumentService<TDoc, TLigne, TComplet>(
     {
         var doc = await db.Documents.FirstOrDefaultAsync(d => d.EntId == id, ct) ?? throw ExceptionMetier.Introuvable($"Document {id}");
         await VerifierDroit(u, doc.EntTydId, ActionsDroits.Supprimer, ct);
+        await specialisation.AvantSuppressionAsync(db, doc, u, ct);
         await VerifierModifiable(doc, ct);
         // Un document déjà transformé (source) ne se supprime pas ; un brouillon issu d'une transformation (cible) se
         // supprime avec ses liens (ses quantités ne comptent plus dans le reste de ses sources). Copie : simple trace.

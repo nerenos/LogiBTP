@@ -93,7 +93,7 @@ Règles communes à tous les lots du cœur :
 - Règles JS / C# : aucune (serveur seul) ; le module ignore l'origine AGENT.
 - Tests : accroche par défaut sans effet (suppressions existantes inchangées) ; accroche qui refuse → 403/409 sans suppression ni historique.
 - Critère de fin : tests du module verts ; suppression d'un brouillon depuis le client inchangée.
-- Statut : `A FAIRE`
+- Statut : `FAIT`
 
 ## Lot 4 : Cœur, article provisoire dans l'application
 

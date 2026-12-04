@@ -100,6 +100,13 @@ public class SpecialisationDocument<TDoc, TLigne, TComplet>
     public virtual Task ApresHistoriqueAsync(DocumentDbContext<TDoc, TLigne> db, DocumentHistorique historique, Utilisateur u, CancellationToken ct) =>
         Task.CompletedTask;
 
+    /// <summary>
+    /// Avant la suppression d'un document, après le contrôle du droit et avant les contrôles d'écriture : le cœur peut la
+    /// refuser en levant une <see cref="ExceptionMetier"/> (403 ou 409), sans suppression ni historique. Par défaut : rien.
+    /// </summary>
+    public virtual Task AvantSuppressionAsync(DocumentDbContext<TDoc, TLigne> db, TDoc document, Utilisateur u, CancellationToken ct) =>
+        Task.CompletedTask;
+
     /// <summary>Après l'enregistrement de la validation, dans sa transaction (suivi d'un marché…).</summary>
     public virtual Task ApresValidationAsync(DocumentDbContext<TDoc, TLigne> db, long entId, TypeDocument type, CancellationToken ct) =>
         Task.CompletedTask;
