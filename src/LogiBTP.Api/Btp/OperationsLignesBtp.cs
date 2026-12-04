@@ -46,9 +46,11 @@ public static class OperationsLignesBtp
     /// <summary>Longueur d'une désignation saisie par l'agent, au plus.</summary>
     public const int DesignationMax = 2000;
 
-    private const string TypeOuvrage = "OUVRAGE";
-    private const string TypeEnsemble = "ENSEMBLE";
-    private static readonly string[] TypesRefuses = ["POSTE_PIED", "TEXTE"];
+    private const string TypeOuvrage = TypeElement.Ouvrage;
+    private const string TypeEnsemble = TypeElement.Ensemble;
+
+    /// <summary>Types refusés par <c>ajouter</c> de <c>modifier_lignes</c> (poses par leurs outils propres : <c>ajouter_texte</c>, pieds au lot 9).</summary>
+    private static readonly string[] TypesRefuses = [TypeElement.PostePied, TypeElement.Texte];
 
     /// <summary>Données de l'application des opérations : éléments de bibliothèque lus, taux de TVA du type.</summary>
     public sealed record Contexte(IReadOnlyDictionary<long, ElementDetailDto> Elements, IReadOnlyList<TauxTva> Taux);
@@ -247,6 +249,29 @@ public static class OperationsLignesBtp
         var libelle = Texte(a.GetValueOrDefault("libelle"))?.Trim();
         if (string.IsNullOrEmpty(libelle) || libelle.Length > DesignationMax) throw Refus(ErreursMcpBtp.Operation, $"Libellé attendu (1 à {DesignationMax} caractères)");
         return new DocumentLigneBtp { LigTylId = TL.Titre, LigLibelleHtml = WebUtility.HtmlEncode(libelle), LigTvaId = tva };
+    }
+
+    /// <summary>
+    /// Ligne de texte (outil <c>ajouter_texte</c>), sans prix : texte libre (<c>texte</c>, encodé par <c>HtmlEncode</c> comme la désignation) ou texte de
+    /// la bibliothèque (<paramref name="element"/>, type TEXTE actif seulement, libellé et lien posés comme <c>contenuTexte</c> du client). L'un ou l'autre, jamais les deux.
+    /// </summary>
+    public static DocumentLigneBtp LigneTexte(DocumentCompletBtp d, IReadOnlyDictionary<string, JsonNode?> a, ElementDetailDto? element)
+    {
+        var libre = Texte(a.GetValueOrDefault("texte"))?.Trim();
+        if (element is null)
+        {
+            if (string.IsNullOrEmpty(libre) || libre.Length > DesignationMax) throw Refus(ErreursMcpBtp.Operation, $"Texte attendu (1 à {DesignationMax} caractères) ou element_id d'un texte de bibliothèque");
+            return new DocumentLigneBtp { LigTylId = TL.Texte, LigLibelleHtml = WebUtility.HtmlEncode(libre) };
+        }
+        if (!string.IsNullOrEmpty(libre)) throw Refus(ErreursMcpBtp.Operation, "texte et element_id s'excluent : un texte libre ou un texte de bibliothèque");
+        if (element.Type != TypeElement.Texte || !element.Actif)
+            throw Refus(ErreursMcpBtp.Element, $"Élément {element.Code} : texte actif de la bibliothèque attendu (type {element.Type})");
+        var bibDocument = d.Document.EntBibId is null || d.Document.EntBibId == element.BibId ? element.BibCode : null;
+        return new DocumentLigneBtp
+        {
+            LigTylId = TL.Texte, LigCode = CalculElement.CodeAppel(element.BibCode, element.Code, bibDocument), LigLibelleHtml = element.LibelleHtml,
+            LigProprietes = Proprietes(null, Lien(element, null, null)),
+        };
     }
 
     /// <summary>Identifiant temporaire (négatif) d'une nouvelle ligne : sous tous ceux du document (lignes, métrés, variables).</summary>

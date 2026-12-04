@@ -342,6 +342,24 @@ public static class McpDocumentsBtp
     public static Task<ReponseInterne> AjouterTitreAsync(ExecutionOutil x, CancellationToken ct) =>
         OperationAsync(x, (d, c) => OperationsLignesBtp.Inserer(d, OperationsLignesBtp.Titre(c.Arguments, c.TauxArgument()), c.Arguments, c.Taux), ct);
 
+    // ------------------------------------------------------------------ ajouter_texte
+
+    /// <summary>
+    /// <c>ajouter_texte</c> : ligne de texte libre (<c>texte</c>) ou de bibliothèque (<c>element_id</c> de type TEXTE, lu avant le verrou),
+    /// sans prix (<see cref="OperationsLignesBtp.LigneTexte"/>). Rend le <c>lig_id</c> définitif.
+    /// </summary>
+    public static async Task<ReponseInterne> AjouterTexteAsync(ExecutionOutil x, CancellationToken ct)
+    {
+        try
+        {
+            var element = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("element_id")) is long id
+                ? await LireAsync<ElementDetailDto>(x, Chemin(RouteElement, id), ct) : null;
+            return await OperationAsync(x, (d, c) => OperationsLignesBtp.Inserer(d, OperationsLignesBtp.LigneTexte(d, c.Arguments, element), c.Arguments, c.Taux), ct);
+        }
+        catch (ErreurOutilMcp e) { return Erreur(e); }
+        catch (EchecAppel e) { return e.Reponse; }
+    }
+
     // ------------------------------------------------------------------ transformer
 
     public static Task<ReponseInterne> TransformerAsync(ExecutionOutil x, CancellationToken ct) => Executer(async () =>

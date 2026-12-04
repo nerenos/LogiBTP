@@ -145,6 +145,11 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         {{ProprieteTva}}
         """, position: true, "libelle");
 
+    private static readonly JsonElement SchemaTexte = SchemaOperation($$"""
+        "texte":{"type":"string","maxLength":{{OperationsLignesBtp.DesignationMax}},"description":"Texte libre (texte brut), sans prix ; exclusif avec element_id"},
+        "element_id":{"type":"integer","description":"Texte de la bibliothèque (élément de type TEXTE actif) ; exclusif avec texte"}
+        """, position: true);
+
     private static readonly JsonElement SchemaOrdre = Schema("""
         {"type":"object","required":["marche_id"],"properties":{
           "marche_id":{"type":"integer","description":"Marché (mar_id, lire_marche) dont les commandes valables sont filtrées"},
@@ -251,6 +256,8 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
             new RouteOutil("GET", McpDocumentsBtp.RouteUnites), new RouteOutil("GET", McpDocumentsBtp.RouteNatures)),
         // Lot 7 (plans/mcp-complements.md) : titre ou sous-titre, TVA facultative portée par le titre.
         OutilOperation("ajouter_titre", SchemaTitre, McpDocumentsBtp.AjouterTitreAsync),
+        // Lot 8 : ligne de texte libre ou de bibliothèque (TEXTE) ; l'élément est lu par la route déjà déclarée de la modification de lignes.
+        OutilOperation("ajouter_texte", SchemaTexte, McpDocumentsBtp.AjouterTexteAsync),
         new("transformer", "mcp_btp.outils.transformer", SchemaId, "POST", McpDocumentsBtp.RouteTransformer, McpDocumentsBtp.NoeudCommande,
             ActionsDroits.Creer, ClasseOutil.Brouillon)
         {

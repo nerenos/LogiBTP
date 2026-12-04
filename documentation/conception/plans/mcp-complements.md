@@ -148,7 +148,7 @@ Règles communes à tous les lots du cœur :
 - Règles : texte libre encodé (`HtmlEncode`) ; texte de bibliothèque par `element_id` de type TEXTE ; `ajouter` de `modifier_lignes` continue de refuser TEXTE.
 - Tests : texte libre, texte de bibliothèque, élément non TEXTE refusé, `modifier_lignes` refuse toujours TEXTE.
 - Critère de fin : tests verts.
-- Statut : `A FAIRE`
+- Statut : `FAIT`
 
 ## Lot 9 : Cœur MCP, `ajouter_pied` (postes de pied de bibliothèque)
 
