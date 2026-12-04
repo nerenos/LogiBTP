@@ -382,11 +382,11 @@ public class McpDocumentsBtpTests
     {
         // Outils d'écriture directe (brouillons) ; les outils de proposition (lot 10) n'écrivent pas : McpPropositionsBtpTests.
         var ecriture = Specialisation.Outils.Where(o => o.Classe is not (ClasseOutil.Lecture or ClasseOutil.Proposition)).ToList();
-        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
+        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
         Assert.All(ecriture, o => Assert.Equal(ClasseOutil.Brouillon, o.Classe));
-        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
+        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
             ecriture.Select(o => o.Noeud));
-        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
+        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
         // Liste blanche du plafond : exactement ces routes d'écriture (ni valider, ni envoyer, ni numéro, ni verrou forcé…).
         Assert.Equal(
             ["DELETE /api/documents/{id}/verrou", "POST /api/documents/avec-contenu", "POST /api/documents/{id}/copie", "POST /api/documents/{id}/transformer",
@@ -631,5 +631,73 @@ public class McpDocumentsBtpTests
         Assert.Equal(McpDocumentsBtp.NoeudDevis, o.Noeud);
         Assert.Contains(o.ToutesRoutes, r => r.Route == McpDocumentsBtp.RouteUnites);
         Assert.Contains(o.ToutesRoutes, r => r.Route == McpDocumentsBtp.RouteNatures);
+    }
+
+    // ------------------------------------------------------------------ ajouter_titre (lot 7)
+
+    private static Task<ReponseInterne> Titre(Serveur s, string arguments) =>
+        McpDocumentsBtp.AjouterTitreAsync(s.Execution("ajouter_titre", arguments, []), default);
+
+    private static JsonNode TitrePose(Serveur s) =>
+        JsonNode.Parse(s.Appels.Single(a => a.Methode == "PUT").Corps!)!["lignes"]!.AsArray().Single(x => x!["lig_id"]!.GetValue<long>() < 0)!;
+
+    [Fact]
+    public async Task Titre_racine_pose_en_fin_de_corps_avec_son_lig_id()
+    {
+        var s = ServeurLigneLibre();
+        var r = await Titre(s, """{"id":10,"libelle":"Lot <A>"}""");
+        Assert.Equal(200, r.Statut);
+        Assert.Equal(500, JsonNode.Parse(r.Corps)!["lig_id"]!.GetValue<long>());
+        var t = TitrePose(s);
+        Assert.Equal(TL.Titre, t["lig_tyl_id"]!.GetValue<short>());
+        Assert.Null(t["lig_parent_id"]);
+        Assert.Equal(System.Net.WebUtility.HtmlEncode("Lot <A>"), t["lig_libelle_html"]!.GetValue<string>());
+        Assert.Null(t["lig_tva_id"]);
+        Assert.Null(t["lig_art_id"]);
+        // Avant le pied (ordre 3 du pied renuméroté après le titre).
+        var lignes = JsonNode.Parse(s.Appels.Single(a => a.Methode == "PUT").Corps!)!["lignes"]!.AsArray();
+        Assert.True(t["lig_ordre"]!.GetValue<int>() < lignes.Single(x => x!["lig_id"]!.GetValue<long>() == 9)!["lig_ordre"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public async Task Sous_titre_sous_un_titre_et_titre_apres_une_ligne()
+    {
+        var s = ServeurLigneLibre();
+        Assert.Equal(200, (await Titre(s, """{"id":10,"libelle":"Sous-lot","parent_id":5}""")).Statut);
+        Assert.Equal(5, TitrePose(s)["lig_parent_id"]!.GetValue<long>());
+        var s2 = ServeurLigneLibre();
+        Assert.Equal(200, (await Titre(s2, """{"id":10,"libelle":"Après","apres_id":2}""")).Statut);
+        var t = TitrePose(s2);
+        Assert.Equal(1, t["lig_parent_id"]!.GetValue<long>());
+        Assert.Equal(2, t["lig_ordre"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public async Task Titre_avec_tva_puis_ligne_libre_qui_l_herite()
+    {
+        var s = ServeurLigneLibre();
+        Assert.Equal(200, (await Titre(s, """{"id":10,"libelle":"Isolation","tva":10}""")).Statut);
+        Assert.Equal(2, TitrePose(s)["lig_tva_id"]!.GetValue<int>());
+        // Second appel sur le document tel qu'enregistré : la ligne libre posée sous le titre prend son taux.
+        var d = Devis();
+        d.Lignes.Add(new DocumentLigneBtp { LigId = 400, LigTylId = TL.Titre, LigTvaId = 2, LigOrdre = 4 });
+        var s2 = ServeurLigneLibre();
+        s2.Json("GET /api/documents/10", d);
+        Assert.Equal(200, (await LigneLibre(s2, """{"id":10,"parent_id":400,"designation":"Pose","unite":"U","nature":"MAT","pv":10}""")).Statut);
+        Assert.Equal(2, TitrePose(s2)["lig_tva_id"]!.GetValue<int>());
+    }
+
+    [Theory]
+    [InlineData("""{"id":10,"libelle":"X","parent_id":2}""", ErreursMcpBtp.Ligne)]
+    [InlineData("""{"id":10,"libelle":"X","parent_id":4}""", ErreursMcpBtp.Ligne)]
+    [InlineData("""{"id":10,"libelle":" "}""", ErreursMcpBtp.Operation)]
+    [InlineData("""{"id":10,"libelle":"X","tva":7}""", ErreursMcpBtp.TvaInconnue)]
+    public async Task Titre_invalide_refuse_sans_ecriture(string arguments, string code)
+    {
+        var s = ServeurLigneLibre();
+        var r = await Titre(s, arguments);
+        Assert.Equal(422, r.Statut);
+        Assert.Equal(code, JsonNode.Parse(r.Corps)!["code"]!.GetValue<string>());
+        Assert.DoesNotContain(s.Appels, a => a.Methode == "PUT");
     }
 }

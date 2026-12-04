@@ -333,6 +333,15 @@ public static class McpDocumentsBtp
         catch (EchecAppel e) { return e.Reponse; }
     }
 
+    // ------------------------------------------------------------------ ajouter_titre
+
+    /// <summary>
+    /// <c>ajouter_titre</c> : titre ou sous-titre (<see cref="OperationsLignesBtp.Titre"/>), TVA facultative portée par le titre.
+    /// Rend le <c>lig_id</c> définitif, réutilisable comme <c>parent_id</c>.
+    /// </summary>
+    public static Task<ReponseInterne> AjouterTitreAsync(ExecutionOutil x, CancellationToken ct) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.Inserer(d, OperationsLignesBtp.Titre(c.Arguments, c.TauxArgument()), c.Arguments, c.Taux), ct);
+
     // ------------------------------------------------------------------ transformer
 
     public static Task<ReponseInterne> TransformerAsync(ExecutionOutil x, CancellationToken ct) => Executer(async () =>

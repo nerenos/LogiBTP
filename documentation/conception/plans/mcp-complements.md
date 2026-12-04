@@ -137,7 +137,7 @@ Règles communes à tous les lots du cœur :
 - Règles : `TauxParDefaut` lit déjà le taux du titre le plus proche ; aucune quantité de tranche.
 - Tests : titre racine, sous-titre, titre après une ligne ; titre avec TVA puis ligne libre qui l'hérite (avec le lot 6, sinon élément de bibliothèque) ; `parent_id` non titre refusé.
 - Critère de fin : tests verts ; `lig_id` du titre rendu et réutilisable comme `parent_id`.
-- Statut : `A FAIRE`
+- Statut : `FAIT`
 
 ## Lot 8 : Cœur MCP, `ajouter_texte` (libre et de bibliothèque)
 

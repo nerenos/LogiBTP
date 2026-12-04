@@ -140,6 +140,11 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         {{ProprieteTva}}
         """, position: true, "designation", "unite", "nature", "pv");
 
+    private static readonly JsonElement SchemaTitre = SchemaOperation($$"""
+        "libelle":{"type":"string","maxLength":{{OperationsLignesBtp.DesignationMax}},"description":"Libellé du titre (texte brut)"},
+        {{ProprieteTva}}
+        """, position: true, "libelle");
+
     private static readonly JsonElement SchemaOrdre = Schema("""
         {"type":"object","required":["marche_id"],"properties":{
           "marche_id":{"type":"integer","description":"Marché (mar_id, lire_marche) dont les commandes valables sont filtrées"},
@@ -244,6 +249,8 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         // Lot 6 (plans/mcp-complements.md) : ligne libre à prix de vente fixé ; unités et natures lues par leurs routes de référentiel.
         OutilOperation("ajouter_ligne_libre", SchemaLigneLibre, McpDocumentsBtp.AjouterLigneLibreAsync,
             new RouteOutil("GET", McpDocumentsBtp.RouteUnites), new RouteOutil("GET", McpDocumentsBtp.RouteNatures)),
+        // Lot 7 (plans/mcp-complements.md) : titre ou sous-titre, TVA facultative portée par le titre.
+        OutilOperation("ajouter_titre", SchemaTitre, McpDocumentsBtp.AjouterTitreAsync),
         new("transformer", "mcp_btp.outils.transformer", SchemaId, "POST", McpDocumentsBtp.RouteTransformer, McpDocumentsBtp.NoeudCommande,
             ActionsDroits.Creer, ClasseOutil.Brouillon)
         {

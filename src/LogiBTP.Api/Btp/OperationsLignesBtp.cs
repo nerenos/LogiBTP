@@ -237,6 +237,18 @@ public static class OperationsLignesBtp
         return ligne;
     }
 
+    /// <summary>
+    /// Titre (outil <c>ajouter_titre</c>) : tranche sans quantité ni prix, libellé encodé (<c>HtmlEncode</c>). Sous-titre par <c>parent_id</c>
+    /// (titre ou section), sinon par <c>apres_id</c> ou en fin de corps (<see cref="Inserer"/>). TVA facultative <paramref name="tva"/> portée
+    /// par le titre : les lignes de prix posées dessous l'héritent (<see cref="TauxParDefaut"/>).
+    /// </summary>
+    public static DocumentLigneBtp Titre(IReadOnlyDictionary<string, JsonNode?> a, int? tva)
+    {
+        var libelle = Texte(a.GetValueOrDefault("libelle"))?.Trim();
+        if (string.IsNullOrEmpty(libelle) || libelle.Length > DesignationMax) throw Refus(ErreursMcpBtp.Operation, $"Libellé attendu (1 à {DesignationMax} caractères)");
+        return new DocumentLigneBtp { LigTylId = TL.Titre, LigLibelleHtml = WebUtility.HtmlEncode(libelle), LigTvaId = tva };
+    }
+
     /// <summary>Identifiant temporaire (négatif) d'une nouvelle ligne : sous tous ceux du document (lignes, métrés, variables).</summary>
     public static long NouvelId(DocumentCompletBtp d) =>
         Math.Min(0, d.Lignes.Select(l => l.LigId).Concat(d.Metres.Select(m => m.MtrId)).Concat(d.Variables.Select(v => v.VarId)).DefaultIfEmpty(0).Min()) - 1;
