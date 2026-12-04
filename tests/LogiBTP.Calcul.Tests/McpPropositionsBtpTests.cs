@@ -31,7 +31,7 @@ public class McpPropositionsBtpTests
         });
         Assert.True(Specialisation.Outil("proposer_envoi")!.Envoi);
         // Chaque action proposée par le cœur a son exécuteur ; aucune route de proposition dans la liste blanche.
-        Assert.Equal([McpPropositionsBtp.ValiderPiece, McpPropositionsBtp.AppliquerVentilation, McpPropositionsBtp.EnvoyerDocument, McpPropositionsBtp.CreerTiersProvisoire],
+        Assert.Equal([McpPropositionsBtp.ValiderPiece, McpPropositionsBtp.AppliquerVentilation, McpPropositionsBtp.EnvoyerDocument, McpPropositionsBtp.SupprimerPiece, McpPropositionsBtp.CreerTiersProvisoire],
             Specialisation.Executeurs.Select(e => e.Action));
         Assert.DoesNotContain(PlafondMcp.RoutesEcriture(Specialisation), r => r.Methode == "GET");
         Assert.Equal("/agents/propositions/12", Specialisation.AdresseProposition(12));

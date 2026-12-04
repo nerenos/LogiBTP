@@ -404,6 +404,8 @@ public static class ErreursMcpBtp
     public const string PvAbsent = "MCP_PV_ABSENT";
     /// <summary>Déboursé (PA) ou coefficient donné alors que le garde-fou COUTS est actif : refus explicite, jamais masqué.</summary>
     public const string CoutsRefuses = "MCP_COUTS_REFUSES";
+    /// <summary>Suppression sous jeton délégué d'une pièce qui n'est pas un brouillon créé par un agent sans écriture humaine depuis (409, lot 11 des compléments).</summary>
+    public const string SuppressionAgent = "MCP_SUPPRESSION_AGENT";
 }
 
 /// <summary>

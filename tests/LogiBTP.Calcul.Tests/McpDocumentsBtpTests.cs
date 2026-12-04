@@ -379,6 +379,90 @@ public class McpDocumentsBtpTests
         Assert.True(McpDocumentsBtp.ClePrix("lig_pied_valeur"));
     }
 
+    // ------------------------------------------------------------------ supprimer_brouillon (lot 11)
+
+    private static OrigineHistorique H(long id, string action, string? origine = null) =>
+        new(id, action, "marie", origine, origine is null ? null : "DAA", origine is null ? null : "Claude Code");
+
+    [Fact]
+    public void Piece_creee_par_un_agent_sans_ecriture_humaine_depuis_meme_cas_que_la_pastille_du_client()
+    {
+        var a = OrigineEcriture.Agent;
+        // Mêmes cas que client/test/agents.test.js (creeeParAgent).
+        Assert.True(OriginesHistoriqueBtp.CreeeParAgent([H(2, "MODIFICATION", a), H(1, "CREATION", a)]));
+        Assert.False(OriginesHistoriqueBtp.CreeeParAgent([H(1, "CREATION", a), H(2, "MODIFICATION")]));
+        Assert.False(OriginesHistoriqueBtp.CreeeParAgent([H(1, "CREATION"), H(2, "MODIFICATION", a)]));
+        Assert.False(OriginesHistoriqueBtp.CreeeParAgent([]));
+        Assert.False(OriginesHistoriqueBtp.CreeeParAgent([H(1, "MODIFICATION", a)]));
+    }
+
+    [Fact]
+    public async Task Garde_serveur_humain_inchange_sans_lecture_de_l_historique()
+    {
+        // Humain : aucune lecture (la base est absente), la suppression suit son cours.
+        await new SpecialisationBtp().AvantSuppressionAsync(null!, new DocumentBtp { EntId = 10 }, new Utilisateur("marie", "SAISIE"), default);
+    }
+
+    [Fact]
+    public async Task Supprimer_brouillon_de_l_agent_supprime_par_la_route()
+    {
+        var s = ServeurDevis();
+        s.Routes["DELETE /api/documents/10"] = _ => new ReponseInterne(204, "");
+        var r = await McpDocumentsBtp.SupprimerBrouillonAsync(s.Execution("supprimer_brouillon", """{"id":10}"""), default);
+        Assert.Equal(200, r.Statut);
+        var o = JsonNode.Parse(r.Corps)!;
+        Assert.True(o["supprime"]!.GetValue<bool>());
+        Assert.False(o["propose"]!.GetValue<bool>());
+        Assert.Equal(["DELETE /api/documents/10"], s.Appels.Select(a => $"{a.Methode} {a.Chemin}"));
+    }
+
+    [Fact]
+    public async Task Supprimer_brouillon_refuse_par_la_garde_depose_une_proposition_de_suppression()
+    {
+        var s = ServeurDevis();
+        s.Routes["DELETE /api/documents/10"] = _ => new ReponseInterne(409, $$"""{"code":"{{ErreursMcpBtp.SuppressionAgent}}","message":"refus"}""");
+        s.Json("GET /api/types-document", new[] { new { tyd_id = 1, tyd_code = TypesDocument.VDevis, tyd_famille = FamillesDocument.Vente, tyd_libelle = "Devis" } });
+        var x = s.Execution("supprimer_brouillon", """{"id":10}""");
+        var r = await McpDocumentsBtp.SupprimerBrouillonAsync(x, default);
+        Assert.Equal(200, r.Statut);
+        var o = JsonNode.Parse(r.Corps)!;
+        Assert.False(o["supprime"]!.GetValue<bool>());
+        Assert.True(o["propose"]!.GetValue<bool>());
+        Assert.Equal(ErreursMcpBtp.SuppressionAgent, o["code"]!.GetValue<string>());
+        var p = x.Proposition!;
+        Assert.Equal(McpPropositionsBtp.SupprimerPiece, p.Action);
+        Assert.Equal(ActionsDroits.Supprimer, p.Droit);
+        Assert.Equal(McpDocumentsBtp.NoeudDevis, p.Noeud);
+        Assert.Equal("10", p.CibleId);
+        Assert.Contains(Specialisation.Executeurs, e => e.Action == McpPropositionsBtp.SupprimerPiece);
+    }
+
+    [Theory]
+    [InlineData(409, "DOCUMENT_LIE")]
+    [InlineData(403, "ACCES_REFUSE")]
+    [InlineData(404, "INTROUVABLE")]
+    public async Task Supprimer_brouillon_autres_refus_rendus_tels_quels_sans_proposition(int statut, string code)
+    {
+        var s = ServeurDevis();
+        s.Routes["DELETE /api/documents/10"] = _ => new ReponseInterne(statut, $$"""{"code":"{{code}}"}""");
+        var x = s.Execution("supprimer_brouillon", """{"id":10}""");
+        var r = await McpDocumentsBtp.SupprimerBrouillonAsync(x, default);
+        Assert.Equal(statut, r.Statut);
+        Assert.Contains(code, r.Corps);
+        Assert.Null(x.Proposition);
+    }
+
+    [Fact]
+    public void Supprimer_brouillon_est_un_outil_brouillon_sur_la_route_de_la_piece()
+    {
+        var o = Specialisation.Outil("supprimer_brouillon")!;
+        Assert.Equal(ClasseOutil.Brouillon, o.Classe);
+        Assert.Equal("DELETE", o.Methode);
+        Assert.Equal(McpDocumentsBtp.RouteDocument, o.Route);
+        Assert.Equal(ActionsDroits.Supprimer, o.Action);
+        Assert.NotEqual(o.Description, Specialisation.Texte(o.Description));
+    }
+
     // ------------------------------------------------------------------ catalogue et liste blanche
 
     [Fact]
@@ -386,14 +470,14 @@ public class McpDocumentsBtpTests
     {
         // Outils d'écriture directe (brouillons) ; les outils de proposition (lot 10) n'écrivent pas : McpPropositionsBtpTests.
         var ecriture = Specialisation.Outils.Where(o => o.Classe is not (ClasseOutil.Lecture or ClasseOutil.Proposition)).ToList();
-        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "ajouter_texte", "ajouter_pied", "modifier_prix", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
+        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "ajouter_texte", "ajouter_pied", "modifier_prix", "supprimer_brouillon", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
         Assert.All(ecriture, o => Assert.Equal(ClasseOutil.Brouillon, o.Classe));
-        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
+        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
             ecriture.Select(o => o.Noeud));
-        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
+        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Supprimer, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
         // Liste blanche du plafond : exactement ces routes d'écriture (ni valider, ni envoyer, ni numéro, ni verrou forcé…).
         Assert.Equal(
-            ["DELETE /api/documents/{id}/verrou", "POST /api/documents/avec-contenu", "POST /api/documents/{id}/copie", "POST /api/documents/{id}/transformer",
+            ["DELETE /api/documents/{id}", "DELETE /api/documents/{id}/verrou", "POST /api/documents/avec-contenu", "POST /api/documents/{id}/copie", "POST /api/documents/{id}/transformer",
              "POST /api/documents/{id}/verrou", "PUT /api/documents/{id}"],
             PlafondMcp.RoutesEcriture(Specialisation).Select(r => $"{r.Methode} {r.Gabarit}").Order(StringComparer.Ordinal));
         var plafond = new PlafondAgent("D1", ModelePlafond.Preparation, new Dictionary<string, IReadOnlyList<string>>(), PorteesDroits.Tout, [],
@@ -402,7 +486,8 @@ public class McpDocumentsBtpTests
         foreach (var interdite in new[] { "valider", "envoyer", "valider-tiers", "devalider", "rejeter", "numero", "reference", "indices" })
             Assert.False(LogiBTP.Droits.Web.AgentsDroits.RoutePermise(plafond, "POST", $"/api/documents/{{id:long}}/{interdite}"));
         Assert.False(LogiBTP.Droits.Web.AgentsDroits.RoutePermise(plafond, "DELETE", "/api/documents/{id:long}/verrou/force"));
-        Assert.False(LogiBTP.Droits.Web.AgentsDroits.RoutePermise(plafond, "DELETE", "/api/documents/{id:long}"));
+        // Lot 11 : DELETE de la pièce en liste blanche pour supprimer_brouillon ; la garde est côté serveur (AvantSuppressionAsync).
+        Assert.True(LogiBTP.Droits.Web.AgentsDroits.RoutePermise(plafond, "DELETE", "/api/documents/{id:long}"));
         Assert.False(LogiBTP.Droits.Web.AgentsDroits.RoutePermise(plafond, "POST", "/api/documents/plusieurs"));
         // Chaque route déclarée est rattachée aux droits ; descriptions et arguments déclarés (jamais de statut ni d'entête libre).
         var routes = new SpecialisationDroitsBtp().Routes;

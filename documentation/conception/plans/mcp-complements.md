@@ -182,7 +182,7 @@ Règles communes à tous les lots du cœur :
 - Règles : l'agent supprime seulement ses brouillons non retouchés par un humain ; sinon l'outil dépose une proposition ; appel direct de la route par l'agent hors outil soumis à la même garde ; refus `DOCUMENT_LIE` inchangé.
 - Tests : brouillon de l'agent supprimé ; brouillon retouché par un humain → proposition ; brouillon humain → proposition ; appel direct `DELETE` par l'agent sur une pièce humaine refusé ; suppression humaine inchangée.
 - Critère de fin : tests verts.
-- Statut : `A FAIRE`
+- Statut : `FAIT`
 
 ## Lot 12 : Cœur MCP, entête (`creer_devis` + `modifier_entete`)
 

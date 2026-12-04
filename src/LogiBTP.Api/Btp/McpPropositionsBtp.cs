@@ -37,6 +37,7 @@ public static class McpPropositionsBtp
     public const string AppliquerVentilation = "appliquer_ventilation";
     public const string EnvoyerDocument = "envoyer_document";
     public const string CreerTiersProvisoire = "creer_tiers_provisoire";
+    public const string SupprimerPiece = "supprimer_piece";
 
     public const string RouteDesignation = "/api/designation/tiers";
 
@@ -48,9 +49,9 @@ public static class McpPropositionsBtp
 
     // ------------------------------------------------------------------ lectures communes des outils
 
-    private sealed record TypeLu(int TydId, string TydCode, string? TydFamille, string? TydLibelle);
+    internal sealed record TypeLu(int TydId, string TydCode, string? TydFamille, string? TydLibelle);
 
-    private static async Task<(DocumentCompletBtp Doc, TypeLu Type)> LireCibleAsync(ExecutionOutil x, long id, CancellationToken ct)
+    internal static async Task<(DocumentCompletBtp Doc, TypeLu Type)> LireCibleAsync(ExecutionOutil x, long id, CancellationToken ct)
     {
         var doc = await LireAsync<DocumentCompletBtp>(x, Chemin(RouteDocument, id), ct);
         var types = await LireAsync<List<TypeLu>>(x, RouteTypes, ct);
@@ -165,6 +166,26 @@ public static class McpPropositionsBtp
         return v;
     });
 
+    /// <summary>
+    /// Proposition de suppression d'une pièce (lot 11 des compléments MCP) déposée par <c>supprimer_brouillon</c> quand la garde
+    /// serveur refuse l'agent : pièce lue, proposition « supprimer_piece » au nœud du type (droit SUPPRIMER) ; l'humain qui
+    /// accepte supprime sous son identité, avec le comportement de suppression habituel. Rend la pièce et le motif du refus.
+    /// </summary>
+    internal static async Task<JsonObject> ProposerSuppressionAsync(ExecutionOutil x, long id, CancellationToken ct)
+    {
+        var (doc, type) = await LireCibleAsync(x, id, ct);
+        var d = doc.Document;
+        var avertissements = new JsonArray();
+        if (d.EntVerrouille) avertissements.Add(new JsonObject { ["code"] = "VERROUILLE", ["message"] = "Pièce validée" });
+        x.Proposer(new PropositionPreparee(SupprimerPiece, Noeud(type), ActionsDroits.Supprimer, $"Supprimer {Designation(d, type)}",
+            new JsonObject { ["ent_id"] = d.EntId, ["type"] = type.TydCode, ["ent_numero"] = d.EntNumero, ["ent_objet"] = d.EntObjet },
+            TypeDocumentElement, d.EntId.ToString(CultureInfo.InvariantCulture), avertissements, Jours: Jours(x)));
+        return new JsonObject
+        {
+            ["supprime"] = false, ["propose"] = true, ["code"] = ErreursMcpBtp.SuppressionAgent, ["ent_id"] = d.EntId, ["ent_numero"] = d.EntNumero, ["type"] = type.TydCode,
+        };
+    }
+
     // ------------------------------------------------------------------ contenu d'une ventilation
 
     private static JsonObject Garder(JsonNode? n, params string[] cles)
@@ -253,6 +274,14 @@ public static class McpPropositionsBtp
             ["identifiants"] = new JsonArray(d.EntId), ["ent_id"] = d.EntId, ["ent_numero"] = d.EntNumero, ["ent_verrouille"] = d.EntVerrouille,
             ["adresse"] = AdressesApp.UrlDocument(d.EntId),
         };
+    }
+
+    /// <summary>supprimer_piece : suppression existante (DocumentService.Supprimer) sous l'identité de l'humain : droit SUPPRIMER du type, contrôles inchangés (DOCUMENT_LIE…).</summary>
+    public static async Task<JsonObject> SupprimerAsync(ExecutionProposition x, CancellationToken ct)
+    {
+        var id = Cible(x);
+        await x.Services.GetRequiredService<DocumentService<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp>>().Supprimer(id, x.Humain, ct);
+        return new JsonObject { ["identifiants"] = new JsonArray(id), ["ent_id"] = id, ["supprime"] = true };
     }
 
     /// <summary>
@@ -443,6 +472,7 @@ public static class McpPropositionsBtp
         new(ValiderPiece, ValiderAsync) { TypeElement = TypeDocumentElement },
         new(AppliquerVentilation, AppliquerVentilationAsync) { TypeElement = TypeDocumentElement, Controler = ControlerVentilation },
         new(EnvoyerDocument, EnvoyerAsync) { TypeElement = TypeDocumentElement },
+        new(SupprimerPiece, SupprimerAsync) { TypeElement = TypeDocumentElement },
         new(CreerTiersProvisoire, CreerTiersAsync) { TypeElement = CiblesProposition.PrefixeFiche + TypesFiche.Personne },
     ];
 }

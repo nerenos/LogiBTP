@@ -390,6 +390,30 @@ public static class McpDocumentsBtp
         return OperationAsync(x, (d, c) => OperationsLignesBtp.ModifierPrix(d, c.Arguments, couts), ct, ligneCreee: false);
     }
 
+    // ------------------------------------------------------------------ supprimer_brouillon
+
+    /// <summary>
+    /// <c>supprimer_brouillon</c> (lot 11 des compléments MCP) : <c>DELETE /api/documents/{id}</c> sous le jeton de l'agent ; la garde
+    /// est côté serveur (<c>SpecialisationBtp.AvantSuppressionAsync</c>) : seule une pièce créée par un agent sans écriture humaine
+    /// depuis est supprimée. Refus 409 <see cref="ErreursMcpBtp.SuppressionAgent"/> : l'outil dépose une proposition de suppression
+    /// (exécuteur <see cref="McpPropositionsBtp.SupprimerPiece"/>) acceptée par un humain. Autres refus (DOCUMENT_LIE, pièce validée,
+    /// droit) rendus tels quels.
+    /// </summary>
+    public static Task<ReponseInterne> SupprimerBrouillonAsync(ExecutionOutil x, CancellationToken ct) => Executer(async () =>
+    {
+        var id = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("id")) ?? throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Pièce attendue (id)");
+        var r = await x.EnvoyerAsync("DELETE", Chemin(RouteDocument, id), null, ct);
+        if (r.Statut < 400) return new JsonObject { ["supprime"] = true, ["propose"] = false, ["ent_id"] = id };
+        if (r.Statut == 409 && CodeDe(r) == ErreursMcpBtp.SuppressionAgent) return await McpPropositionsBtp.ProposerSuppressionAsync(x, id, ct);
+        throw new EchecAppel(r);
+    });
+
+    private static string? CodeDe(ReponseInterne r)
+    {
+        try { return JsonNode.Parse(r.Corps) is JsonObject o && o["code"] is JsonValue v && v.TryGetValue<string>(out var c) ? c : null; }
+        catch (JsonException) { return null; }
+    }
+
     // ------------------------------------------------------------------ transformer
 
     public static Task<ReponseInterne> TransformerAsync(ExecutionOutil x, CancellationToken ct) => Executer(async () =>

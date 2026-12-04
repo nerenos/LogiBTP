@@ -278,6 +278,13 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         OutilOperation("ajouter_pied", SchemaPied, McpDocumentsBtp.AjouterPiedAsync),
         // Lot 10 : prix de vente fixé ou calculé, déboursé et coefficients (refusés sous COUTS).
         OutilOperation("modifier_prix", SchemaPrix, McpDocumentsBtp.ModifierPrixAsync),
+        // Lot 11 : suppression d'un brouillon de l'agent ; garde côté serveur (DELETE de la liste blanche), proposition sinon.
+        new("supprimer_brouillon", "mcp_btp.outils.supprimer_brouillon", SchemaId, "DELETE", McpDocumentsBtp.RouteDocument, McpDocumentsBtp.NoeudDevis,
+            ActionsDroits.Supprimer, ClasseOutil.Brouillon)
+        {
+            TypeElement = "document", CleIdentifiant = "ent_id", Execution = McpDocumentsBtp.SupprimerBrouillonAsync,
+            Routes = [new("GET", McpDocumentsBtp.RouteDocument), new("GET", McpDocumentsBtp.RouteTypes)],
+        },
         new("transformer", "mcp_btp.outils.transformer", SchemaId, "POST", McpDocumentsBtp.RouteTransformer, McpDocumentsBtp.NoeudCommande,
             ActionsDroits.Creer, ClasseOutil.Brouillon)
         {
