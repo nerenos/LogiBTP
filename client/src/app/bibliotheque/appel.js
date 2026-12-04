@@ -2,7 +2,8 @@ import { texte, texteHtml, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { formatPrix } from '@logibtp/bibliotheque/ui';
 import { ratio, codeAppel } from '@logibtp/bibliotheque';
 import { D, S, arr6 } from '@logibtp/socle';
-import { echapper, formatNombre, ouvrirModale } from '@logibtp/socle/ui';
+import { echapper, formatNombre, ouvrirModale, ouvrirDialogue, creerCombo, confirmer, alerter } from '@logibtp/socle/ui';
+import { estProvisoire, pastilleProvisoire, validerArticleProvisoire, fusionnerArticleProvisoire } from './bibliotheque.js';
 import { TL } from '../../calcul/index.js';
 
 // Appel de la bibliothèque dans un éditeur de document (devis, facture… et composition d'un ouvrage) :
@@ -394,6 +395,45 @@ export class AppelBibliotheque {
   }
 
   /**
+   * Validation d'un article provisoire : choix de la famille (levée du provisoire) ou fusion avec un article existant
+   * (choisi par la recherche) ; true si l'article a été validé ou fusionné. Droit refusé : message du serveur.
+   */
+  async validerProvisoire(e) {
+    try {
+      const detail = await this.fournisseur.element(e.id);
+      const familles = await this.fournisseur.familles(detail.bib_id);
+      const famille = creerCombo({ options: familles.map((f) => ({ valeur: f.id, libelle: f.libelle, detail: f.code })), valeur: '', vide: false });
+      const choix = await ouvrirDialogue({
+        titre: texte('bibliotheque_btp.provisoire.titre', { code: e.code }),
+        message: texte('bibliotheque_btp.provisoire.message'),
+        boutons: [
+          { libelle: texte('bibliotheque_btp.provisoire.valider'), principal: true, valeur: () => 'VALIDER' },
+          { libelle: texte('bibliotheque_btp.provisoire.fusionner'), valeur: 'FUSIONNER' },
+          { libelle: texte('commun.annuler'), valeur: null },
+        ],
+        construire: (d) => d.querySelector('.dialogue-corps').append(famille),
+      });
+      if (choix === 'VALIDER') {
+        if (!famille.valeurCombo) { await alerter(texte('bibliotheque_btp.provisoire.famille_obligatoire')); return false; }
+        await validerArticleProvisoire(this.fournisseur, e.id, Number(famille.valeurCombo));
+        this.message(texte('bibliotheque_btp.provisoire.valide', { code: e.code }));
+        return true;
+      }
+      if (choix === 'FUSIONNER') {
+        const cible = await this.choisir('', { type: e.type });
+        if (!cible || cible.id === e.id) return false;
+        if (!(await confirmer(texte('bibliotheque_btp.provisoire.confirmer_fusion', { code: e.code, cible: cible.code })))) return false;
+        await fusionnerArticleProvisoire(this.fournisseur, e.id, cible.id);
+        this.message(texte('bibliotheque_btp.provisoire.fusionne', { code: e.code, cible: cible.code }));
+        return true;
+      }
+    } catch (x) {
+      this.message(x.message ?? String(x), 'erreur');
+    }
+    return false;
+  }
+
+  /**
    * Dialogue de recherche (tous types, toutes bibliothèques ; `type` présélectionné ; `memeCode` : seulement les
    * éléments dont le code est le texte cherché) ; résout avec l'élément choisi ou null.
    */
@@ -423,7 +463,7 @@ export class AppelBibliotheque {
         if (memeCode && entree.value.trim().toLocaleLowerCase('fr') === cle) resultats = resultats.filter((e) => String(e.code ?? '').toLocaleLowerCase('fr') === cle);
         actif = 0;
         zone.innerHTML = resultats.length ? `<table class="bib-table"><thead><tr><th></th><th>${texteHtml('commun.code')}</th><th>${texteHtml('commun.libelle')}</th><th>${texteHtml('bibliotheque_btp.appel.colonnes.unite')}</th><th>${texteHtml('analyse_btp.valeurs.pa')}</th><th>${texteHtml('bibliotheque_btp.appel.colonnes.pv_net')}</th></tr></thead><tbody>
-          ${resultats.map((e, i) => `<tr data-i="${i}"><td>${iconeHtml(['OUVRAGE', 'ENSEMBLE', 'POSTE_PIED', 'TEXTE'].includes(e.type) ? `bibliotheque_btp_${e.type}` : 'bibliotheque_btp_ARTICLE')}</td><td><b>${echapper(e.bib_code)}:${echapper(e.code)}</b></td><td>${echapper(e.libelle ?? '')}</td>
+          ${resultats.map((e, i) => `<tr data-i="${i}"><td>${iconeHtml(['OUVRAGE', 'ENSEMBLE', 'POSTE_PIED', 'TEXTE'].includes(e.type) ? `bibliotheque_btp_${e.type}` : 'bibliotheque_btp_ARTICLE')}</td><td><b>${echapper(e.bib_code)}:${echapper(e.code)}</b> ${pastilleProvisoire(e)}${estProvisoire(e) ? ` <button type="button" class="discret" data-valider="${i}">${texteHtml('bibliotheque_btp.provisoire.valider')}</button>` : ''}</td><td>${echapper(e.libelle ?? '')}</td>
             <td>${echapper(e.unite_stock)}</td><td class="nombre">${prix(e.pa)}</td><td class="nombre">${prix(e.pv_net)}</td></tr>`).join('')}</tbody></table>`
           : `<p class="aide">${texteHtml('bibliotheque_btp.appel.aucun')}</p>`;
         surligner();
@@ -432,6 +472,12 @@ export class AppelBibliotheque {
       entree.addEventListener('input', () => { clearTimeout(minuterie); minuterie = setTimeout(chercher, 250); });
       fond.querySelector('[data-type]').addEventListener('change', chercher);
       fond.querySelector('[data-fermer]').addEventListener('click', () => fermer());
+      zone.addEventListener('click', async (e) => {
+        const bouton = e.target.closest('[data-valider]');
+        if (!bouton) return;
+        e.stopPropagation();
+        if (await this.validerProvisoire(resultats[Number(bouton.dataset.valider)])) chercher();
+      });
       zone.addEventListener('click', (e) => { const tr = e.target.closest('tr[data-i]'); if (tr) { actif = Number(tr.dataset.i); surligner(); } });
       zone.addEventListener('dblclick', (e) => { const tr = e.target.closest('tr[data-i]'); if (tr) fermer(resultats[Number(tr.dataset.i)]); });
       fond.addEventListener('keydown', (e) => {

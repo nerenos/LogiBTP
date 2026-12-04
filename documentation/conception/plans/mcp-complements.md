@@ -104,7 +104,7 @@ Règles communes à tous les lots du cœur :
 - Règles JS / C# : aucune.
 - Tests : affichage et validation d'un article provisoire (test client) ; `SpecialisationDroitsBtp` sans route orpheline.
 - Critère de fin : `npm test` et `dotnet test LogiBTP.slnx` verts ; démarrage de l'API en développement sans exception `VerifierRoutesEcriture`.
-- Statut : `A FAIRE` (dépend des réponses L2a à L2d)
+- Statut : `FAIT`
 
 ## Lot 5 : Cœur MCP, socle des outils d'une opération et TVA par valeur
 

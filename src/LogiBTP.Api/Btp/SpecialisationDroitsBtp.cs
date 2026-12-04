@@ -215,6 +215,10 @@ public sealed class SpecialisationDroitsBtp : SpecialisationDroits
         new("/api/annuaire", ModeRoute.Module, "annuaire"),
         new("/api/entreprises-fr", ModeRoute.Module, "annuaire"),
         new("/api/bibliotheque", ModeRoute.Module, "bibliotheque"),
+        // Article provisoire : création en Créer ; validation et fusion en Modifier (le droit de valider est en outre contrôlé par le service).
+        new("/api/bibliotheque/elements/provisoire", ModeRoute.Action, "bibliotheque", ActionsDroits.Creer),
+        new("/api/bibliotheque/elements/{id}/validation", ModeRoute.Action, "bibliotheque", ActionsDroits.Modifier),
+        new("/api/bibliotheque/elements/{id}/fusion", ModeRoute.Action, "bibliotheque", ActionsDroits.Modifier),
         new("/api/ged", ModeRoute.Module, "ged"),
         new("/api/editions", ModeRoute.Module, "editions"),
         new("/api/editions-btp", ModeRoute.Module, "editions"),

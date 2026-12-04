@@ -8309,6 +8309,18 @@
     }
   },
   "bibliotheque_btp": {
+    "provisoire": {
+      "pastille": "provisoire",
+      "aide": "Article provisoire : à valider (famille) ou à fusionner avec un article existant",
+      "valider": "Valider…",
+      "fusionner": "Fusionner dans un article…",
+      "titre": "Article provisoire {{code}}",
+      "message": "Choisissez la famille pour le valider, ou fusionnez-le avec un article existant :",
+      "famille_obligatoire": "Choisissez une famille",
+      "confirmer_fusion": "Fusionner {{code}} dans {{cible}} ? Les lignes et références de {{code}} sont reportées sur {{cible}}, puis {{code}} est supprimé.",
+      "valide": "{{code}} validé",
+      "fusionne": "{{code}} fusionné dans {{cible}}"
+    },
     "appel": {
       "types": {
         "tous": "Tous les éléments",
