@@ -378,6 +378,18 @@ public static class McpDocumentsBtp
         catch (EchecAppel e) { return e.Reponse; }
     }
 
+    // ------------------------------------------------------------------ modifier_prix
+
+    /// <summary>
+    /// <c>modifier_prix</c> : prix de vente fixé ou retour au calculé, déboursé et coefficients hors COUTS (<see cref="OperationsLignesBtp.ModifierPrix"/>).
+    /// Aucune ligne créée : pas de <c>lig_id</c> rendu.
+    /// </summary>
+    public static Task<ReponseInterne> ModifierPrixAsync(ExecutionOutil x, CancellationToken ct)
+    {
+        var couts = x.GardesFous.Contains(GardeFou.Couts);
+        return OperationAsync(x, (d, c) => OperationsLignesBtp.ModifierPrix(d, c.Arguments, couts), ct, ligneCreee: false);
+    }
+
     // ------------------------------------------------------------------ transformer
 
     public static Task<ReponseInterne> TransformerAsync(ExecutionOutil x, CancellationToken ct) => Executer(async () =>

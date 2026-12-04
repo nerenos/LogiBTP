@@ -386,11 +386,11 @@ public class McpDocumentsBtpTests
     {
         // Outils d'écriture directe (brouillons) ; les outils de proposition (lot 10) n'écrivent pas : McpPropositionsBtpTests.
         var ecriture = Specialisation.Outils.Where(o => o.Classe is not (ClasseOutil.Lecture or ClasseOutil.Proposition)).ToList();
-        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "ajouter_texte", "ajouter_pied", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
+        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "ajouter_texte", "ajouter_pied", "modifier_prix", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
         Assert.All(ecriture, o => Assert.Equal(ClasseOutil.Brouillon, o.Classe));
-        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
+        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
             ecriture.Select(o => o.Noeud));
-        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
+        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
         // Liste blanche du plafond : exactement ces routes d'écriture (ni valider, ni envoyer, ni numéro, ni verrou forcé…).
         Assert.Equal(
             ["DELETE /api/documents/{id}/verrou", "POST /api/documents/avec-contenu", "POST /api/documents/{id}/copie", "POST /api/documents/{id}/transformer",
@@ -857,5 +857,72 @@ public class McpDocumentsBtpTests
         Assert.False(schema.GetProperty("properties").TryGetProperty("libelle", out _));
         var ex = Assert.Throws<ErreurOutilMcp>(() => Appliquer(Devis(), """[{"op":"ajouter","element_id":400}]"""));
         Assert.Equal(ErreursMcpBtp.Element, ex.Code);
+    }
+    // ------------------------------------------------------------------ modifier_prix (lot 10)
+
+    private static Task<ReponseInterne> Prix(Serveur s, string arguments, params string[] gardesFous) =>
+        McpDocumentsBtp.ModifierPrixAsync(s.Execution("modifier_prix", arguments, gardesFous), default);
+
+    private static JsonNode LignePut(Serveur s, long id) =>
+        JsonNode.Parse(s.Appels.Single(a => a.Methode == "PUT").Corps!)!["lignes"]!.AsArray().Single(x => x!["lig_id"]!.GetValue<long>() == id)!;
+
+    [Fact]
+    public async Task Prix_vente_fixe_puis_retour_au_calcule()
+    {
+        var s = ServeurLigneLibre();
+        var r = await Prix(s, """{"id":10,"lig_id":2,"pv":42.5}""");
+        Assert.Equal(200, r.Statut);
+        Assert.Null(JsonNode.Parse(r.Corps)!["lig_id"]);
+        var l = LignePut(s, 2);
+        Assert.True(l["lig_pv_fixe"]!.GetValue<bool>());
+        Assert.Equal(42.5m, l["lig_pv"]!.GetValue<decimal>());
+        Assert.Equal("DELETE", s.Appels.Last().Methode);
+
+        var s2 = ServeurLigneLibre();
+        Assert.Equal(200, (await Prix(s2, """{"id":10,"lig_id":3,"pv":90}""")).Statut);
+        Assert.True(LignePut(s2, 3)["lig_pv_fixe"]!.GetValue<bool>());
+        var s3 = ServeurLigneLibre();
+        Assert.Equal(200, (await Prix(s3, """{"id":10,"lig_id":3,"fixe":false}""")).Statut);
+        Assert.False(LignePut(s3, 3)["lig_pv_fixe"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public async Task Prix_pa_et_coefficients_hors_couts_et_refus_sous_couts()
+    {
+        var s = ServeurLigneLibre();
+        Assert.Equal(200, (await Prix(s, """{"id":10,"lig_id":2,"pa":6,"coef_fg":1.1,"coef_benef":1.05}""")).Statut);
+        var l = LignePut(s, 2);
+        Assert.Equal(6m, l["lig_pa"]!.GetValue<decimal>());
+        Assert.Equal(1.1m, l["lig_coef_fg"]!.GetValue<decimal>());
+        Assert.Equal(1.05m, l["lig_coef_benef"]!.GetValue<decimal>());
+        Assert.False(l["lig_pv_fixe"]!.GetValue<bool>());
+
+        var s2 = ServeurLigneLibre();
+        var refus = await Prix(s2, """{"id":10,"lig_id":2,"pa":6}""", GardeFou.Couts);
+        Assert.Equal(422, refus.Statut);
+        Assert.Equal(ErreursMcpBtp.CoutsRefuses, JsonNode.Parse(refus.Corps)!["code"]!.GetValue<string>());
+        Assert.DoesNotContain(s2.Appels, a => a.Methode == "PUT");
+        var coef = await Prix(ServeurLigneLibre(), """{"id":10,"lig_id":2,"coef_fg":1.2}""", GardeFou.Couts);
+        Assert.Equal(ErreursMcpBtp.CoutsRefuses, JsonNode.Parse(coef.Corps)!["code"]!.GetValue<string>());
+        // Sous COUTS, le prix de vente reste modifiable.
+        Assert.Equal(200, (await Prix(ServeurLigneLibre(), """{"id":10,"lig_id":2,"pv":10}""", GardeFou.Couts)).Statut);
+    }
+
+    [Theory]
+    [InlineData("""{"id":10,"lig_id":1,"pv":10}""", ErreursMcpBtp.Ligne)]
+    [InlineData("""{"id":10,"lig_id":9,"pv":10}""", ErreursMcpBtp.Ligne)]
+    [InlineData("""{"id":10,"lig_id":999,"pv":10}""", ErreursMcpBtp.Ligne)]
+    [InlineData("""{"id":10,"lig_id":3,"pa":5}""", ErreursMcpBtp.Ligne)]
+    [InlineData("""{"id":10,"lig_id":2}""", ErreursMcpBtp.Operation)]
+    [InlineData("""{"id":10,"lig_id":2,"fixe":false,"pv":5}""", ErreursMcpBtp.Operation)]
+    [InlineData("""{"id":10,"lig_id":2,"fixe":true}""", ErreursMcpBtp.PvAbsent)]
+    [InlineData("""{"id":10,"lig_id":2,"pv":-1}""", ErreursMcpBtp.PvAbsent)]
+    public async Task Prix_invalide_refuse_sans_ecriture(string arguments, string code)
+    {
+        var s = ServeurLigneLibre();
+        var r = await Prix(s, arguments);
+        Assert.Equal(422, r.Statut);
+        Assert.Equal(code, JsonNode.Parse(r.Corps)!["code"]!.GetValue<string>());
+        Assert.DoesNotContain(s.Appels, a => a.Methode == "PUT");
     }
 }

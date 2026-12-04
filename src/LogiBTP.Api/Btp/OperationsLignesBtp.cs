@@ -342,6 +342,43 @@ public static class OperationsLignesBtp
         return ligne;
     }
 
+    /// <summary>
+    /// Prix d'une ligne ou d'un ouvrage (outil <c>modifier_prix</c>) : prix de vente fixé (<c>pv</c> : <c>lig_pv_fixe</c> vrai) ou retour au prix
+    /// calculé (<c>fixe</c> faux, sans <c>pv</c>) ; déboursé (<c>pa</c>, ligne de prix seulement : celui d'un ouvrage vient de ses composantes) et
+    /// coefficients (<c>coef_fg</c>, <c>coef_benef</c>) modifiables hors garde-fou COUTS, refusés sous COUTS (<paramref name="couts"/>).
+    /// Titre, texte, pied : refusés. Le serveur recalcule ; aucune règle de calcul n'est portée ici.
+    /// </summary>
+    public static void ModifierPrix(DocumentCompletBtp d, IReadOnlyDictionary<string, JsonNode?> a, bool couts)
+    {
+        var l = Ligne(d, new JsonObject { ["lig_id"] = a.GetValueOrDefault("lig_id")?.DeepClone() }, 0);
+        if (!TL.EstChiffree(l)) throw Refus(ErreursMcpBtp.Ligne, $"La ligne {l.LigId} n'est ni un élément ni un ouvrage : pas de prix", null, l.LigId);
+        var couteux = new[] { "pa", "coef_fg", "coef_benef" }.Where(k => a.GetValueOrDefault(k) is not null).ToList();
+        if (couts && couteux.Count > 0)
+            throw new ErreurOutilMcp(422, ErreursMcpBtp.CoutsRefuses, $"Garde-fou COUTS actif : {string.Join(", ", couteux)} refusé(s) (déboursé et coefficients non modifiables)",
+                new JsonObject { ["arguments_refuses"] = new JsonArray([.. couteux.Select(k => (JsonNode?)k)]) });
+        decimal? Facultatif(string cle) => a.GetValueOrDefault(cle) is { } v ? Nombre(v) ?? throw Refus(ErreursMcpBtp.Operation, $"{cle} invalide (nombre attendu)") : null;
+        bool? fixe = null;
+        if (a.GetValueOrDefault("fixe") is { } f)
+            fixe = f is JsonValue jv && jv.TryGetValue<bool>(out var b) ? b : throw Refus(ErreursMcpBtp.Operation, "fixe invalide (booléen attendu)");
+        var pv = Facultatif("pv");
+        var pa = Facultatif("pa");
+        var fg = Facultatif("coef_fg");
+        var benef = Facultatif("coef_benef");
+        if (pv is null && fixe is null && couteux.Count == 0) throw Refus(ErreursMcpBtp.Operation, "Rien à modifier : pv, fixe, pa, coef_fg ou coef_benef attendu");
+        if (fixe == false && pv is not null) throw Refus(ErreursMcpBtp.Operation, "pv et fixe: false s'excluent : le retour au prix calculé ne porte pas de prix de vente");
+        if (pv is < 0) throw Refus(ErreursMcpBtp.PvAbsent, "Prix de vente fixé invalide (pv, nombre positif ou nul)");
+        if (pa is < 0) throw Refus(ErreursMcpBtp.Operation, "pa invalide (nombre positif ou nul)");
+        if (pa is not null && l.LigTylId == TL.Ouvrage) throw Refus(ErreursMcpBtp.Ligne, $"La ligne {l.LigId} est un ouvrage : son déboursé vient de ses composantes (pa refusé)", null, l.LigId);
+        if (fg is <= 0 || benef is <= 0) throw Refus(ErreursMcpBtp.Operation, "Coefficient invalide (nombre strictement positif)");
+        if (fixe == true && pv is null && l.LigPv is null) throw Refus(ErreursMcpBtp.PvAbsent, "Prix de vente fixé attendu (pv) : la ligne n'a pas de prix de vente");
+
+        if (pv is decimal prix) { l.LigPv = ArrondiCalcul.Arr6(prix); l.LigPvFixe = true; }
+        else if (fixe is bool x) l.LigPvFixe = x;
+        if (pa is decimal deb) l.LigPa = ArrondiCalcul.Arr6(deb);
+        if (fg is decimal cfg) l.LigCoefFg = ArrondiCalcul.Arr6(cfg);
+        if (benef is decimal cb) l.LigCoefBenef = ArrondiCalcul.Arr6(cb);
+    }
+
     /// <summary>Identifiant temporaire (négatif) d'une nouvelle ligne : sous tous ceux du document (lignes, métrés, variables).</summary>
     public static long NouvelId(DocumentCompletBtp d) =>
         Math.Min(0, d.Lignes.Select(l => l.LigId).Concat(d.Metres.Select(m => m.MtrId)).Concat(d.Variables.Select(v => v.VarId)).DefaultIfEmpty(0).Min()) - 1;

@@ -171,7 +171,7 @@ Règles communes à tous les lots du cœur :
 - Règles : PV fixé (`lig_pv_fixe` vrai) sur ligne ou ouvrage, retour au calculé (`fixe: false`) ; PA et coefficients modifiables hors COUTS, refusés sous COUTS.
 - Tests : PV fixé puis retour au calculé ; PA sous COUTS refusé ; coefficients hors COUTS recalculés ; ligne titre ou texte refusée.
 - Critère de fin : tests verts.
-- Statut : `A FAIRE`
+- Statut : `FAIT`
 
 ## Lot 11 : Cœur MCP, `supprimer_brouillon` et garde serveur
 

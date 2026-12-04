@@ -157,6 +157,15 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         "base_id":{"type":"integer","description":"Sous-total de pied (lig_id) servant de base, pour un poste dont la base est une ligne"}
         """, position: false, "element_id");
 
+    private static readonly JsonElement SchemaPrix = SchemaOperation("""
+        "lig_id":{"type":"integer","description":"Ligne de prix ou ouvrage (lig_id lu par lire_document ou rendu par un outil d'ajout)"},
+        "pv":{"type":"number","minimum":0,"description":"Prix de vente unitaire HT fixé (pose le blocage du prix de vente)"},
+        "fixe":{"type":"boolean","description":"false : retour au prix calculé (sans pv) ; true : maintient le prix de vente fixé"},
+        "pa":{"type":"number","minimum":0,"description":"Déboursé unitaire d'une ligne de prix (refusé sur un ouvrage et si le garde-fou COUTS est actif)"},
+        "coef_fg":{"type":"number","exclusiveMinimum":0,"description":"Coefficient de frais généraux (refusé sous COUTS)"},
+        "coef_benef":{"type":"number","exclusiveMinimum":0,"description":"Coefficient de bénéfice (refusé sous COUTS)"}
+        """, position: false, "lig_id");
+
     private static readonly JsonElement SchemaOrdre = Schema("""
         {"type":"object","required":["marche_id"],"properties":{
           "marche_id":{"type":"integer","description":"Marché (mar_id, lire_marche) dont les commandes valables sont filtrées"},
@@ -267,6 +276,8 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         OutilOperation("ajouter_texte", SchemaTexte, McpDocumentsBtp.AjouterTexteAsync),
         // Lot 9 : poste de pied de bibliothèque (remise, prorata, retenue) en pied du document ou d'une section, valeur modifiable (L9).
         OutilOperation("ajouter_pied", SchemaPied, McpDocumentsBtp.AjouterPiedAsync),
+        // Lot 10 : prix de vente fixé ou calculé, déboursé et coefficients (refusés sous COUTS).
+        OutilOperation("modifier_prix", SchemaPrix, McpDocumentsBtp.ModifierPrixAsync),
         new("transformer", "mcp_btp.outils.transformer", SchemaId, "POST", McpDocumentsBtp.RouteTransformer, McpDocumentsBtp.NoeudCommande,
             ActionsDroits.Creer, ClasseOutil.Brouillon)
         {
