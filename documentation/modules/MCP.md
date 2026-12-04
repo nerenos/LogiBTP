@@ -95,3 +95,6 @@ Aucun registre des traitements n'existe dans le dépôt : ce traitement y est d�
 - Cœur : pages `client/src/app/pages/agents.js` (`/agents/propositions[/:id]`, `/agents/journal`, `/parametres/agents`, section `#agents` de `/compte`), menu « Agents IA », pastille 🤖 (`client/src/app/agents/origines.js`, route `GET /api/documents/{id}/origines` de `Btp/OriginesHistoriqueBtp.cs`).
 
 ## Détail technique : Tests
+
+## Recette de l'essai du 01/12 (compléments MCP, lot 19)
+- `tests/LogiBTP.Calcul.Tests/McpRecettesBtpTests.cs` : scénario unique `RecetteFabricationPose` (devis « Fabrication et pose », titres « Service technique » et « Habitation », lignes libres à PV fixé, texte, `modifier_prix`, pied de remise, `supprimer_brouillon`) rejoué sur serveur simulé à état (`McpRecetteFabricationPoseTests`) et sur les vraies routes (`McpRecetteFabricationPoseBaseTests`, base `LOGIBTP_TEST_PG` : totaux du serveur, historique entièrement AGENT). La TVA est laissée au taux par défaut : sur la base de développement, 20 % désigne plusieurs taux (refus `MCP_TVA_AMBIGUE`).

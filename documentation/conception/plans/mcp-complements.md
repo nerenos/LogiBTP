@@ -268,7 +268,7 @@ Règles communes à tous les lots du cœur :
 - Dépendances : 6, 7, 8, 9, 10, 12.
 - Tests : devis « Fabrication et pose » pour le client « Claude » : entête, titres « Service technique » et « Habitation », 100 ml de bordure, 250 m² de surfaçage, 15 ml de garde-corps technique, 5 pare-vues (lignes libres ou de bibliothèque), texte, pied ; totaux contrôlés ; historique d'origine AGENT.
 - Critère de fin : recette verte ; `dotnet test LogiBTP.slnx` vert.
-- Statut : `A FAIRE`
+- Statut : `FAIT`
 
 ## Lot 20 : Cœur MCP, commande brouillon (outils distincts)
 
