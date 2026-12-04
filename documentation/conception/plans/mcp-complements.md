@@ -158,9 +158,9 @@ Règles communes à tous les lots du cœur :
 - Dépendances : 5.
 - Règles : élément POSTE_PIED de bibliothèque seulement (jamais de pied libre) ; placé en pied du document ou d'une tranche ; valeur facultative ; garde-fou COUTS si le pied porte sur le déboursé.
 - Tests : remise, prorata, retenue de garantie posées en pied du document et d'un titre ; pied libre impossible (schéma) ; élément non POSTE_PIED refusé ; totaux recalculés.
-- Point `OUVERT` (L9) : la valeur d'un pied (taux, montant) est-elle modifiable par l'agent, ou toujours celle de la bibliothèque ?
+- Point résolu (L9, valeur modifiable par l'agent) : la valeur d'un pied (taux, montant) est-elle modifiable par l'agent, ou toujours celle de la bibliothèque ?
 - Critère de fin : tests verts ; pied posé par l'outil identique à un pied posé dans l'éditeur (mêmes totaux).
-- Statut : `A FAIRE`
+- Statut : `FAIT`
 
 ## Lot 10 : Cœur MCP, `modifier_prix`
 

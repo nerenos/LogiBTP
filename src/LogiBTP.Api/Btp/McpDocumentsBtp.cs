@@ -360,6 +360,24 @@ public static class McpDocumentsBtp
         catch (EchecAppel e) { return e.Reponse; }
     }
 
+    // ------------------------------------------------------------------ ajouter_pied
+
+    /// <summary>
+    /// <c>ajouter_pied</c> : poste de pied de la bibliothèque (<c>element_id</c> de type POSTE_PIED, lu avant le verrou) posé en pied du document
+    /// ou d'une section (<see cref="OperationsLignesBtp.InsererPied"/>), valeur modifiable. Rend le <c>lig_id</c> définitif.
+    /// </summary>
+    public static async Task<ReponseInterne> AjouterPiedAsync(ExecutionOutil x, CancellationToken ct)
+    {
+        try
+        {
+            var element = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("element_id")) is long id
+                ? await LireAsync<ElementDetailDto>(x, Chemin(RouteElement, id), ct) : null;
+            return await OperationAsync(x, (d, c) => OperationsLignesBtp.InsererPied(d, c.Arguments, element, c.Taux), ct);
+        }
+        catch (ErreurOutilMcp e) { return Erreur(e); }
+        catch (EchecAppel e) { return e.Reponse; }
+    }
+
     // ------------------------------------------------------------------ transformer
 
     public static Task<ReponseInterne> TransformerAsync(ExecutionOutil x, CancellationToken ct) => Executer(async () =>

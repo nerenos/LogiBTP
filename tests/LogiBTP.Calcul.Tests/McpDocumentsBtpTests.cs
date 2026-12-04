@@ -60,6 +60,10 @@ public class McpDocumentsBtpTests
         [100] = Element(100, "ARTICLE"),
         [200] = Element(200, "OUVRAGE", CompositionOuvrage),
         [300] = Element(300, "TEXTE"),
+        [400] = Element(400, "POSTE_PIED") with { Poste = new PosteElementDto("HT", "P", "TOTAL_HT", "DEDUCTION", 5m, false, null, null, "REMISE") },
+        [401] = Element(401, "POSTE_PIED") with { Poste = new PosteElementDto("HT", "P", "TOTAL_HT", "DEDUCTION", 2.5m, false, null, null, "PRORATA") },
+        [402] = Element(402, "POSTE_PIED") with { Poste = new PosteElementDto("TTC", "P", "TOTAL_TTC", "DEDUCTION", 5m, true, null, null, "RETENUE") },
+        [403] = Element(403, "POSTE_PIED") with { Poste = new PosteElementDto("HT", "P", "LIGNE", "DEDUCTION", 5m, false, null, null, null) },
     };
 
     private static void Appliquer(DocumentCompletBtp d, string operations) =>
@@ -382,11 +386,11 @@ public class McpDocumentsBtpTests
     {
         // Outils d'écriture directe (brouillons) ; les outils de proposition (lot 10) n'écrivent pas : McpPropositionsBtpTests.
         var ecriture = Specialisation.Outils.Where(o => o.Classe is not (ClasseOutil.Lecture or ClasseOutil.Proposition)).ToList();
-        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "ajouter_texte", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
+        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "ajouter_texte", "ajouter_pied", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
         Assert.All(ecriture, o => Assert.Equal(ClasseOutil.Brouillon, o.Classe));
-        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
+        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
             ecriture.Select(o => o.Noeud));
-        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
+        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
         // Liste blanche du plafond : exactement ces routes d'écriture (ni valider, ni envoyer, ni numéro, ni verrou forcé…).
         Assert.Equal(
             ["DELETE /api/documents/{id}/verrou", "POST /api/documents/avec-contenu", "POST /api/documents/{id}/copie", "POST /api/documents/{id}/transformer",
@@ -755,6 +759,103 @@ public class McpDocumentsBtpTests
     public void Modifier_lignes_refuse_toujours_un_texte_de_bibliotheque()
     {
         var ex = Assert.Throws<ErreurOutilMcp>(() => Appliquer(Devis(), """[{"op":"ajouter","element_id":300}]"""));
+        Assert.Equal(ErreursMcpBtp.Element, ex.Code);
+    }
+
+    // ------------------------------------------------------------------ ajouter_pied (lot 9)
+
+    private static Task<ReponseInterne> Pied(Serveur s, string arguments)
+    {
+        foreach (var id in new[] { 100, 300, 400, 401, 402, 403 }) s.Json($"GET /api/bibliotheque/elements/{id}", Elements[id]);
+        return McpDocumentsBtp.AjouterPiedAsync(s.Execution("ajouter_pied", arguments, []), default);
+    }
+
+    [Fact]
+    public async Task Pied_remise_pose_en_pied_du_document_avec_les_valeurs_de_la_bibliotheque()
+    {
+        var s = ServeurLigneLibre();
+        var r = await Pied(s, """{"id":10,"element_id":400}""");
+        Assert.Equal(200, r.Statut);
+        Assert.Equal(500, JsonNode.Parse(r.Corps)!["lig_id"]!.GetValue<long>());
+        var p = TitrePose(s);
+        Assert.Equal(TL.PiedHt, p["lig_tyl_id"]!.GetValue<short>());
+        Assert.Null(p["lig_parent_id"]);
+        Assert.Equal("P", p["lig_pied_mode"]!.GetValue<string>());
+        Assert.Equal("TOTAL_HT", p["lig_pied_base"]!.GetValue<string>());
+        Assert.Equal(-1, p["lig_pied_sens"]!.GetValue<short>());
+        Assert.Equal(5m, p["lig_pied_valeur"]!.GetValue<decimal>());
+        Assert.Equal(400, p["lig_art_id"]!.GetValue<long>());
+        Assert.Equal("REMISE", p["lig_proprietes"]!["genre_poste"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Pied_prorata_valeur_modifiee_apres_le_pied_existant_et_avant_la_ventilation_tva()
+    {
+        var d = Devis();
+        d.Lignes.Add(L(11, null, TL.Tva, 4));
+        var l = OperationsLignesBtp.InsererPied(d, new Dictionary<string, JsonNode?> { ["valeur"] = JsonNode.Parse("3.5") }, Elements[401], Taux);
+        Assert.Equal(3.5m, l.LigPiedValeur);
+        Assert.Equal([1L, 5L, 9L, l.LigId, 11L], Enfants(d, null));
+    }
+
+    [Fact]
+    public void Pied_retenue_de_garantie_ttc_a_la_racine_avec_sa_ventilation_tva()
+    {
+        var d = Devis();
+        var l = OperationsLignesBtp.InsererPied(d, new Dictionary<string, JsonNode?>(), Elements[402], Taux);
+        Assert.Equal(TL.PiedTtc, l.LigTylId);
+        Assert.True(l.LigPiedRetenue);
+        var tva = d.Lignes.Single(x => x.LigTylId == TL.Tva);
+        Assert.Equal([1L, 5L, 9L, tva.LigId, l.LigId], Enfants(d, null));
+    }
+
+    [Fact]
+    public void Pied_pose_dans_une_section_racine_seulement()
+    {
+        var d = Devis();
+        d.Lignes.Add(L(20, null, TL.Section, 4));
+        d.Lignes.Add(L(21, 20, TL.PiedHt, 1));
+        var l = OperationsLignesBtp.InsererPied(d, new Dictionary<string, JsonNode?> { ["parent_id"] = 20L }, Elements[400], Taux);
+        Assert.Equal((long?)20, l.LigParentId);
+        Assert.Equal([21L, l.LigId], Enfants(d, 20));
+        var titre = Assert.Throws<ErreurOutilMcp>(() => OperationsLignesBtp.InsererPied(d, new Dictionary<string, JsonNode?> { ["parent_id"] = 5L }, Elements[400], Taux));
+        Assert.Equal(ErreursMcpBtp.Ligne, titre.Code);
+        var ttc = Assert.Throws<ErreurOutilMcp>(() => OperationsLignesBtp.InsererPied(d, new Dictionary<string, JsonNode?> { ["parent_id"] = 20L }, Elements[402], Taux));
+        Assert.Equal(ErreursMcpBtp.Operation, ttc.Code);
+    }
+
+    [Fact]
+    public void Pied_base_ligne_exige_un_sous_total()
+    {
+        var d = Devis();
+        var sans = Assert.Throws<ErreurOutilMcp>(() => OperationsLignesBtp.InsererPied(d, new Dictionary<string, JsonNode?>(), Elements[403], Taux));
+        Assert.Equal(ErreursMcpBtp.Operation, sans.Code);
+        d.Lignes.Add(L(12, null, TL.SousTotal, 4));
+        var l = OperationsLignesBtp.InsererPied(d, new Dictionary<string, JsonNode?> { ["base_id"] = 12L }, Elements[403], Taux);
+        Assert.Equal((long?)12, l.LigPiedBaseId);
+    }
+
+    [Theory]
+    [InlineData("""{"id":10,"element_id":100}""", ErreursMcpBtp.Element)]
+    [InlineData("""{"id":10,"element_id":300}""", ErreursMcpBtp.Element)]
+    [InlineData("""{"id":10}""", ErreursMcpBtp.Operation)]
+    [InlineData("""{"id":10,"element_id":400,"valeur":-1}""", ErreursMcpBtp.Operation)]
+    public async Task Pied_invalide_refuse_sans_ecriture(string arguments, string code)
+    {
+        var s = ServeurLigneLibre();
+        var r = await Pied(s, arguments);
+        Assert.Equal(422, r.Statut);
+        Assert.Equal(code, JsonNode.Parse(r.Corps)!["code"]!.GetValue<string>());
+        Assert.DoesNotContain(s.Appels, a => a.Methode == "PUT");
+    }
+
+    [Fact]
+    public void Pied_libre_impossible_par_le_schema_et_modifier_lignes_refuse_un_poste()
+    {
+        var schema = Specialisation.Outils.Single(o => o.Nom == "ajouter_pied").Schema;
+        Assert.Equal(["id", "element_id"], schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()!));
+        Assert.False(schema.GetProperty("properties").TryGetProperty("libelle", out _));
+        var ex = Assert.Throws<ErreurOutilMcp>(() => Appliquer(Devis(), """[{"op":"ajouter","element_id":400}]"""));
         Assert.Equal(ErreursMcpBtp.Element, ex.Code);
     }
 }

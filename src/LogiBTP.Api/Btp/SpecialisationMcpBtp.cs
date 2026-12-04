@@ -150,6 +150,13 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         "element_id":{"type":"integer","description":"Texte de la bibliothèque (élément de type TEXTE actif) ; exclusif avec texte"}
         """, position: true);
 
+    private static readonly JsonElement SchemaPied = SchemaOperation("""
+        "element_id":{"type":"integer","description":"Poste de pied de la bibliothèque (élément de type POSTE_PIED actif : remise, prorata, retenue de garantie…) ; jamais de pied libre"},
+        "parent_id":{"type":"integer","description":"Section racine dont le pied reçoit le poste ; sans lui, pied du document. Un poste TTC se pose toujours à la racine"},
+        "valeur":{"type":"number","minimum":0,"description":"Taux (%), montant ou coefficient du poste, selon son mode ; sans valeur, celle de la bibliothèque"},
+        "base_id":{"type":"integer","description":"Sous-total de pied (lig_id) servant de base, pour un poste dont la base est une ligne"}
+        """, position: false, "element_id");
+
     private static readonly JsonElement SchemaOrdre = Schema("""
         {"type":"object","required":["marche_id"],"properties":{
           "marche_id":{"type":"integer","description":"Marché (mar_id, lire_marche) dont les commandes valables sont filtrées"},
@@ -258,6 +265,8 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         OutilOperation("ajouter_titre", SchemaTitre, McpDocumentsBtp.AjouterTitreAsync),
         // Lot 8 : ligne de texte libre ou de bibliothèque (TEXTE) ; l'élément est lu par la route déjà déclarée de la modification de lignes.
         OutilOperation("ajouter_texte", SchemaTexte, McpDocumentsBtp.AjouterTexteAsync),
+        // Lot 9 : poste de pied de bibliothèque (remise, prorata, retenue) en pied du document ou d'une section, valeur modifiable (L9).
+        OutilOperation("ajouter_pied", SchemaPied, McpDocumentsBtp.AjouterPiedAsync),
         new("transformer", "mcp_btp.outils.transformer", SchemaId, "POST", McpDocumentsBtp.RouteTransformer, McpDocumentsBtp.NoeudCommande,
             ActionsDroits.Creer, ClasseOutil.Brouillon)
         {

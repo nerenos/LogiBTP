@@ -49,7 +49,7 @@ public static class OperationsLignesBtp
     private const string TypeOuvrage = TypeElement.Ouvrage;
     private const string TypeEnsemble = TypeElement.Ensemble;
 
-    /// <summary>Types refusés par <c>ajouter</c> de <c>modifier_lignes</c> (poses par leurs outils propres : <c>ajouter_texte</c>, pieds au lot 9).</summary>
+    /// <summary>Types refusés par <c>ajouter</c> de <c>modifier_lignes</c> (poses par leurs outils propres : <c>ajouter_texte</c>, <c>ajouter_pied</c>).</summary>
     private static readonly string[] TypesRefuses = [TypeElement.PostePied, TypeElement.Texte];
 
     /// <summary>Données de l'application des opérations : éléments de bibliothèque lus, taux de TVA du type.</summary>
@@ -272,6 +272,74 @@ public static class OperationsLignesBtp
             LigTylId = TL.Texte, LigCode = CalculElement.CodeAppel(element.BibCode, element.Code, bibDocument), LigLibelleHtml = element.LibelleHtml,
             LigProprietes = Proprietes(null, Lien(element, null, null)),
         };
+    }
+
+    /// <summary>
+    /// Poste de pied de la bibliothèque (outil <c>ajouter_pied</c> ; jamais de pied libre) posé dans le pied du document (racine) ou d'une
+    /// section racine (<c>parent_id</c> ; le moteur refuse un pied ailleurs, <c>PIED_RACINE</c>). Mêmes valeurs et même place que
+    /// <c>valeursPoste</c> / <c>insererPoste</c> du client : un poste HT se place avant la ventilation TVA, les postes TTC et les
+    /// sous-totaux de pied de sa portée ; un poste TTC à la fin de la racine, précédé d'une ligne de ventilation TVA s'il n'y en a pas.
+    /// <c>valeur</c> (taux, montant ou coefficient) remplace celle de la bibliothèque ; <c>base_id</c> (sous-total de pied) est exigé pour une base LIGNE.
+    /// Aucune base sur le déboursé : le garde-fou COUTS n'a rien à masquer. Rend la ligne posée (identifiant temporaire).
+    /// </summary>
+    public static DocumentLigneBtp InsererPied(DocumentCompletBtp d, IReadOnlyDictionary<string, JsonNode?> a, ElementDetailDto? element, IReadOnlyList<TauxTva> taux)
+    {
+        if (element is null) throw Refus(ErreursMcpBtp.Operation, "Poste de pied de la bibliothèque attendu (element_id) : pas de pied libre");
+        if (element.Type != TypeElement.PostePied || !element.Actif || element.Poste is not { } p || string.IsNullOrEmpty(p.Niveau))
+            throw Refus(ErreursMcpBtp.Element, $"Élément {element.Code} : poste de pied actif de la bibliothèque attendu (type {element.Type})");
+        var ttc = p.Niveau == "TTC";
+        var valeur = a.GetValueOrDefault("valeur") is { } v ? Nombre(v) ?? throw Refus(ErreursMcpBtp.Operation, "valeur invalide (nombre attendu)") : p.Valeur;
+        if (valeur is not decimal val || val < 0) throw Refus(ErreursMcpBtp.Operation, "Valeur du poste attendue (nombre positif ou nul : taux, montant ou coefficient)");
+
+        long? section = null;
+        if (Entier(a.GetValueOrDefault("parent_id")) is long sid)
+        {
+            var s = d.Lignes.FirstOrDefault(l => l.LigId == sid) ?? throw Refus(ErreursMcpBtp.Ligne, $"Ligne {sid} absente du document", null, sid);
+            if (s.LigTylId != TL.Section || s.LigParentId is not null) throw Refus(ErreursMcpBtp.Ligne, $"La ligne {sid} n'est pas une section : un pied se pose à la racine ou dans une section", null, sid);
+            if (ttc) throw Refus(ErreursMcpBtp.Operation, "Un poste de pied TTC se pose à la racine du document, jamais dans une section");
+            section = sid;
+        }
+
+        var mode = p.Mode ?? "M";
+        var @base = mode == "M" || string.IsNullOrEmpty(p.Base) || p.Base == "CUMUL" ? null : p.Base;
+        long? baseId = null;
+        if (@base == "LIGNE")
+        {
+            var bid = Entier(a.GetValueOrDefault("base_id")) ?? throw Refus(ErreursMcpBtp.Operation, "Base LIGNE : base_id (sous-total de pied placé avant le poste) attendu");
+            if (d.Lignes.FirstOrDefault(l => l.LigId == bid)?.LigTylId != TL.SousTotal) throw Refus(ErreursMcpBtp.Ligne, $"La ligne {bid} n'est pas un sous-total de pied", null, bid);
+            baseId = bid;
+        }
+
+        var siblings = Freres(d, section);
+        if (ttc && !siblings.Any(l => l.LigTylId == TL.Tva))
+        {
+            var tva = new DocumentLigneBtp { LigId = NouvelId(d), LigEntId = d.Document.EntId, LigTylId = TL.Tva, LigLibelleHtml = "TVA", LigParentId = section };
+            d.Lignes.Add(tva);
+            siblings.Add(tva);
+        }
+        var element_ = new JsonObject { ["element"] = Lien(element, null, null) };
+        if (!string.IsNullOrEmpty(p.Genre)) element_["genre_poste"] = p.Genre;
+        var bibDocument = d.Document.EntBibId is null || d.Document.EntBibId == element.BibId ? element.BibCode : null;
+        var ligne = new DocumentLigneBtp
+        {
+            LigId = NouvelId(d), LigEntId = d.Document.EntId, LigParentId = section, LigTylId = ttc ? TL.PiedTtc : TL.PiedHt,
+            LigCode = CalculElement.CodeAppel(element.BibCode, element.Code, bibDocument), LigArtId = element.Id, LigLibelleHtml = element.LibelleHtml,
+            LigPiedMode = mode, LigPiedBase = @base, LigPiedBaseId = baseId, LigPiedSens = (short)(p.Sens == "AJOUT" ? 1 : -1), LigPiedValeur = val,
+            LigPiedRetenue = p.Retenue, LigCptCode = string.IsNullOrEmpty(p.Compte) ? null : p.Compte,
+            LigProprietes = JsonDocument.Parse(element_.ToJsonString()),
+        };
+        if (!string.IsNullOrEmpty(p.Tva)) ligne.LigTvaId = taux.FirstOrDefault(t => t.TtvCode == p.Tva)?.TtvId;
+        d.Lignes.Add(ligne);
+        var rang = siblings.Count;
+        if (!ttc)
+        {
+            var suivant = siblings.Select((l, k) => (l, k)).FirstOrDefault(x => x.l.LigTylId == TL.Tva || x.l.LigTylId == TL.PiedTtc
+                || (x.l.LigTylId == TL.SousTotal && siblings.Take(x.k).Any(TL.EstPied)));
+            if (suivant.l is not null) rang = suivant.k;
+        }
+        siblings.Insert(rang, ligne);
+        for (var k = 0; k < siblings.Count; k++) siblings[k].LigOrdre = k + 1;
+        return ligne;
     }
 
     /// <summary>Identifiant temporaire (négatif) d'une nouvelle ligne : sous tous ceux du document (lignes, métrés, variables).</summary>
