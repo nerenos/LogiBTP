@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using LogiBTP.Bibliotheque;
 using LogiBTP.Bibliotheque.Web;
+using LogiBTP.Calcul;
 using LogiBTP.Documents;
 using LogiBTP.Documents.Web;
 using LogiBTP.Domaine;
@@ -420,6 +421,76 @@ public static class OperationsLignesBtp
         }
         // Comme l'éditeur (regles.js, changement de lig_type_prix) : le type se pose sur tout le sous-arbre.
         foreach (var x in SousArbre(d, l.LigId).Where(x => x != l.LigId)) index[x].LigTypePrix = l.LigTypePrix;
+    }
+
+    /// <summary>Longueur maximale du script d'un métré posé par un agent.</summary>
+    public const int ScriptMax = 20000;
+
+    /// <summary>
+    /// Métré en script d'une ligne de prix (outil <c>poser_metre</c>, lot 18 des compléments) : pose <c>metre.mtr_script</c> (le métré est créé
+    /// au besoin, comme <c>creerMetre</c> de l'éditeur : unité de la ligne) et <c>lig_qte_source = M</c>. Le script est évalué par le moteur
+    /// du serveur (<see cref="MoteurDevisBtp"/>, sans règle propre) avant tout enregistrement : une erreur du script, ou l'absence de
+    /// « Renvoyer », refuse l'appel (<see cref="ErreursMcpBtp.MetreInvalide"/>, message et position du moteur). La quantité de la ligne est
+    /// recalculée par l'enregistrement depuis le résultat du script.
+    /// </summary>
+    public static void PoserMetre(DocumentCompletBtp d, IReadOnlyDictionary<string, JsonNode?> a, IReadOnlyList<TauxTva> taux)
+    {
+        var l = LigneMetre(d, a);
+        var script = Texte(a.GetValueOrDefault("script"));
+        if (string.IsNullOrWhiteSpace(script) || script.Length > ScriptMax)
+            throw Refus(ErreursMcpBtp.Operation, $"Script attendu (1 à {ScriptMax} caractères)", null, l.LigId);
+        var metre = d.Metres.FirstOrDefault(m => m.MtrId == l.LigMtrId && m.MtrLigId == l.LigId);
+        if (metre is null)
+        {
+            metre = new Metre { MtrId = NouvelId(d), MtrLigId = l.LigId, MtrUntCode = l.LigUntCode };
+            d.Metres.Add(metre);
+        }
+        metre.MtrScript = script;
+        l.LigMtrId = metre.MtrId;
+        l.LigQteSource = "M";
+        var calcul = MoteurDevisBtp.Calculer(new EntreeCalcul
+        {
+            Document = d.Document, Lignes = d.Lignes, TauxTva = [.. taux], Metres = d.Metres, Variables = d.Variables, Ventilations = d.Ventilations,
+        });
+        var diagnostic = calcul.Scripts.FirstOrDefault(x => x.MtrId == metre.MtrId);
+        if (diagnostic is { Erreurs.Count: > 0 })
+        {
+            var premiere = diagnostic.Erreurs[0];
+            throw new ErreurOutilMcp(422, ErreursMcpBtp.MetreInvalide, ScriptMetre.Message(premiere), new JsonObject
+            {
+                ["lig_id"] = l.LigId,
+                ["erreurs"] = new JsonArray([.. diagnostic.Erreurs.Select(e => (JsonNode?)new JsonObject { ["code"] = e.Code, ["ligne"] = e.Ligne, ["colonne"] = e.Colonne, ["message"] = e.Message })]),
+            });
+        }
+        if (diagnostic?.Resultat is null)
+            throw new ErreurOutilMcp(422, ErreursMcpBtp.MetreInvalide, "Le script ne renvoie pas de quantité (instruction « Renvoyer » absente)", new JsonObject { ["lig_id"] = l.LigId });
+    }
+
+    /// <summary>
+    /// Retire le métré d'une ligne de prix (outil <c>retirer_metre</c>) : métré et variables supprimés, <c>lig_mtr_id</c> vidé, quantité de nouveau
+    /// saisie (<c>lig_qte_source = S</c>) ; <c>quantite</c> facultative, sinon la quantité saisie de la ligne est conservée. Refus si la ligne n'a pas de métré.
+    /// </summary>
+    public static void RetirerMetre(DocumentCompletBtp d, IReadOnlyDictionary<string, JsonNode?> a)
+    {
+        var l = LigneMetre(d, a);
+        var metre = d.Metres.FirstOrDefault(m => m.MtrId == l.LigMtrId && m.MtrLigId == l.LigId)
+            ?? throw new ErreurOutilMcp(422, ErreursMcpBtp.MetreAbsent, $"La ligne {l.LigId} n'a pas de métré", new JsonObject { ["lig_id"] = l.LigId });
+        decimal? quantite = null;
+        if (a.GetValueOrDefault("quantite") is { } q) quantite = Nombre(q) ?? throw Refus(ErreursMcpBtp.Operation, "quantite invalide (nombre attendu)", null, l.LigId);
+        d.Metres.Remove(metre);
+        d.Variables.RemoveAll(v => v.VarMtrId == metre.MtrId);
+        l.LigMtrId = null;
+        l.LigQteSource = "S";
+        if (quantite is decimal n) l.LigQte = n;
+    }
+
+    /// <summary>Ligne de prix (élément ou ouvrage, hors écart d'arrondi) qui peut porter un métré (<c>peutAvoirMetre</c> de l'éditeur).</summary>
+    private static DocumentLigneBtp LigneMetre(DocumentCompletBtp d, IReadOnlyDictionary<string, JsonNode?> a)
+    {
+        var l = Ligne(d, new JsonObject { ["lig_id"] = a.GetValueOrDefault("lig_id")?.DeepClone() }, 0);
+        if (!TL.EstChiffree(l) || l.LigIsEcartArrondi)
+            throw Refus(ErreursMcpBtp.Ligne, $"La ligne {l.LigId} n'est ni un élément ni un ouvrage : pas de métré", null, l.LigId);
+        return l;
     }
 
     private const string PrixVariante = "A";

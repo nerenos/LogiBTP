@@ -414,6 +414,10 @@ public static class ErreursMcpBtp
     public const string ArticleProche = "MCP_ARTICLE_PROCHE";
     /// <summary>transformer (lot 17) : options ou variantes du devis ni retenues ni écartées (refus OPTION_NON_TRAITEE du module Document, 422).</summary>
     public const string OptionNonTraitee = "MCP_OPTION_NON_TRAITEE";
+    /// <summary>poser_metre (lot 18) : script du métré refusé par le moteur (erreur positionnée) ou sans « Renvoyer » (quantité absente), 422.</summary>
+    public const string MetreInvalide = "MCP_METRE_INVALIDE";
+    /// <summary>retirer_metre : la ligne n'a pas de métré à retirer.</summary>
+    public const string MetreAbsent = "MCP_METRE_ABSENT";
 }
 
 /// <summary>

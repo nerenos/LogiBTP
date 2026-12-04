@@ -470,11 +470,11 @@ public class McpDocumentsBtpTests
     {
         // Outils d'écriture directe (brouillons) ; les outils de proposition (lot 10) n'écrivent pas : McpPropositionsBtpTests.
         var ecriture = Specialisation.Outils.Where(o => o.Classe is not (ClasseOutil.Lecture or ClasseOutil.Proposition)).ToList();
-        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "ajouter_texte", "ajouter_pied", "modifier_prix", "modifier_entete", "marquer_option", "demarquer_option", "retenir_option", "ecarter_option", "choisir_variante", "modifier_lignes_commande", "ajouter_ligne_libre_commande", "ajouter_titre_commande", "ajouter_texte_commande", "ajouter_pied_commande", "modifier_prix_commande", "modifier_entete_commande", "supprimer_brouillon", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
+        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "ajouter_texte", "ajouter_pied", "modifier_prix", "modifier_entete", "marquer_option", "demarquer_option", "retenir_option", "ecarter_option", "choisir_variante", "poser_metre", "retirer_metre", "modifier_lignes_commande", "ajouter_ligne_libre_commande", "ajouter_titre_commande", "ajouter_texte_commande", "ajouter_pied_commande", "modifier_prix_commande", "modifier_entete_commande", "poser_metre_commande", "retirer_metre_commande", "supprimer_brouillon", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
         Assert.All(ecriture, o => Assert.Equal(ClasseOutil.Brouillon, o.Classe));
-        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
+        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
             ecriture.Select(o => o.Noeud));
-        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Supprimer, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
+        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Supprimer, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
         // Liste blanche du plafond : exactement ces routes d'écriture (ni valider, ni envoyer, ni numéro, ni verrou forcé…).
         Assert.Equal(
             ["DELETE /api/documents/{id}", "DELETE /api/documents/{id}/verrou", "POST /api/documents/avec-contenu", "POST /api/documents/{id}/copie", "POST /api/documents/{id}/transformer",
@@ -1354,10 +1354,111 @@ public class McpDocumentsBtpTests
         Assert.NotNull(d["ent_tva_id"]);
     }
 
+    // ------------------------------------------------------------------ poser_metre, retirer_metre (lot 18)
+
+    private static Task<ReponseInterne> PoserMetre(Serveur s, string arguments) =>
+        McpDocumentsBtp.PoserMetreAsync(s.Execution("poser_metre", arguments), default);
+
+    private static JsonNode CorpsPut(Serveur s) => JsonNode.Parse(s.Appels.Single(a => a.Methode == "PUT").Corps!)!;
+
+    [Fact]
+    public async Task Metre_script_pose_sur_une_ligne_de_prix_comme_l_editeur()
+    {
+        var s = ServeurLigneLibre();
+        var r = await PoserMetre(s, """{"id":10,"lig_id":4,"script":"Renvoyer 3 * 2.5"}""");
+        Assert.Equal(200, r.Statut);
+        var put = CorpsPut(s);
+        var l = LignePut(s, 4);
+        Assert.Equal("M", l["lig_qte_source"]!.GetValue<string>());
+        var metre = put["metres"]!.AsArray().Single(m => m!["mtr_lig_id"]!.GetValue<long>() == 4)!;
+        Assert.Equal(metre["mtr_id"]!.GetValue<long>(), l["lig_mtr_id"]!.GetValue<long>());
+        Assert.Equal("Renvoyer 3 * 2.5", metre["mtr_script"]!.GetValue<string>());
+        Assert.Null(JsonNode.Parse(r.Corps)!["lig_id"]);
+    }
+
+    [Fact]
+    public async Task Metre_script_existant_remplace_sans_creer_de_second_metre()
+    {
+        var s = ServeurLigneLibre();
+        Assert.Equal(200, (await PoserMetre(s, """{"id":10,"lig_id":2,"script":"Renvoyer 7"}""")).Statut);
+        var metres = CorpsPut(s)["metres"]!.AsArray().Where(m => m!["mtr_lig_id"]!.GetValue<long>() == 2).ToList();
+        Assert.Equal(50, Assert.Single(metres)!["mtr_id"]!.GetValue<long>());
+        Assert.Equal("Renvoyer 7", metres[0]!["mtr_script"]!.GetValue<string>());
+    }
+
+    [Theory]
+    [InlineData("Renvoyer 3 +")]
+    [InlineData("Renvoyer inconnue(2)")]
+    [InlineData("a = 3")]
+    public async Task Metre_script_invalide_ou_sans_resultat_est_refuse_sans_ecriture(string script)
+    {
+        var s = ServeurLigneLibre();
+        var r = await PoserMetre(s, new JsonObject { ["id"] = 10, ["lig_id"] = 4, ["script"] = script }.ToJsonString());
+        Assert.Equal(422, r.Statut);
+        var corps = JsonNode.Parse(r.Corps)!;
+        Assert.Equal(ErreursMcpBtp.MetreInvalide, corps["code"]!.GetValue<string>());
+        Assert.False(string.IsNullOrEmpty(corps["message"]?.GetValue<string>()));
+        Assert.DoesNotContain(s.Appels, a => a.Methode == "PUT");
+        Assert.Equal("DELETE", s.Appels.Last().Methode);
+    }
+
+    [Fact]
+    public async Task Metre_refuse_une_ligne_qui_n_est_pas_de_prix_ou_un_script_vide()
+    {
+        var s = ServeurLigneLibre();
+        var titre = await PoserMetre(s, """{"id":10,"lig_id":1,"script":"Renvoyer 1"}""");
+        Assert.Equal(ErreursMcpBtp.Ligne, JsonNode.Parse(titre.Corps)!["code"]!.GetValue<string>());
+        var vide = await PoserMetre(ServeurLigneLibre(), """{"id":10,"lig_id":4,"script":"  "}""");
+        Assert.Equal(ErreursMcpBtp.Operation, JsonNode.Parse(vide.Corps)!["code"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Metre_retire_retour_a_la_quantite_saisie()
+    {
+        var s = ServeurLigneLibre();
+        var r = await McpDocumentsBtp.RetirerMetreAsync(s.Execution("retirer_metre", """{"id":10,"lig_id":2,"quantite":4}"""), default);
+        Assert.Equal(200, r.Statut);
+        var l = LignePut(s, 2);
+        Assert.Equal("S", l["lig_qte_source"]!.GetValue<string>());
+        Assert.Null(l["lig_mtr_id"]);
+        Assert.Equal(4m, l["lig_qte"]!.GetValue<decimal>());
+        Assert.Empty(CorpsPut(s)["metres"]!.AsArray());
+        Assert.Empty(CorpsPut(s)["variables"]!.AsArray());
+
+        var absent = await McpDocumentsBtp.RetirerMetreAsync(ServeurLigneLibre().Execution("retirer_metre", """{"id":10,"lig_id":4}"""), default);
+        Assert.Equal(ErreursMcpBtp.MetreAbsent, JsonNode.Parse(absent.Corps)!["code"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Metre_commande_poser_metre_commande_sur_la_commande()
+    {
+        var s = ServeurCommande();
+        var r = await Lancer(s, "poser_metre_commande", """{"id":10,"lig_id":4,"script":"Renvoyer 12"}""");
+        Assert.Equal(200, r.Statut);
+        Assert.Equal(TypesDocument.VCommande, JsonNode.Parse(r.Corps)!["type"]!.GetValue<string>());
+        Assert.Equal("M", LignePut(s, 4)["lig_qte_source"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Lire_document_rend_le_script_et_son_resultat()
+    {
+        var s = ServeurLigneLibre();
+        var d = Devis();
+        d.Metres[0].MtrScript = "Renvoyer 6";
+        d.Metres[0].MtrResultat = 6m;
+        s.Json("GET /api/documents/10", d);
+        s.Json("GET /api/types-document", new[] { new { tyd_id = 1, tyd_code = TypesDocument.VDevis, tyd_famille = FamillesDocument.Vente } });
+        var r = await McpDocumentsBtp.LireDocumentAsync(s.Execution("lire_document", """{"id":10}"""), default);
+        Assert.Equal(200, r.Statut);
+        var metre = JsonNode.Parse(r.Corps)!["metres"]!.AsArray().Single()!;
+        Assert.Equal("Renvoyer 6", metre["mtr_script"]!.GetValue<string>());
+        Assert.Equal(6m, metre["mtr_resultat"]!.GetValue<decimal>());
+    }
+
     // ------------------------------------------------------------------ commande brouillon (lot 20)
 
     private static readonly string[] OutilsCommandeAttendus =
-        ["modifier_lignes_commande", "ajouter_ligne_libre_commande", "ajouter_titre_commande", "ajouter_texte_commande", "ajouter_pied_commande", "modifier_prix_commande", "modifier_entete_commande"];
+        ["modifier_lignes_commande", "ajouter_ligne_libre_commande", "ajouter_titre_commande", "ajouter_texte_commande", "ajouter_pied_commande", "modifier_prix_commande", "modifier_entete_commande", "poser_metre_commande", "retirer_metre_commande"];
 
     /// <summary>Serveur dont la pièce 10 est une commande (type 2) : ses statuts et taux viennent de la définition de V_COMMANDE.</summary>
     private static Serveur ServeurCommande()

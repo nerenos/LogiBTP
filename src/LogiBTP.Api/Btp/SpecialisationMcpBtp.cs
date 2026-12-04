@@ -274,6 +274,16 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         "lig_id":{"type":"integer","description":"Tranche, ouvrage ou ligne de prix en option ou en variante, la plus haute du bloc (lig_id lu par lire_document : type de prix O ou A)"}
         """, position: false, "lig_id");
 
+    private static readonly JsonElement SchemaPoserMetre = SchemaOperation($$"""
+        "lig_id":{"type":"integer","description":"Ligne de prix ou ouvrage (lig_id lu par lire_document ou rendu par un outil d'ajout)"},
+        "script":{"type":"string","maxLength":{{OperationsLignesBtp.ScriptMax}},"description":"Script du métré (langage du module Métré : déclarations, instructions, « Renvoyer » = quantité de la ligne)"}
+        """, position: false, "lig_id", "script");
+
+    private static readonly JsonElement SchemaRetirerMetre = SchemaOperation("""
+        "lig_id":{"type":"integer","description":"Ligne de prix ou ouvrage qui porte un métré (metres de lire_document)"},
+        "quantite":{"type":"number","description":"Quantité saisie reprise ; sans elle, la quantité saisie de la ligne est conservée"}
+        """, position: false, "lig_id");
+
     private static readonly JsonElement SchemaTransformer = Schema("""
         {"type":"object","required":["id"],"properties":{"id":{"type":"integer"},
           "choix":{"type":"array","description":"Devis validé seulement : choix des options et variantes, une entrée par unité (type de prix O ou A, la plus haute du bloc) et par ligne de base d'une variante : retenue true (passe en prix vendu) ou false (non reprise). Inutile si le devis n'a ni option ni variante, ou si elles ont été traitées sur le brouillon.",
@@ -377,6 +387,8 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
             Op("ajouter_pied", SchemaPied, McpDocumentsBtp.AjouterPiedAsync),
             Op("modifier_prix", SchemaPrix, McpDocumentsBtp.ModifierPrixAsync),
             Op("modifier_entete", SchemaModifierEnteteCommande, McpDocumentsBtp.ModifierEnteteAsync),
+            Op("poser_metre", SchemaPoserMetre, McpDocumentsBtp.PoserMetreAsync),
+            Op("retirer_metre", SchemaRetirerMetre, McpDocumentsBtp.RetirerMetreAsync),
         ];
     }
 
@@ -466,6 +478,9 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         OutilOperation("retenir_option", SchemaChoix, McpDocumentsBtp.RetenirOptionAsync),
         OutilOperation("ecarter_option", SchemaChoix, McpDocumentsBtp.EcarterOptionAsync),
         OutilOperation("choisir_variante", SchemaChoix, McpDocumentsBtp.ChoisirVarianteAsync),
+        // Lot 18 : métré en script d'une ligne de prix (évalué et refusé s'il est invalide par le moteur du serveur) ; retour à la quantité saisie.
+        OutilOperation("poser_metre", SchemaPoserMetre, (x, ct) => McpDocumentsBtp.PoserMetreAsync(x, ct)),
+        OutilOperation("retirer_metre", SchemaRetirerMetre, (x, ct) => McpDocumentsBtp.RetirerMetreAsync(x, ct)),
         // Lot 20 : mêmes outils pour une commande client brouillon (nœud exact V_COMMANDE), générés depuis les définitions du devis.
         .. OutilsCommande,
         // Lot 11 : suppression d'un brouillon de l'agent ; garde côté serveur (DELETE de la liste blanche), proposition sinon.

@@ -258,7 +258,8 @@ Règles communes à tous les lots du cœur :
   - L18a : l'agent saisit-il des formules et variables (script du module Métré) ou seulement des lignes de dimensions (désignation, nombre, longueur, largeur, hauteur) ?
   - L18b : outils retenus (ajouter, modifier, supprimer une ligne de métré) et lecture du métré dans `lire_document` ?
 - Critère de fin : tests verts ; quantité issue du métré identique à celle de l'éditeur.
-- Statut : `A FAIRE` (bloqué par L18a, L18b)
+- Décision : L18 révisé option A (script ; section « Décisions du 04/12/2026 (soir) »). Outils `poser_metre`, `retirer_metre` et `_commande` ; `lire_document` rendait déjà `metres` (`mtr_script`, `mtr_resultat`).
+- Statut : `FAIT`
 
 ## Lot 19 : Cœur MCP, recette de l'essai du 01/12
 

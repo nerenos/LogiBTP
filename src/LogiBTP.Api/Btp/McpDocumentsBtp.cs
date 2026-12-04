@@ -465,6 +465,19 @@ public static class McpDocumentsBtp
     public static Task<ReponseInterne> DemarquerOptionAsync(ExecutionOutil x, CancellationToken ct) =>
         OperationAsync(x, (d, c) => OperationsLignesBtp.ChangerOption(d, c.Arguments, false), ct, ligneCreee: false);
 
+    // ------------------------------------------------------------------ poser_metre, retirer_metre
+
+    /// <summary>
+    /// <c>poser_metre</c> (lot 18) : script de métré d'une ligne de prix, évalué par le moteur du serveur et refusé s'il est invalide
+    /// (<see cref="OperationsLignesBtp.PoserMetre"/>). Aucune ligne créée ; la quantité recalculée figure dans les lignes résumées.
+    /// </summary>
+    public static Task<ReponseInterne> PoserMetreAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VDevis) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.PoserMetre(d, c.Arguments, c.Taux), ct, typeDocument, ligneCreee: false);
+
+    /// <summary><c>retirer_metre</c> : retour à la quantité saisie (<see cref="OperationsLignesBtp.RetirerMetre"/>). Aucune ligne créée.</summary>
+    public static Task<ReponseInterne> RetirerMetreAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VDevis) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.RetirerMetre(d, c.Arguments), ct, typeDocument, ligneCreee: false);
+
     // ------------------------------------------------------------------ retenir_option, ecarter_option, choisir_variante
 
     /// <summary><c>retenir_option</c> : option ou variante retenue (prix vendu, sous-arbre compris). Aucune ligne créée.</summary>
