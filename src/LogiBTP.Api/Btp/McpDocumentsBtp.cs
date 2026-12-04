@@ -112,16 +112,18 @@ public static class McpDocumentsBtp
             if (tiers is long t && origine.Document.EntTiersId is long ancien && ancien != t)
             {
                 var contenu = Contenu(origine, t, objet, out var correspondance);
+                AppliquerEntete(contenu, a, definition.TauxTva);
                 return await CreerAvecContenuAsync(x, definition, contenu, Traduire(operations, correspondance), ct, copieDe: s);
             }
             var copie = await AppelAsync(x, "POST", Chemin(RouteCopie, s), new JsonObject(), ct);
             var id = copie?["document"]?["ent_id"]?.GetValue<long>() ?? throw new EchecAppel(new ReponseInterne(500, ""));
-            if (tiers is null && string.IsNullOrEmpty(objet) && (operations is null || operations.Count == 0))
+            if (tiers is null && string.IsNullOrEmpty(objet) && !AEntete(a) && (operations is null || operations.Count == 0))
                 return await ResumeAsync(x, copie.Deserialize<DocumentCompletBtp>(Json)!, null, definition, ct, copieDe: s);
             return await ModifierAsync(x, id, null, operations, definition, ct, d =>
             {
                 if (tiers is long nt) d.Document.EntTiersId = nt;
                 if (!string.IsNullOrEmpty(objet)) d.Document.EntObjet = objet;
+                AppliquerEntete(d, a, definition.TauxTva);
             }, copieDe: s, correspondance: d => d.Lignes.Where(l => l.LigOrigineId is not null).ToDictionary(l => l.LigOrigineId!.Value, l => l.LigId));
         }
 
@@ -138,8 +140,69 @@ public static class McpDocumentsBtp
                 EntProprietes = JsonDocument.Parse("{}"), EntEtiquettes = JsonDocument.Parse("[]"),
             },
         };
+        AppliquerEntete(vide, a, definition.TauxTva);
         return await CreerAvecContenuAsync(x, definition, vide, operations, ct);
     });
+
+    // ------------------------------------------------------------------ entête (creer_devis, modifier_entete)
+
+    public const int TexteEnteteMax = 10000;
+    public const int ReferenceClientMax = 200;
+    public const int ValiditeMaxJours = 3650;
+
+    /// <summary>Liste fermée des champs d'entête que l'agent saisit (tiers, statut, numéro, indice : jamais).</summary>
+    public static readonly string[] ChampsEntete = ["chantier_id", "affaire_id", "marche_id", "validite_jours", "tva", "texte_intro", "texte_fin", "reference_client"];
+
+    /// <summary>Vrai si l'appel porte au moins un champ d'entête.</summary>
+    internal static bool AEntete(IReadOnlyDictionary<string, JsonNode?> a) => ChampsEntete.Any(a.ContainsKey);
+
+    private static ErreurOutilMcp EnteteRefus(string message) => new(422, ErreursMcpBtp.EnteteInvalide, message);
+
+    /// <summary>
+    /// Champs d'entête donnés, posés sur le document (valeur absente ou nulle : champ vidé ; champ non donné : inchangé). TVA désignée
+    /// par valeur, valable pour les lignes posées ensuite seulement (<see cref="OperationsLignesBtp.TauxParDefaut"/> ; les lignes existantes
+    /// gardent leur taux). Textes encodés comme la désignation. Cohérence chantier / affaire / marché : contrôles du serveur à l'enregistrement.
+    /// </summary>
+    internal static void AppliquerEntete(DocumentCompletBtp d, IReadOnlyDictionary<string, JsonNode?> a, IReadOnlyList<TauxTva> taux)
+    {
+        var e = d.Document;
+        int? Identifiant(string cle)
+        {
+            if (a.GetValueOrDefault(cle) is not { } n) return null;
+            return OperationsLignesBtp.Entier(n) is long v && v > 0 && v <= int.MaxValue ? (int)v : throw EnteteRefus($"{cle} invalide (identifiant attendu)");
+        }
+        string? Encoder(string cle, int max)
+        {
+            if (a.GetValueOrDefault(cle) is not { } n) return null;
+            var t = OperationsLignesBtp.Texte(n)?.Trim() ?? "";
+            if (t.Length > max) throw EnteteRefus($"{cle} : {max} caractères au plus");
+            return t.Length == 0 ? null : t;
+        }
+        if (a.ContainsKey("chantier_id")) e.EntChantierId = Identifiant("chantier_id");
+        if (a.ContainsKey("affaire_id")) e.EntAffaireId = Identifiant("affaire_id");
+        if (a.ContainsKey("marche_id")) e.EntMarcheId = Identifiant("marche_id");
+        if (a.ContainsKey("validite_jours"))
+        {
+            e.EntValiditeJours = a["validite_jours"] is null ? null
+                : OperationsLignesBtp.Entier(a["validite_jours"]) is long v && v >= 1 && v <= ValiditeMaxJours ? (short)v
+                : throw EnteteRefus($"validite_jours invalide (1 à {ValiditeMaxJours})");
+        }
+        if (a.ContainsKey("tva")) e.EntTvaId = a["tva"] is null ? null : OperationsLignesBtp.ResoudreTaux(taux, a["tva"]);
+        if (a.ContainsKey("texte_intro")) e.EntTexteIntroHtml = Encoder("texte_intro", TexteEnteteMax) is { } i ? System.Net.WebUtility.HtmlEncode(i) : null;
+        if (a.ContainsKey("texte_fin")) e.EntTexteFinHtml = Encoder("texte_fin", TexteEnteteMax) is { } f ? System.Net.WebUtility.HtmlEncode(f) : null;
+        if (a.ContainsKey("reference_client")) e.EntReferenceExterne = Encoder("reference_client", ReferenceClientMax);
+    }
+
+    /// <summary>
+    /// <c>modifier_entete</c> : champs d'entête de la liste fermée (<see cref="ChampsEntete"/>) d'un devis BROUILLON, PUT complet sous verrou.
+    /// Aucun champ donné : refus. Tiers, statut, numéro, indice : absents du schéma, jamais modifiés. Pas de <c>lig_id</c>.
+    /// </summary>
+    public static Task<ReponseInterne> ModifierEnteteAsync(ExecutionOutil x, CancellationToken ct)
+    {
+        if (!AEntete(x.Arguments))
+            return Task.FromResult(Erreur(EnteteRefus("Aucun champ d'entête donné (" + string.Join(", ", ChampsEntete) + ")")));
+        return OperationAsync(x, (d, c) => AppliquerEntete(d, c.Arguments, c.Taux), ct, ligneCreee: false);
+    }
 
     /// <summary>Clés des opérations qui désignent une ligne.</summary>
     private static readonly string[] ClesLigne = ["lig_id", "parent_id", "apres_id"];

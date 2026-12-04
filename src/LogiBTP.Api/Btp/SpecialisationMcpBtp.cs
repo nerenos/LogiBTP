@@ -73,8 +73,23 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
           "apres_id":{"type":"integer","description":"ajouter, deplacer : placer après cette ligne (même parent)"} } } }
         """;
 
+    /// <summary>Champs d'entête de la liste fermée (lot 12 des compléments) : jamais le tiers, le statut, le numéro ni l'indice. Valeur nulle : champ vidé.</summary>
+    private static readonly string ProprietesEntete = $$"""
+        "chantier_id":{"type":["integer","null"],"description":"Chantier (lire_chantier) ; cohérence avec l'affaire et le marché contrôlée par le serveur"},
+        "affaire_id":{"type":["integer","null"],"description":"Affaire"},
+        "marche_id":{"type":["integer","null"],"description":"Marché (lire_marche)"},
+        "validite_jours":{"type":["integer","null"],"minimum":1,"maximum":{{McpDocumentsBtp.ValiditeMaxJours}},"description":"Durée de validité du devis en jours"},
+        "tva":{"type":["number","string","null"],"description":"Taux de TVA par défaut de l'entête, en valeur (20, 10, 5.5), parmi taux_tva_disponibles de lire_document ; ne s'applique qu'aux lignes posées ensuite, jamais aux lignes déjà posées"},
+        "texte_intro":{"type":["string","null"],"maxLength":{{McpDocumentsBtp.TexteEnteteMax}},"description":"Texte d'introduction (texte brut)"},
+        "texte_fin":{"type":["string","null"],"maxLength":{{McpDocumentsBtp.TexteEnteteMax}},"description":"Texte de fin (texte brut)"},
+        "reference_client":{"type":["string","null"],"maxLength":{{McpDocumentsBtp.ReferenceClientMax}},"description":"Référence du client"}
+        """;
+
+    private static readonly JsonElement SchemaModifierEntete = SchemaOperation(ProprietesEntete, position: false);
+
     private static readonly JsonElement SchemaCreerDevis = Schema($$"""
         {"type":"object","properties":{
+          {{ProprietesEntete}},
           "source_id":{"type":"integer","description":"Devis à copier (ent_id)"},
           "modele":{"type":"string","description":"Code du modèle de saisie (lister_modeles), si pas de devis source"},
           "tiers_id":{"type":"integer","description":"Client désigné par designer_tiers (per_id)"},
@@ -278,6 +293,8 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         OutilOperation("ajouter_pied", SchemaPied, McpDocumentsBtp.AjouterPiedAsync),
         // Lot 10 : prix de vente fixé ou calculé, déboursé et coefficients (refusés sous COUTS).
         OutilOperation("modifier_prix", SchemaPrix, McpDocumentsBtp.ModifierPrixAsync),
+        // Lot 12 : entête (liste fermée), tiers jamais modifié.
+        OutilOperation("modifier_entete", SchemaModifierEntete, McpDocumentsBtp.ModifierEnteteAsync),
         // Lot 11 : suppression d'un brouillon de l'agent ; garde côté serveur (DELETE de la liste blanche), proposition sinon.
         new("supprimer_brouillon", "mcp_btp.outils.supprimer_brouillon", SchemaId, "DELETE", McpDocumentsBtp.RouteDocument, McpDocumentsBtp.NoeudDevis,
             ActionsDroits.Supprimer, ClasseOutil.Brouillon)

@@ -406,6 +406,8 @@ public static class ErreursMcpBtp
     public const string CoutsRefuses = "MCP_COUTS_REFUSES";
     /// <summary>Suppression sous jeton délégué d'une pièce qui n'est pas un brouillon créé par un agent sans écriture humaine depuis (409, lot 11 des compléments).</summary>
     public const string SuppressionAgent = "MCP_SUPPRESSION_AGENT";
+    /// <summary>Entête (lot 12 des compléments) : aucun champ de la liste fermée donné, ou valeur invalide (durée, identifiant, texte trop long).</summary>
+    public const string EnteteInvalide = "MCP_ENTETE_INVALIDE";
 }
 
 /// <summary>

@@ -470,11 +470,11 @@ public class McpDocumentsBtpTests
     {
         // Outils d'écriture directe (brouillons) ; les outils de proposition (lot 10) n'écrivent pas : McpPropositionsBtpTests.
         var ecriture = Specialisation.Outils.Where(o => o.Classe is not (ClasseOutil.Lecture or ClasseOutil.Proposition)).ToList();
-        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "ajouter_texte", "ajouter_pied", "modifier_prix", "supprimer_brouillon", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
+        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "ajouter_texte", "ajouter_pied", "modifier_prix", "modifier_entete", "supprimer_brouillon", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
         Assert.All(ecriture, o => Assert.Equal(ClasseOutil.Brouillon, o.Classe));
-        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
+        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
             ecriture.Select(o => o.Noeud));
-        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Supprimer, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
+        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Supprimer, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
         // Liste blanche du plafond : exactement ces routes d'écriture (ni valider, ni envoyer, ni numéro, ni verrou forcé…).
         Assert.Equal(
             ["DELETE /api/documents/{id}", "DELETE /api/documents/{id}/verrou", "POST /api/documents/avec-contenu", "POST /api/documents/{id}/copie", "POST /api/documents/{id}/transformer",
@@ -1009,5 +1009,124 @@ public class McpDocumentsBtpTests
         Assert.Equal(422, r.Statut);
         Assert.Equal(code, JsonNode.Parse(r.Corps)!["code"]!.GetValue<string>());
         Assert.DoesNotContain(s.Appels, a => a.Methode == "PUT");
+    }
+
+    // ------------------------------------------------------------------ entête (lot 12)
+
+    private static Task<ReponseInterne> Entete(Serveur s, string arguments, params string[] gardesFous) =>
+        McpDocumentsBtp.ModifierEnteteAsync(s.Execution("modifier_entete", arguments, gardesFous), default);
+
+    private static JsonNode DocumentPut(Serveur s) => JsonNode.Parse(s.Appels.Single(a => a.Methode == "PUT").Corps!)!["document"]!;
+
+    [Fact]
+    public async Task Entete_chaque_champ_modifie_sans_toucher_tiers_statut_numero()
+    {
+        var s = ServeurLigneLibre();
+        var avant = JsonNode.Parse(JsonSerializer.Serialize(Devis(), OperationsLignesBtp.Json))!["document"]!;
+        var r = await Entete(s, """
+            {"id":10,"version":3,"chantier_id":21,"affaire_id":22,"marche_id":23,"validite_jours":45,"tva":10,
+             "texte_intro":"Intro <b>","texte_fin":"Fin & merci","reference_client":" REF-9 ",
+             "tiers_id":999,"ent_tiers_id":999,"ent_std_id":9,"ent_numero":"X","ent_indice":"Z"}
+            """);
+        Assert.Equal(200, r.Statut);
+        var d = DocumentPut(s);
+        Assert.Equal(21, d["ent_chantier_id"]!.GetValue<int>());
+        Assert.Equal(22, d["ent_affaire_id"]!.GetValue<int>());
+        Assert.Equal(23, d["ent_marche_id"]!.GetValue<int>());
+        Assert.Equal(45, d["ent_validite_jours"]!.GetValue<int>());
+        Assert.Equal(2, d["ent_tva_id"]!.GetValue<int>());
+        Assert.Equal(System.Net.WebUtility.HtmlEncode("Intro <b>"), d["ent_texte_intro_html"]!.GetValue<string>());
+        Assert.Equal(System.Net.WebUtility.HtmlEncode("Fin & merci"), d["ent_texte_fin_html"]!.GetValue<string>());
+        Assert.Equal("REF-9", d["ent_reference_externe"]!.GetValue<string>());
+        // Tiers, statut, numéro et indice : jamais modifiés (arguments hors liste ignorés).
+        foreach (var cle in new[] { "ent_tiers_id", "ent_std_id", "ent_numero", "ent_indice" })
+            Assert.Equal(avant[cle]?.ToJsonString(), d[cle]?.ToJsonString());
+        Assert.Null(JsonNode.Parse(r.Corps)!["lig_id"]);
+    }
+
+    [Fact]
+    public async Task Entete_valeur_nulle_vide_le_champ()
+    {
+        var s = ServeurLigneLibre();
+        var r = await Entete(s, """{"id":10,"chantier_id":null,"texte_intro":null,"validite_jours":null}""");
+        Assert.Equal(200, r.Statut);
+        var d = DocumentPut(s);
+        Assert.Null(d["ent_chantier_id"]);
+        Assert.Null(d["ent_texte_intro_html"]);
+        Assert.Null(d["ent_validite_jours"]);
+    }
+
+    [Fact]
+    public void Entete_schema_en_liste_fermee_sans_tiers_ni_statut()
+    {
+        var o = Specialisation.Outil("modifier_entete")!;
+        var proprietes = o.Schema.GetProperty("properties").EnumerateObject().Select(p => p.Name).ToList();
+        Assert.Equal(new[] { "id", "version" }.Concat(McpDocumentsBtp.ChampsEntete).Order(), proprietes.Order());
+        Assert.DoesNotContain(proprietes, p => p.Contains("tiers") || p.Contains("std") || p.Contains("numero") || p.Contains("indice"));
+        Assert.Equal(ActionsDroits.Modifier, o.Action);
+        Assert.Equal(ClasseOutil.Brouillon, o.Classe);
+    }
+
+    [Theory]
+    [InlineData("""{"id":10}""")]
+    [InlineData("""{"id":10,"tiers_id":5,"ent_std_id":3}""")]
+    [InlineData("""{"id":10,"validite_jours":0}""")]
+    [InlineData("""{"id":10,"chantier_id":"abc"}""")]
+    [InlineData("""{"id":10,"reference_client":"€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€"}""")]
+    public async Task Entete_invalide_ou_vide_refuse_sans_ecriture(string arguments)
+    {
+        var s = ServeurLigneLibre();
+        var r = await Entete(s, arguments);
+        Assert.Equal(422, r.Statut);
+        Assert.Equal(ErreursMcpBtp.EnteteInvalide, JsonNode.Parse(r.Corps)!["code"]!.GetValue<string>());
+        Assert.DoesNotContain(s.Appels, a => a.Methode == "PUT");
+    }
+
+    [Fact]
+    public async Task Entete_tva_inconnue_refusee()
+    {
+        var r = await Entete(ServeurLigneLibre(), """{"id":10,"tva":7.77}""");
+        Assert.Equal(ErreursMcpBtp.TvaInconnue, JsonNode.Parse(r.Corps)!["code"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Entete_tva_sans_effet_sur_les_lignes_posees_effet_sur_la_ligne_suivante()
+    {
+        var s = ServeurLigneLibre();
+        await Entete(s, """{"id":10,"tva":10}""");
+        var put = JsonNode.Parse(s.Appels.Single(a => a.Methode == "PUT").Corps!)!;
+        var avant = Devis();
+        foreach (var l in avant.Lignes)
+        {
+            var apres = put["lignes"]!.AsArray().Single(x => x!["lig_id"]!.GetValue<long>() == l.LigId)!;
+            Assert.Equal(l.LigTvaId, apres["lig_tva_id"]?.GetValue<int>());
+        }
+        // Ligne suivante posée sur un document dont l'entête porte 10 % : taux de l'entête (hors titre à taux).
+        var d = Devis();
+        d.Document.EntTvaId = 2;
+        Assert.Equal(2, OperationsLignesBtp.TauxParDefaut(d, null, TauxValeurs));
+    }
+
+    [Fact]
+    public async Task Creer_devis_avec_entete_complete()
+    {
+        var s = ServeurLigneLibre();
+        s.Routes["POST /api/documents/avec-contenu"] = corps =>
+        {
+            var d = JsonNode.Parse(corps!)!["contenu"].Deserialize<DocumentCompletBtp>(OperationsLignesBtp.Json)!;
+            d.Document.EntId = 11;
+            d.Document.EntStdId = 1;
+            return new ReponseInterne(200, JsonSerializer.Serialize(new { document = d }, OperationsLignesBtp.Json));
+        };
+        var r = await McpDocumentsBtp.CreerDevisAsync(s.Execution("creer_devis",
+            """{"modele":"COMPLET","tiers_id":82,"chantier_id":21,"affaire_id":22,"marche_id":23,"validite_jours":60,"tva":5.5,"texte_intro":"Bonjour","texte_fin":"Cordialement","reference_client":"CMD-1"}"""), default);
+        Assert.Equal(200, r.Statut);
+        var d = JsonNode.Parse(s.Appels.Single(a => a.Chemin == McpDocumentsBtp.RouteAvecContenu).Corps!)!["contenu"]!["document"]!;
+        Assert.Equal((21, 22, 23), (d["ent_chantier_id"]!.GetValue<int>(), d["ent_affaire_id"]!.GetValue<int>(), d["ent_marche_id"]!.GetValue<int>()));
+        Assert.Equal(60, d["ent_validite_jours"]!.GetValue<int>());
+        Assert.Equal("Bonjour", d["ent_texte_intro_html"]!.GetValue<string>());
+        Assert.Equal("Cordialement", d["ent_texte_fin_html"]!.GetValue<string>());
+        Assert.Equal("CMD-1", d["ent_reference_externe"]!.GetValue<string>());
+        Assert.NotNull(d["ent_tva_id"]);
     }
 }

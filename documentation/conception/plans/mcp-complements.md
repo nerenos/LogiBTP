@@ -193,7 +193,7 @@ Règles communes à tous les lots du cœur :
 - Règles : liste fermée (chantier, affaire, marché, validité, TVA par défaut par valeur, textes d'introduction et de fin, références client) ; tiers jamais modifié (`TIERS_FIGE`) ; statut, numéro, indice contrôlés inchangés ; TVA d'entête pour les nouvelles lignes seulement ; cohérence chantier / affaire / marché laissée aux contrôles existants.
 - Tests : création avec entête complète ; modification de chaque champ ; champ hors liste refusé ; tiers refusé ; changement de TVA sans effet sur les lignes posées, effet sur la ligne suivante.
 - Critère de fin : tests verts.
-- Statut : `A FAIRE`
+- Statut : `FAIT`
 
 ## Lot 13 : Cœur MCP, `lister_vues` et curseur de `rechercher_bibliotheque`
 
