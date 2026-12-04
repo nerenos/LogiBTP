@@ -249,6 +249,16 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         "lig_id":{"type":"integer","description":"Titre, ouvrage ou ligne de prix (lig_id lu par lire_document ou rendu par un outil d'ajout)"}
         """, position: false, "lig_id");
 
+    private static readonly JsonElement SchemaChoix = SchemaOperation("""
+        "lig_id":{"type":"integer","description":"Tranche, ouvrage ou ligne de prix en option ou en variante, la plus haute du bloc (lig_id lu par lire_document : type de prix O ou A)"}
+        """, position: false, "lig_id");
+
+    private static readonly JsonElement SchemaTransformer = Schema("""
+        {"type":"object","required":["id"],"properties":{"id":{"type":"integer"},
+          "choix":{"type":"array","description":"Devis validé seulement : choix des options et variantes, une entrée par unité (type de prix O ou A, la plus haute du bloc) et par ligne de base d'une variante : retenue true (passe en prix vendu) ou false (non reprise). Inutile si le devis n'a ni option ni variante, ou si elles ont été traitées sur le brouillon.",
+            "items":{"type":"object","required":["lig_id","retenue"],"properties":{"lig_id":{"type":"integer"},"retenue":{"type":"boolean"}}}}}}
+        """);
+
     private static readonly JsonElement SchemaPrix = SchemaOperation("""
         "lig_id":{"type":"integer","description":"Ligne de prix ou ouvrage (lig_id lu par lire_document ou rendu par un outil d'ajout)"},
         "pv":{"type":"number","minimum":0,"description":"Prix de vente unitaire HT fixé (pose le blocage du prix de vente)"},
@@ -400,9 +410,13 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         OutilOperation("modifier_prix", SchemaPrix, McpDocumentsBtp.ModifierPrixAsync),
         // Lot 12 : entête (liste fermée), tiers jamais modifié.
         OutilOperation("modifier_entete", SchemaModifierEntete, McpDocumentsBtp.ModifierEnteteAsync),
-        // Lot 16 : option (type de prix « O » de la ligne ou du titre) posée ou retirée ; le choix d'une option est au lot 17.
+        // Lot 16 : option (type de prix « O » de la ligne ou du titre) posée ou retirée.
         OutilOperation("marquer_option", SchemaOption, McpDocumentsBtp.MarquerOptionAsync),
         OutilOperation("demarquer_option", SchemaOption, McpDocumentsBtp.DemarquerOptionAsync),
+        // Lot 17 : choix des options et variantes (retenue = prix vendu, écartée = retirée) ; débloque transformer.
+        OutilOperation("retenir_option", SchemaChoix, McpDocumentsBtp.RetenirOptionAsync),
+        OutilOperation("ecarter_option", SchemaChoix, McpDocumentsBtp.EcarterOptionAsync),
+        OutilOperation("choisir_variante", SchemaChoix, McpDocumentsBtp.ChoisirVarianteAsync),
         // Lot 11 : suppression d'un brouillon de l'agent ; garde côté serveur (DELETE de la liste blanche), proposition sinon.
         new("supprimer_brouillon", "mcp_btp.outils.supprimer_brouillon", SchemaId, "DELETE", McpDocumentsBtp.RouteDocument, McpDocumentsBtp.NoeudDevis,
             ActionsDroits.Supprimer, ClasseOutil.Brouillon)
@@ -410,7 +424,7 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
             TypeElement = "document", CleIdentifiant = "ent_id", Execution = McpDocumentsBtp.SupprimerBrouillonAsync,
             Routes = [new("GET", McpDocumentsBtp.RouteDocument), new("GET", McpDocumentsBtp.RouteTypes)],
         },
-        new("transformer", "mcp_btp.outils.transformer", SchemaId, "POST", McpDocumentsBtp.RouteTransformer, McpDocumentsBtp.NoeudCommande,
+        new("transformer", "mcp_btp.outils.transformer", SchemaTransformer, "POST", McpDocumentsBtp.RouteTransformer, McpDocumentsBtp.NoeudCommande,
             ActionsDroits.Creer, ClasseOutil.Brouillon)
         {
             TypeElement = "document", CleIdentifiant = "ent_id", Execution = McpDocumentsBtp.TransformerAsync,

@@ -63,7 +63,7 @@ Analyses validées le 23/10/2026 : [ANALYSE-MODULE-MAIL.md](documentation/concep
     chantier non dépôt n'est jamais proposée) : à confirmer ; `proche_mini` passé en argument (20 par défaut), pas encore
     paramètre du stock (colonne et écran du stock encore à faire : non traité au lot 11) ;
   - ordres filtrés (lot 9) : filtre C# seul (outil serveur) ; une commande avec options ou variantes non choisies est refusée
-    par la transformation (`OPTION_NON_TRAITEE`, rendu à l'agent) ; une OE par commande du marché (pas de regroupement de
+    par la transformation (`OPTION_NON_TRAITEE`, rendu à l'agent ; choix par `retenir_option`, `ecarter_option`, `choisir_variante` au lot 17 des compléments) ; une OE par commande du marché (pas de regroupement de
     plusieurs commandes : la transformation multiple ne prend pas de lignes choisies) ; service porteur d'un ouvrage sans
     nature servie = services de ses composantes (un ouvrage mixte atelier / pose est retenu par l'un comme par l'autre) ;
   - demandes d'appro (lot 9) : conversion en unité de stock des seuls articles gérés en stock à quantité saisie ; lignes

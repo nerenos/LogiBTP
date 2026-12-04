@@ -412,6 +412,62 @@ public static class OperationsLignesBtp
         foreach (var x in SousArbre(d, l.LigId).Where(x => x != l.LigId)) index[x].LigTypePrix = l.LigTypePrix;
     }
 
+    private const string PrixVariante = "A";
+
+    /// <summary>
+    /// Unité d'option ou de variante (<c>Options.Unites</c> du module Document, <c>options.js</c> côté éditeur) : ligne de type de prix « O »
+    /// ou « A » dont aucun ancêtre n'est en option ou variante. Refus si la ligne n'en est pas une.
+    /// </summary>
+    private static DocumentLigneBtp UniteOptionnelle(DocumentCompletBtp d, IReadOnlyDictionary<string, JsonNode?> a)
+    {
+        var l = Ligne(d, new JsonObject { ["lig_id"] = a.GetValueOrDefault("lig_id")?.DeepClone() }, 0);
+        var propre = l.LigTypePrix ?? PrixVendu;
+        if (propre is not (PrixOption or PrixVariante))
+            throw Refus(ErreursMcpBtp.Ligne, $"La ligne {l.LigId} n'est ni une option ni une variante (type de prix « {propre} »)", null, l.LigId);
+        if (Ancetres(Index(d), l.LigParentId).FirstOrDefault(x => (x.LigTypePrix ?? PrixVendu) != PrixVendu) is { } englobant)
+            throw Refus(ErreursMcpBtp.Ligne, $"La ligne {l.LigId} est incluse dans la tranche {englobant.LigId} : choisir sur cette tranche", null, l.LigId);
+        return l;
+    }
+
+    /// <summary>L'unité retenue passe en prix vendu, avec tout son sous-arbre (comme le choix de la transformation de l'éditeur).</summary>
+    private static void Retenir(DocumentCompletBtp d, DocumentLigneBtp l)
+    {
+        var index = Index(d);
+        foreach (var id in SousArbre(d, l.LigId)) index[id].LigTypePrix = PrixVendu;
+        l.LigVarianteDeId = null;
+    }
+
+    /// <summary>
+    /// Choix d'une option ou d'une variante (outils <c>retenir_option</c> et <c>ecarter_option</c>, lot 17 des compléments). Même choix que
+    /// la fenêtre de transformation de l'éditeur (<c>choisirOptions</c>, <c>TransformationService</c>) : une unité retenue passe en prix
+    /// vendu (retenir), une unité non retenue n'est pas reprise (écarter : la tranche, ligne ou ouvrage disparaît du brouillon avec tout
+    /// son contenu). Une fois toutes les unités traitées, <c>Options.Unites</c> est vide et la transformation n'est plus refusée.
+    /// </summary>
+    public static void ChoisirOption(DocumentCompletBtp d, IReadOnlyDictionary<string, JsonNode?> a, bool retenir)
+    {
+        var l = UniteOptionnelle(d, a);
+        if (retenir) Retenir(d, l);
+        else SupprimerLigne(d, l.LigId);
+    }
+
+    /// <summary>
+    /// Choix d'une variante (outil <c>choisir_variante</c>) : la variante désignée est retenue (prix vendu) ; sa ligne de base et les autres
+    /// variantes de la même base sont écartées (une seule variante d'un groupe reste). Refus si la ligne n'est pas une variante d'une base du document.
+    /// </summary>
+    public static void ChoisirVariante(DocumentCompletBtp d, IReadOnlyDictionary<string, JsonNode?> a)
+    {
+        var l = UniteOptionnelle(d, a);
+        var index = Index(d);
+        if (l.LigTypePrix != PrixVariante || l.LigVarianteDeId is not long baseId || !index.ContainsKey(baseId))
+            throw Refus(ErreursMcpBtp.Ligne, $"La ligne {l.LigId} n'est pas une variante d'une ligne du document", null, l.LigId);
+        if (SousArbre(d, baseId).Contains(l.LigId))
+            throw Refus(ErreursMcpBtp.Ligne, $"La variante {l.LigId} est dans le sous-arbre de sa base {baseId}", null, l.LigId);
+        var autres = d.Lignes.Where(x => x.LigId != l.LigId && x.LigTypePrix == PrixVariante && x.LigVarianteDeId == baseId).Select(x => x.LigId).ToList();
+        Retenir(d, l);
+        foreach (var id in autres) if (d.Lignes.Any(x => x.LigId == id)) SupprimerLigne(d, id);
+        SupprimerLigne(d, baseId);
+    }
+
     /// <summary>Identifiant temporaire (négatif) d'une nouvelle ligne : sous tous ceux du document (lignes, métrés, variables).</summary>
     public static long NouvelId(DocumentCompletBtp d) =>
         Math.Min(0, d.Lignes.Select(l => l.LigId).Concat(d.Metres.Select(m => m.MtrId)).Concat(d.Variables.Select(v => v.VarId)).DefaultIfEmpty(0).Min()) - 1;

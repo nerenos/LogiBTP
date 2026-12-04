@@ -412,6 +412,8 @@ public static class ErreursMcpBtp
     public const string ArticleExistant = "MCP_ARTICLE_EXISTANT";
     /// <summary>proposer_article : avertissement d'un élément de code ou de libellé voisin déjà en bibliothèque.</summary>
     public const string ArticleProche = "MCP_ARTICLE_PROCHE";
+    /// <summary>transformer (lot 17) : options ou variantes du devis ni retenues ni écartées (refus OPTION_NON_TRAITEE du module Document, 422).</summary>
+    public const string OptionNonTraitee = "MCP_OPTION_NON_TRAITEE";
 }
 
 /// <summary>

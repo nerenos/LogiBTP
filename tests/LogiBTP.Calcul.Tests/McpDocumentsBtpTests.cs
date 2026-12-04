@@ -470,11 +470,11 @@ public class McpDocumentsBtpTests
     {
         // Outils d'écriture directe (brouillons) ; les outils de proposition (lot 10) n'écrivent pas : McpPropositionsBtpTests.
         var ecriture = Specialisation.Outils.Where(o => o.Classe is not (ClasseOutil.Lecture or ClasseOutil.Proposition)).ToList();
-        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "ajouter_texte", "ajouter_pied", "modifier_prix", "modifier_entete", "marquer_option", "demarquer_option", "supprimer_brouillon", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
+        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "ajouter_texte", "ajouter_pied", "modifier_prix", "modifier_entete", "marquer_option", "demarquer_option", "retenir_option", "ecarter_option", "choisir_variante", "supprimer_brouillon", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
         Assert.All(ecriture, o => Assert.Equal(ClasseOutil.Brouillon, o.Classe));
-        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
+        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
             ecriture.Select(o => o.Noeud));
-        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Supprimer, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
+        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Supprimer, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
         // Liste blanche du plafond : exactement ces routes d'écriture (ni valider, ni envoyer, ni numéro, ni verrou forcé…).
         Assert.Equal(
             ["DELETE /api/documents/{id}", "DELETE /api/documents/{id}/verrou", "POST /api/documents/avec-contenu", "POST /api/documents/{id}/copie", "POST /api/documents/{id}/transformer",
@@ -1072,6 +1072,146 @@ public class McpDocumentsBtpTests
         Assert.Equal(422, r.Statut);
         Assert.Equal(code, JsonNode.Parse(r.Corps)!["code"]!.GetValue<string>());
         Assert.DoesNotContain(s.Appels, a => a.Methode == "PUT");
+    }
+
+    // ------------------------------------------------------------------ choix des options et variantes (lot 17)
+
+    private static Dictionary<string, JsonNode?> Lig(long id) => new() { ["lig_id"] = JsonValue.Create(id) };
+
+    /// <summary>Devis avec option : ligne 2 (élément) et titre 5 (avec la ligne 6) en option.</summary>
+    private static DocumentCompletBtp DevisAvecOptions()
+    {
+        var d = Devis();
+        d.Lignes.Add(L(6, 5, TL.Element, 1, 7));
+        d.Lignes.Single(l => l.LigId == 2).LigTypePrix = "O";
+        d.Lignes.Single(l => l.LigId == 5).LigTypePrix = "O";
+        d.Lignes.Single(l => l.LigId == 6).LigTypePrix = "O";
+        return d;
+    }
+
+    /// <summary>Devis avec variantes : base 2 (vendue), variantes 7 et 8 de la base 2 sous le titre 1.</summary>
+    private static DocumentCompletBtp DevisAvecVariantes()
+    {
+        var d = Devis();
+        foreach (var id in new long[] { 7, 8 })
+        {
+            var v = L(id, 1, TL.Element, (int)id, 8);
+            v.LigTypePrix = "A";
+            v.LigVarianteDeId = 2;
+            d.Lignes.Add(v);
+        }
+        return d;
+    }
+
+    [Fact]
+    public void Choix_option_retenue_passe_en_vendu_ecartee_est_retiree_et_plus_aucune_unite()
+    {
+        var d = DevisAvecOptions();
+        Assert.Equal([2L, 5L], Options.Unites(d.Lignes).Select(u => u.LigId));
+        OperationsLignesBtp.ChoisirOption(d, Lig(2), true);
+        Assert.Equal("V", d.Lignes.Single(l => l.LigId == 2).LigTypePrix);
+        OperationsLignesBtp.ChoisirOption(d, Lig(5), false);
+        Assert.DoesNotContain(d.Lignes, l => l.LigId is 5 or 6);
+        Assert.Empty(Options.Unites(d.Lignes));
+    }
+
+    [Fact]
+    public void Choix_option_retenue_propage_au_sous_arbre_et_refuse_une_ligne_non_optionnelle_ou_incluse()
+    {
+        var d = DevisAvecOptions();
+        OperationsLignesBtp.ChoisirOption(d, Lig(5), true);
+        Assert.All(new long[] { 5, 6 }, id => Assert.Equal("V", d.Lignes.Single(l => l.LigId == id).LigTypePrix));
+        // Ligne vendue : ni option ni variante.
+        var ex = Assert.Throws<ErreurOutilMcp>(() => OperationsLignesBtp.ChoisirOption(d, Lig(3), true));
+        Assert.Equal(ErreursMcpBtp.Ligne, ex.Code);
+        // Ligne incluse dans une tranche en option : agir sur la tranche.
+        var e = DevisAvecOptions();
+        Assert.Equal(ErreursMcpBtp.Ligne, Assert.Throws<ErreurOutilMcp>(() => OperationsLignesBtp.ChoisirOption(e, Lig(6), false)).Code);
+    }
+
+    [Fact]
+    public void Choix_variante_une_seule_retenue_base_et_autres_variantes_ecartees()
+    {
+        var d = DevisAvecVariantes();
+        Assert.Equal([7L, 8L], Options.Unites(d.Lignes).Where(u => u.BaseId == 2).Select(u => u.LigId));
+        OperationsLignesBtp.ChoisirVariante(d, Lig(7));
+        var v = d.Lignes.Single(l => l.LigId == 7);
+        Assert.Equal("V", v.LigTypePrix);
+        Assert.Null(v.LigVarianteDeId);
+        Assert.DoesNotContain(d.Lignes, l => l.LigId is 2 or 8);
+        Assert.Empty(Options.Unites(d.Lignes));
+        // Pas une variante : refus.
+        Assert.Equal(ErreursMcpBtp.Ligne, Assert.Throws<ErreurOutilMcp>(() => OperationsLignesBtp.ChoisirVariante(DevisAvecOptions(), Lig(2))).Code);
+    }
+
+    [Fact]
+    public void Choix_variante_et_base_gardees_toutes_deux_par_retenir_option_sur_la_variante()
+    {
+        var d = DevisAvecVariantes();
+        OperationsLignesBtp.ChoisirOption(d, Lig(7), true);
+        OperationsLignesBtp.ChoisirOption(d, Lig(8), false);
+        Assert.Contains(d.Lignes, l => l.LigId == 2);
+        Assert.Empty(Options.Unites(d.Lignes));
+    }
+
+    /// <summary>Serveur dont la lecture rend le devis courant, mis à jour par l'enregistrement ; la transformation refuse comme le module Document.</summary>
+    private static Serveur ServeurTransformation(DocumentCompletBtp depart)
+    {
+        var courant = depart;
+        var s = ServeurDevis(d => courant = d);
+        s.Routes["GET /api/documents/10"] = _ => new ReponseInterne(200, JsonSerializer.Serialize(courant, OperationsLignesBtp.Json));
+        s.Routes["POST /api/documents/10/transformer"] = corps =>
+        {
+            var choix = JsonNode.Parse(corps!)!["choix"]?.AsArray().Select(c => c!["lig_id"]!.GetValue<long>()).ToHashSet() ?? [];
+            var manquants = Options.Unites(courant.Lignes).Select(u => u.LigId).Where(id => !choix.Contains(id)).ToList();
+            if (manquants.Count > 0)
+                return new ReponseInterne(422, JsonSerializer.Serialize(new { code = "OPTION_NON_TRAITEE", message = "Chaque option doit être traitée", details = manquants }));
+            var c = Devis();
+            c.Document.EntId = 12;
+            c.Document.EntTydId = 2;
+            return new ReponseInterne(200, JsonSerializer.Serialize(c, OperationsLignesBtp.Json));
+        };
+        return s;
+    }
+
+    [Fact]
+    public async Task Transformer_refuse_avant_le_choix_des_options_accepte_apres()
+    {
+        var s = ServeurTransformation(DevisAvecOptions());
+        var avant = await McpDocumentsBtp.TransformerAsync(s.Execution("transformer", """{"id":10}"""), default);
+        Assert.Equal(422, avant.Statut);
+        var refus = JsonNode.Parse(avant.Corps)!;
+        Assert.Equal(ErreursMcpBtp.OptionNonTraitee, refus["code"]!.GetValue<string>());
+        Assert.Contains("retenir_option", refus["message"]!.GetValue<string>());
+        Assert.Equal([2L, 5L], refus["details"]!.AsArray().Select(x => x!.GetValue<long>()));
+
+        Assert.Equal(200, (await McpDocumentsBtp.RetenirOptionAsync(s.Execution("retenir_option", """{"id":10,"lig_id":2}"""), default)).Statut);
+        Assert.Equal(422, (await McpDocumentsBtp.TransformerAsync(s.Execution("transformer", """{"id":10}"""), default)).Statut);
+        Assert.Equal(200, (await McpDocumentsBtp.EcarterOptionAsync(s.Execution("ecarter_option", """{"id":10,"lig_id":5}"""), default)).Statut);
+        var apres = await McpDocumentsBtp.TransformerAsync(s.Execution("transformer", """{"id":10}"""), default);
+        Assert.Equal(200, apres.Statut);
+        Assert.Equal(TypesDocument.VCommande, JsonNode.Parse(apres.Corps)!["type"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Transformer_accepte_apres_choix_de_variante()
+    {
+        var s = ServeurTransformation(DevisAvecVariantes());
+        Assert.Equal(422, (await McpDocumentsBtp.TransformerAsync(s.Execution("transformer", """{"id":10}"""), default)).Statut);
+        Assert.Equal(200, (await McpDocumentsBtp.ChoisirVarianteAsync(s.Execution("choisir_variante", """{"id":10,"lig_id":8}"""), default)).Statut);
+        Assert.Equal(200, (await McpDocumentsBtp.TransformerAsync(s.Execution("transformer", """{"id":10}"""), default)).Statut);
+    }
+
+    [Fact]
+    public async Task Transformer_devis_valide_choix_transmis_a_la_transformation()
+    {
+        var s = ServeurTransformation(DevisAvecOptions());
+        var r = await McpDocumentsBtp.TransformerAsync(s.Execution("transformer", """{"id":10,"choix":[{"lig_id":2,"retenue":true},{"lig_id":5,"retenue":false}]}"""), default);
+        Assert.Equal(200, r.Statut);
+        var corps = JsonNode.Parse(s.Appels.Last(a => a.Methode == "POST").Corps!)!;
+        Assert.False(corps["choix"]![1]!["retenue"]!.GetValue<bool>());
+        var invalide = await McpDocumentsBtp.TransformerAsync(s.Execution("transformer", """{"id":10,"choix":[{"lig_id":2}]}"""), default);
+        Assert.Equal(ErreursMcpBtp.Operation, JsonNode.Parse(invalide.Corps)!["code"]!.GetValue<string>());
     }
 
     // ------------------------------------------------------------------ entête (lot 12)

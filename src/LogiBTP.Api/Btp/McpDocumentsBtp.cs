@@ -463,6 +463,20 @@ public static class McpDocumentsBtp
     public static Task<ReponseInterne> DemarquerOptionAsync(ExecutionOutil x, CancellationToken ct) =>
         OperationAsync(x, (d, c) => OperationsLignesBtp.ChangerOption(d, c.Arguments, false), ct, ligneCreee: false);
 
+    // ------------------------------------------------------------------ retenir_option, ecarter_option, choisir_variante
+
+    /// <summary><c>retenir_option</c> : option ou variante retenue (prix vendu, sous-arbre compris). Aucune ligne créée.</summary>
+    public static Task<ReponseInterne> RetenirOptionAsync(ExecutionOutil x, CancellationToken ct) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.ChoisirOption(d, c.Arguments, true), ct, ligneCreee: false);
+
+    /// <summary><c>ecarter_option</c> : option ou variante non retenue (retirée du brouillon avec son contenu). Aucune ligne créée.</summary>
+    public static Task<ReponseInterne> EcarterOptionAsync(ExecutionOutil x, CancellationToken ct) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.ChoisirOption(d, c.Arguments, false), ct, ligneCreee: false);
+
+    /// <summary><c>choisir_variante</c> : variante retenue, base et autres variantes du groupe écartées. Aucune ligne créée.</summary>
+    public static Task<ReponseInterne> ChoisirVarianteAsync(ExecutionOutil x, CancellationToken ct) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.ChoisirVariante(d, c.Arguments), ct, ligneCreee: false);
+
     // ------------------------------------------------------------------ supprimer_brouillon
 
     /// <summary>
@@ -499,10 +513,36 @@ public static class McpDocumentsBtp
         // Seule cible permise : la commande, sans type intermédiaire (un intermédiaire serait validé d'office).
         var regle = devis.Transformations.FirstOrDefault(t => t.TraSourceTydId == devis.Type.TydId && t.TraCibleTydId == commande.Type.TydId);
         if (regle is null || regle.TraIntermediaireTydId is not null) throw TypeNonPermis("Transformation devis → commande non permise sans validation");
-        var cible = await AppelAsync(x, "POST", Chemin(RouteTransformer, id), new JsonObject { ["cible_tyd_id"] = commande.Type.TydId }, ct);
+        var corps = new JsonObject { ["cible_tyd_id"] = commande.Type.TydId };
+        // Devis déjà validé (verrouillé) : choix des options et variantes donné à la transformation, comme la fenêtre de l'éditeur.
+        if (x.Arguments.GetValueOrDefault("choix") is JsonArray choix) corps["choix"] = ChoixOptions(choix);
+        JsonNode? cible;
+        try { cible = await AppelAsync(x, "POST", Chemin(RouteTransformer, id), corps, ct); }
+        catch (EchecAppel e) when (e.Reponse.Statut == 422 && CodeDe(e.Reponse) == CodeOptionNonTraitee)
+        {
+            var details = JsonNode.Parse(e.Reponse.Corps) is JsonObject o ? (o["details"] ?? o["detail"])?.DeepClone() : null;
+            throw new ErreurOutilMcp(422, ErreursMcpBtp.OptionNonTraitee,
+                "Chaque option et chaque variante du devis doit être retenue ou écartée avant la transformation : retenir_option, ecarter_option, choisir_variante "
+                + "(devis brouillon), ou choix = [{lig_id, retenue}] de transformer (devis validé)", details);
+        }
         var cree = cible.Deserialize<DocumentCompletBtp>(Json) ?? throw new EchecAppel(new ReponseInterne(500, ""));
         return await ResumeAsync(x, cree, null, commande, ct);
     });
+
+    /// <summary>Code du refus du module Document (<c>TransformationService</c>) : options et variantes non traitées.</summary>
+    private const string CodeOptionNonTraitee = "OPTION_NON_TRAITEE";
+
+    private static JsonArray ChoixOptions(JsonArray choix)
+    {
+        var r = new JsonArray();
+        foreach (var c in choix)
+        {
+            if (c is not JsonObject o || OperationsLignesBtp.Entier(o["lig_id"]) is not long id || o["retenue"] is not JsonValue v || !v.TryGetValue<bool>(out var retenue))
+                throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Choix invalide : { lig_id, retenue (booléen) } attendu");
+            r.Add(new JsonObject { ["lig_id"] = id, ["retenue"] = retenue });
+        }
+        return r;
+    }
 
     // ------------------------------------------------------------------ lire_document
 

@@ -245,7 +245,7 @@ Règles communes à tous les lots du cœur :
 - Dépendances : 5, 16.
 - Tests : option retenue puis écartée ; une seule variante d'un groupe retenue ; `transformer` refusé avant choix, accepté après.
 - Critère de fin : tests verts.
-- Statut : `A FAIRE`
+- Statut : `FAIT`
 
 ## Lot 18 : Cœur MCP, lignes de métré
 
