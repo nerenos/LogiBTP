@@ -47,6 +47,7 @@ public static class McpDocumentsBtp
     public static readonly string NoeudDevis = FamillesDocument.NoeudDroits(FamillesDocument.Vente, TypesDocument.VDevis);
     public static readonly string NoeudCommande = FamillesDocument.NoeudDroits(FamillesDocument.Vente, TypesDocument.VCommande);
     public static readonly string NoeudSituation = FamillesDocument.NoeudDroits(FamillesDocument.Vente, TypesDocument.VSituation);
+    public static readonly string NoeudAvoir = FamillesDocument.NoeudDroits(FamillesDocument.Vente, TypesDocument.VAvoir);
     public static readonly string NoeudFacture = FamillesDocument.NoeudDroits(FamillesDocument.Vente, TypesDocument.VFactureAvt);
 
     private static readonly JsonSerializerOptions Json = OperationsLignesBtp.Json;
@@ -605,6 +606,52 @@ public static class McpDocumentsBtp
         var cree = cible.Deserialize<DocumentCompletBtp>(Json) ?? throw new EchecAppel(new ReponseInterne(500, ""));
         return await ResumeAsync(x, cree, null, facture, ct);
     });
+
+    // ------------------------------------------------------------------ avoir brouillon (lot 23)
+
+    /// <summary>
+    /// <c>creer_avoir</c> (lot 23, A4) : avoir BROUILLON (<c>V_AVOIR</c>) depuis une facture client (<c>V_FACTURE</c>) VALIDÉE, par la transformation du
+    /// module Document (étape AVOIR, comme l'écran). Total (sans <c>lignes</c>) ou partiel (<c>lignes</c> = [{lig_id, quantite}]). Motif OBLIGATOIRE :
+    /// l'application ne porte pas de motif d'avoir distinct (la nature ANNULATION n'est posée que par l'annulation, qui valide d'office), il devient
+    /// l'objet de l'avoir, vérifié avant toute écriture. Jamais depuis un brouillon (SOURCE_NON_VALIDEE), jamais de validation, d'envoi ni de transmission.
+    /// </summary>
+    public static Task<ReponseInterne> CreerAvoirAsync(ExecutionOutil x, CancellationToken ct) => Executer(async () =>
+    {
+        var id = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("id")) ?? throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Facture attendue (id)");
+        var motif = OperationsLignesBtp.Texte(x.Arguments.GetValueOrDefault("motif"))?.Trim();
+        if (string.IsNullOrEmpty(motif) || motif.Length > OperationsLignesBtp.DesignationMax)
+            throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, $"Motif de l'avoir obligatoire (1 à {OperationsLignesBtp.DesignationMax} caractères)");
+        var corps = new JsonObject();
+        if (x.Arguments.GetValueOrDefault("lignes") is JsonArray lignes)
+        {
+            var qtes = new JsonArray();
+            foreach (var l in lignes)
+            {
+                if (l is not JsonObject o || OperationsLignesBtp.Entier(o["lig_id"]) is not long lig || OperationsLignesBtp.Nombre(o["quantite"]) is not decimal q || q <= 0)
+                    throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Ligne invalide : { lig_id, quantite (> 0) } attendu");
+                qtes.Add(new JsonObject { ["lig_id"] = lig, ["qte"] = q });
+            }
+            if (qtes.Count > 0) corps["lignes"] = qtes;
+        }
+        var source = await LireAsync<DocumentCompletBtp>(x, Chemin(RouteDocument, id), ct);
+        var facture = await LireAsync<DefinitionType>(x, Chemin(RouteDefinition, TypesDocument.VFacture), ct);
+        var avoir = await LireAsync<DefinitionType>(x, Chemin(RouteDefinition, TypesDocument.VAvoir), ct);
+        if (source.Document.EntTydId != facture.Type.TydId)
+            throw TypeNonPermis($"Le document {id} n'est pas une facture client (l'avoir d'une facture d'avancement est posé par le serveur à sa validation)");
+        if (!source.Document.EntVerrouille)
+            throw new ErreurOutilMcp(422, ErreursMcpBtp.SourceNonValidee, "La facture est un brouillon : seule une facture validée donne un avoir (proposer_validation)");
+        var regle = facture.Transformations.FirstOrDefault(t => t.TraSourceTydId == facture.Type.TydId && t.TraCibleTydId == avoir.Type.TydId);
+        if (regle is null || regle.TraIntermediaireTydId is not null) throw TypeNonPermis("Transformation facture → avoir non permise sans validation d'une pièce intermédiaire");
+        corps["cible_tyd_id"] = avoir.Type.TydId;
+        var cible = await AppelAsync(x, "POST", Chemin(RouteTransformer, id), corps, ct);
+        var cree = cible.Deserialize<DocumentCompletBtp>(Json) ?? throw new EchecAppel(new ReponseInterne(500, ""));
+        // Le motif devient l'objet de l'avoir brouillon ; l'entête (statut, numéro, indice) est contrôlé par ModifierAsync.
+        return await ModifierAsync(x, cree.Document.EntId, null, null, avoir, ct, entete: d => d.Document.EntObjet = motif);
+    });
+
+    /// <summary><c>modifier_quantite_avoir</c> : quantité d'une ligne de l'avoir (<see cref="OperationsLignesBtp.ModifierQuantite"/>), jamais un prix.</summary>
+    public static Task<ReponseInterne> ModifierQuantiteAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VAvoir) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.ModifierQuantite(d, c.Arguments), ct, typeDocument, ligneCreee: false);
 
     /// <summary>Code du refus du module Document (<c>TransformationService</c>) : options et variantes non traitées.</summary>
     private const string CodeOptionNonTraitee = "OPTION_NON_TRAITEE";

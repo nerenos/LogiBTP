@@ -302,7 +302,7 @@ Découpe prévue (un lot par type de pièce, cœur seul) :
 |---|---|---|---|
 | 21 | Cœur MCP, situation brouillon | 20 | `FAIT` (04/12/2026) |
 | 22 | Cœur MCP, facture brouillon | 20, 21 | `FAIT` (05/12/2026) |
-| 23 | Cœur MCP, avoir brouillon | 22 | `A FAIRE` (bloqué par A4, A7) |
+| 23 | Cœur MCP, avoir brouillon | 22 | `FAIT` (05/12/2026) |
 | 24 | Cœur MCP, propositions de validation de la chaîne aval | 21, 22, 23 | `A FAIRE` (bloqué par A5, A6) |
 
 Chacun : agent `lot-dev`, modèle `opus`, fichiers pressentis `src/LogiBTP.Api/Btp/McpDocumentsBtp.cs`, `McpPropositionsBtp.cs`, `SpecialisationMcpBtp.cs`, `McpTextes.json`, `src/LogiBTP.Domaine/Codes.cs` + `client/src/app/codes.js`, tests `McpDocumentsBtpTests.cs` / `McpPropositionsBtpTests.cs` ; critère de fin commun : aucune route de validation en liste blanche (`PlafondMcp.RoutesEcriture`), test qui le vérifie, tests verts.

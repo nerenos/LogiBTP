@@ -505,6 +505,20 @@ public static class OperationsLignesBtp
         l.LigAvtValeur = valeur;
     }
 
+    /// <summary>
+    /// Quantité d'une ligne chiffrée d'un avoir brouillon, outil <c>modifier_quantite_avoir</c> : nombre strictement positif (l'avoir reprend la
+    /// facture, le serveur refuse au-delà du reliquat) ; la ligne ne suit plus son métré. Jamais de prix.
+    /// </summary>
+    public static void ModifierQuantite(DocumentCompletBtp d, IReadOnlyDictionary<string, JsonNode?> a)
+    {
+        var l = Ligne(d, new JsonObject { ["lig_id"] = a.GetValueOrDefault("lig_id")?.DeepClone() }, 0);
+        if (!TL.EstChiffree(l) || l.LigIsEcartArrondi) throw Refus(ErreursMcpBtp.Ligne, $"La ligne {l.LigId} n'est ni un élément ni un ouvrage", null, l.LigId);
+        var q = Nombre(a.GetValueOrDefault("quantite")) ?? throw Refus(ErreursMcpBtp.Operation, "Quantité attendue (quantite)", null, l.LigId);
+        if (q <= 0) throw Refus(ErreursMcpBtp.Operation, "La quantité d'un avoir est strictement positive", null, l.LigId);
+        l.LigQte = q;
+        if (l.LigQteSource == "M") l.LigQteSource = "S";
+    }
+
     /// <summary>Désignation (objet) d'une pièce brouillon, outil <c>modifier_designation_situation</c> : texte brut de 1 à <see cref="DesignationMax"/> caractères.</summary>
     public static void ModifierDesignation(DocumentCompletBtp d, IReadOnlyDictionary<string, JsonNode?> a)
     {

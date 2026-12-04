@@ -454,6 +454,42 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         OutilOperationSur("ajouter_texte" + SuffixeFacture, McpDocumentsBtp.NoeudFacture, SchemaTexte, (x, ct) => McpDocumentsBtp.AjouterTexteAsync(x, ct, TypesDocument.VFactureAvt)),
     ];
 
+    // ------------------------------------------------------------------ avoir brouillon (lot 23, A4 / A7 / A8)
+
+    /// <summary>Suffixe des outils d'un avoir brouillon (L23).</summary>
+    public const string SuffixeAvoir = "_avoir";
+
+    private static readonly JsonElement SchemaCreerAvoir = Schema($$"""
+        {"type":"object","required":["id","motif"],"properties":{
+          "id":{"type":"integer","description":"Facture client VALIDÉE (ent_id) dont on tire l'avoir brouillon ; jamais un brouillon"},
+          "motif":{"type":"string","maxLength":{{OperationsLignesBtp.DesignationMax}},"description":"Motif de l'avoir (obligatoire, texte brut) : il devient l'objet de l'avoir"},
+          "lignes":{"type":"array","description":"Avoir partiel : lignes de prix reprises avec leur quantité ; sans lignes, avoir total (reliquat de la facture)","items":{"type":"object","required":["lig_id","quantite"],"properties":{
+            "lig_id":{"type":"integer","description":"Ligne de prix de la facture (lire_document)"},
+            "quantite":{"type":"number","exclusiveMinimum":0,"description":"Quantité créditée"} } } } } }
+        """);
+
+    private static readonly JsonElement SchemaQuantiteAvoir = SchemaOperation("""
+        "lig_id":{"type":"integer","description":"Ligne de prix de l'avoir (lire_document)"},
+        "quantite":{"type":"number","exclusiveMinimum":0,"description":"Nouvelle quantité créditée (le serveur refuse au-delà du reliquat de la facture), jamais un prix"}
+        """, position: false, "lig_id", "quantite");
+
+    /// <summary>
+    /// Outils d'un avoir brouillon (L23) : création depuis une facture validée avec motif obligatoire, quantité d'une ligne, désignation, texte, jamais
+    /// de prix. Nœud <c>documents/V/V_AVOIR</c> ; aucune route de validation.
+    /// </summary>
+    private static readonly OutilMcp[] OutilsAvoir =
+    [
+        new("creer" + SuffixeAvoir, "mcp_btp.outils.creer" + SuffixeAvoir, SchemaCreerAvoir, "POST", McpDocumentsBtp.RouteTransformer, McpDocumentsBtp.NoeudAvoir,
+            ActionsDroits.Creer, ClasseOutil.Brouillon)
+        {
+            TypeElement = "document", CleIdentifiant = "ent_id", Execution = McpDocumentsBtp.CreerAvoirAsync,
+            Routes = [.. RoutesModification],
+        },
+        OutilOperationSur("modifier_quantite" + SuffixeAvoir, McpDocumentsBtp.NoeudAvoir, SchemaQuantiteAvoir, (x, ct) => McpDocumentsBtp.ModifierQuantiteAsync(x, ct)),
+        OutilOperationSur("modifier_designation" + SuffixeAvoir, McpDocumentsBtp.NoeudAvoir, SchemaDesignation, (x, ct) => McpDocumentsBtp.ModifierDesignationAsync(x, ct, TypesDocument.VAvoir)),
+        OutilOperationSur("ajouter_texte" + SuffixeAvoir, McpDocumentsBtp.NoeudAvoir, SchemaTexte, (x, ct) => McpDocumentsBtp.AjouterTexteAsync(x, ct, TypesDocument.VAvoir)),
+    ];
+
     public override IReadOnlyList<OutilMcp> Outils { get; } =
     [
         new("rechercher", "mcp_btp.outils.rechercher", SchemaRechercher, "POST", "/api/listes/lot", "listes", ActionsDroits.Consulter, ClasseOutil.Lecture)
@@ -549,6 +585,8 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         .. OutilsSituation,
         // Lot 22 : facture brouillon depuis une commande ou une situation validée (A3, A7, A8).
         .. OutilsFacture,
+        // Lot 23 : avoir brouillon depuis une facture validée (A4, A7, A8).
+        .. OutilsAvoir,
         // Lot 11 : suppression d'un brouillon de l'agent ; garde côté serveur (DELETE de la liste blanche), proposition sinon.
         new("supprimer_brouillon", "mcp_btp.outils.supprimer_brouillon", SchemaId, "DELETE", McpDocumentsBtp.RouteDocument, McpDocumentsBtp.NoeudDevis,
             ActionsDroits.Supprimer, ClasseOutil.Brouillon)
@@ -699,7 +737,7 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
     {
         "rechercher" => AdresseElement(Texte(element["_type"]), Texte(element["_id"])),
         "lire_document" => element["document"]?["ent_id"] is { } ent && long.TryParse(Texte(ent), out var id) ? AdressesApp.UrlDocument(id) : null,
-        "creer_devis" or "modifier_lignes" or "transformer" or "creer_situation" or "creer_facture" or "preparer_ordre_execution" or "preparer_demandes_appro" or "proposer_ventilation"
+        "creer_devis" or "modifier_lignes" or "transformer" or "creer_situation" or "creer_facture" or "creer_avoir" or "preparer_ordre_execution" or "preparer_demandes_appro" or "proposer_ventilation"
             or "proposer_validation" or "proposer_envoi" => long.TryParse(Texte(element["ent_id"]), out var p) && p > 0 ? AdressesApp.UrlDocument(p) : null,
         "lire_marche" => Texte(element["id"]) is { Length: > 0 } m ? AdressesApp.UrlFiche(TypesFiche.Marche, m) : null,
         "lire_chantier" => Texte(element["id"]) is { Length: > 0 } c ? AdressesApp.UrlFiche(TypesFiche.Chantier, c) : null,

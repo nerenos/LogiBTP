@@ -471,11 +471,11 @@ public class McpDocumentsBtpTests
     {
         // Outils d'écriture directe (brouillons) ; les outils de proposition (lot 10) n'écrivent pas : McpPropositionsBtpTests.
         var ecriture = Specialisation.Outils.Where(o => o.Classe is not (ClasseOutil.Lecture or ClasseOutil.Proposition)).ToList();
-        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "ajouter_texte", "ajouter_pied", "modifier_prix", "modifier_entete", "marquer_option", "demarquer_option", "retenir_option", "ecarter_option", "choisir_variante", "poser_metre", "retirer_metre", "modifier_lignes_commande", "ajouter_ligne_libre_commande", "ajouter_titre_commande", "ajouter_texte_commande", "ajouter_pied_commande", "modifier_prix_commande", "modifier_entete_commande", "poser_metre_commande", "retirer_metre_commande", "creer_situation", "saisir_avancement_situation", "modifier_designation_situation", "ajouter_texte_situation", "creer_facture", "saisir_avancement_facture", "modifier_designation_facture", "ajouter_texte_facture", "supprimer_brouillon", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
+        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "ajouter_titre", "ajouter_texte", "ajouter_pied", "modifier_prix", "modifier_entete", "marquer_option", "demarquer_option", "retenir_option", "ecarter_option", "choisir_variante", "poser_metre", "retirer_metre", "modifier_lignes_commande", "ajouter_ligne_libre_commande", "ajouter_titre_commande", "ajouter_texte_commande", "ajouter_pied_commande", "modifier_prix_commande", "modifier_entete_commande", "poser_metre_commande", "retirer_metre_commande", "creer_situation", "saisir_avancement_situation", "modifier_designation_situation", "ajouter_texte_situation", "creer_facture", "saisir_avancement_facture", "modifier_designation_facture", "ajouter_texte_facture", "creer_avoir", "modifier_quantite_avoir", "modifier_designation_avoir", "ajouter_texte_avoir", "supprimer_brouillon", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
         Assert.All(ecriture, o => Assert.Equal(ClasseOutil.Brouillon, o.Classe));
-        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudSituation, McpDocumentsBtp.NoeudSituation, McpDocumentsBtp.NoeudSituation, McpDocumentsBtp.NoeudSituation, McpDocumentsBtp.NoeudFacture, McpDocumentsBtp.NoeudFacture, McpDocumentsBtp.NoeudFacture, McpDocumentsBtp.NoeudFacture, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
+        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudCommande, McpDocumentsBtp.NoeudSituation, McpDocumentsBtp.NoeudSituation, McpDocumentsBtp.NoeudSituation, McpDocumentsBtp.NoeudSituation, McpDocumentsBtp.NoeudFacture, McpDocumentsBtp.NoeudFacture, McpDocumentsBtp.NoeudFacture, McpDocumentsBtp.NoeudFacture, McpDocumentsBtp.NoeudAvoir, McpDocumentsBtp.NoeudAvoir, McpDocumentsBtp.NoeudAvoir, McpDocumentsBtp.NoeudAvoir, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
             ecriture.Select(o => o.Noeud));
-        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Supprimer, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
+        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Supprimer, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
         // Liste blanche du plafond : exactement ces routes d'écriture (ni valider, ni envoyer, ni numéro, ni verrou forcé…).
         Assert.Equal(
             ["DELETE /api/documents/{id}", "DELETE /api/documents/{id}/verrou", "POST /api/documents/avec-contenu", "POST /api/documents/{id}/copie", "POST /api/documents/{id}/transformer",
@@ -1864,6 +1864,167 @@ public class McpDocumentsBtpTests
     public void Facture_brouillon_jamais_emettable_en_facture_electronique()
     {
         // A8 : le serveur refuse l'émission d'une pièce non validée (EmettreAsync : FE_NON_EMETTABLE) ; l'émission part de la validation humaine.
+        Assert.False(EnvoiFactureBtp.Emettable(applicable: true, valable: false, null, null));
+        foreach (var etat in new[] { EtatsEmissionFe.AEmettre, EtatsEmissionFe.Differee, EtatsEmissionFe.Echec, EtatsEmissionFe.HorsFlux })
+            Assert.False(EnvoiFactureBtp.Emettable(applicable: true, valable: false, etat, null));
+    }
+
+    // ------------------------------------------------------------------ avoir brouillon (lot 23)
+
+    private static readonly string[] OutilsAvoirAttendus = ["creer_avoir", "modifier_quantite_avoir", "modifier_designation_avoir", "ajouter_texte_avoir"];
+
+    /// <summary>Serveur dont la pièce 10 est une facture client (type 5) validée ou non ; l'avoir (type 6) créé par la transformation est la pièce 12.</summary>
+    private static Serveur ServeurCreerAvoir(bool validee, int? intermediaire = null, int typeSource = 5)
+    {
+        var s = ServeurDevis();
+        var source = Devis();
+        source.Document.EntTydId = typeSource;
+        source.Document.EntVerrouille = validee;
+        s.Json("GET /api/documents/10", source);
+        var facture = Definition(5, TypesDocument.VFacture);
+        facture.Transformations = [new TransformationAutorisee { TraSourceTydId = 5, TraCibleTydId = 6, TraIntermediaireTydId = intermediaire }];
+        s.Json("GET /api/types-document/V_FACTURE/definition", facture);
+        s.Json("GET /api/types-document/V_AVOIR/definition", Definition(6, TypesDocument.VAvoir));
+        var avoir = Devis();
+        avoir.Document.EntId = 12;
+        avoir.Document.EntTydId = 6;
+        s.Json("GET /api/documents/12", avoir);
+        s.Routes["POST /api/documents/10/transformer"] = _ => new ReponseInterne(200, JsonSerializer.Serialize(avoir, OperationsLignesBtp.Json));
+        s.Routes["GET /api/documents/12/verrou"] = _ => new ReponseInterne(200, "null");
+        s.Json("POST /api/documents/12/verrou", new { ok = true });
+        s.Routes["DELETE /api/documents/12/verrou"] = _ => new ReponseInterne(204, "");
+        s.Json("GET /api/documents/12/avertissements", Array.Empty<object>());
+        s.Routes["PUT /api/documents/12"] = corps => new ReponseInterne(200, JsonSerializer.Serialize(new { document = JsonSerializer.Deserialize<DocumentCompletBtp>(corps!, OperationsLignesBtp.Json), avertissements = Array.Empty<object>() }, OperationsLignesBtp.Json));
+        return s;
+    }
+
+    [Fact]
+    public async Task Avoir_total_cree_depuis_une_facture_validee_avec_motif_sans_validation()
+    {
+        var s = ServeurCreerAvoir(validee: true);
+        var r = await Lancer(s, "creer_avoir", """{"id":10,"motif":"Erreur de métré"}""");
+        Assert.Equal(200, r.Statut);
+        Assert.Equal(TypesDocument.VAvoir, JsonNode.Parse(r.Corps)!["type"]!.GetValue<string>());
+        var posts = s.Appels.Where(a => a.Methode != "GET" && !a.Chemin.Contains("/verrou")).ToList();
+        // Écritures : la transformation (avoir total : sans lignes) puis l'enregistrement du motif ; ni validation, ni envoi, ni émission.
+        Assert.Equal([("POST", "/api/documents/10/transformer"), ("PUT", "/api/documents/12")], posts.Select(a => (a.Methode, a.Chemin)));
+        var corps = JsonNode.Parse(posts[0].Corps!)!;
+        Assert.Equal(6, corps["cible_tyd_id"]!.GetValue<int>());
+        Assert.Null(corps["lignes"]);
+        Assert.Equal("Erreur de métré", JsonNode.Parse(posts[1].Corps!)!["document"]!["ent_objet"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Avoir_partiel_transmet_les_quantites_a_la_transformation()
+    {
+        var s = ServeurCreerAvoir(validee: true);
+        var r = await Lancer(s, "creer_avoir", """{"id":10,"motif":"Remise commerciale","lignes":[{"lig_id":2,"quantite":1.5}]}""");
+        Assert.Equal(200, r.Statut);
+        var lignes = JsonNode.Parse(s.Appels.Single(a => a.Chemin == "/api/documents/10/transformer").Corps!)!["lignes"]!.AsArray();
+        Assert.Equal(2, lignes.Single()!["lig_id"]!.GetValue<long>());
+        Assert.Equal(1.5m, lignes.Single()!["qte"]!.GetValue<decimal>());
+        var invalide = await Lancer(ServeurCreerAvoir(validee: true), "creer_avoir", """{"id":10,"motif":"X","lignes":[{"lig_id":2,"quantite":0}]}""");
+        Assert.Equal(ErreursMcpBtp.Operation, JsonNode.Parse(invalide.Corps)!["code"]!.GetValue<string>());
+    }
+
+    [Theory]
+    [InlineData("""{"id":10}""")]
+    [InlineData("""{"id":10,"motif":"   "}""")]
+    public async Task Avoir_sans_motif_refuse_avant_toute_ecriture(string arguments)
+    {
+        var s = ServeurCreerAvoir(validee: true);
+        var r = await Lancer(s, "creer_avoir", arguments);
+        Assert.True(r.Statut is 400 or 422);
+        Assert.DoesNotContain(s.Appels, a => a.Methode != "GET");
+    }
+
+    [Fact]
+    public async Task Avoir_refuse_depuis_un_brouillon_une_autre_piece_ou_avec_intermediaire()
+    {
+        var brouillon = ServeurCreerAvoir(validee: false);
+        var r = await Lancer(brouillon, "creer_avoir", """{"id":10,"motif":"X"}""");
+        Assert.Equal(ErreursMcpBtp.SourceNonValidee, JsonNode.Parse(r.Corps)!["code"]!.GetValue<string>());
+        Assert.DoesNotContain(brouillon.Appels, a => a.Methode != "GET");
+        var autre = ServeurCreerAvoir(validee: true, typeSource: 2);
+        Assert.Equal(ErreursMcpBtp.TypeNonPermis, JsonNode.Parse((await Lancer(autre, "creer_avoir", """{"id":10,"motif":"X"}""")).Corps)!["code"]!.GetValue<string>());
+        Assert.DoesNotContain(autre.Appels, a => a.Methode != "GET");
+        var intermediaire = ServeurCreerAvoir(validee: true, intermediaire: 9);
+        Assert.Equal(ErreursMcpBtp.TypeNonPermis, JsonNode.Parse((await Lancer(intermediaire, "creer_avoir", """{"id":10,"motif":"X"}""")).Corps)!["code"]!.GetValue<string>());
+        Assert.DoesNotContain(intermediaire.Appels, a => a.Methode != "GET");
+    }
+
+    /// <summary>Serveur dont la pièce 10 est un avoir brouillon (type 6).</summary>
+    private static Serveur ServeurAvoir()
+    {
+        var s = ServeurDevis();
+        var avoir = Devis();
+        avoir.Document.EntTydId = 6;
+        s.Json("GET /api/documents/10", avoir);
+        s.Json("GET /api/types-document/V_AVOIR/definition", Definition(6, TypesDocument.VAvoir));
+        return s;
+    }
+
+    [Fact]
+    public async Task Avoir_quantite_designation_et_texte_sans_prix()
+    {
+        var s = ServeurAvoir();
+        var r = await Lancer(s, "modifier_quantite_avoir", """{"id":10,"lig_id":2,"quantite":3}""");
+        Assert.Equal(200, r.Statut);
+        Assert.Equal(3m, LignePut(s, 2)["lig_qte"]!.GetValue<decimal>());
+        var negatif = await Lancer(ServeurAvoir(), "modifier_quantite_avoir", """{"id":10,"lig_id":2,"quantite":-1}""");
+        Assert.Equal(ErreursMcpBtp.Operation, JsonNode.Parse(negatif.Corps)!["code"]!.GetValue<string>());
+        Assert.Equal(200, (await Lancer(ServeurAvoir(), "modifier_designation_avoir", """{"id":10,"designation":"Avoir n°1"}""")).Statut);
+        var t = await Lancer(ServeurAvoir(), "ajouter_texte_avoir", """{"id":10,"texte":"Voir facture"}""");
+        Assert.Equal(TypesDocument.VAvoir, JsonNode.Parse(t.Corps)!["type"]!.GetValue<string>());
+        foreach (var nom in OutilsAvoirAttendus)
+        {
+            var proprietes = Specialisation.Outil(nom)!.Schema.GetProperty("properties").EnumerateObject().Select(p => p.Name).ToList();
+            Assert.DoesNotContain(proprietes, p => p is "pv" or "pa" or "montant" or "prix" || p.StartsWith("coef", StringComparison.Ordinal));
+        }
+    }
+
+    [Theory]
+    [InlineData("modifier_quantite_avoir", """{"id":10,"lig_id":2,"quantite":1}""")]
+    [InlineData("modifier_designation_avoir", """{"id":10,"designation":"X"}""")]
+    [InlineData("ajouter_texte_avoir", """{"id":10,"texte":"X"}""")]
+    public async Task Avoir_outils_refuses_sur_une_commande(string outil, string arguments)
+    {
+        var s = ServeurCommande();
+        s.Json("GET /api/types-document/V_AVOIR/definition", Definition(6, TypesDocument.VAvoir));
+        var r = await Lancer(s, outil, arguments);
+        Assert.Equal(ErreursMcpBtp.TypeNonPermis, JsonNode.Parse(r.Corps)!["code"]!.GetValue<string>());
+        Assert.DoesNotContain(s.Appels, a => a.Methode == "PUT");
+    }
+
+    [Fact]
+    public void Avoir_outils_sur_le_noeud_exact_aucune_validation_ni_emission_electronique()
+    {
+        var outils = Specialisation.Outils.Where(o => o.Nom.EndsWith(SpecialisationMcpBtp.SuffixeAvoir)).ToList();
+        Assert.Equal(OutilsAvoirAttendus.Order(), outils.Select(o => o.Nom).Order());
+        Assert.Equal("documents/V/V_AVOIR", McpDocumentsBtp.NoeudAvoir);
+        Assert.All(outils, o =>
+        {
+            Assert.Equal(McpDocumentsBtp.NoeudAvoir, o.Noeud);
+            Assert.Equal(ClasseOutil.Brouillon, o.Classe);
+            Assert.NotEqual(o.Description, Specialisation.Texte(o.Description));
+            foreach (var r in o.ToutesRoutes)
+            {
+                Assert.NotNull(LogiBTP.Droits.Web.RoutesDroits.Trouver(new SpecialisationDroitsBtp().Routes, r.Route));
+                Assert.DoesNotContain("/envoi", r.Route, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain("facture-electronique", r.Route, StringComparison.OrdinalIgnoreCase);
+            }
+        });
+        Assert.Equal(ActionsDroits.Creer, Specialisation.Outil("creer_avoir")!.Action);
+        Assert.Contains("motif", Specialisation.Outil("creer_avoir")!.Schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()));
+        // Critère de fin du lot 23 : aucune route de validation, d'envoi ni de transmission dans la liste blanche du plafond.
+        var routes = PlafondMcp.RoutesEcriture(Specialisation).Select(r => r.Gabarit).ToList();
+        Assert.DoesNotContain(routes, g => new[] { "valider", "devalider", "envoyer", "envoi", "emettre", "transmettre", "rejeter", "annulation", "facture-electronique" }.Any(m => g.Contains(m, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    [Fact]
+    public void Avoir_brouillon_jamais_emettable_en_facture_electronique()
+    {
+        // A8 : l'émission d'un avoir exige une pièce validée valable (FE_NON_EMETTABLE) ; elle part de la validation humaine.
         Assert.False(EnvoiFactureBtp.Emettable(applicable: true, valable: false, null, null));
         foreach (var etat in new[] { EtatsEmissionFe.AEmettre, EtatsEmissionFe.Differee, EtatsEmissionFe.Echec, EtatsEmissionFe.HorsFlux })
             Assert.False(EnvoiFactureBtp.Emettable(applicable: true, valable: false, etat, null));
