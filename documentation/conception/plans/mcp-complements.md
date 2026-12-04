@@ -307,3 +307,15 @@ Chacun : agent `lot-dev`, modèle `opus`, fichiers pressentis `src/LogiBTP.Api/B
 ## Points ouverts (récapitulatif)
 
 L1 (forme du signal de troncature), L2a à L2d (article provisoire : recherche, validation de pièce, fusion, famille), L9 (valeur d'un pied), L18a, L18b (métré), L20 (outils de la commande), A1 à A8 (chaîne aval).
+
+## Décisions du 04/12/2026 sur les points ouverts
+
+- L2a à L2d : article provisoire visible dans la recherche de bibliothèque ; validation d'une pièce qui en contient un
+  avertie, non bloquée ; validation par levée du provisoire ou fusion avec un article existant ; famille choisie à la
+  validation.
+- L9 : la valeur d'un poste de pied (taux de remise, prorata, retenue) est modifiable par l'agent.
+- L18a, L18b : métré limité aux lignes de dimensions (sans formules ni variables), lu dans `lire_document`.
+- L20 : mêmes outils que le devis pour la commande brouillon, suffixés `_commande`.
+- L1 : tranché en cours de lot (sans casser les appelants actuels).
+- A1 à A8 : à trancher avant les lots 21 à 24.
+- Exécution : lots enchaînés sans validation intermédiaire, un commit par lot.
