@@ -63,7 +63,8 @@ Règles communes à tous les lots du cœur :
 - Tests : sans décalage, résultat inchangé pour les appelants actuels (client, cœur) ; décalage 50 rend la page suivante ; signal levé à 51 résultats, absent à 50.
 - Point `OUVERT` (L1) : forme du signal de troncature sans casser les appelants actuels (en-tête de réponse, ou enveloppe `{ elements, tronque }` seulement quand `decalage` est fourni).
 - Critère de fin : tests du module verts ; l'éditeur de devis et `rechercher_bibliotheque` actuels inchangés (recherche manuelle d'un élément dans le client).
-- Statut : `A FAIRE`
+- Tranché (L1) : enveloppe `{ elements, tronque }` seulement quand `decalage` est fourni ; sans `decalage`, tableau inchangé.
+- Statut : `FAIT`
 
 ## Lot 2 : Bibliothèque, article provisoire (`ele_provisoire`)
 

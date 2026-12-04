@@ -53,7 +53,9 @@ public static class Extensions
         g.MapPost("/recalcul", async (HttpContext http, ServiceBibliotheque s, CancellationToken ct) =>
             Results.Ok(new { elements_recalcules = await s.RecalculerElements("Coefficients en vigueur", Utilisateur.Depuis(http), ct) }));
 
-        g.MapGet("/elements", (string? recherche, int? bib, string? type, ServiceBibliotheque s, CancellationToken ct) => s.Rechercher(recherche, bib, type, ct));
+        // Sans `decalage` : tableau (appelants actuels) ; avec `decalage` : enveloppe { elements, tronque }.
+        g.MapGet("/elements", async (string? recherche, int? bib, string? type, int? decalage, ServiceBibliotheque s, CancellationToken ct) =>
+            decalage is { } d ? Results.Ok(await s.RechercherPage(recherche, bib, type, d, ct)) : Results.Ok(await s.Rechercher(recherche, bib, type, ct)));
         g.MapGet("/elements/{id:long}", (long id, ServiceBibliotheque s, CancellationToken ct) => s.Element(id, ct));
         g.MapGet("/appel", (string code, string? bib, ServiceBibliotheque s, CancellationToken ct) => s.Appel(code, bib, ct));
         g.MapGet("/elements/{id:long}/tarifs", (long id, ServiceBibliotheque s, CancellationToken ct) => s.Tarifs(id, ct));

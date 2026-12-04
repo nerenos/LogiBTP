@@ -200,3 +200,32 @@ describe('PA de référence et plan de mise à jour (jeu partagé avec PaReferen
     expect(Object.keys(ACTION_MAJ_PA)).toEqual(['PA_FIXE', 'TARIF', 'NOUVEAU_TARIF', 'AUCUNE']);
   });
 });
+
+describe('pagination de la recherche', () => {
+  const bibliotheques = [{ id: 1, code: 'GEN', libelle: 'G', defaut: true, ordre: 0 }];
+  const elements = (n) => Array.from({ length: n }, (_, i) => ({ id: i + 1, bib_id: 1, code: `E${String(i).padStart(3, '0')}`, type: 'ARTICLE', libelle: 'x', unite_stock: 'u' }));
+
+  it('sans décalage : tableau de 50 au plus', async () => {
+    const r = await new FournisseurBibliothequeMemoire({ bibliotheques, elements: elements(60) }).rechercher();
+    expect(Array.isArray(r)).toBe(true);
+    expect(r).toHaveLength(50);
+  });
+
+  it('décalage 0 avec 51 résultats : tronqué', async () => {
+    const r = await new FournisseurBibliothequeMemoire({ bibliotheques, elements: elements(51) }).rechercher({ decalage: 0 });
+    expect(r.elements).toHaveLength(50);
+    expect(r.tronque).toBe(true);
+  });
+
+  it('décalage 0 avec 50 résultats : non tronqué', async () => {
+    const r = await new FournisseurBibliothequeMemoire({ bibliotheques, elements: elements(50) }).rechercher({ decalage: 0 });
+    expect(r.elements).toHaveLength(50);
+    expect(r.tronque).toBe(false);
+  });
+
+  it('décalage 50 : page suivante', async () => {
+    const r = await new FournisseurBibliothequeMemoire({ bibliotheques, elements: elements(60) }).rechercher({ decalage: 50 });
+    expect(r.elements.map((e) => e.code)).toEqual(Array.from({ length: 10 }, (_, i) => `E${String(i + 50).padStart(3, '0')}`));
+    expect(r.tronque).toBe(false);
+  });
+});

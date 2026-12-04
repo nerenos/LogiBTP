@@ -168,6 +168,32 @@ public class FiltreChoixTests
     public void Specialise_l_element_ecarte_disparait_des_choix() => Assert.Equal(["A", "C"], new ServiceFiltre(true).Codes(Elements()));
 }
 
+/// <summary>Pagination de la recherche : même contrat que le fournisseur mémoire JS (page de 50, une ligne lue en plus).</summary>
+public class PaginationRechercheTests
+{
+    private static LogiBTP.Bibliotheque.Web.ElementRechercheDto Dto(int n)
+        => new(n, "GEN", $"E{n:000}", "ARTICLE", null, "", "u", null, null, null, null, 0m, 0m);
+
+    private static LogiBTP.Bibliotheque.Web.PageRechercheDto Page(int lues)
+        => LogiBTP.Bibliotheque.Web.ServiceBibliotheque.Paginer(Enumerable.Range(0, lues).ToList(), Dto);
+
+    [Fact]
+    public void Cinquante_et_un_resultats_levent_le_signal_et_rendent_cinquante()
+    {
+        var p = Page(51);
+        Assert.Equal(50, p.Elements.Count);
+        Assert.True(p.Tronque);
+    }
+
+    [Fact]
+    public void Cinquante_resultats_sans_signal()
+    {
+        var p = Page(50);
+        Assert.Equal(50, p.Elements.Count);
+        Assert.False(p.Tronque);
+    }
+}
+
 public class PaReferenceTests
 {
     private static JsonObject Jeu() => CasPartages.Lire(CasPartages.Chemin("modules", "bibliotheque", "tests", "cas", "04_mise_a_jour_pa.json"));

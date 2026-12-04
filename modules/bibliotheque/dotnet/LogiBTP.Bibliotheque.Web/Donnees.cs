@@ -286,6 +286,9 @@ public sealed record PosteElementDto(string? Niveau, string? Mode, string? Base,
 public sealed record ElementRechercheDto(long Id, string BibCode, string Code, string Type, string? Libelle, string LibelleHtml, string UniteStock,
     decimal? Pa, decimal? Pr, decimal? Pv, decimal? PvNet, decimal CoefFg, decimal CoefBenef);
 
+/// <summary>Page de la recherche d'éléments (avec <c>decalage</c>) : <c>Tronque</c> vrai s'il reste des éléments après la page.</summary>
+public sealed record PageRechercheDto(List<ElementRechercheDto> Elements, bool Tronque);
+
 // ---------------------------------------------------------------- PA de référence et mise à jour de la bibliothèque
 
 /// <summary>Demande de PA de référence : éléments (identifiants) et fournisseur éventuel de la pièce (tiers de l'annuaire).</summary>

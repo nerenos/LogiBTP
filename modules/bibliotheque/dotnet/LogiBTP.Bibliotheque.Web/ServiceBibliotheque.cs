@@ -724,6 +724,16 @@ public class ServiceBibliotheque(BibliothequeDbContext db, SpecialisationBibliot
     /// composition des ouvrages, appel dans les documents.
     /// </summary>
     public virtual async Task<List<ElementRechercheDto>> Rechercher(string? recherche, int? bibId, string? type, CancellationToken ct)
+        => (await RechercherPage(recherche, bibId, type, 0, ct)).Elements;
+
+    /// <summary>Taille d'une page de recherche d'éléments.</summary>
+    public const int TaillePageRecherche = 50;
+
+    /// <summary>
+    /// Une page de la recherche à partir de <paramref name="decalage"/> : on lit une ligne de plus que la page pour savoir
+    /// s'il en reste (<c>Tronque</c>), la ligne en trop n'est pas rendue.
+    /// </summary>
+    public virtual async Task<PageRechercheDto> RechercherPage(string? recherche, int? bibId, string? type, int decalage, CancellationToken ct)
     {
         var q = from e in FiltreChoix(db.Elements.AsNoTracking())
                 join b in db.Bibliotheques.AsNoTracking() on e.EleBibId equals b.BibId
@@ -737,8 +747,12 @@ public class ServiceBibliotheque(BibliothequeDbContext db, SpecialisationBibliot
             q = q.Where(x => EF.Functions.ILike(EF.Functions.Unaccent(x.e.EleCode + " " + (x.e.EleLibelle ?? "") + " " + (x.e.EleMotsCles ?? "") + " " + (x.e.EleCodeBarre ?? "")),
                 EF.Functions.Unaccent(motif)));
         }
-        return (await q.OrderBy(x => x.e.EleCode).Take(50).ToListAsync(ct))
-            .Select(x => new ElementRechercheDto(x.e.EleId, x.BibCode, x.e.EleCode, x.e.EleType, x.e.EleLibelle, x.e.EleLibelleHtml, x.e.EleUntStock,
-                x.e.ElePa, x.e.ElePr, x.e.ElePv, x.e.ElePvNet, x.e.EleCoefFg, x.e.EleCoefBenef)).ToList();
+        var lues = await q.OrderBy(x => x.e.EleCode).Skip(Math.Max(decalage, 0)).Take(TaillePageRecherche + 1).ToListAsync(ct);
+        return Paginer(lues, x => new ElementRechercheDto(x.e.EleId, x.BibCode, x.e.EleCode, x.e.EleType, x.e.EleLibelle, x.e.EleLibelleHtml, x.e.EleUntStock,
+            x.e.ElePa, x.e.ElePr, x.e.ElePv, x.e.ElePvNet, x.e.EleCoefFg, x.e.EleCoefBenef));
     }
+
+    /// <summary>Coupe les lignes lues (page + 1) : au plus une page rendue, signal de troncature si la ligne en trop existe.</summary>
+    public static PageRechercheDto Paginer<T>(List<T> lues, Func<T, ElementRechercheDto> versDto)
+        => new(lues.Take(TaillePageRecherche).Select(versDto).ToList(), lues.Count > TaillePageRecherche);
 }

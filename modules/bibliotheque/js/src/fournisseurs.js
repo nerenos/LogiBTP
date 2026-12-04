@@ -18,7 +18,7 @@ import { texteBrut, S, dateLocale, PROFIL, ErreurApi, appelApi } from '@logibtp/
 //   historique(eleId)                                     [{ id, date, auteur, commentaire, avant, apres }]
 //   element(id) / appel(code, bibCode)                  élément complet (unités, données techniques, prix, composition) ;
 //                                                        appel : « CODE » dans bibCode (défaut : bibliothèque par défaut), « BIB:CODE » ailleurs
-//   rechercher({ recherche, bib, type })                  [{ id, bib_code, code, type, libelle, libelle_html, unite_stock, pa, pr, pv, pv_net, coef_fg, coef_benef }]
+//   rechercher({ recherche, bib, type, decalage })                [{ id, bib_code, code, type, libelle, libelle_html, unite_stock, pa, pr, pv, pv_net, coef_fg, coef_benef }]
 //                                                         (chaque mot dans le code, le libellé, les mots-clés ou le code-barres)
 //   tarifsTiers(tiersId)                                 tarifs d'un fournisseur de l'annuaire, avec l'élément : [{ …tarif, ele_id, bib_code, code, element }]
 //   importerTarifs({ tiers_id, fournisseur, fichier, lignes, simulation })  → { crees, mises_a_jour, erreurs, lignes: [{ rang, ele_id, code, action, message }] }
@@ -64,13 +64,16 @@ export class FournisseurBibliothequeApi {
   historique(eleId) { return this.appel('GET', `/elements/${eleId}/historique`); }
   element(id) { return this.appel('GET', `/elements/${id}`); }
   appelCode(code, bibCode = null) { return this.appel('GET', `/appel?code=${encodeURIComponent(code)}${bibCode ? `&bib=${encodeURIComponent(bibCode)}` : ''}`); }
-  rechercher({ recherche = '', bib = null, type = null } = {}) {
-    const q = new URLSearchParams(Object.entries({ recherche, bib, type }).filter(([, v]) => v !== null && v !== '').map(([k, v]) => [k, String(v)]));
+  rechercher({ recherche = '', bib = null, type = null, decalage = null } = {}) {
+    const q = new URLSearchParams(Object.entries({ recherche, bib, type, decalage }).filter(([, v]) => v !== null && v !== '').map(([k, v]) => [k, String(v)]));
     return this.appel('GET', `/elements${q.size ? `?${q}` : ''}`);
   }
   tarifsTiers(tiersId) { return this.appel('GET', `/tarifs?tiers=${encodeURIComponent(tiersId)}`); }
   importerTarifs(d) { return this.appel('POST', '/tarifs/import', { simulation: true, ...d }); }
 }
+
+/** Taille d'une page de la recherche d'éléments (ServiceBibliotheque.TaillePageRecherche). */
+export const TAILLE_PAGE_RECHERCHE = 50;
 
 export const SCENARIOS_TOUS = ['FIXE', 'FOURNISSEUR_PRINCIPAL', 'DERNIER_PA', 'MEILLEUR_MIN', 'MEILLEUR_MAX', 'PMP'];
 
@@ -458,15 +461,18 @@ export class FournisseurBibliothequeMemoire {
     }).sort((a, b) => String(a.code).localeCompare(String(b.code)) || Number(b.principal) - Number(a.principal) || a.id - b.id);
   }
 
-  async rechercher({ recherche = '', bib = null, type = null } = {}) {
+  async rechercher({ recherche = '', bib = null, type = null, decalage = null } = {}) {
     const mots = String(recherche).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').split(/\s+/).filter(Boolean);
-    return structuredClone(this.elements
+    const lues = this.elements
       .filter((e) => e.actif !== false && (!bib || e.bib_id === Number(bib)) && (!type || e.type === type) && (this.filtreChoix?.(e) ?? true))
       .filter((e) => { const t = `${e.code} ${e.libelle ?? ''} ${e.mots_cles ?? ''} ${e.code_barre ?? ''}`.toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''); return mots.every((m) => t.includes(m)); })
-      .sort((a, b) => a.code.localeCompare(b.code)).slice(0, 50)
+      .sort((a, b) => a.code.localeCompare(b.code)).slice(Math.max(Number(decalage) || 0, 0), Math.max(Number(decalage) || 0, 0) + TAILLE_PAGE_RECHERCHE + 1);
+    const elements = structuredClone(lues.slice(0, TAILLE_PAGE_RECHERCHE)
       .map((e) => ({
         id: e.id, bib_code: this.bibs.find((b) => b.id === e.bib_id)?.code ?? '', code: e.code, type: e.type, libelle: e.libelle, libelle_html: e.libelle_html,
         unite_stock: e.unite_stock, pa: e.pa, pr: e.pr, pv: e.pv, pv_net: e.pv_net, coef_fg: e.coef_fg, coef_benef: e.coef_benef,
       })));
+    // Sans décalage : tableau (appelants actuels) ; avec décalage : enveloppe { elements, tronque } (lecture d'une ligne de plus que la page).
+    return decalage === null || decalage === undefined ? elements : { elements, tronque: lues.length > TAILLE_PAGE_RECHERCHE };
   }
 }
