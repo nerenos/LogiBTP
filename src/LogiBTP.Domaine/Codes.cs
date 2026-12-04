@@ -396,6 +396,14 @@ public static class ErreursMcpBtp
     public const string TvaInconnue = "MCP_TVA_INCONNUE";
     /// <summary>Taux de TVA désigné par valeur : plusieurs taux actifs du type ont cette valeur (désignation refusée, jamais devinée).</summary>
     public const string TvaAmbigue = "MCP_TVA_AMBIGUE";
+    /// <summary>Ligne libre : unité absente du référentiel des unités actives (ni code ni synonyme).</summary>
+    public const string UniteInconnue = "MCP_UNITE_INCONNUE";
+    /// <summary>Ligne libre : nature obligatoire, absente ou inconnue des natures actives de la bibliothèque.</summary>
+    public const string NatureInconnue = "MCP_NATURE_INCONNUE";
+    /// <summary>Ligne libre : prix de vente fixé obligatoire, absent ou négatif.</summary>
+    public const string PvAbsent = "MCP_PV_ABSENT";
+    /// <summary>Déboursé (PA) ou coefficient donné alors que le garde-fou COUTS est actif : refus explicite, jamais masqué.</summary>
+    public const string CoutsRefuses = "MCP_COUTS_REFUSES";
 }
 
 /// <summary>

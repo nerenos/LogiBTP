@@ -195,6 +195,48 @@ public static class OperationsLignesBtp
     private static ErreurOutilMcp Refus(string code, string message, JsonNode tauxDisponibles) =>
         new(422, code, message, new JsonObject { ["taux_disponibles"] = tauxDisponibles });
 
+    /// <summary>
+    /// Ligne libre (outil <c>ajouter_ligne_libre</c>) : ELEMENT sans article, prix de vente fixé. Désignation encodée (<c>HtmlEncode</c>),
+    /// unité du référentiel des unités actives (code ou synonyme, refus sinon), nature obligatoire parmi les natures actives (code),
+    /// PV fixé obligatoire. Déboursé (<c>pa</c>) et coefficients (<c>coef_fg</c>, <c>coef_benef</c>) facultatifs, refusés sous le
+    /// garde-fou COUTS (<paramref name="couts"/>) ; le serveur recalcule. TVA : <paramref name="tva"/> désignée, sinon <see cref="TauxParDefaut"/> à la pose.
+    /// </summary>
+    public static DocumentLigneBtp LigneLibre(IReadOnlyDictionary<string, JsonNode?> a, IReadOnlyList<Unite> unites, IReadOnlyList<NatureDto> natures, int? tva, bool couts)
+    {
+        var designation = Texte(a.GetValueOrDefault("designation"))?.Trim();
+        if (string.IsNullOrEmpty(designation) || designation.Length > DesignationMax) throw Refus(ErreursMcpBtp.Operation, $"Désignation attendue (1 à {DesignationMax} caractères)");
+        var quantite = a.GetValueOrDefault("quantite") is { } q ? Nombre(q) ?? throw Refus(ErreursMcpBtp.Operation, "Quantité invalide (nombre attendu)") : 1m;
+        var pv = Nombre(a.GetValueOrDefault("pv"));
+        if (pv is not decimal prix || prix < 0) throw Refus(ErreursMcpBtp.PvAbsent, "Prix de vente fixé attendu (pv, nombre positif ou nul)");
+        var couteux = new[] { "pa", "coef_fg", "coef_benef" }.Where(k => a.GetValueOrDefault(k) is not null).ToList();
+        if (couts && couteux.Count > 0)
+            throw new ErreurOutilMcp(422, ErreursMcpBtp.CoutsRefuses, $"Garde-fou COUTS actif : {string.Join(", ", couteux)} refusé(s) (déboursé et coefficients non modifiables)",
+                new JsonObject { ["arguments_refuses"] = new JsonArray([.. couteux.Select(k => (JsonNode?)k)]) });
+        decimal? Facultatif(string cle) => a.GetValueOrDefault(cle) is { } v ? Nombre(v) ?? throw Refus(ErreursMcpBtp.Operation, $"{cle} invalide (nombre attendu)") : null;
+
+        var saisie = Texte(a.GetValueOrDefault("unite"))?.Trim();
+        var unite = string.IsNullOrEmpty(saisie) ? null : unites.FirstOrDefault(u => u.UntActif
+            && (string.Equals(u.UntCode, saisie, StringComparison.OrdinalIgnoreCase) || u.UntSynonymes.Any(s => string.Equals(s, saisie, StringComparison.OrdinalIgnoreCase))));
+        if (unite is null)
+            throw new ErreurOutilMcp(422, ErreursMcpBtp.UniteInconnue, $"Unité {(string.IsNullOrEmpty(saisie) ? "absente" : $"« {saisie} » inconnue")} du référentiel des unités",
+                new JsonObject { ["unites_disponibles"] = new JsonArray([.. unites.Where(u => u.UntActif).Select(u => (JsonNode?)new JsonObject { ["code"] = u.UntCode, ["libelle"] = u.UntLibelle })]) });
+        var code = Texte(a.GetValueOrDefault("nature"))?.Trim();
+        var nature = string.IsNullOrEmpty(code) ? null : natures.FirstOrDefault(n => n.Actif && string.Equals(n.Code, code, StringComparison.OrdinalIgnoreCase));
+        if (nature is null)
+            throw new ErreurOutilMcp(422, ErreursMcpBtp.NatureInconnue, $"Nature {(string.IsNullOrEmpty(code) ? "obligatoire (nature)" : $"« {code} » inconnue")} : code d'une nature active attendu",
+                new JsonObject { ["natures_disponibles"] = new JsonArray([.. natures.Where(n => n.Actif).Select(n => (JsonNode?)new JsonObject { ["code"] = n.Code, ["libelle"] = n.Libelle })]) });
+
+        var ligne = new DocumentLigneBtp
+        {
+            LigTylId = TL.Element, LigLibelleHtml = WebUtility.HtmlEncode(designation), LigQte = quantite, LigUntCode = unite.UntCode, LigNatId = nature.Id,
+            LigPvFixe = true, LigPv = ArrondiCalcul.Arr6(prix), LigTvaId = tva,
+        };
+        if (Facultatif("pa") is decimal pa) ligne.LigPa = ArrondiCalcul.Arr6(pa);
+        if (Facultatif("coef_fg") is decimal fg) ligne.LigCoefFg = ArrondiCalcul.Arr6(fg);
+        if (Facultatif("coef_benef") is decimal benef) ligne.LigCoefBenef = ArrondiCalcul.Arr6(benef);
+        return ligne;
+    }
+
     /// <summary>Identifiant temporaire (négatif) d'une nouvelle ligne : sous tous ceux du document (lignes, métrés, variables).</summary>
     public static long NouvelId(DocumentCompletBtp d) =>
         Math.Min(0, d.Lignes.Select(l => l.LigId).Concat(d.Metres.Select(m => m.MtrId)).Concat(d.Variables.Select(v => v.VarId)).DefaultIfEmpty(0).Min()) - 1;

@@ -333,6 +333,10 @@ export const ERREUR_MCP_BTP = Object.freeze({
   VENTILATION_VIDE: 'MCP_VENTILATION_VIDE',
   TVA_INCONNUE: 'MCP_TVA_INCONNUE',
   TVA_AMBIGUE: 'MCP_TVA_AMBIGUE',
+  UNITE_INCONNUE: 'MCP_UNITE_INCONNUE',
+  NATURE_INCONNUE: 'MCP_NATURE_INCONNUE',
+  PV_ABSENT: 'MCP_PV_ABSENT',
+  COUTS_REFUSES: 'MCP_COUTS_REFUSES',
 });
 
 /** Motif d'une ligne retenue ou écartée par le filtre d'un ordre d'exécution (outil MCP preparer_ordre_execution, lot 9). */

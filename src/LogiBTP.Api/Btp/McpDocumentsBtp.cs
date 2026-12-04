@@ -40,6 +40,8 @@ public static class McpDocumentsBtp
     public const string RouteTypes = "/api/types-document";
     public const string RouteModeles = "/api/modeles-document";
     public const string RouteElement = "/api/bibliotheque/elements/{id}";
+    public const string RouteUnites = "/api/unites";
+    public const string RouteNatures = "/api/bibliotheque/natures";
 
     /// <summary>Nœuds de droits des outils (type exact : le classement ne dépend pas d'un droit sur un autre type).</summary>
     public static readonly string NoeudDevis = FamillesDocument.NoeudDroits(FamillesDocument.Vente, TypesDocument.VDevis);
@@ -310,6 +312,26 @@ public static class McpDocumentsBtp
         var contexte = new ContexteOperation(definition, x.Arguments);
         return await ModifierAsync(x, id, version is long v ? (int)v : null, null, definition, ct, operation: d => operation(d, contexte), ligneCreee: ligneCreee);
     });
+
+    // ------------------------------------------------------------------ ajouter_ligne_libre
+
+    /// <summary>
+    /// <c>ajouter_ligne_libre</c> : ligne de prix sans article de bibliothèque, prix de vente fixé (<see cref="OperationsLignesBtp.LigneLibre"/>).
+    /// Unités et natures lues avant le verrou : un refus de contenu ne prend pas le verrou de la pièce. Rend aussi le <c>lig_id</c> définitif.
+    /// </summary>
+    public static async Task<ReponseInterne> AjouterLigneLibreAsync(ExecutionOutil x, CancellationToken ct)
+    {
+        try
+        {
+            var unites = await LireAsync<List<Unite>>(x, RouteUnites, ct);
+            var natures = await LireAsync<List<NatureDto>>(x, RouteNatures, ct);
+            var couts = x.GardesFous.Contains(GardeFou.Couts);
+            return await OperationAsync(x, (d, c) =>
+                OperationsLignesBtp.Inserer(d, OperationsLignesBtp.LigneLibre(c.Arguments, unites, natures, c.TauxArgument(), couts), c.Arguments, c.Taux), ct);
+        }
+        catch (ErreurOutilMcp e) { return Erreur(e); }
+        catch (EchecAppel e) { return e.Reponse; }
+    }
 
     // ------------------------------------------------------------------ transformer
 

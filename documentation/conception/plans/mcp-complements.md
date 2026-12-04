@@ -126,7 +126,7 @@ Règles communes à tous les lots du cœur :
 - Règles : désignation encodée comme aujourd'hui (`HtmlEncode`) ; unité du référentiel des unités, refus sinon ; nature obligatoire ; TVA par valeur (lot 5) sinon `TauxParDefaut` ; PV fixé obligatoire ; PA et coefficients facultatifs, refusés sous COUTS (refus explicite, jamais masqué) ; `parent_id` ou `apres_id` ; réponse avec `lig_id`.
 - Tests : ligne libre posée sous un titre et rendue avec son `lig_id` ; unité inconnue refusée ; nature absente refusée ; PA sous COUTS refusé ; PA hors COUTS accepté et recalculé ; total recalculé par le serveur.
 - Critère de fin : tests verts ; une ligne libre posée par l'outil s'ouvre et se recalcule dans l'éditeur sans écart.
-- Statut : `A FAIRE`
+- Statut : `FAIT`
 
 ## Lot 7 : Cœur MCP, `ajouter_titre`
 

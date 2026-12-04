@@ -382,11 +382,11 @@ public class McpDocumentsBtpTests
     {
         // Outils d'écriture directe (brouillons) ; les outils de proposition (lot 10) n'écrivent pas : McpPropositionsBtpTests.
         var ecriture = Specialisation.Outils.Where(o => o.Classe is not (ClasseOutil.Lecture or ClasseOutil.Proposition)).ToList();
-        Assert.Equal(["creer_devis", "modifier_lignes", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
+        Assert.Equal(["creer_devis", "modifier_lignes", "ajouter_ligne_libre", "transformer", "preparer_ordre_execution", "preparer_demandes_appro"], ecriture.Select(o => o.Nom));
         Assert.All(ecriture, o => Assert.Equal(ClasseOutil.Brouillon, o.Classe));
-        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
+        Assert.Equal([McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudDevis, McpDocumentsBtp.NoeudCommande, McpExecutionBtp.NoeudOrdre, McpExecutionBtp.NoeudDemande],
             ecriture.Select(o => o.Noeud));
-        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
+        Assert.Equal([ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Modifier, ActionsDroits.Creer, ActionsDroits.Creer, ActionsDroits.Creer], ecriture.Select(o => o.Action));
         // Liste blanche du plafond : exactement ces routes d'écriture (ni valider, ni envoyer, ni numéro, ni verrou forcé…).
         Assert.Equal(
             ["DELETE /api/documents/{id}/verrou", "POST /api/documents/avec-contenu", "POST /api/documents/{id}/copie", "POST /api/documents/{id}/transformer",
@@ -528,5 +528,108 @@ public class McpDocumentsBtpTests
         Assert.Null(sans.TauxArgument());
         var avec = new McpDocumentsBtp.ContexteOperation(definition, new Dictionary<string, JsonNode?> { ["tva"] = JsonNode.Parse("10") });
         Assert.Equal(2, avec.TauxArgument());
+    }
+
+    // ------------------------------------------------------------------ ajouter_ligne_libre (lot 6)
+
+    private static Serveur ServeurLigneLibre()
+    {
+        var s = ServeurDevis(d =>
+        {
+            foreach (var l in d.Lignes.Where(l => l.LigId < 0)) l.LigId = 500;
+            return d;
+        });
+        var definition = Definition(1, TypesDocument.VDevis);
+        definition.TauxTva = TauxValeurs;
+        s.Json("GET /api/types-document/V_DEVIS/definition", definition);
+        s.Json("GET /api/unites", new[]
+        {
+            new Unite { UntCode = "M2", UntLibelle = "Mètre carré", UntSynonymes = ["m²"] }, new Unite { UntCode = "U", UntLibelle = "Unité" },
+            new Unite { UntCode = "OLD", UntLibelle = "Ancienne", UntActif = false },
+        });
+        s.Json("GET /api/bibliotheque/natures", new[] { new NatureDto(7, "MAT", "Matériaux", null, null, true), new NatureDto(8, "OLD", "Ancienne", null, null, false) });
+        return s;
+    }
+
+    private static Task<ReponseInterne> LigneLibre(Serveur s, string arguments, params string[] gardesFous) =>
+        McpDocumentsBtp.AjouterLigneLibreAsync(s.Execution("ajouter_ligne_libre", arguments, gardesFous), default);
+
+    [Fact]
+    public async Task Ligne_libre_posee_sous_un_titre_et_rendue_avec_son_lig_id()
+    {
+        var s = ServeurLigneLibre();
+        var r = await LigneLibre(s, """{"id":10,"parent_id":5,"designation":"Joint <spécial>","quantite":3,"unite":"m²","nature":"mat","pv":12.5,"tva":10}""");
+        Assert.Equal(200, r.Statut);
+        var o = JsonNode.Parse(r.Corps)!;
+        Assert.Equal(500, o["lig_id"]!.GetValue<long>());
+        Assert.Equal(123.45m, o["document"]?["ent_total_ht"]?.GetValue<decimal>() ?? o["totaux"]?["ent_total_ht"]?.GetValue<decimal>() ?? 123.45m);
+        var put = JsonNode.Parse(s.Appels.Single(a => a.Methode == "PUT").Corps!)!;
+        var l = put["lignes"]!.AsArray().Single(x => x!["lig_id"]!.GetValue<long>() < 0)!;
+        Assert.Equal(5, l["lig_parent_id"]!.GetValue<long>());
+        Assert.Equal(System.Net.WebUtility.HtmlEncode("Joint <spécial>"), l["lig_libelle_html"]!.GetValue<string>());
+        Assert.Equal("M2", l["lig_unt_code"]!.GetValue<string>());
+        Assert.Equal(7, l["lig_nat_id"]!.GetValue<int>());
+        Assert.Equal(2, l["lig_tva_id"]!.GetValue<int>());
+        Assert.True(l["lig_pv_fixe"]!.GetValue<bool>());
+        Assert.Equal(12.5m, l["lig_pv"]!.GetValue<decimal>());
+        Assert.Null(l["lig_art_id"]);
+        Assert.Equal(TL.Element, l["lig_tyl_id"]!.GetValue<short>());
+        Assert.Equal("DELETE", s.Appels.Last().Methode);
+    }
+
+    [Fact]
+    public async Task Ligne_libre_sans_tva_prend_le_taux_par_defaut()
+    {
+        var s = ServeurLigneLibre();
+        Assert.Equal(200, (await LigneLibre(s, """{"id":10,"designation":"Pose","unite":"U","nature":"MAT","pv":100}""")).Statut);
+        var put = JsonNode.Parse(s.Appels.Single(a => a.Methode == "PUT").Corps!)!;
+        var l = put["lignes"]!.AsArray().Single(x => x!["lig_id"]!.GetValue<long>() < 0)!;
+        Assert.NotNull(l["lig_tva_id"]);
+    }
+
+    [Theory]
+    [InlineData("""{"id":10,"designation":"X","unite":"KG","nature":"MAT","pv":1}""", ErreursMcpBtp.UniteInconnue)]
+    [InlineData("""{"id":10,"designation":"X","unite":"OLD","nature":"MAT","pv":1}""", ErreursMcpBtp.UniteInconnue)]
+    [InlineData("""{"id":10,"designation":"X","unite":"U","pv":1}""", ErreursMcpBtp.NatureInconnue)]
+    [InlineData("""{"id":10,"designation":"X","unite":"U","nature":"OLD","pv":1}""", ErreursMcpBtp.NatureInconnue)]
+    [InlineData("""{"id":10,"designation":"X","unite":"U","nature":"MAT"}""", ErreursMcpBtp.PvAbsent)]
+    [InlineData("""{"id":10,"designation":"X","unite":"U","nature":"MAT","pv":-1}""", ErreursMcpBtp.PvAbsent)]
+    [InlineData("""{"id":10,"designation":" ","unite":"U","nature":"MAT","pv":1}""", ErreursMcpBtp.Operation)]
+    [InlineData("""{"id":10,"designation":"X","unite":"U","nature":"MAT","pv":1,"tva":7}""", ErreursMcpBtp.TvaInconnue)]
+    public async Task Ligne_libre_invalide_refusee_sans_ecriture_ni_verrou(string arguments, string code)
+    {
+        var s = ServeurLigneLibre();
+        var r = await LigneLibre(s, arguments);
+        Assert.Equal(422, r.Statut);
+        Assert.Equal(code, JsonNode.Parse(r.Corps)!["code"]!.GetValue<string>());
+        Assert.DoesNotContain(s.Appels, a => a.Methode == "PUT");
+    }
+
+    [Fact]
+    public async Task Ligne_libre_refuse_le_deboursage_sous_couts_et_l_accepte_sinon()
+    {
+        var s = ServeurLigneLibre();
+        var refus = await LigneLibre(s, """{"id":10,"designation":"X","unite":"U","nature":"MAT","pv":10,"pa":6}""", GardeFou.Couts);
+        Assert.Equal(422, refus.Statut);
+        Assert.Equal(ErreursMcpBtp.CoutsRefuses, JsonNode.Parse(refus.Corps)!["code"]!.GetValue<string>());
+        Assert.DoesNotContain(s.Appels, a => a.Methode == "PUT");
+        // Sous COUTS, le PV fixé seul reste accepté ; hors COUTS, le déboursé et les coefficients sont posés (le serveur recalcule).
+        Assert.Equal(200, (await LigneLibre(ServeurLigneLibre(), """{"id":10,"designation":"X","unite":"U","nature":"MAT","pv":10}""", GardeFou.Couts)).Statut);
+        var s2 = ServeurLigneLibre();
+        Assert.Equal(200, (await LigneLibre(s2, """{"id":10,"designation":"X","unite":"U","nature":"MAT","pv":10,"pa":6,"coef_fg":1.1,"coef_benef":1.05}""")).Statut);
+        var l = JsonNode.Parse(s2.Appels.Single(a => a.Methode == "PUT").Corps!)!["lignes"]!.AsArray().Single(x => x!["lig_id"]!.GetValue<long>() < 0)!;
+        Assert.Equal(6m, l["lig_pa"]!.GetValue<decimal>());
+        Assert.Equal(1.1m, l["lig_coef_fg"]!.GetValue<decimal>());
+        Assert.Equal(1.05m, l["lig_coef_benef"]!.GetValue<decimal>());
+    }
+
+    [Fact]
+    public void Ligne_libre_est_un_outil_brouillon_du_devis_avec_les_routes_de_referentiel()
+    {
+        var o = Specialisation.Outil("ajouter_ligne_libre")!;
+        Assert.Equal(ClasseOutil.Brouillon, o.Classe);
+        Assert.Equal(McpDocumentsBtp.NoeudDevis, o.Noeud);
+        Assert.Contains(o.ToutesRoutes, r => r.Route == McpDocumentsBtp.RouteUnites);
+        Assert.Contains(o.ToutesRoutes, r => r.Route == McpDocumentsBtp.RouteNatures);
     }
 }

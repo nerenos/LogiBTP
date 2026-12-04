@@ -121,11 +121,24 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
     /// Outil d'une opération sur un devis brouillon : droit Modifier sur le nœud du devis, classe BROUILLON, routes de la modification
     /// de lignes ; exécution par <see cref="McpDocumentsBtp.OperationAsync"/>. Le nom donne la clé de texte <c>mcp_btp.outils.&lt;nom&gt;</c>.
     /// </summary>
-    internal static OutilMcp OutilOperation(string nom, JsonElement schema, Func<ExecutionOutil, CancellationToken, Task<ReponseInterne>> execution) =>
+    internal static OutilMcp OutilOperation(string nom, JsonElement schema, Func<ExecutionOutil, CancellationToken, Task<ReponseInterne>> execution,
+        params RouteOutil[] routesSupplementaires) =>
         new(nom, $"mcp_btp.outils.{nom}", schema, "PUT", McpDocumentsBtp.RouteDocument, McpDocumentsBtp.NoeudDevis, ActionsDroits.Modifier, ClasseOutil.Brouillon)
         {
-            TypeElement = "document", CleIdentifiant = "ent_id", Execution = execution, Routes = RoutesModification,
+            TypeElement = "document", CleIdentifiant = "ent_id", Execution = execution, Routes = [.. RoutesModification, .. routesSupplementaires],
         };
+
+    private static readonly JsonElement SchemaLigneLibre = SchemaOperation($$"""
+        "designation":{"type":"string","maxLength":{{OperationsLignesBtp.DesignationMax}},"description":"Libellé de la ligne (texte brut)"},
+        "quantite":{"type":"number","description":"Quantité (1 par défaut)"},
+        "unite":{"type":"string","description":"Unité du référentiel des unités (code, ex. M2, ML, U, H, FT) : refus si inconnue"},
+        "nature":{"type":"string","description":"Code d'une nature active de la bibliothèque (obligatoire : rentabilité, ordres d'exécution)"},
+        "pv":{"type":"number","minimum":0,"description":"Prix de vente unitaire HT fixé"},
+        "pa":{"type":"number","minimum":0,"description":"Déboursé unitaire (facultatif ; refusé si le garde-fou COUTS est actif)"},
+        "coef_fg":{"type":"number","description":"Coefficient de frais généraux (facultatif ; refusé sous COUTS)"},
+        "coef_benef":{"type":"number","description":"Coefficient de bénéfice (facultatif ; refusé sous COUTS)"},
+        {{ProprieteTva}}
+        """, position: true, "designation", "unite", "nature", "pv");
 
     private static readonly JsonElement SchemaOrdre = Schema("""
         {"type":"object","required":["marche_id"],"properties":{
@@ -228,6 +241,9 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         {
             TypeElement = "document", CleIdentifiant = "ent_id", Execution = McpDocumentsBtp.ModifierLignesAsync, Routes = RoutesModification,
         },
+        // Lot 6 (plans/mcp-complements.md) : ligne libre à prix de vente fixé ; unités et natures lues par leurs routes de référentiel.
+        OutilOperation("ajouter_ligne_libre", SchemaLigneLibre, McpDocumentsBtp.AjouterLigneLibreAsync,
+            new RouteOutil("GET", McpDocumentsBtp.RouteUnites), new RouteOutil("GET", McpDocumentsBtp.RouteNatures)),
         new("transformer", "mcp_btp.outils.transformer", SchemaId, "POST", McpDocumentsBtp.RouteTransformer, McpDocumentsBtp.NoeudCommande,
             ActionsDroits.Creer, ClasseOutil.Brouillon)
         {
