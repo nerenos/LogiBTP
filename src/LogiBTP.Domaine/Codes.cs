@@ -392,6 +392,10 @@ public static class ErreursMcpBtp
     public const string Destinataire = "MCP_DESTINATAIRE";
     /// <summary>Ventilation à appliquer sans aucune part ni réappro (rien à créer).</summary>
     public const string VentilationVide = "MCP_VENTILATION_VIDE";
+    /// <summary>Taux de TVA désigné par valeur absent des taux actifs du type de pièce (lot 5, plans/mcp-complements.md Q6).</summary>
+    public const string TvaInconnue = "MCP_TVA_INCONNUE";
+    /// <summary>Taux de TVA désigné par valeur : plusieurs taux actifs du type ont cette valeur (désignation refusée, jamais devinée).</summary>
+    public const string TvaAmbigue = "MCP_TVA_AMBIGUE";
 }
 
 /// <summary>

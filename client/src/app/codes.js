@@ -331,6 +331,8 @@ export const ERREUR_MCP_BTP = Object.freeze({
   DEJA_VALIDE: 'MCP_DEJA_VALIDE',
   DESTINATAIRE: 'MCP_DESTINATAIRE',
   VENTILATION_VIDE: 'MCP_VENTILATION_VIDE',
+  TVA_INCONNUE: 'MCP_TVA_INCONNUE',
+  TVA_AMBIGUE: 'MCP_TVA_AMBIGUE',
 });
 
 /** Motif d'une ligne retenue ou écartée par le filtre d'un ordre d'exécution (outil MCP preparer_ordre_execution, lot 9). */

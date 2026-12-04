@@ -89,6 +89,44 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
           "operations":{{SchemaOperations}} } }
         """);
 
+    /// <summary>
+    /// Schéma d'un outil d'une opération sur une pièce (lots 6 à 12) : <c>id</c> (pièce) et <c>version</c> (empreinte lue)
+    /// communs, <paramref name="proprietes"/> propres à l'opération (fragment JSON « "nom":{…},… », sans accolades), et
+    /// <c>parent_id</c> / <c>apres_id</c> si l'opération pose une ligne (<paramref name="position"/>). Jamais d'entête ni de statut libres.
+    /// </summary>
+    internal static JsonElement SchemaOperation(string proprietes, bool position, params string[] requis)
+    {
+        var obligatoires = string.Join(",", new[] { "id" }.Concat(requis).Select(r => $"\"{r}\""));
+        var emplacement = position ? ProprietesPosition + "," : "";
+        return Schema($$"""
+            {"type":"object","required":[{{obligatoires}}],"properties":{
+              "id":{"type":"integer","description":"Pièce brouillon (ent_id)"},
+              "version":{"type":"integer","description":"ent_version lue : refus 409 si la pièce a changé depuis"},
+              {{emplacement}}
+              {{proprietes}} } }
+            """);
+    }
+
+    private const string ProprietesPosition = """
+        "parent_id":{"type":"integer","description":"Titre ou section qui reçoit la ligne (à la fin) ; lig_id rendu par un appel précédent"},
+        "apres_id":{"type":"integer","description":"Placer après cette ligne (même parent)"}
+        """;
+
+    /// <summary>Taux de TVA d'une ligne, par valeur (propriété de schéma commune des outils de lignes : taux listés par lire_document).</summary>
+    internal const string ProprieteTva = """
+        "tva":{"type":["number","string"],"description":"Taux de TVA en valeur (20, 10, 5.5), parmi taux_tva_disponibles de lire_document ; sans valeur, taux par défaut de la tranche"}
+        """;
+
+    /// <summary>
+    /// Outil d'une opération sur un devis brouillon : droit Modifier sur le nœud du devis, classe BROUILLON, routes de la modification
+    /// de lignes ; exécution par <see cref="McpDocumentsBtp.OperationAsync"/>. Le nom donne la clé de texte <c>mcp_btp.outils.&lt;nom&gt;</c>.
+    /// </summary>
+    internal static OutilMcp OutilOperation(string nom, JsonElement schema, Func<ExecutionOutil, CancellationToken, Task<ReponseInterne>> execution) =>
+        new(nom, $"mcp_btp.outils.{nom}", schema, "PUT", McpDocumentsBtp.RouteDocument, McpDocumentsBtp.NoeudDevis, ActionsDroits.Modifier, ClasseOutil.Brouillon)
+        {
+            TypeElement = "document", CleIdentifiant = "ent_id", Execution = execution, Routes = RoutesModification,
+        };
+
     private static readonly JsonElement SchemaOrdre = Schema("""
         {"type":"object","required":["marche_id"],"properties":{
           "marche_id":{"type":"integer","description":"Marché (mar_id, lire_marche) dont les commandes valables sont filtrées"},
@@ -153,7 +191,7 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         // Lot 7 : pièce d'achat sous COUTS, prix et montants retirés (outil composé : type de la pièce lu).
         new("lire_document", "mcp_btp.outils.lire_document", SchemaId, "GET", McpDocumentsBtp.RouteDocument, "documents", ActionsDroits.Consulter, ClasseOutil.Lecture)
         {
-            TypeElement = "document", Routes = [new("GET", McpDocumentsBtp.RouteTypes)], Execution = McpDocumentsBtp.LireDocumentAsync,
+            TypeElement = "document", Routes = [new("GET", McpDocumentsBtp.RouteTypes), new("GET", McpDocumentsBtp.RouteDefinition)], Execution = McpDocumentsBtp.LireDocumentAsync,
         },
         new("lire_marche", "mcp_btp.outils.lire_marche", SchemaId, "GET", $"/api/fiches/{TypesFiche.Marche}/{{id}}", $"fiches/{TypesFiche.Marche}",
             ActionsDroits.Consulter, ClasseOutil.Lecture) { TypeElement = $"fiche/{TypesFiche.Marche}", CleIdentifiant = "id" },

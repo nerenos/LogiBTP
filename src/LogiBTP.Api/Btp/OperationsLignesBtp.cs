@@ -80,8 +80,7 @@ public static class OperationsLignesBtp
     {
         var ops = operations ?? [];
         if (ops.Count > OperationsMax) throw Refus(ErreursMcpBtp.Operation, $"Au plus {OperationsMax} opérations par appel");
-        var prochain = Math.Min(0, d.Lignes.Select(l => l.LigId).Concat(d.Metres.Select(m => m.MtrId)).Concat(d.Variables.Select(v => v.VarId))
-            .DefaultIfEmpty(0).Min()) - 1;
+        var prochain = NouvelId(d);
         for (var i = 0; i < ops.Count; i++)
         {
             if (ops[i] is not JsonObject o) throw Refus(ErreursMcpBtp.Operation, "Opération attendue sous forme d'objet", i);
@@ -164,10 +163,64 @@ public static class OperationsLignesBtp
     }
 
     /// <summary>
+    /// Taux de TVA désigné par valeur (« 20 », « 10 », « 5.5 », nombre ou texte) parmi les taux actifs du type : un seul taux
+    /// de cette valeur, sinon refus 422 (<see cref="ErreursMcpBtp.TvaInconnue"/> si aucun, <see cref="ErreursMcpBtp.TvaAmbigue"/>
+    /// si plusieurs), avec les taux disponibles en détails. Jamais deviné parmi plusieurs (autoliquidation, exonération à 0 %…).
+    /// Pour une ligne sans désignation, <see cref="TauxParDefaut"/> reste la règle.
+    /// </summary>
+    public static int ResoudreTaux(IReadOnlyList<TauxTva> taux, JsonNode? valeur)
+    {
+        var disponibles = new JsonArray([.. taux.Where(t => t.TtvActif).Select(t => (JsonNode?)DecrireTaux(t))]);
+        var v = Nombre(valeur) ?? throw Refus(ErreursMcpBtp.TvaInconnue, "Taux de TVA attendu en valeur (ex. 20, 10, 5.5)", disponibles);
+        var trouves = taux.Where(t => t.TtvActif && t.TtvTaux == v).ToList();
+        return trouves.Count switch
+        {
+            1 => trouves[0].TtvId,
+            0 => throw Refus(ErreursMcpBtp.TvaInconnue, $"Aucun taux de TVA actif à {v.ToString(CultureInfo.InvariantCulture)} % pour ce type de pièce", disponibles),
+            _ => throw Refus(ErreursMcpBtp.TvaAmbigue,
+                $"Plusieurs taux de TVA actifs à {v.ToString(CultureInfo.InvariantCulture)} % ({string.Join(", ", trouves.Select(t => t.TtvCode))}) : désignation refusée", disponibles),
+        };
+    }
+
+    /// <summary>Taux rendu à l'agent par <c>lire_document</c> et dans les refus de TVA : valeur à désigner, code, libellé, catégorie, taux par défaut.</summary>
+    public static JsonObject DecrireTaux(TauxTva t) => new()
+    {
+        ["taux"] = t.TtvTaux, ["ttv_code"] = t.TtvCode, ["ttv_libelle"] = t.TtvLibelle, ["ttv_categorie"] = t.TtvCategorie, ["ttv_defaut"] = t.TtvDefaut,
+    };
+
+    /// <summary>Taux de TVA actifs du type, tels que lus par <c>lire_document</c> (valeur à désigner dans les outils de lignes).</summary>
+    public static JsonArray TauxDisponibles(IEnumerable<TauxTva> taux) =>
+        new([.. taux.Where(t => t.TtvActif).OrderBy(t => t.TtvOrdre).Select(t => (JsonNode?)DecrireTaux(t))]);
+
+    private static ErreurOutilMcp Refus(string code, string message, JsonNode tauxDisponibles) =>
+        new(422, code, message, new JsonObject { ["taux_disponibles"] = tauxDisponibles });
+
+    /// <summary>Identifiant temporaire (négatif) d'une nouvelle ligne : sous tous ceux du document (lignes, métrés, variables).</summary>
+    public static long NouvelId(DocumentCompletBtp d) =>
+        Math.Min(0, d.Lignes.Select(l => l.LigId).Concat(d.Metres.Select(m => m.MtrId)).Concat(d.Variables.Select(v => v.VarId)).DefaultIfEmpty(0).Min()) - 1;
+
+    /// <summary>
+    /// Pose une ligne neuve (de nouveau <see cref="NouvelId"/> si son identifiant est nul) dans le document lu : position par
+    /// <c>parent_id</c> ou <c>apres_id</c> des arguments (sinon fin du corps, avant le pied), contexte de la tranche et TVA par
+    /// défaut. Base commune des outils d'une opération (un outil = un enregistrement, le serveur recalcule).
+    /// </summary>
+    public static DocumentLigneBtp Inserer(DocumentCompletBtp d, DocumentLigneBtp ligne, IReadOnlyDictionary<string, JsonNode?> arguments, IReadOnlyList<TauxTva> taux)
+    {
+        var position = new JsonObject { ["parent_id"] = arguments.GetValueOrDefault("parent_id")?.DeepClone(), ["apres_id"] = arguments.GetValueOrDefault("apres_id")?.DeepClone() };
+        var (parent, apres) = Position(d, position, null);
+        if (ligne.LigId == 0) ligne.LigId = NouvelId(d);
+        ligne.LigEntId = d.Document.EntId;
+        d.Lignes.Add(ligne);
+        Placer(d, ligne, parent, apres);
+        Contextualiser(d, ligne, taux);
+        return ligne;
+    }
+
+    /// <summary>
     /// Parent et rang d'insertion : après la ligne <c>apres_id</c> (même parent), dans la tranche <c>parent_id</c> (avant
     /// ses lignes de pied), sinon à la fin du corps (dernière section s'il y en a, avant le pied). Parent : titre ou section.
     /// </summary>
-    private static (long? Parent, long? Apres) Position(DocumentCompletBtp d, JsonObject o, int i)
+    private static (long? Parent, long? Apres) Position(DocumentCompletBtp d, JsonObject o, int? i)
     {
         var index = Index(d);
         if (Entier(o["apres_id"]) is long apres)

@@ -161,8 +161,10 @@ public class McpDocumentsBtpTests
         public readonly Dictionary<string, Func<string?, ReponseInterne>> Routes = [];
         public readonly List<(string Methode, string Chemin, string? Corps)> Appels = [];
 
-        public ExecutionOutil Execution(string outil, string arguments, params string[] gardesFous) =>
-            new(Specialisation.Outil(outil)!, ServiceMcp.Declares(Specialisation.Outil(outil)!, JsonNode.Parse(arguments)!.AsObject()
+        public ExecutionOutil Execution(string outil, string arguments, params string[] gardesFous) => Execution(Specialisation.Outil(outil)!, arguments, gardesFous);
+
+        public ExecutionOutil Execution(OutilMcp outil, string arguments, params string[] gardesFous) =>
+            new(outil, ServiceMcp.Declares(outil, JsonNode.Parse(arguments)!.AsObject()
                 .ToDictionary(kv => kv.Key, kv => kv.Value?.DeepClone())), gardesFous, (m, chemin, corps, _) =>
             {
                 Appels.Add((m, chemin, corps));
@@ -417,5 +419,114 @@ public class McpDocumentsBtpTests
         await Assert.ThrowsAsync<RouteNonDeclareeException>(() => x.EnvoyerAsync("POST", "/api/documents/10/valider", new JsonObject(), default));
         await Assert.ThrowsAsync<RouteNonDeclareeException>(() => x.EnvoyerAsync("DELETE", "/api/documents/10/verrou/force", null, default));
         Assert.Empty(s.Appels);
+    }
+
+    // ------------------------------------------------------------------ base commune des outils d'une opération (lot 5)
+
+    private static readonly List<TauxTva> TauxValeurs =
+    [
+        new() { TtvId = 1, TtvCode = "N20", TtvTaux = 20m, TtvDefaut = true }, new() { TtvId = 2, TtvCode = "N10", TtvTaux = 10m },
+        new() { TtvId = 3, TtvCode = "N55", TtvTaux = 5.5m }, new() { TtvId = 4, TtvCode = "A0", TtvTaux = 0m, TtvCategorie = "A" },
+        new() { TtvId = 5, TtvCode = "E0", TtvTaux = 0m, TtvCategorie = "E" }, new() { TtvId = 6, TtvCode = "ANC20", TtvTaux = 20m, TtvActif = false },
+    ];
+
+    [Theory]
+    [InlineData("20", 1)]
+    [InlineData("10", 2)]
+    [InlineData("5.5", 3)]
+    public void Tva_par_valeur_resolue_parmi_les_taux_actifs(string valeur, int attendu)
+    {
+        Assert.Equal(attendu, OperationsLignesBtp.ResoudreTaux(TauxValeurs, JsonValue.Create(valeur)));
+        Assert.Equal(attendu, OperationsLignesBtp.ResoudreTaux(TauxValeurs, JsonValue.Create(decimal.Parse(valeur, System.Globalization.CultureInfo.InvariantCulture))));
+    }
+
+    [Theory]
+    [InlineData("7", ErreursMcpBtp.TvaInconnue)]
+    [InlineData("abc", ErreursMcpBtp.TvaInconnue)]
+    [InlineData("0", ErreursMcpBtp.TvaAmbigue)]
+    public void Tva_absente_ou_ambigue_refusee_avec_les_taux_disponibles(string valeur, string code)
+    {
+        var e = Assert.Throws<ErreurOutilMcp>(() => OperationsLignesBtp.ResoudreTaux(TauxValeurs, JsonValue.Create(valeur)));
+        Assert.Equal(code, e.Code);
+        Assert.Equal(422, e.Statut);
+        Assert.Equal(5, e.Details!["taux_disponibles"]!.AsArray().Count);
+    }
+
+    [Fact]
+    public async Task Lire_document_liste_les_taux_de_tva_actifs_du_type()
+    {
+        var s = ServeurDevis();
+        s.Json("GET /api/types-document", new[] { new { tyd_id = 1, tyd_code = TypesDocument.VDevis, tyd_famille = FamillesDocument.Vente } });
+        var definition = Definition(1, TypesDocument.VDevis);
+        definition.TauxTva = TauxValeurs;
+        s.Json("GET /api/types-document/V_DEVIS/definition", definition);
+        var r = await McpDocumentsBtp.LireDocumentAsync(s.Execution("lire_document", """{"id":10}"""), default);
+        Assert.Equal(200, r.Statut);
+        var taux = JsonNode.Parse(r.Corps)![McpDocumentsBtp.CleTauxTva]!.AsArray();
+        Assert.Equal(["N20", "N10", "N55", "A0", "E0"], taux.Select(t => t!["ttv_code"]!.GetValue<string>()));
+        Assert.Equal(5.5m, taux[2]!["taux"]!.GetValue<decimal>());
+        Assert.True(taux[0]!["ttv_defaut"]!.GetValue<bool>());
+        Assert.Contains(s.Appels, a => a.Chemin == "/api/types-document/V_DEVIS/definition");
+        // Pièce lue inchangée par ailleurs.
+        Assert.NotNull(JsonNode.Parse(r.Corps)!["document"]);
+    }
+
+    /// <summary>Outil d'une opération construit par les aides communes (schéma id / version / position / TVA, routes de modification).</summary>
+    private static readonly OutilMcp OutilTest = SpecialisationMcpBtp.OutilOperation("ajouter_test",
+        SpecialisationMcpBtp.SchemaOperation(SpecialisationMcpBtp.ProprieteTva, position: true), (x, ct) => Task.FromResult(new ReponseInterne(200, "{}")));
+
+    [Fact]
+    public async Task Operation_enregistre_une_ligne_et_rend_son_lig_id_definitif()
+    {
+        // Le serveur simulé renumérote la ligne temporaire (négative) en 500 : lig_id rendu = identifiant définitif.
+        var s = ServeurDevis(d =>
+        {
+            foreach (var l in d.Lignes.Where(l => l.LigId < 0)) l.LigId = 500;
+            return d;
+        });
+        var definition = Definition(1, TypesDocument.VDevis);
+        definition.TauxTva = TauxValeurs;
+        s.Json("GET /api/types-document/V_DEVIS/definition", definition);
+        var x = s.Execution(OutilTest, """{"id":10,"version":3,"parent_id":5,"tva":"10","ent_std_id":9}""");
+        var r = await McpDocumentsBtp.OperationAsync(x, (d, c) =>
+        {
+            var l = OperationsLignesBtp.Inserer(d, new DocumentLigneBtp { LigTylId = TL.Element, LigQte = 2m, LigUntCode = "U", LigTvaId = c.TauxArgument() }, c.Arguments, c.Taux);
+            Assert.True(l.LigId < 0);
+        }, default);
+        Assert.Equal(200, r.Statut);
+        var o = JsonNode.Parse(r.Corps)!;
+        Assert.Equal(500, o["lig_id"]!.GetValue<long>());
+        // Posée sous le titre 5 avec la TVA désignée par valeur (10 % : taux 2, et non celui du titre) ; une version et un seul PUT.
+        var put = JsonNode.Parse(s.Appels.Single(a => a.Methode == "PUT").Corps!)!;
+        var posee = put["lignes"]!.AsArray().Single(l => l!["lig_id"]!.GetValue<long>() < 0)!;
+        Assert.Equal(5, posee["lig_parent_id"]!.GetValue<long>());
+        Assert.Equal(2, posee["lig_tva_id"]!.GetValue<int>());
+        Assert.DoesNotContain(x.Arguments.Keys, k => k.StartsWith("ent_", StringComparison.Ordinal));
+        Assert.Equal(3, put["document"]!["ent_version"]!.GetValue<int>());
+        Assert.Equal("DELETE", s.Appels.Last().Methode);
+    }
+
+    [Fact]
+    public async Task Operation_refusee_n_enregistre_rien_et_rend_le_verrou()
+    {
+        var s = ServeurDevis();
+        var x = s.Execution(OutilTest, """{"id":10,"parent_id":3}""");
+        var r = await McpDocumentsBtp.OperationAsync(x, (d, c) =>
+            OperationsLignesBtp.Inserer(d, new DocumentLigneBtp { LigTylId = TL.Element }, c.Arguments, c.Taux), default);
+        Assert.Equal(422, r.Statut);
+        Assert.Equal(ErreursMcpBtp.Ligne, JsonNode.Parse(r.Corps)!["code"]!.GetValue<string>());
+        Assert.DoesNotContain(s.Appels, a => a.Methode == "PUT");
+        Assert.Equal("DELETE", s.Appels.Last().Methode);
+    }
+
+    [Fact]
+    public void Contexte_d_operation_resout_la_tva_de_l_argument()
+    {
+        var definition = Definition(1, TypesDocument.VDevis);
+        definition.TauxTva = TauxValeurs;
+        var sans = new McpDocumentsBtp.ContexteOperation(definition, new Dictionary<string, JsonNode?>());
+        Assert.Null(sans.TauxArgument());
+        var avec = new McpDocumentsBtp.ContexteOperation(definition, new Dictionary<string, JsonNode?> { ["tva"] = JsonNode.Parse("10") });
+        Assert.Equal(2, avec.TauxArgument());
     }
 }

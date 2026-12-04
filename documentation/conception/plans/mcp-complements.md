@@ -115,7 +115,7 @@ Règles communes à tous les lots du cœur :
 - Règles JS / C# : parité des codes seulement.
 - Tests : `20`, `10`, `5.5` résolus ; valeur absente refusée ; valeur ambiguë refusée ; `lire_document` liste les taux ; `modifier_lignes` existant inchangé (tests actuels verts).
 - Critère de fin : tests verts ; aucune nouvelle valeur de `op` dans `modifier_lignes`.
-- Statut : `A FAIRE`
+- Statut : `FAIT`
 
 ## Lot 6 : Cœur MCP, `ajouter_ligne_libre`
 

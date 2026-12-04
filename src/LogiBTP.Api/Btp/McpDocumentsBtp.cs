@@ -232,7 +232,7 @@ public static class McpDocumentsBtp
     /// </summary>
     internal static async Task<JsonObject> ModifierAsync(ExecutionOutil x, long id, int? version, JsonArray? operations, DefinitionType definition,
         CancellationToken ct, Action<DocumentCompletBtp>? entete = null, long? copieDe = null,
-        Func<DocumentCompletBtp, IReadOnlyDictionary<long, long>>? correspondance = null)
+        Func<DocumentCompletBtp, IReadOnlyDictionary<long, long>>? correspondance = null, Action<DocumentCompletBtp>? operation = null, bool ligneCreee = false)
     {
         if (await AppelAsync(x, "GET", Chemin(RouteVerrou, id), null, ct) is JsonObject ouvert)
             throw new ErreurOutilMcp(409, ErreursMcpBtp.Verrou, $"Document ouvert en modification par {OperationsLignesBtp.Texte(ouvert["utilisateur"])}", ouvert.DeepClone());
@@ -250,19 +250,66 @@ public static class McpDocumentsBtp
                     new JsonObject { ["version_lue"] = v, ["version_serveur"] = lu.Document.EntVersion });
             }
             var avant = (lu.Document.EntStdId, lu.Document.EntVerrouille, lu.Document.EntNumero, lu.Document.EntIndice);
+            var idsAvant = lu.Lignes.Select(l => l.LigId).ToHashSet();
             entete?.Invoke(lu);
+            operation?.Invoke(lu);
             await AppliquerAsync(x, lu, correspondance is null ? operations : Traduire(operations, correspondance(lu)), definition, ct);
             var reponse = await AppelAsync(x, "PUT", Chemin(RouteDocument, id), JsonSerializer.SerializeToNode(lu, Json), ct);
             var enregistre = reponse?["document"].Deserialize<DocumentCompletBtp>(Json) ?? throw new EchecAppel(new ReponseInterne(500, ""));
             var apres = (enregistre.Document.EntStdId, enregistre.Document.EntVerrouille, enregistre.Document.EntNumero, enregistre.Document.EntIndice);
             if (apres != avant) throw new ErreurOutilMcp(409, ErreursMcpBtp.EnteteModifiee, "Statut, numéro, indice ou verrouillage changés par l'enregistrement");
-            return await ResumeAsync(x, enregistre, reponse as JsonObject, definition, ct, copieDe);
+            var resume = await ResumeAsync(x, enregistre, reponse as JsonObject, definition, ct, copieDe);
+            if (ligneCreee) resume["lig_id"] = LigneCreee(idsAvant, enregistre).LigId;
+            return resume;
         }
         finally
         {
             await x.EnvoyerAsync("DELETE", Chemin(RouteVerrou, id, "jeton=" + jeton), null, CancellationToken.None);
         }
     }
+
+    // ------------------------------------------------------------------ outils d'une opération (lots 5 à 12)
+
+    /// <summary>
+    /// Ligne créée par une opération, relue dans la pièce enregistrée (le serveur renumérote les identifiants temporaires) :
+    /// parmi les lignes absentes avant l'opération, la racine (celle dont le parent n'est pas nouveau), la première dans l'ordre
+    /// du document si l'opération en a posé plusieurs (ensemble, ouvrage). Aucune : refus 500 (l'enregistrement a perdu la ligne).
+    /// </summary>
+    internal static DocumentLigneBtp LigneCreee(IReadOnlySet<long> idsAvant, DocumentCompletBtp enregistre)
+    {
+        var nouvelles = enregistre.Lignes.Where(l => !idsAvant.Contains(l.LigId)).ToList();
+        var ids = nouvelles.Select(l => l.LigId).ToHashSet();
+        return nouvelles.Where(l => l.LigParentId is not long p || !ids.Contains(p)).OrderBy(l => l.LigChemin, StringComparer.Ordinal).ThenBy(l => l.LigOrdre).FirstOrDefault()
+            ?? throw new ErreurOutilMcp(500, ErreursMcpBtp.Ligne, "Ligne créée introuvable dans la pièce enregistrée");
+    }
+
+    /// <summary>Ce que reçoit l'opération d'un outil : définition du type de la pièce (taux de TVA, statuts) et arguments de l'appel.</summary>
+    public sealed record ContexteOperation(DefinitionType Definition, IReadOnlyDictionary<string, JsonNode?> Arguments)
+    {
+        public IReadOnlyList<TauxTva> Taux => Definition.TauxTva;
+
+        /// <summary>Taux de TVA désigné par valeur dans l'argument <paramref name="cle"/> (refus si absent ou ambigu) ; null si l'argument n'est pas donné.</summary>
+        public int? TauxArgument(string cle = "tva") =>
+            Arguments.GetValueOrDefault(cle) is { } v ? OperationsLignesBtp.ResoudreTaux(Taux, v) : null;
+    }
+
+    /// <summary>
+    /// Base commune des outils d'une opération (un outil par opération, plans/mcp-complements.md Q2) : verrou, lecture, empreinte de
+    /// version (argument <c>version</c> facultatif), <paramref name="operation"/> appliquée au document lu, PUT complet recalculé par
+    /// le serveur, entête contrôlée inchangée, verrou rendu. La réponse est celle de <see cref="ResumeAsync"/> ; avec
+    /// <paramref name="ligneCreee"/>, elle porte <c>lig_id</c> : l'identifiant définitif de la ligne créée (à réutiliser comme
+    /// <c>parent_id</c> / <c>apres_id</c> des appels suivants). Le type de la pièce visé est <paramref name="typeDocument"/> (devis par défaut).
+    /// Toute règle de calcul reste au serveur ; l'opération ne pose que des champs saisis.
+    /// </summary>
+    public static Task<ReponseInterne> OperationAsync(ExecutionOutil x, Action<DocumentCompletBtp, ContexteOperation> operation, CancellationToken ct,
+        string typeDocument = TypesDocument.VDevis, bool ligneCreee = true) => Executer(async () =>
+    {
+        var id = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("id")) ?? throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Pièce attendue (id)");
+        var version = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("version"));
+        var definition = await LireAsync<DefinitionType>(x, Chemin(RouteDefinition, typeDocument), ct);
+        var contexte = new ContexteOperation(definition, x.Arguments);
+        return await ModifierAsync(x, id, version is long v ? (int)v : null, null, definition, ct, operation: d => operation(d, contexte), ligneCreee: ligneCreee);
+    });
 
     // ------------------------------------------------------------------ transformer
 
@@ -318,18 +365,27 @@ public static class McpDocumentsBtp
         var id = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("id"));
         if (id is null) return Erreur(new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Document attendu (id)"));
         var r = await x.EnvoyerAsync("GET", Chemin(RouteDocument, id), null, ct);
-        if (r.Statut >= 400 || !x.GardesFous.Contains(GardeFou.Couts)) return r;
+        if (r.Statut >= 400) return r;
         var doc = JsonNode.Parse(r.Corps);
         var tyd = doc?["document"]?["ent_tyd_id"]?.GetValue<int>();
         var types = await x.EnvoyerAsync("GET", RouteTypes, null, ct);
         if (types.Statut >= 400) return types;
-        var famille = JsonNode.Parse(types.Corps)?.AsArray().OfType<JsonObject>()
-            .FirstOrDefault(t => t["tyd_id"]?.GetValue<int>() == tyd)?["tyd_famille"]?.GetValue<string>();
-        if (!FamillesDocument.EstAchat(famille)) return r;
-        var retirees = MasquerPrix(doc);
-        if (doc is JsonObject o) o["couts_masques"] = new JsonArray([.. retirees.Select(c => (JsonNode?)c)]);
+        var type = JsonNode.Parse(types.Corps)?.AsArray().OfType<JsonObject>().FirstOrDefault(t => t["tyd_id"]?.GetValue<int>() == tyd);
+        // Pièce d'achat sous COUTS : prix et montants retirés (les taux de TVA du type, eux, ne sont pas un coût).
+        if (x.GardesFous.Contains(GardeFou.Couts) && FamillesDocument.EstAchat(type?["tyd_famille"]?.GetValue<string>()) && doc is JsonObject achat)
+            achat["couts_masques"] = new JsonArray([.. MasquerPrix(doc).Select(c => (JsonNode?)c)]);
+        // Taux de TVA actifs du type : valeur à désigner dans les outils de lignes (lot 5, Q6).
+        if (doc is JsonObject o && type?["tyd_code"]?.GetValue<string>() is { } code)
+        {
+            var definition = await x.EnvoyerAsync("GET", Chemin(RouteDefinition, code), null, ct);
+            if (definition.Statut >= 400) return definition;
+            o[CleTauxTva] = OperationsLignesBtp.TauxDisponibles(JsonSerializer.Deserialize<DefinitionType>(definition.Corps, Json)?.TauxTva ?? []);
+        }
         return new ReponseInterne(r.Statut, doc!.ToJsonString());
     }
+
+    /// <summary>Clé de la réponse de <c>lire_document</c> qui liste les taux de TVA actifs du type de la pièce.</summary>
+    public const string CleTauxTva = "taux_tva_disponibles";
 
     // ------------------------------------------------------------------ réponse
 
