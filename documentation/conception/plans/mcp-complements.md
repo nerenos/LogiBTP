@@ -214,7 +214,7 @@ Règles communes à tous les lots du cœur :
 - Dépendances : aucune.
 - Tests : tiers sous TIERS / RGPD masqué ; affaire avec chargé d'affaires (`aff_responsable_ind_id`) ; ouvrage avec composition, déboursé retiré sous COUTS ; nœud refusé → 403.
 - Critère de fin : tests verts.
-- Statut : `A FAIRE`
+- Statut : `FAIT`
 
 ## Lot 15 : Cœur MCP, `proposer_article` et exécuteur `creer_article_provisoire`
 

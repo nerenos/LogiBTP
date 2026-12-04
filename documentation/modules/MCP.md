@@ -36,7 +36,8 @@ Référence lue à la demande (hors contexte par défaut). Les règles que le co
 - Autres : `GET /api/documents/{id}/origines` (pastille 🤖).
 
 ## Outils du catalogue (cœur BTP, `SpecialisationMcpBtp`)
-- LECTURE : `rechercher`, `lire_document`, `lire_marche`, `lire_chantier`, `rechercher_bibliotheque`, `lire_stock`, `lister_modeles`, `designer_tiers`, `proposer_ventilation` (calcul).
+- Fiches (lot 14 des compléments, nœud exact par type) : `lire_tiers` (`fiches/personne`, retiré sous TIERS ; sous RGPD un particulier n'est rendu que sous son code, IBAN / BIC / commentaires retirés), `lire_affaire` (chargé d'affaires `responsable_ind_id`), `lire_element` (composition d'un ouvrage lisible, prix d'achat, de revient, coefficients et prix des lignes retirés sous COUTS). Les pièces d'un chantier, d'une affaire ou d'un tiers se trouvent par `rechercher` (`filtres`) sur une vue de `lister_vues`, sans outil dédié.
+- LECTURE : `rechercher`, `lire_document`, `lire_marche`, `lire_chantier`, `lire_tiers`, `lire_affaire`, `lire_element`, `rechercher_bibliotheque`, `lister_vues`, `lire_stock`, `lister_modeles`, `designer_tiers`, `proposer_ventilation` (calcul).
 - BROUILLON (écriture bornée au plafond) : `creer_devis`, `modifier_lignes`, `transformer`, `preparer_ordre_execution`, `preparer_demandes_appro`.
 - PROPOSITION (validation humaine) : `proposer_validation`, `proposer_envoi`, `proposer_tiers`, `proposer_ventilation` (dépôt).
 - Exécuteurs de propositions : `valider_piece`, `appliquer_ventilation`, `envoyer_document`, `creer_tiers_provisoire`.

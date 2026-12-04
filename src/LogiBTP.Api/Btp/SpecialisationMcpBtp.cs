@@ -70,6 +70,56 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         return new ReponseInterne(r.Statut, page.ToJsonString());
     }
 
+    /// <summary>Codes de champs de la fiche d'un tiers rendus sensibles (la fiche porte des codes de champs, pas des colonnes).</summary>
+    private static readonly string[] ChampsTiersSensibles = ["iban", "bic", "commentaire", "rel_commentaire", "cli_encours_max", "rel_contact_ind_id", "cli_charge_ind_id"];
+
+    /// <summary>Codes de champs de coûts de la fiche d'un élément (prix d'achat, de revient, coefficients) ; la composition est filtrée par les clés de lignes.</summary>
+    private static readonly string[] ChampsElementCouts = ["pa_fixe", "dernier_pa", "pmp", "pa", "coef_fg", "pr", "coef_benef", "commentaire_prix"];
+
+    private static string? CleInsensible(JsonObject o, string nom) => o.Select(kv => kv.Key).FirstOrDefault(k => string.Equals(k, nom, StringComparison.OrdinalIgnoreCase));
+
+    private static JsonNode? Lire(JsonObject o, string nom) => CleInsensible(o, nom) is { } c ? o[c] : null;
+
+    private static async Task<(ReponseInterne Reponse, JsonObject? Fiche)> LireFicheAsync(ExecutionOutil x, CancellationToken ct)
+    {
+        if (!ServiceMcp.Requete(x.Outil, new Dictionary<string, JsonNode?>(x.Arguments), out var chemin, out _, out var manquant))
+            return (new ReponseInterne(422, new JsonObject { ["code"] = ErreurMcp.McpOutilParametre, ["details"] = manquant }.ToJsonString()), null);
+        var r = await x.EnvoyerAsync("GET", chemin, null, ct);
+        return (r, r.Statut < 400 ? JsonNode.Parse(r.Corps) as JsonObject : null);
+    }
+
+    /// <summary>
+    /// Fiche d'un tiers (lot 14). Sous TIERS ou RGPD, un particulier n'expose que son code (règle de designer_tiers, Q6) ;
+    /// un tiers non retrouvé par la désignation (inactif) est traité comme un particulier (prudence).
+    /// </summary>
+    public static async Task<ReponseInterne> LireTiersAsync(ExecutionOutil x, CancellationToken ct)
+    {
+        var (r, fiche) = await LireFicheAsync(x, ct);
+        if (fiche is null || !(x.GardesFous.Contains(GardeFou.Rgpd) || x.GardesFous.Contains(GardeFou.Tiers))) return r;
+        var id = Texte(x.Arguments.GetValueOrDefault("id"));
+        var d = await x.EnvoyerAsync("GET", $"{McpPropositionsBtp.RouteDesignation}?id={Uri.EscapeDataString(id ?? "")}&limite=1", null, ct);
+        var particulier = true;
+        if (d.Statut < 400 && JsonNode.Parse(d.Corps) is JsonArray { Count: > 0 } liste && liste[0] is JsonObject t)
+            particulier = Lire(t, "particulier")?.GetValue<bool>() ?? true;
+        if (!particulier) return r;
+        var code = Lire(fiche, "valeurs") is JsonObject v ? Lire(v, "code") : null;
+        return new ReponseInterne(r.Statut, new JsonObject
+        {
+            ["id"] = Lire(fiche, "id")?.DeepClone(),
+            ["valeurs"] = new JsonObject { ["code"] = code?.DeepClone() },
+            ["particulier"] = true,
+        }.ToJsonString());
+    }
+
+    /// <summary>Fiche d'un élément de bibliothèque (lot 14) : composition d'un ouvrage rendue lisible (objet) pour que les prix de ses lignes soient retirés sous COUTS.</summary>
+    public static async Task<ReponseInterne> LireElementAsync(ExecutionOutil x, CancellationToken ct)
+    {
+        var (r, fiche) = await LireFicheAsync(x, ct);
+        if (fiche is null) return r;
+        ElementsBibliotheque.RendreCompositionLisible(fiche);
+        return new ReponseInterne(r.Statut, fiche.ToJsonString());
+    }
+
     private static readonly JsonElement SchemaStock = Schema("""
         {"type":"object","required":["lieu"],"properties":{
           "lieu":{"type":"integer"},"date":{"type":"string","format":"date-time"},"zeros":{"type":"boolean"}}}
@@ -274,6 +324,21 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
             ActionsDroits.Consulter, ClasseOutil.Lecture) { TypeElement = $"fiche/{TypesFiche.Marche}", CleIdentifiant = "id" },
         new("lire_chantier", "mcp_btp.outils.lire_chantier", SchemaId, "GET", $"/api/fiches/{TypesFiche.Chantier}/{{id}}", $"fiches/{TypesFiche.Chantier}",
             ActionsDroits.Consulter, ClasseOutil.Lecture) { TypeElement = $"fiche/{TypesFiche.Chantier}", CleIdentifiant = "id" },
+        // Lot 14 : fiches par type (nœud exact), garde-fous propres à chaque outil ; les pièces d'un chantier / affaire / tiers passent par rechercher + vue filtrée.
+        new("lire_tiers", "mcp_btp.outils.lire_tiers", SchemaId, "GET", $"/api/fiches/{TypesFiche.Personne}/{{id}}", $"fiches/{TypesFiche.Personne}",
+            ActionsDroits.Consulter, ClasseOutil.Lecture)
+        {
+            TypeElement = $"fiche/{TypesFiche.Personne}", CleIdentifiant = "id", Execution = LireTiersAsync, Routes = [new("GET", McpPropositionsBtp.RouteDesignation)],
+            ClesSensibles = new Dictionary<string, IReadOnlyList<string>> { [GardeFou.Tiers] = ChampsTiersSensibles, [GardeFou.Rgpd] = ChampsTiersSensibles },
+        },
+        new("lire_affaire", "mcp_btp.outils.lire_affaire", SchemaId, "GET", $"/api/fiches/{TypesFiche.Affaire}/{{id}}", $"fiches/{TypesFiche.Affaire}",
+            ActionsDroits.Consulter, ClasseOutil.Lecture) { TypeElement = $"fiche/{TypesFiche.Affaire}", CleIdentifiant = "id" },
+        new("lire_element", "mcp_btp.outils.lire_element", SchemaId, "GET", $"/api/fiches/{TypesFiche.Element}/{{id}}", $"fiches/{TypesFiche.Element}",
+            ActionsDroits.Consulter, ClasseOutil.Lecture)
+        {
+            TypeElement = $"fiche/{TypesFiche.Element}", CleIdentifiant = "id", Execution = LireElementAsync,
+            ClesSensibles = new Dictionary<string, IReadOnlyList<string>> { [GardeFou.Couts] = ChampsElementCouts },
+        },
         new("rechercher_bibliotheque", "mcp_btp.outils.rechercher_bibliotheque", SchemaBibliotheque, "GET", "/api/bibliotheque/elements", "bibliotheque",
             ActionsDroits.Consulter, ClasseOutil.Lecture)
         {
@@ -474,6 +539,9 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
             or "proposer_validation" or "proposer_envoi" => long.TryParse(Texte(element["ent_id"]), out var p) && p > 0 ? AdressesApp.UrlDocument(p) : null,
         "lire_marche" => Texte(element["id"]) is { Length: > 0 } m ? AdressesApp.UrlFiche(TypesFiche.Marche, m) : null,
         "lire_chantier" => Texte(element["id"]) is { Length: > 0 } c ? AdressesApp.UrlFiche(TypesFiche.Chantier, c) : null,
+        "lire_tiers" => Texte(element["id"]) is { Length: > 0 } t ? AdressesApp.UrlFiche(TypesFiche.Personne, t) : null,
+        "lire_affaire" => Texte(element["id"]) is { Length: > 0 } af ? AdressesApp.UrlFiche(TypesFiche.Affaire, af) : null,
+        "lire_element" => Texte(element["id"]) is { Length: > 0 } el ? AdressesApp.UrlFiche(TypesFiche.Element, el) : null,
         "rechercher_bibliotheque" => Texte(element["id"]) is { Length: > 0 } e ? AdressesApp.UrlFiche(TypesFiche.Element, e) : null,
         "lire_stock" => Texte(element["ele_id"]) is { Length: > 0 } a ? AdressesApp.UrlFiche(TypesFiche.Element, a) : null,
         "designer_tiers" => Texte(element["per_id"]) is { Length: > 0 } p ? AdressesApp.UrlFiche(TypesFiche.Personne, p) : null,

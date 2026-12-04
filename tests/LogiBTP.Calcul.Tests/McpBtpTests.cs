@@ -120,7 +120,7 @@ public class McpBtpTests
     public void Outils_de_lecture_declares_dans_les_droits_avec_description_et_parametres()
     {
         var lecture = Specialisation.Outils.Where(o => o.Classe == ClasseOutil.Lecture).ToList();
-        Assert.Equal(["rechercher", "lire_document", "lire_marche", "lire_chantier", "rechercher_bibliotheque", "lister_vues", "lire_stock", "lister_modeles", "designer_tiers",
+        Assert.Equal(["rechercher", "lire_document", "lire_marche", "lire_chantier", "lire_tiers", "lire_affaire", "lire_element", "rechercher_bibliotheque", "lister_vues", "lire_stock", "lister_modeles", "designer_tiers",
              "proposer_ventilation"], lecture.Select(o => o.Nom));
         var routes = new SpecialisationDroitsBtp().Routes;
         foreach (var o in lecture)
@@ -140,6 +140,105 @@ public class McpBtpTests
         }
         Assert.Equal(SpecialisationMcpBtp.TaillePageMax, Specialisation.Outil("rechercher")!.LimiteMax);
         Assert.Equal(ModulesFacultatifs.Mcp, Specialisation.Module);
+    }
+
+    private static ExecutionOutil Fiches(string outil, string[] gardes, Dictionary<string, string> reponses, List<string> chemins, long id = 5)
+    {
+        Task<ReponseInterne> Envoyer(string m, string chemin, string? corps, CancellationToken _)
+        {
+            chemins.Add(chemin);
+            var cle = reponses.Keys.First(k => chemin.StartsWith(k, StringComparison.Ordinal));
+            return Task.FromResult(new ReponseInterne(200, reponses[cle]));
+        }
+        return new ExecutionOutil(Specialisation.Outil(outil)!, new Dictionary<string, JsonNode?> { ["id"] = id }, gardes, Envoyer);
+    }
+
+    private const string FicheMorale = """{"id":"5","valeurs":{"code":"T5","raison_sociale":"ACME","iban":"FR76","commentaire":"x"}}""";
+
+    /// <summary>Lot 14 : fiche d'un tiers, masquée sous RGPD pour un particulier (code seul) ; une personne morale perd ses champs sensibles.</summary>
+    [Fact]
+    public async Task Lire_tiers_particulier_masque_sous_garde_fou()
+    {
+        var outil = Specialisation.Outil("lire_tiers")!;
+        Assert.Equal("/api/fiches/personne/{id}", outil.Route);
+        Assert.Equal("fiches/personne", outil.Noeud);
+        var fiche = """{"id":"5","valeurs":{"code":"T000017","raison_sociale":"M. ABEL Antoine","iban":"FR76","commentaire":"extension"}}""";
+        var chemins = new List<string>();
+        var part = await SpecialisationMcpBtp.LireTiersAsync(Fiches("lire_tiers", [GardeFou.Rgpd], new() { ["/api/fiches/"] = fiche, [McpPropositionsBtp.RouteDesignation] = """[{"perId":5,"perCode":"T000017","particulier":true}]""" }, chemins), default);
+        var n = JsonNode.Parse(part.Corps)!;
+        Assert.True(n["particulier"]!.GetValue<bool>());
+        Assert.Equal("T000017", n["valeurs"]!["code"]!.GetValue<string>());
+        Assert.DoesNotContain("ABEL", part.Corps);
+        Assert.DoesNotContain("FR76", part.Corps);
+
+        var morale = await SpecialisationMcpBtp.LireTiersAsync(Fiches("lire_tiers", [GardeFou.Rgpd], new() { ["/api/fiches/"] = FicheMorale, [McpPropositionsBtp.RouteDesignation] = """[{"perId":5,"particulier":false}]""" }, chemins), default);
+        Assert.Contains("ACME", morale.Corps);
+        var filtre = FiltreSensible.Filtrer(JsonNode.Parse(morale.Corps), FiltreSensible.Cles([GardeFou.Rgpd], Specialisation.ClesSensibles, outil.ClesSensibles), new HashSet<string>());
+        Assert.DoesNotContain("FR76", filtre.Reponse!.ToJsonString());
+        Assert.Contains("ACME", filtre.Reponse!.ToJsonString());
+
+        // Sans garde-fou : fiche telle que rendue, sans appel de désignation.
+        var libre = new List<string>();
+        var tout = await SpecialisationMcpBtp.LireTiersAsync(Fiches("lire_tiers", [], new() { ["/api/fiches/"] = fiche }, libre), default);
+        Assert.Contains("ABEL", tout.Corps);
+        Assert.Single(libre);
+        Assert.Equal("/fiche/personne/5", Specialisation.Adresse(outil, new JsonObject { ["id"] = "5" }));
+    }
+
+    /// <summary>Lot 14 : nœud exact par type, refusé sans droit ou sous TIERS (403 côté module Droits, outil retiré du catalogue).</summary>
+    [Fact]
+    public void Lire_fiches_noeud_exact_et_refus()
+    {
+        var options = new OptionsDelegation(null, Specialisation.NoeudsRetenus, Specialisation.Interdits);
+        var plafond = new PlafondDelegation(ModelePlafond.Lecture);
+        var profil = new DroitsMcp(false, new Dictionary<string, IReadOnlyDictionary<string, string>> { ["fiches/affaire"] = Tout(ActionsDroits.Consulter), ["fiches/personne"] = Tout(ActionsDroits.Consulter) });
+        foreach (var (nom, noeud) in new[] { ("lire_tiers", "fiches/personne"), ("lire_affaire", "fiches/affaire"), ("lire_element", "fiches/element") })
+            Assert.Equal(noeud, Specialisation.Outil(nom)!.Noeud);
+        OutilAgent Outil(string nom) => new(Specialisation.Outil(nom)!.Noeud, ActionsDroits.Consulter);
+        Assert.Equal(ClasseOutil.Lecture, ReglesDelegation.ClasserOutil(Outil("lire_affaire"), profil, plafond, [], options));
+        Assert.Equal(ClasseOutil.Interdit, ReglesDelegation.ClasserOutil(Outil("lire_element"), profil, plafond, [], options));
+        Assert.Equal(ClasseOutil.Interdit, ReglesDelegation.ClasserOutil(Outil("lire_tiers"), profil, plafond, [GardeFou.Tiers], options));
+    }
+
+    /// <summary>Lot 14 : affaire avec son chargé d'affaires (aff_responsable_ind_id, code de champ responsable_ind_id) rendue telle quelle.</summary>
+    [Fact]
+    public async Task Lire_affaire_avec_charge_d_affaires()
+    {
+        var outil = Specialisation.Outil("lire_affaire")!;
+        var x = Fiches("lire_affaire", [], new() { ["/api/fiches/affaire/"] = """{"id":"8","valeurs":{"code":"AFF-1","responsable_ind_id":12}}""" }, new(), 8);
+        Assert.True(ServiceMcp.Requete(outil, new Dictionary<string, JsonNode?> { ["id"] = 8 }, out var chemin, out _, out _));
+        Assert.Equal("/api/fiches/affaire/8", chemin);
+        var r = await x.EnvoyerAsync("GET", chemin, null, default);
+        Assert.Equal(12, JsonNode.Parse(r.Corps)!["valeurs"]!["responsable_ind_id"]!.GetValue<int>());
+        Assert.Equal("/fiche/affaire/8", Specialisation.Adresse(outil, new JsonObject { ["id"] = "8" }));
+    }
+
+    /// <summary>Lot 14 : ouvrage avec composition (texte JSON) ; sous COUTS, déboursé, coefficients et prix des lignes retirés, prix de vente gardé.</summary>
+    [Fact]
+    public async Task Lire_element_ouvrage_composition_sans_couts()
+    {
+        var outil = Specialisation.Outil("lire_element")!;
+        var fiche = new JsonObject
+        {
+            ["id"] = "3",
+            ["valeurs"] = new JsonObject
+            {
+                ["code"] = "OUV1", ["type"] = "OUVRAGE", ["pv"] = 100, ["pa"] = 60, ["pr"] = 66, ["coef_fg"] = 1.1, ["coef_benef"] = 1.2,
+                ["composition"] = """{"mode":"V","lignes":[{"lig_id":1,"lig_designation":"Béton","lig_quantite":2,"lig_pa":30,"lig_pr":33,"lig_pv":50,"lig_montant_pa":60}]}""",
+            },
+        };
+        var reponses = new Dictionary<string, string> { ["/api/fiches/element/"] = fiche.ToJsonString() };
+        var r = await SpecialisationMcpBtp.LireElementAsync(Fiches("lire_element", [GardeFou.Couts], reponses, new(), 3), default);
+        var lisible = JsonNode.Parse(r.Corps)!;
+        Assert.IsType<JsonArray>(lisible["valeurs"]!["composition"]!["lignes"]);
+        var f = FiltreSensible.Filtrer(lisible, FiltreSensible.Cles([GardeFou.Couts], Specialisation.ClesSensibles, outil.ClesSensibles), new HashSet<string>());
+        var texte = f.Reponse!.ToJsonString();
+        foreach (var c in new[] { "\"pa\"", "\"pr\"", "\"coef_fg\"", "\"coef_benef\"", "lig_pa", "lig_pr", "lig_montant_pa" }) Assert.DoesNotContain(c, texte);
+        Assert.Equal(100, f.Reponse!["valeurs"]!["pv"]!.GetValue<int>());
+        Assert.Equal(50, f.Reponse!["valeurs"]!["composition"]!["lignes"]![0]!["lig_pv"]!.GetValue<int>());
+        var libre = FiltreSensible.Filtrer(lisible, FiltreSensible.Cles([], Specialisation.ClesSensibles, outil.ClesSensibles), new HashSet<string>());
+        Assert.Empty(libre.ClesRetirees);
+        Assert.Equal("/fiche/element/3", Specialisation.Adresse(outil, new JsonObject { ["id"] = "3" }));
     }
 
     /// <summary>Lot 13 : deux pages de bibliothèque (décalage toujours transmis, suite et signal de troncature).</summary>
