@@ -423,9 +423,35 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
             TypeElement = "document", CleIdentifiant = "ent_id", Execution = McpDocumentsBtp.CreerSituationAsync,
             Routes = [new("GET", McpDocumentsBtp.RouteDocument), new("GET", McpDocumentsBtp.RouteDefinition), new("GET", McpDocumentsBtp.RouteAvertissements)],
         },
-        OutilOperationSur("saisir_avancement" + SuffixeSituation, McpDocumentsBtp.NoeudSituation, SchemaAvancement, McpDocumentsBtp.SaisirAvancementAsync),
-        OutilOperationSur("modifier_designation" + SuffixeSituation, McpDocumentsBtp.NoeudSituation, SchemaDesignation, McpDocumentsBtp.ModifierDesignationAsync),
+        OutilOperationSur("saisir_avancement" + SuffixeSituation, McpDocumentsBtp.NoeudSituation, SchemaAvancement, (x, ct) => McpDocumentsBtp.SaisirAvancementAsync(x, ct)),
+        OutilOperationSur("modifier_designation" + SuffixeSituation, McpDocumentsBtp.NoeudSituation, SchemaDesignation, (x, ct) => McpDocumentsBtp.ModifierDesignationAsync(x, ct)),
         OutilOperationSur("ajouter_texte" + SuffixeSituation, McpDocumentsBtp.NoeudSituation, SchemaTexte, (x, ct) => McpDocumentsBtp.AjouterTexteAsync(x, ct, TypesDocument.VSituation)),
+    ];
+
+    // ------------------------------------------------------------------ facture brouillon (lot 22, A3 / A7 / A8)
+
+    /// <summary>Suffixe des outils d'une facture (d'avancement) brouillon (L22).</summary>
+    public const string SuffixeFacture = "_facture";
+
+    private static readonly JsonElement SchemaCreerFacture = Schema("""
+        {"type":"object","required":["id"],"properties":{"id":{"type":"integer","description":"Commande client ou situation de travaux VALIDÉE (ent_id) dont on tire la facture brouillon ; jamais un brouillon, jamais de facture sans origine"}}}
+        """);
+
+    /// <summary>
+    /// Outils d'une facture d'avancement brouillon (L22) : création depuis une commande ou une situation validée, avancement d'une ligne (% ou
+    /// quantité cumulée, jamais un prix), désignation, texte. Nœud <c>documents/V/V_FACTURE_AVT</c> ; aucune route de validation.
+    /// </summary>
+    private static readonly OutilMcp[] OutilsFacture =
+    [
+        new("creer" + SuffixeFacture, "mcp_btp.outils.creer" + SuffixeFacture, SchemaCreerFacture, "POST", McpDocumentsBtp.RouteTransformer, McpDocumentsBtp.NoeudFacture,
+            ActionsDroits.Creer, ClasseOutil.Brouillon)
+        {
+            TypeElement = "document", CleIdentifiant = "ent_id", Execution = McpDocumentsBtp.CreerFactureAsync,
+            Routes = [new("GET", McpDocumentsBtp.RouteDocument), new("GET", McpDocumentsBtp.RouteDefinition), new("GET", McpDocumentsBtp.RouteAvertissements)],
+        },
+        OutilOperationSur("saisir_avancement" + SuffixeFacture, McpDocumentsBtp.NoeudFacture, SchemaAvancement, (x, ct) => McpDocumentsBtp.SaisirAvancementAsync(x, ct, TypesDocument.VFactureAvt)),
+        OutilOperationSur("modifier_designation" + SuffixeFacture, McpDocumentsBtp.NoeudFacture, SchemaDesignation, (x, ct) => McpDocumentsBtp.ModifierDesignationAsync(x, ct, TypesDocument.VFactureAvt)),
+        OutilOperationSur("ajouter_texte" + SuffixeFacture, McpDocumentsBtp.NoeudFacture, SchemaTexte, (x, ct) => McpDocumentsBtp.AjouterTexteAsync(x, ct, TypesDocument.VFactureAvt)),
     ];
 
     public override IReadOnlyList<OutilMcp> Outils { get; } =
@@ -521,6 +547,8 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         .. OutilsCommande,
         // Lot 21 : situation brouillon depuis une commande validée (A1, A2, A7, A8).
         .. OutilsSituation,
+        // Lot 22 : facture brouillon depuis une commande ou une situation validée (A3, A7, A8).
+        .. OutilsFacture,
         // Lot 11 : suppression d'un brouillon de l'agent ; garde côté serveur (DELETE de la liste blanche), proposition sinon.
         new("supprimer_brouillon", "mcp_btp.outils.supprimer_brouillon", SchemaId, "DELETE", McpDocumentsBtp.RouteDocument, McpDocumentsBtp.NoeudDevis,
             ActionsDroits.Supprimer, ClasseOutil.Brouillon)
@@ -671,7 +699,7 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
     {
         "rechercher" => AdresseElement(Texte(element["_type"]), Texte(element["_id"])),
         "lire_document" => element["document"]?["ent_id"] is { } ent && long.TryParse(Texte(ent), out var id) ? AdressesApp.UrlDocument(id) : null,
-        "creer_devis" or "modifier_lignes" or "transformer" or "creer_situation" or "preparer_ordre_execution" or "preparer_demandes_appro" or "proposer_ventilation"
+        "creer_devis" or "modifier_lignes" or "transformer" or "creer_situation" or "creer_facture" or "preparer_ordre_execution" or "preparer_demandes_appro" or "proposer_ventilation"
             or "proposer_validation" or "proposer_envoi" => long.TryParse(Texte(element["ent_id"]), out var p) && p > 0 ? AdressesApp.UrlDocument(p) : null,
         "lire_marche" => Texte(element["id"]) is { Length: > 0 } m ? AdressesApp.UrlFiche(TypesFiche.Marche, m) : null,
         "lire_chantier" => Texte(element["id"]) is { Length: > 0 } c ? AdressesApp.UrlFiche(TypesFiche.Chantier, c) : null,

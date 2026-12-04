@@ -47,6 +47,7 @@ public static class McpDocumentsBtp
     public static readonly string NoeudDevis = FamillesDocument.NoeudDroits(FamillesDocument.Vente, TypesDocument.VDevis);
     public static readonly string NoeudCommande = FamillesDocument.NoeudDroits(FamillesDocument.Vente, TypesDocument.VCommande);
     public static readonly string NoeudSituation = FamillesDocument.NoeudDroits(FamillesDocument.Vente, TypesDocument.VSituation);
+    public static readonly string NoeudFacture = FamillesDocument.NoeudDroits(FamillesDocument.Vente, TypesDocument.VFactureAvt);
 
     private static readonly JsonSerializerOptions Json = OperationsLignesBtp.Json;
 
@@ -570,12 +571,40 @@ public static class McpDocumentsBtp
     });
 
     /// <summary><c>saisir_avancement_situation</c> : pourcentage cumulé ou quantité cumulée d'une ligne de la situation (<see cref="OperationsLignesBtp.SaisirAvancement"/>).</summary>
-    public static Task<ReponseInterne> SaisirAvancementAsync(ExecutionOutil x, CancellationToken ct) =>
-        OperationAsync(x, (d, c) => OperationsLignesBtp.SaisirAvancement(d, c.Arguments), ct, TypesDocument.VSituation, ligneCreee: false);
+    public static Task<ReponseInterne> SaisirAvancementAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VSituation) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.SaisirAvancement(d, c.Arguments), ct, typeDocument, ligneCreee: false);
 
     /// <summary><c>modifier_designation_situation</c> : objet de la situation (<see cref="OperationsLignesBtp.ModifierDesignation"/>).</summary>
-    public static Task<ReponseInterne> ModifierDesignationAsync(ExecutionOutil x, CancellationToken ct) =>
-        OperationAsync(x, (d, c) => OperationsLignesBtp.ModifierDesignation(d, c.Arguments), ct, TypesDocument.VSituation, ligneCreee: false);
+    public static Task<ReponseInterne> ModifierDesignationAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VSituation) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.ModifierDesignation(d, c.Arguments), ct, typeDocument, ligneCreee: false);
+
+    // ------------------------------------------------------------------ facture brouillon (lot 22)
+
+    /// <summary>
+    /// <c>creer_facture</c> (lot 22, A3) : facture d'avancement BROUILLON (<c>V_FACTURE_AVT</c>) depuis une commande client ou une situation de
+    /// travaux VALIDÉE, par la transformation du module Document. Jamais depuis un brouillon (SOURCE_NON_VALIDEE), jamais sans origine, jamais par
+    /// une règle à type intermédiaire (elle validerait d'office la pièce intermédiaire : devis → facture) ; une facture ne valide donc jamais
+    /// une commande ni une situation. Aucune validation, aucun envoi, aucune transmission électronique (A8 : le brouillon n'est pas transmissible).
+    /// </summary>
+    public static Task<ReponseInterne> CreerFactureAsync(ExecutionOutil x, CancellationToken ct) => Executer(async () =>
+    {
+        var id = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("id")) ?? throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Commande ou situation attendue (id)");
+        var source = await LireAsync<DocumentCompletBtp>(x, Chemin(RouteDocument, id), ct);
+        var facture = await LireAsync<DefinitionType>(x, Chemin(RouteDefinition, TypesDocument.VFactureAvt), ct);
+        var commande = await LireAsync<DefinitionType>(x, Chemin(RouteDefinition, TypesDocument.VCommande), ct);
+        var situation = await LireAsync<DefinitionType>(x, Chemin(RouteDefinition, TypesDocument.VSituation), ct);
+        var tydSource = source.Document.EntTydId;
+        if (tydSource != commande.Type.TydId && tydSource != situation.Type.TydId)
+            throw TypeNonPermis($"Le document {id} n'est ni une commande client ni une situation de travaux (pas de facture sans origine)");
+        if (!source.Document.EntVerrouille)
+            throw new ErreurOutilMcp(422, ErreursMcpBtp.SourceNonValidee, "La pièce source est un brouillon : seule une commande ou une situation validée se facture (proposer_validation)");
+        var regles = tydSource == commande.Type.TydId ? commande.Transformations : situation.Transformations;
+        var regle = regles.FirstOrDefault(t => t.TraSourceTydId == tydSource && t.TraCibleTydId == facture.Type.TydId);
+        if (regle is null || regle.TraIntermediaireTydId is not null) throw TypeNonPermis("Transformation vers la facture non permise sans validation d'une pièce intermédiaire");
+        var cible = await AppelAsync(x, "POST", Chemin(RouteTransformer, id), new JsonObject { ["cible_tyd_id"] = facture.Type.TydId }, ct);
+        var cree = cible.Deserialize<DocumentCompletBtp>(Json) ?? throw new EchecAppel(new ReponseInterne(500, ""));
+        return await ResumeAsync(x, cree, null, facture, ct);
+    });
 
     /// <summary>Code du refus du module Document (<c>TransformationService</c>) : options et variantes non traitées.</summary>
     private const string CodeOptionNonTraitee = "OPTION_NON_TRAITEE";
