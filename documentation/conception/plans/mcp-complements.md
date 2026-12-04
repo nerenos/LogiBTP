@@ -321,3 +321,19 @@ L1 (forme du signal de troncature), L2a à L2d (article provisoire : recherche, 
 - L1 : tranché en cours de lot (sans casser les appelants actuels).
 - A1 à A8 : à trancher avant les lots 21 à 24.
 - Exécution : lots enchaînés sans validation intermédiaire, un commit par lot.
+
+## Décisions du 04/12/2026 (soir) : métré et chaîne aval
+
+- L18 (révisé, option A) : le métré est un script (`metre.mtr_script`) ; outil `poser_metre` où l'agent écrit le script,
+  évalué par le moteur existant (refus d'un script invalide) ; `lire_document` rend le script et son résultat ; aucun
+  changement de schéma ni de moteur.
+- A1 : situation brouillon depuis une commande validée ; avancement en pourcentage ou en quantité cumulée par ligne,
+  comme l'écran de situation.
+- A2 : retenues et pieds de situation repris de la commande, jamais saisis par l'agent.
+- A3 : facture brouillon depuis une commande validée ou une situation ; refus si la commande est un brouillon ; pas de
+  facture directe sans origine.
+- A4 : avoir brouillon depuis une facture validée ; total ou partiel ; motif obligatoire.
+- A5 : `proposer_validation` étendu aux situations, factures et avoirs.
+- A6 : nouveau garde-fou FACTURATION, actif par défaut, levable par profil ; pas de plafond en montant.
+- A7 : outils de modification des brouillons aval : avancement / quantité, désignation, texte ; jamais de prix.
+- A8 : un brouillon déposé par l'agent n'est jamais transmis en facture électronique avant validation humaine.
