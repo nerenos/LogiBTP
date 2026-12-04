@@ -40,7 +40,7 @@ public class McpBtpTests
     /// <summary>Plafond tel que PlafondMcp le construit : interdits de la spécialisation et nœuds retenus des garde-fous actifs.</summary>
     private static PlafondAgent Plafond(params string[] actifs) =>
         new("D1", ModelePlafond.Preparation, new Dictionary<string, IReadOnlyList<string>>(), PorteesDroits.Tout, actifs, [],
-            LecturesMcp.Interdits(Specialisation, actifs));
+            LecturesMcp.Interdits(Specialisation, actifs), LecturesMcp.InterditsEcriture(Specialisation, actifs));
 
     [Theory]
     [MemberData(nameof(Retenus))]
@@ -55,7 +55,7 @@ public class McpBtpTests
             Assert.True(AgentsDroits.Autorise(profil, Plafond(), n, ActionsDroits.Consulter));
             // Outil sur ce nœud : retiré du catalogue de l'agent (ReglesDelegation, point /mcp).
             var mcp = new DroitsMcp(false, profil.Lignes);
-            var options = new OptionsDelegation(null, Specialisation.NoeudsRetenus, Specialisation.Interdits);
+            var options = new OptionsDelegation(null, Specialisation.NoeudsRetenus, Specialisation.Interdits, Specialisation.NoeudsRetenusEcriture);
             var plafond = new PlafondDelegation(ModelePlafond.Lecture);
             Assert.Equal(ClasseOutil.Interdit, ReglesDelegation.ClasserOutil(new OutilAgent(n, ActionsDroits.Consulter), mcp, plafond, [garde], options));
             Assert.Equal(ClasseOutil.Lecture, ReglesDelegation.ClasserOutil(new OutilAgent(n, ActionsDroits.Consulter), mcp, plafond, [], options));
@@ -189,7 +189,7 @@ public class McpBtpTests
     [Fact]
     public void Garde_fou_facturation_retire_les_outils_de_la_chaine_aval()
     {
-        var options = new OptionsDelegation(null, Specialisation.NoeudsRetenus, Specialisation.Interdits);
+        var options = new OptionsDelegation(null, Specialisation.NoeudsRetenus, Specialisation.Interdits, Specialisation.NoeudsRetenusEcriture);
         var plafond = new PlafondDelegation(ModelePlafond.Preparation);
         var droits = new Dictionary<string, IReadOnlyDictionary<string, string>>
         {
@@ -211,6 +211,37 @@ public class McpBtpTests
         // Jamais de proposition de validation par le classement : l'outil proposer_validation refuse lui-même.
         Assert.Equal(ClasseOutil.Interdit, ReglesDelegation.ClasserOutil(
             new OutilAgent(McpDocumentsBtp.NoeudFacture, ActionsDroits.Valider), profil, plafond, [GardeFou.Facturation, GardeFou.Validation], options));
+    }
+
+    /// <summary>
+    /// Correctif du lot 24 (A6) : FACTURATION retire l'écriture de la chaîne aval, pas la lecture (outils de lecture, droits
+    /// de l'agent du module Droits) ; levé : tout est permis ; les autres nœuds retenus restent sans aucune action.
+    /// </summary>
+    [Fact]
+    public void Garde_fou_facturation_garde_la_lecture_de_la_chaine_aval()
+    {
+        var aval = new[] { McpDocumentsBtp.NoeudSituation, McpDocumentsBtp.NoeudFacture, McpDocumentsBtp.NoeudAvoir };
+        Assert.DoesNotContain(GardeFou.Facturation, Specialisation.NoeudsRetenus.Keys);
+        var profil = new DroitsAgent(false, aval.ToDictionary(n => n, n => (IReadOnlyDictionary<string, string>)Tout(ActionsDroits.Consulter, ActionsDroits.Creer, ActionsDroits.Modifier)));
+        var mcp = new DroitsMcp(false, profil.Lignes);
+        var options = new OptionsDelegation(null, Specialisation.NoeudsRetenus, Specialisation.Interdits, Specialisation.NoeudsRetenusEcriture);
+        var plafond = new PlafondDelegation(ModelePlafond.Preparation);
+        foreach (var n in aval)
+        {
+            // Actif : lecture permise (droits de l'agent et classement des outils), écriture refusée.
+            Assert.True(AgentsDroits.Autorise(profil, Plafond(GardeFou.Facturation), n, ActionsDroits.Consulter));
+            Assert.False(AgentsDroits.Autorise(profil, Plafond(GardeFou.Facturation), n, ActionsDroits.Creer));
+            Assert.False(AgentsDroits.Autorise(profil, Plafond(GardeFou.Facturation), n, ActionsDroits.Modifier));
+            Assert.Equal(ClasseOutil.Lecture, ReglesDelegation.ClasserOutil(new OutilAgent(n, ActionsDroits.Consulter), mcp, plafond, [GardeFou.Facturation], options));
+            Assert.Equal(ClasseOutil.Interdit, ReglesDelegation.ClasserOutil(new OutilAgent(n, ActionsDroits.Modifier), mcp, plafond, [GardeFou.Facturation], options));
+            Assert.True(ReglesDelegation.AutoriseAgent(ReglesDelegation.DroitsEffectifs(mcp, plafond, [GardeFou.Facturation], options), n, ActionsDroits.Consulter));
+            // Levé : tout permis.
+            Assert.True(AgentsDroits.Autorise(profil, Plafond(), n, ActionsDroits.Creer));
+            Assert.Equal(ClasseOutil.Brouillon, ReglesDelegation.ClasserOutil(new OutilAgent(n, ActionsDroits.Creer), mcp, plafond, [], options));
+        }
+        // Les outils de lecture du catalogue sur ces nœuds restent classés en lecture sous FACTURATION.
+        foreach (var o in Specialisation.Outils.Where(o => aval.Contains(o.Noeud) && o.Action == ActionsDroits.Consulter))
+            Assert.Equal(ClasseOutil.Lecture, ReglesDelegation.ClasserOutil(new OutilAgent(o.Noeud, o.Action), mcp, plafond, [GardeFou.Facturation], options));
     }
 
     /// <summary>Lot 24 (A5, A6) : proposer_validation d'une pièce de la chaîne aval refusé sous FACTURATION, accepté une fois levé.</summary>
@@ -239,7 +270,7 @@ public class McpBtpTests
     [Fact]
     public void Lire_fiches_noeud_exact_et_refus()
     {
-        var options = new OptionsDelegation(null, Specialisation.NoeudsRetenus, Specialisation.Interdits);
+        var options = new OptionsDelegation(null, Specialisation.NoeudsRetenus, Specialisation.Interdits, Specialisation.NoeudsRetenusEcriture);
         var plafond = new PlafondDelegation(ModelePlafond.Lecture);
         var profil = new DroitsMcp(false, new Dictionary<string, IReadOnlyDictionary<string, string>> { ["fiches/affaire"] = Tout(ActionsDroits.Consulter), ["fiches/personne"] = Tout(ActionsDroits.Consulter) });
         foreach (var (nom, noeud) in new[] { ("lire_tiers", "fiches/personne"), ("lire_affaire", "fiches/affaire"), ("lire_element", "fiches/element") })

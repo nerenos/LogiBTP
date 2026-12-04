@@ -209,6 +209,9 @@ public abstract class SpecialisationMcp
     /// <summary>Nœuds retenus par garde-fou actif (garde-fou → préfixes de nœuds) : l'agent n'y a aucune action.</summary>
     public virtual IReadOnlyDictionary<string, IReadOnlyList<string>> NoeudsRetenus => new Dictionary<string, IReadOnlyList<string>>();
 
+    /// <summary>Nœuds retenus en écriture seule par garde-fou actif (garde-fou → préfixes) : l'agent y garde CONSULTER, toute autre action est retirée.</summary>
+    public virtual IReadOnlyDictionary<string, IReadOnlyList<string>> NoeudsRetenusEcriture => new Dictionary<string, IReadOnlyList<string>>();
+
     /// <summary>Interdits supplémentaires (codes d'action ou préfixes de nœuds), jamais levables.</summary>
     public virtual IReadOnlyList<string> Interdits => [];
 

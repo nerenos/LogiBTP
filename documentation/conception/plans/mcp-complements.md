@@ -338,3 +338,8 @@ L1 (forme du signal de troncature), L2a à L2d (article provisoire : recherche, 
 - A6 : nouveau garde-fou FACTURATION, actif par défaut, levable par profil ; pas de plafond en montant.
 - A7 : outils de modification des brouillons aval : avancement / quantité, désignation, texte ; jamais de prix.
 - A8 : un brouillon déposé par l'agent n'est jamais transmis en facture électronique avant validation humaine.
+
+## Note du 05/12/2026 : correctif du lot 24 (A6)
+
+- Constat : un nœud de `NoeudsRetenus` perd toutes ses actions (CONSULTER compris, et il est ajouté aux interdits du plafond) ; FACTURATION bloquait donc aussi la lecture des situations, factures d'avancement et avoirs, alors que A6 ne retire que l'écriture.
+- Correction : notion de « nœud retenu en écriture seule » (`NoeudsRetenusEcriture`, `OptionsDelegation.NoeudsEcriture`, `PlafondAgent.InterditsEcriture`, `interditsEcriture` de `EstInterdit` / `estInterdit`, même règle dans `AgentsDroits`) ; FACTURATION l'utilise, les autres garde-fous gardent `NoeudsRetenus`. Cas dans `01_delegation.json` (`noeuds_ecriture`, `interdits_ecriture`, classements, effectifs) et `McpBtpTests`.

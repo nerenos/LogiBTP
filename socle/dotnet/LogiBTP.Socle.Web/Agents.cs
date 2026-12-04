@@ -13,6 +13,7 @@ public sealed record RouteAgent(string Methode, string Gabarit);
 /// <param name="GardesFous">Garde-fous actifs (<see cref="GardeFou"/>).</param>
 /// <param name="RoutesEcriture">Liste blanche des routes d'écriture permises.</param>
 /// <param name="Interdits">Nœuds ou actions interdits à l'agent.</param>
+/// <param name="InterditsEcriture">Nœuds retenus en écriture seule : toute action sauf la consultation est interdite (null : aucun).</param>
 public sealed record PlafondAgent(
     string Delegation,
     string Modele,
@@ -20,7 +21,8 @@ public sealed record PlafondAgent(
     string PorteeMax,
     IReadOnlyList<string> GardesFous,
     IReadOnlyList<RouteAgent> RoutesEcriture,
-    IReadOnlyList<string> Interdits);
+    IReadOnlyList<string> Interdits,
+    IReadOnlyList<string>? InterditsEcriture = null);
 
 /// <summary>Plafond des délégations d'agent (implémenté par le module MCP, lu par le module Droits).</summary>
 public interface IPlafondAgent

@@ -662,7 +662,14 @@ public sealed partial class SpecialisationMcpBtp : SpecialisationMcp
         [GardeFou.Paie] = ["pointage", SpecialisationListeBtp.NoeudRepas],
         [GardeFou.CrmNotes] = ["crm"],
         [GardeFou.Couts] = [SpecialisationRentabiliteBtp.NoeudCouts],
-        // Chaîne aval (lot 24, A6) : situations, factures d'avancement et avoirs ; les propositions de validation sont refusées par l'outil.
+    };
+
+    /// <summary>
+    /// Nœuds retenus en écriture seule (lot 24, A6 corrigé) : FACTURATION retire l'écriture de la chaîne aval (situations,
+    /// factures d'avancement, avoirs ; les propositions de validation sont refusées par l'outil) mais garde la lecture.
+    /// </summary>
+    public override IReadOnlyDictionary<string, IReadOnlyList<string>> NoeudsRetenusEcriture { get; } = new Dictionary<string, IReadOnlyList<string>>
+    {
         [GardeFou.Facturation] = [McpDocumentsBtp.NoeudSituation, McpDocumentsBtp.NoeudFacture, McpDocumentsBtp.NoeudAvoir],
     };
 

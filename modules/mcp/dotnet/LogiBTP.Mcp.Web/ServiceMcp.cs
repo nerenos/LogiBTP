@@ -97,7 +97,7 @@ public sealed class ServiceMcp(McpDbContext db, SpecialisationMcp specialisation
         var catalogue = specialisation.Outils.GroupBy(o => o.Noeud)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(o => o.Action).Distinct().ToList());
         return new Evaluation(actifs, levees, new DroitsProfil(total, lignes), LecturesMcp.Plafond(ctx.Delegation),
-            new OptionsDelegation(catalogue, specialisation.NoeudsRetenus, LecturesMcp.Interdits(specialisation, actifs)));
+            new OptionsDelegation(catalogue, specialisation.NoeudsRetenus, LecturesMcp.Interdits(specialisation, actifs), specialisation.NoeudsRetenusEcriture));
     }
 
     private static string Classer(OutilMcp o, Evaluation e)
