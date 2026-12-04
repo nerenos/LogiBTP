@@ -1,4 +1,5 @@
 import { texte, pairesParCode } from '@logibtp/socle/dictionnaire';
+import { ERREUR_PROVISOIRE } from './codes.js';
 import { calculerElement, coefficientsEffectifs, prixNetTarif, ratio, analyserCodeAppel, reglePremierTarif } from './calcul.js';
 import { texteBrut, S, dateLocale, PROFIL, ErreurApi, appelApi } from '@logibtp/socle';
 
@@ -18,7 +19,8 @@ import { texteBrut, S, dateLocale, PROFIL, ErreurApi, appelApi } from '@logibtp/
 //   historique(eleId)                                     [{ id, date, auteur, commentaire, avant, apres }]
 //   element(id) / appel(code, bibCode)                  élément complet (unités, données techniques, prix, composition) ;
 //                                                        appel : « CODE » dans bibCode (défaut : bibliothèque par défaut), « BIB:CODE » ailleurs
-//   rechercher({ recherche, bib, type, decalage })                [{ id, bib_code, code, type, libelle, libelle_html, unite_stock, pa, pr, pv, pv_net, coef_fg, coef_benef }]
+//   rechercher({ recherche, bib, type, decalage })                [{ id, bib_code, code, type, libelle, libelle_html, unite_stock, pa, pr, pv, pv_net, coef_fg, coef_benef, provisoire }]
+//   creerProvisoire({ code, libelle, unite_stock, bib_id }) / validerProvisoire(id, { fam_id }) / fusionnerProvisoire(id, { cible_id })   article provisoire (détail ; { cible_id, reports })
 //                                                         (chaque mot dans le code, le libellé, les mots-clés ou le code-barres)
 //   tarifsTiers(tiersId)                                 tarifs d'un fournisseur de l'annuaire, avec l'élément : [{ …tarif, ele_id, bib_code, code, element }]
 //   importerTarifs({ tiers_id, fournisseur, fichier, lignes, simulation })  → { crees, mises_a_jour, erreurs, lignes: [{ rang, ele_id, code, action, message }] }
@@ -68,6 +70,9 @@ export class FournisseurBibliothequeApi {
     const q = new URLSearchParams(Object.entries({ recherche, bib, type, decalage }).filter(([, v]) => v !== null && v !== '').map(([k, v]) => [k, String(v)]));
     return this.appel('GET', `/elements${q.size ? `?${q}` : ''}`);
   }
+  creerProvisoire(d) { return this.appel('POST', '/elements/provisoire', d); }
+  validerProvisoire(id, d) { return this.appel('POST', `/elements/${id}/validation`, d); }
+  fusionnerProvisoire(id, d) { return this.appel('POST', `/elements/${id}/fusion`, d); }
   tarifsTiers(tiersId) { return this.appel('GET', `/tarifs?tiers=${encodeURIComponent(tiersId)}`); }
   importerTarifs(d) { return this.appel('POST', '/tarifs/import', { simulation: true, ...d }); }
 }
@@ -366,8 +371,64 @@ export class FournisseurBibliothequeMemoire {
         retenue: e.pied_retenue === true || e.pied_retenue === 'true', compte: e.cpt_code ?? null, tva: e.tva_code ?? null,
         genre: e.pied_genre ?? null,
       } : null,
-      code_barre: e.code_barre ?? null, delai_livraison: e.delai_livraison ?? null,
+      code_barre: e.code_barre ?? null, delai_livraison: e.delai_livraison ?? null, provisoire: e.provisoire === true,
     });
+  }
+
+  #valideur() { if (this.profil !== PROFIL.ADMIN) throw new ErreurBibliotheque(403, 'ACCES_REFUSE', texte('bibliotheque.fournisseur.valider_element_refuse')); }
+
+  /** Article provisoire (comme ServiceBibliotheque.CreerProvisoire) : code unique, unité du référentiel, ni famille ni prix. */
+  async creerProvisoire({ code, libelle, unite_stock: unite, bib_id: bibId = null } = {}) {
+    const c = String(code ?? '').trim().toUpperCase();
+    const l = String(libelle ?? '').trim();
+    const u = String(unite ?? '').trim();
+    if (!c || !l || !u) throw new ErreurBibliotheque(422, 'OBLIGATOIRE', texte('bibliotheque.fournisseur.provisoire_obligatoire'));
+    if (c.length > 30 || /[:\s]/u.test(c)) throw new ErreurBibliotheque(422, ERREUR_PROVISOIRE.CODE, texte('bibliotheque.fournisseur.provisoire_code'));
+    const bib = bibId ? this.bibs.find((b) => b.id === Number(bibId)) : this.bibs.find((b) => b.defaut) ?? this.bibs[0];
+    if (!bib) throw new ErreurBibliotheque(404, 'INTROUVABLE', texte('bibliotheque.fournisseur.element_introuvable', { id: bibId ?? '?' }));
+    if (!this.unts.some((x) => x.unt_code === u)) throw new ErreurBibliotheque(422, ERREUR_PROVISOIRE.UNITE, texte('bibliotheque.fournisseur.provisoire_unite', { unite: u }));
+    if (this.elements.some((e) => e.bib_id === bib.id && e.code === c)) {
+      throw new ErreurBibliotheque(409, ERREUR_PROVISOIRE.CODE, texte('bibliotheque.fournisseur.provisoire_code_existant', { code: c, bibliotheque: bib.code }));
+    }
+    const e = {
+      id: this.#id(this.elements), bib_id: bib.id, code: c, type: 'ARTICLE', libelle: l, libelle_html: l.replace(/&/gu, '&amp;').replace(/</gu, '&lt;').replace(/>/gu, '&gt;'),
+      unite_stock: u, fam_id: null, nat_id: null, scenario_pa: 'FIXE', coef_fg: 1, coef_benef: 1, coef_remise: 1, actif: true, provisoire: true, provisoire_par: this.utilisateur,
+    };
+    this.elements.push(e);
+    return this.#detail(e);
+  }
+
+  /** Validation : lève le provisoire, la famille (de la bibliothèque de l'article) est choisie ici. */
+  async validerProvisoire(id, { fam_id: famId } = {}) {
+    this.#valideur();
+    const e = this.#element(id);
+    if (e.provisoire !== true) throw new ErreurBibliotheque(409, ERREUR_PROVISOIRE.NON_PROVISOIRE, texte('bibliotheque.fournisseur.provisoire_non_provisoire'));
+    const f = this.fams.find((x) => x.id === Number(famId));
+    if (!f) throw new ErreurBibliotheque(404, 'INTROUVABLE', texte('bibliotheque.fournisseur.element_introuvable', { id: famId }));
+    if (f.bib_id !== e.bib_id) throw new ErreurBibliotheque(422, ERREUR_PROVISOIRE.FAMILLE, texte('bibliotheque.fournisseur.provisoire_famille'));
+    e.fam_id = f.id;
+    e.provisoire = false;
+    return this.#detail(e);
+  }
+
+  /** Fusion dans un article existant (mêmes refus que ServiceBibliotheque.FusionnerProvisoire) : tarifs reportés, provisoire supprimé. */
+  async fusionnerProvisoire(id, { cible_id: cibleId } = {}) {
+    this.#valideur();
+    if (String(id) === String(cibleId)) throw new ErreurBibliotheque(422, ERREUR_PROVISOIRE.MEME_ELEMENT, texte('bibliotheque.fournisseur.provisoire_meme_element'));
+    const source = this.#element(id);
+    if (source.provisoire !== true) throw new ErreurBibliotheque(409, ERREUR_PROVISOIRE.NON_PROVISOIRE, texte('bibliotheque.fournisseur.provisoire_non_provisoire'));
+    const cible = this.#element(cibleId);
+    if (cible.provisoire === true) throw new ErreurBibliotheque(422, ERREUR_PROVISOIRE.CIBLE_PROVISOIRE, texte('bibliotheque.fournisseur.provisoire_cible'));
+    if (cible.type !== source.type) throw new ErreurBibliotheque(422, ERREUR_PROVISOIRE.TYPE, texte('bibliotheque.fournisseur.provisoire_type'));
+    if (cible.unite_stock !== source.unite_stock) {
+      throw new ErreurBibliotheque(422, ERREUR_PROVISOIRE.UNITE, texte('bibliotheque.fournisseur.provisoire_unite_differente', { source: source.unite_stock, cible: cible.unite_stock }));
+    }
+    const principalCible = this.tarifsElements.some((t) => t.ele_id === cible.id && t.principal);
+    const tarifs = this.tarifsElements.filter((t) => t.ele_id === source.id);
+    for (const t of tarifs) { t.ele_id = cible.id; if (principalCible) t.principal = false; }
+    this.elements.splice(this.elements.indexOf(source), 1);
+    this.apresEcriture(cible, { commentaire: `Fusion de l'article provisoire ${source.code}` });
+    return { cible_id: cible.id, reports: tarifs.length ? { tarifs: tarifs.length } : {} };
   }
 
   async element(id) { return this.#detail(this.#element(id)); }
@@ -470,7 +531,7 @@ export class FournisseurBibliothequeMemoire {
     const elements = structuredClone(lues.slice(0, TAILLE_PAGE_RECHERCHE)
       .map((e) => ({
         id: e.id, bib_code: this.bibs.find((b) => b.id === e.bib_id)?.code ?? '', code: e.code, type: e.type, libelle: e.libelle, libelle_html: e.libelle_html,
-        unite_stock: e.unite_stock, pa: e.pa, pr: e.pr, pv: e.pv, pv_net: e.pv_net, coef_fg: e.coef_fg, coef_benef: e.coef_benef,
+        unite_stock: e.unite_stock, pa: e.pa, pr: e.pr, pv: e.pv, pv_net: e.pv_net, coef_fg: e.coef_fg, coef_benef: e.coef_benef, provisoire: e.provisoire === true,
       })));
     // Sans décalage : tableau (appelants actuels) ; avec décalage : enveloppe { elements, tronque } (lecture d'une ligne de plus que la page).
     return decalage === null || decalage === undefined ? elements : { elements, tronque: lues.length > TAILLE_PAGE_RECHERCHE };

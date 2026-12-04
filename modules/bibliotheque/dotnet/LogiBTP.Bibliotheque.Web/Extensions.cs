@@ -56,6 +56,10 @@ public static class Extensions
         // Sans `decalage` : tableau (appelants actuels) ; avec `decalage` : enveloppe { elements, tronque }.
         g.MapGet("/elements", async (string? recherche, int? bib, string? type, int? decalage, ServiceBibliotheque s, CancellationToken ct) =>
             decalage is { } d ? Results.Ok(await s.RechercherPage(recherche, bib, type, d, ct)) : Results.Ok(await s.Rechercher(recherche, bib, type, ct)));
+        // Article provisoire : création en service, validation (famille choisie) et fusion avec un article existant (droit PeutValiderElement).
+        g.MapPost("/elements/provisoire", (SaisieElementProvisoire d, HttpContext http, ServiceBibliotheque s, CancellationToken ct) => s.CreerProvisoire(d, Utilisateur.Depuis(http), ct));
+        g.MapPost("/elements/{id:long}/validation", (long id, DemandeValidationElement d, HttpContext http, ServiceBibliotheque s, CancellationToken ct) => s.ValiderProvisoire(id, d, Utilisateur.Depuis(http), ct));
+        g.MapPost("/elements/{id:long}/fusion", (long id, DemandeFusionElement d, HttpContext http, ServiceBibliotheque s, CancellationToken ct) => s.FusionnerProvisoire(id, d, Utilisateur.Depuis(http), ct));
         g.MapGet("/elements/{id:long}", (long id, ServiceBibliotheque s, CancellationToken ct) => s.Element(id, ct));
         g.MapGet("/appel", (string code, string? bib, ServiceBibliotheque s, CancellationToken ct) => s.Appel(code, bib, ct));
         g.MapGet("/elements/{id:long}/tarifs", (long id, ServiceBibliotheque s, CancellationToken ct) => s.Tarifs(id, ct));

@@ -118,6 +118,10 @@ public class Element
     public bool EleActif { get; set; } = true;
     public string? EleCommentairePrix { get; set; }
     public string? EleMajPar { get; set; }
+    /// <summary>Article provisoire (1.1) : créé en service, en attente de validation ou de fusion.</summary>
+    public bool EleProvisoire { get; set; }
+    public string? EleProvisoirePar { get; set; }
+    public DateTimeOffset? EleProvisoireLe { get; set; }
 }
 
 public class TarifFournisseur
@@ -277,16 +281,28 @@ public sealed record HistoriqueDto(long Id, DateTimeOffset Date, string? Auteur,
 public sealed record ElementDetailDto(long Id, int BibId, string BibCode, string Code, string Type, string LibelleHtml, string? Libelle, int? FamId, int? NatId,
     string UniteStock, string? UniteAchat, string? UniteVente, JsonElement Unites, Dictionary<string, decimal?> Donnees,
     decimal? Pa, decimal CoefFg, decimal? Pr, decimal CoefBenef, decimal? Pv, bool PvFixe, decimal CoefRemise, decimal? PvNet, JsonElement? Composition, bool Actif,
-    PosteElementDto? Poste = null, string? CodeBarre = null, int? DelaiLivraison = null);
+    PosteElementDto? Poste = null, string? CodeBarre = null, int? DelaiLivraison = null, bool Provisoire = false);
 
 /// <summary>Poste de pied d'un élément POSTE_PIED (inséré dans le pied des documents).</summary>
 public sealed record PosteElementDto(string? Niveau, string? Mode, string? Base, string? Sens, decimal? Valeur, bool Retenue, string? Compte, string? Tva,
     string? Genre = null);
 
 public sealed record ElementRechercheDto(long Id, string BibCode, string Code, string Type, string? Libelle, string LibelleHtml, string UniteStock,
-    decimal? Pa, decimal? Pr, decimal? Pv, decimal? PvNet, decimal CoefFg, decimal CoefBenef);
+    decimal? Pa, decimal? Pr, decimal? Pv, decimal? PvNet, decimal CoefFg, decimal CoefBenef, bool Provisoire = false);
 
 /// <summary>Page de la recherche d'éléments (avec <c>decalage</c>) : <c>Tronque</c> vrai s'il reste des éléments après la page.</summary>
+/// <summary>Saisie d'un article provisoire : code et libellé, unité de stock du référentiel, bibliothèque (défaut : la bibliothèque par défaut).</summary>
+public sealed record SaisieElementProvisoire(string Code, string Libelle, string UniteStock, int? BibId = null);
+
+/// <summary>Validation d'un article provisoire : la famille est choisie à la validation.</summary>
+public sealed record DemandeValidationElement(int FamId);
+
+/// <summary>Fusion d'un article provisoire dans un article existant (<c>CibleId</c>).</summary>
+public sealed record DemandeFusionElement(long CibleId);
+
+/// <summary>Fusion réalisée : article conservé et éléments reportés par nature (tarifs, puis ceux de l'application).</summary>
+public sealed record FusionElementRealisee(long CibleId, Dictionary<string, int> Reports);
+
 public sealed record PageRechercheDto(List<ElementRechercheDto> Elements, bool Tronque);
 
 // ---------------------------------------------------------------- PA de référence et mise à jour de la bibliothèque

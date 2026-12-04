@@ -3,6 +3,7 @@ using System.Text.Json;
 using LogiBTP.Socle;
 using LogiBTP.Socle.Web;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using LogiBTP.Socle.Donnees;
 
 namespace LogiBTP.Bibliotheque.Web;
@@ -31,6 +32,16 @@ public class SpecialisationBibliotheque
     /// composition le fait ; par défaut les prix de l'ouvrage restent inchangés.
     /// </summary>
     public virtual void RecalculerOuvrage(Element ouvrage) { }
+
+    /// <summary>Droit de valider un article provisoire ou de le fusionner avec un article existant ; par défaut, un administrateur.</summary>
+    public virtual bool PeutValiderElement(Utilisateur u) => u.EstAdmin;
+
+    /// <summary>
+    /// Fusion d'un article provisoire : références de l'application (lignes de pièces, stock…) reportées de la source sur la
+    /// cible, dans la transaction de la fusion ; renvoie le nombre d'éléments reportés par nature. Par défaut : aucune.
+    /// </summary>
+    public virtual Task<IReadOnlyDictionary<string, int>> ReporterFusionElementAsync(NpgsqlConnection cnx, NpgsqlTransaction tx, long source, long cible, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyDictionary<string, int>>(new Dictionary<string, int>());
 }
 
 /// <summary>
@@ -676,7 +687,7 @@ public class ServiceBibliotheque(BibliothequeDbContext db, SpecialisationBibliot
         e.EleFamId, e.EleNatId, e.EleUntStock, e.EleUntAchat, e.EleUntVente, e.EleUnites.RootElement.Clone(), Donnees(e.EleProprietes.RootElement, Techniques(e)),
         e.ElePa, e.EleCoefFg, e.ElePr, e.EleCoefBenef, e.ElePv, e.ElePvFixe, e.EleCoefRemise, e.ElePvNet, e.EleComposition?.RootElement.Clone(), e.EleActif,
         e.EleType == "POSTE_PIED" ? new PosteElementDto(e.ElePiedNiveau, e.ElePiedMode, e.ElePiedBase, e.ElePiedSens, e.ElePiedValeur, e.ElePiedRetenue, e.EleCptCode, e.EleTvaCode, e.ElePiedGenre) : null,
-        e.EleCodeBarre, e.EleDelaiLivraison);
+        e.EleCodeBarre, e.EleDelaiLivraison, e.EleProvisoire);
 
     public virtual async Task<ElementDetailDto> Element(long id, CancellationToken ct)
     {
@@ -705,6 +716,118 @@ public class ServiceBibliotheque(BibliothequeDbContext db, SpecialisationBibliot
                      select new { e, b.BibCode }).FirstOrDefaultAsync(ct);
         if (x is null) throw ExceptionMetier.Introuvable($"Élément {code} dans la bibliothèque {bib}");
         return VersDetail(x.e, x.BibCode);
+    }
+
+    // ------------------------------------------------------------------ article provisoire
+
+    /// <summary>Longueur maximale d'un code d'élément (ele_code).</summary>
+    public const int LongueurMaxCode = 30;
+
+    /// <summary>
+    /// Code d'un article provisoire : majuscules, 1 à 30 caractères, sans « : » (réservé à l'appel BIB:CODE) ni espace.
+    /// Réplique de FournisseurBibliothequeMemoire.creerProvisoire (même refus, même code d'erreur).
+    /// </summary>
+    public static string CodeProvisoire(string? saisie)
+    {
+        var code = Obligatoire(saisie, "Code").ToUpperInvariant();
+        if (code.Length > LongueurMaxCode || code.Any(c => c == ':' || char.IsWhiteSpace(c)))
+            throw ExceptionMetier.Invalide(ErreurProvisoire.Code, $"Code invalide (au plus {LongueurMaxCode} caractères, ni « : » ni espace)");
+        return code;
+    }
+
+    /// <summary>
+    /// Article provisoire créé en service (tout utilisateur) : code unique dans la bibliothèque, unité de stock du référentiel,
+    /// ni famille ni prix. Utilisable aussitôt (appel, recherche, marqué provisoire) ; validé ou fusionné ensuite.
+    /// </summary>
+    public virtual async Task<ElementDetailDto> CreerProvisoire(SaisieElementProvisoire d, Utilisateur u, CancellationToken ct)
+    {
+        var code = CodeProvisoire(d.Code);
+        var libelle = Obligatoire(d.Libelle, "Libellé");
+        var unite = Obligatoire(d.UniteStock, "Unité de stock");
+        var bib = d.BibId is { } b
+            ? await db.Bibliotheques.AsNoTracking().FirstOrDefaultAsync(x => x.BibId == b, ct) ?? throw ExceptionMetier.Introuvable($"Bibliothèque {b}")
+            : await db.Bibliotheques.AsNoTracking().Where(x => x.BibActif).OrderByDescending(x => x.BibDefaut).ThenBy(x => x.BibId).FirstOrDefaultAsync(ct)
+              ?? throw ExceptionMetier.Introuvable("Bibliothèque par défaut");
+        if (!await UniteExiste(unite, ct)) throw ExceptionMetier.Invalide(ErreurProvisoire.Unite, $"Unité {unite} absente du référentiel");
+        if (await db.Elements.AnyAsync(x => x.EleBibId == bib.BibId && x.EleCode == code, ct))
+            throw ExceptionMetier.Conflit(ErreurProvisoire.Code, $"Élément {code} déjà existant dans la bibliothèque {bib.BibCode}");
+        var e = new Element
+        {
+            EleBibId = bib.BibId, EleCode = code, EleType = TypeElement.Article, EleLibelle = libelle, EleLibelleHtml = System.Net.WebUtility.HtmlEncode(libelle),
+            EleUntStock = unite, EleProvisoire = true, EleProvisoirePar = u.Code, EleProvisoireLe = DateTimeOffset.UtcNow, EleMajPar = u.Code,
+        };
+        db.Elements.Add(e);
+        await db.SaveChangesAsync(ct);
+        return VersDetail(e, bib.BibCode);
+    }
+
+    /// <summary>Unité du référentiel des unités (table unite du module Document, lue en SQL seulement) et active.</summary>
+    protected virtual async Task<bool> UniteExiste(string unite, CancellationToken ct) =>
+        await db.Database.SqlQuery<int>($"SELECT 1 AS \"Value\" FROM unite WHERE unt_code = {unite} AND unt_actif").AnyAsync(ct);
+
+    private void ExigerValidation(Utilisateur u)
+    {
+        if (!specialisation.PeutValiderElement(u)) throw ExceptionMetier.AccesRefuse("VALIDER_ELEMENT");
+    }
+
+    /// <summary>
+    /// Validation d'un article provisoire : lève le provisoire, la famille (de sa bibliothèque) est choisie ici. La pièce qui
+    /// contient un provisoire n'est pas bloquée (avertie par l'application).
+    /// </summary>
+    public virtual async Task<ElementDetailDto> ValiderProvisoire(long id, DemandeValidationElement d, Utilisateur u, CancellationToken ct)
+    {
+        ExigerValidation(u);
+        var e = await db.Elements.AsNoTracking().FirstOrDefaultAsync(x => x.EleId == id, ct) ?? throw ExceptionMetier.Introuvable($"Élément {id}");
+        if (!e.EleProvisoire) throw ExceptionMetier.Conflit(ErreurProvisoire.NonProvisoire, "Cet élément n'est pas un article provisoire");
+        var fam = await db.Familles.AsNoTracking().FirstOrDefaultAsync(f => f.FamId == d.FamId, ct) ?? throw ExceptionMetier.Introuvable($"Famille {d.FamId}");
+        if (fam.FamBibId != e.EleBibId) throw ExceptionMetier.Invalide(ErreurProvisoire.Famille, "La famille appartient à une autre bibliothèque");
+        await db.Elements.Where(x => x.EleId == id && x.EleProvisoire)
+            .ExecuteUpdateAsync(x => x.SetProperty(p => p.EleProvisoire, false).SetProperty(p => p.EleFamId, d.FamId), ct);
+        return await Element(id, ct);
+    }
+
+    /// <summary>
+    /// Fusion d'un article provisoire dans un article existant (non provisoire, même type et même unité de stock : les lignes
+    /// reportées gardent leur unité), en une transaction : tarifs reportés (le principal de la cible est gardé), références de
+    /// l'application reportées par la spécialisation, prix de la cible recalculé, provisoire supprimé (une référence
+    /// restante annule tout : 409 ELEMENT_UTILISE).
+    /// </summary>
+    public virtual async Task<FusionElementRealisee> FusionnerProvisoire(long id, DemandeFusionElement d, Utilisateur u, CancellationToken ct)
+    {
+        ExigerValidation(u);
+        if (id == d.CibleId) throw ExceptionMetier.Invalide(ErreurProvisoire.MemeElement, "Choisissez un autre article que l'article provisoire");
+        await using var transaction = await db.Unite().CommencerAsync(ct);
+        var cnx = (NpgsqlConnection)db.Database.GetDbConnection();
+        var tx = transaction.Reelle;
+        async Task<int> Executer(string sql, params object[] parametres)
+        {
+            await using var cmd = new NpgsqlCommand(sql, cnx, tx);
+            for (var i = 0; i < parametres.Length; i++) cmd.Parameters.Add(new NpgsqlParameter($"p{i}", parametres[i]));
+            return await cmd.ExecuteNonQueryAsync(ct);
+        }
+        var source = await db.Elements.AsNoTracking().FirstOrDefaultAsync(x => x.EleId == id, ct) ?? throw ExceptionMetier.Introuvable($"Élément {id}");
+        if (!source.EleProvisoire) throw ExceptionMetier.Conflit(ErreurProvisoire.NonProvisoire, "Seul un article provisoire se fusionne dans un autre article");
+        var cible = await db.Elements.AsNoTracking().FirstOrDefaultAsync(x => x.EleId == d.CibleId, ct) ?? throw ExceptionMetier.Introuvable($"Élément {d.CibleId}");
+        if (cible.EleProvisoire) throw ExceptionMetier.Invalide(ErreurProvisoire.CibleProvisoire, "La fusion se fait dans un article validé");
+        if (cible.EleType != source.EleType) throw ExceptionMetier.Invalide(ErreurProvisoire.Type, "La fusion se fait dans un élément du même type");
+        if (!string.Equals(cible.EleUntStock, source.EleUntStock, StringComparison.Ordinal))
+            throw ExceptionMetier.Invalide(ErreurProvisoire.Unite, $"Unités de stock différentes ({source.EleUntStock} / {cible.EleUntStock}) : fusion refusée");
+        var reports = new Dictionary<string, int>(StringComparer.Ordinal);
+        // Un seul tarif principal par élément : celui de la cible est gardé.
+        await Executer("UPDATE tarif_fournisseur SET tfo_principal = FALSE WHERE tfo_ele_id = @p0 AND EXISTS (SELECT 1 FROM tarif_fournisseur WHERE tfo_ele_id = @p1 AND tfo_principal)", id, d.CibleId);
+        reports["tarifs"] = await Executer("UPDATE tarif_fournisseur SET tfo_ele_id = @p1 WHERE tfo_ele_id = @p0", id, d.CibleId);
+        foreach (var (quoi, nombre) in await specialisation.ReporterFusionElementAsync(cnx, tx, id, d.CibleId, ct)) reports[quoi] = nombre;
+        try
+        {
+            await Executer("DELETE FROM element WHERE ele_id = @p0", id);
+        }
+        catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.ForeignKeyViolation)
+        {
+            throw ExceptionMetier.Conflit(ErreurProvisoire.ElementUtilise, $"L'article provisoire est encore utilisé ({e.TableName}) : fusion annulée");
+        }
+        await Recalculer(d.CibleId, $"Fusion de l'article provisoire {source.EleCode}", u, ct);
+        await transaction.CommitAsync(ct);
+        return new FusionElementRealisee(d.CibleId, reports.Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => kv.Value));
     }
 
     // ------------------------------------------------------------------ historique et recherche
@@ -749,7 +872,7 @@ public class ServiceBibliotheque(BibliothequeDbContext db, SpecialisationBibliot
         }
         var lues = await q.OrderBy(x => x.e.EleCode).Skip(Math.Max(decalage, 0)).Take(TaillePageRecherche + 1).ToListAsync(ct);
         return Paginer(lues, x => new ElementRechercheDto(x.e.EleId, x.BibCode, x.e.EleCode, x.e.EleType, x.e.EleLibelle, x.e.EleLibelleHtml, x.e.EleUntStock,
-            x.e.ElePa, x.e.ElePr, x.e.ElePv, x.e.ElePvNet, x.e.EleCoefFg, x.e.EleCoefBenef));
+            x.e.ElePa, x.e.ElePr, x.e.ElePv, x.e.ElePvNet, x.e.EleCoefFg, x.e.EleCoefBenef, x.e.EleProvisoire));
     }
 
     /// <summary>Coupe les lignes lues (page + 1) : au plus une page rendue, signal de troncature si la ligne en trop existe.</summary>

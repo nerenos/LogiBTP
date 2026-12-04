@@ -84,3 +84,16 @@ public static class TypeElement
     /// <summary>Élément vendu (article, ouvrage) : sa nature est obligatoire. Réplique de elementVendu (codes.js).</summary>
     public static bool EstVendu(string? type) => type is Article or Ouvrage;
 }
+
+/// <summary>Code d'erreur d'un article provisoire (création, validation, fusion), testé par l'interface.</summary>
+public static class ErreurProvisoire
+{
+    public const string Code = "CODE";
+    public const string Unite = "UNITE";
+    public const string Famille = "FAMILLE";
+    public const string NonProvisoire = "NON_PROVISOIRE";
+    public const string CibleProvisoire = "CIBLE_PROVISOIRE";
+    public const string MemeElement = "MEME_ELEMENT";
+    public const string Type = "TYPE";
+    public const string ElementUtilise = "ELEMENT_UTILISE";
+}

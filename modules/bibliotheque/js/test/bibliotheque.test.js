@@ -8,6 +8,7 @@ import { suivreTarifs, signalerTarifs, actionsLigneTarif, tarifDepuisSaisie } fr
 import { entreeDepuisLigne } from '../src/fournisseurs.js';
 import { S } from '@logibtp/socle';
 import { elementVendu, TYPE_ELEMENT, ACTION_MAJ_PA } from '../src/codes.js';
+import { PROFIL } from '@logibtp/socle';
 
 const jeu = JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tests/cas/01_calcul.json'), 'utf8'));
 
@@ -227,5 +228,51 @@ describe('pagination de la recherche', () => {
     const r = await new FournisseurBibliothequeMemoire({ bibliotheques, elements: elements(60) }).rechercher({ decalage: 50 });
     expect(r.elements.map((e) => e.code)).toEqual(Array.from({ length: 10 }, (_, i) => `E${String(i + 50).padStart(3, '0')}`));
     expect(r.tronque).toBe(false);
+  });
+});
+
+describe('article provisoire (réplique de ServiceBibliotheque.CreerProvisoire / ValiderProvisoire / FusionnerProvisoire)', () => {
+  const bibliotheques = [{ id: 1, code: 'GEN', libelle: 'G', defaut: true, ordre: 0 }, { id: 2, code: 'AUT', libelle: 'A', ordre: 1 }];
+  const familles = [{ id: 10, bib_id: 1, code: 'F1', libelle: 'F' }, { id: 20, bib_id: 2, code: 'F2', libelle: 'F' }];
+  const unites = [{ unt_code: 'u', unt_libelle: 'unité' }, { unt_code: 'm', unt_libelle: 'mètre' }];
+  const existant = { id: 1, bib_id: 1, code: 'REF', type: 'ARTICLE', libelle: 'Réf', unite_stock: 'u', actif: true };
+  const fournisseur = (profil) => new FournisseurBibliothequeMemoire({ bibliotheques, familles, unites, elements: [structuredClone(existant)], profil });
+  const attendre = async (promesse) => promesse.then(() => null, (e) => e.code);
+
+  it('création : code unique, unité du référentiel, marqué dans la recherche', async () => {
+    const f = fournisseur();
+    const d = await f.creerProvisoire({ code: 'tmp1', libelle: 'Vis <inox>', unite_stock: 'u' });
+    expect(d).toMatchObject({ code: 'TMP1', provisoire: true, fam_id: null, bib_code: 'GEN', libelle_html: 'Vis &lt;inox&gt;' });
+    expect(await attendre(f.creerProvisoire({ code: 'TMP1', libelle: 'x', unite_stock: 'u' }))).toBe('CODE');
+    expect(await attendre(f.creerProvisoire({ code: 'TMP2', libelle: 'x', unite_stock: 'kg' }))).toBe('UNITE');
+    expect(await attendre(f.creerProvisoire({ code: 'A:B', libelle: 'x', unite_stock: 'u' }))).toBe('CODE');
+    expect(await attendre(f.creerProvisoire({ code: 'A'.repeat(31), libelle: 'x', unite_stock: 'u' }))).toBe('CODE');
+    const r = await f.rechercher({ recherche: 'tmp' });
+    expect(r.map((e) => [e.code, e.provisoire])).toEqual([['TMP1', true]]);
+    expect((await f.rechercher({ recherche: 'ref' }))[0].provisoire).toBe(false);
+  });
+
+  it('validation : lève le provisoire avec la famille choisie, réservée aux habilités', async () => {
+    const f = fournisseur();
+    const { id } = await f.creerProvisoire({ code: 'TMP1', libelle: 'x', unite_stock: 'u' });
+    expect(await attendre(fournisseur(PROFIL.BORNE).validerProvisoire(1, { fam_id: 10 }))).toBe('ACCES_REFUSE');
+    expect(await attendre(f.validerProvisoire(id, { fam_id: 20 }))).toBe('FAMILLE');
+    expect(await f.validerProvisoire(id, { fam_id: 10 })).toMatchObject({ provisoire: false, fam_id: 10 });
+    expect(await attendre(f.validerProvisoire(id, { fam_id: 10 }))).toBe('NON_PROVISOIRE');
+  });
+
+  it('fusion : tarifs reportés, provisoire supprimé, refus de la cible provisoire, de l\'unité ou du type différents', async () => {
+    const f = fournisseur();
+    const { id } = await f.creerProvisoire({ code: 'TMP1', libelle: 'x', unite_stock: 'u' });
+    const autre = await f.creerProvisoire({ code: 'TMP2', libelle: 'x', unite_stock: 'u' });
+    f.elements.push({ id: 90, bib_id: 1, code: 'ML', type: 'ARTICLE', libelle: 'm', unite_stock: 'm', actif: true });
+    f.tarifsElements.push({ id: 1, ele_id: id, fournisseur: 'F', unite: 'u', prix: 2, principal: true });
+    expect(await attendre(f.fusionnerProvisoire(id, { cible_id: id }))).toBe('MEME_ELEMENT');
+    expect(await attendre(f.fusionnerProvisoire(id, { cible_id: autre.id }))).toBe('CIBLE_PROVISOIRE');
+    expect(await attendre(f.fusionnerProvisoire(id, { cible_id: 90 }))).toBe('UNITE');
+    expect(await attendre(f.fusionnerProvisoire(1, { cible_id: id }))).toBe('NON_PROVISOIRE');
+    expect(await f.fusionnerProvisoire(id, { cible_id: 1 })).toEqual({ cible_id: 1, reports: { tarifs: 1 } });
+    expect(f.elements.some((e) => e.id === id)).toBe(false);
+    expect(f.tarifsElements[0]).toMatchObject({ ele_id: 1 });
   });
 });

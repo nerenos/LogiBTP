@@ -81,7 +81,8 @@ Règles communes à tous les lots du cœur :
   - L2c : validation par fusion avec un article existant (report des lignes, comme `fusionnerTiers`) ou seulement levée du provisoire ?
   - L2d : famille obligatoire à la création, ou choisie à la validation ?
 - Critère de fin : tests du module verts, `npm run manifeste` sans écart, script appliqué sur la base de développement.
-- Statut : `A FAIRE`
+- Tranché (04/12/2026) : L2a à L2d, voir « Décisions du 04/12/2026 » ; routes ajoutées `POST /elements/provisoire`, `POST /elements/{id}/validation`, `POST /elements/{id}/fusion` (à déclarer au lot 4 : droits et type d'écriture).
+- Statut : `FAIT`
 
 ## Lot 3 : Document, point d'accroche avant suppression
 

@@ -303,6 +303,7 @@ db/309_mcp_origine.sql rejouable
 db/310_mcp_recettes.sql rejouable
 
 # Mineures : ordre calculé (versions d'un module en ordre numérique, « -- requiert: » entre modules).
+modules/bibliotheque/db/1.1_bibliotheque_provisoire.sql
 db/1.1_facture_electronique_liste_flux.sql
 db/1.2_consultation_demandes_prix.sql
 db/1.3_pointages_ressource.sql

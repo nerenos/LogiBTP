@@ -112,6 +112,7 @@ public class CodesTests
         Assert.Empty(Constantes.Ecarts(CasPartages.Chemin("modules", "bibliotheque", "js", "src", "codes.js"), "SOURCE_PA_REFERENCE", typeof(SourcePaReference)));
         Assert.Empty(Constantes.Ecarts(CasPartages.Chemin("modules", "bibliotheque", "js", "src", "codes.js"), "TYPE_ELEMENT", typeof(TypeElement)));
         Assert.Empty(Constantes.Ecarts(CasPartages.Chemin("modules", "bibliotheque", "js", "src", "codes.js"), "ERREUR_CALCUL", typeof(ErreurCalculElement)));
+        Assert.Empty(Constantes.Ecarts(CasPartages.Chemin("modules", "bibliotheque", "js", "src", "codes.js"), "ERREUR_PROVISOIRE", typeof(ErreurProvisoire)));
     }
 
     [Theory]
@@ -241,5 +242,31 @@ public class PaReferenceTests
         Assert.Equal(at["debut"]?.GetValue<string>(), t.Debut);
         foreach (var (champ, v) in new[] { ("prix", (decimal?)t.Prix), ("prix_public", t.PrixPublic), ("remise1", t.Remise1), ("remise2", t.Remise2) })
             Assert.True(CasPartages.Egal(V(v), at[champ]), $"{champ} : attendu {at[champ]?.ToJsonString()}, obtenu {v}");
+    }
+}
+
+/// <summary>Code d'un article provisoire : mêmes refus que FournisseurBibliothequeMemoire.creerProvisoire (test JS « article provisoire »).</summary>
+public class ArticleProvisoireTests
+{
+    [Theory]
+    [InlineData("tmp1", "TMP1"), InlineData("  a_b-9 ", "A_B-9")]
+    public void Code_normalise(string saisie, string attendu) => Assert.Equal(attendu, LogiBTP.Bibliotheque.Web.ServiceBibliotheque.CodeProvisoire(saisie));
+
+    [Theory]
+    [InlineData("A:B"), InlineData("A B"), InlineData("")]
+    public void Code_refuse(string saisie) => Assert.ThrowsAny<Exception>(() => LogiBTP.Bibliotheque.Web.ServiceBibliotheque.CodeProvisoire(saisie));
+
+    [Fact]
+    public void Code_de_31_caracteres_refuse_et_de_30_accepte()
+    {
+        Assert.Equal(new string('A', 30), LogiBTP.Bibliotheque.Web.ServiceBibliotheque.CodeProvisoire(new string('a', 30)));
+        Assert.ThrowsAny<Exception>(() => LogiBTP.Bibliotheque.Web.ServiceBibliotheque.CodeProvisoire(new string('A', 31)));
+    }
+
+    [Fact]
+    public void Le_resultat_de_recherche_porte_le_marqueur_provisoire()
+    {
+        var dto = new LogiBTP.Bibliotheque.Web.ElementRechercheDto(1, "GEN", "T", "ARTICLE", null, "", "u", null, null, null, null, 1m, 1m, true);
+        Assert.True(dto.Provisoire);
     }
 }
