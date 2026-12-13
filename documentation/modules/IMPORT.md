@@ -133,12 +133,14 @@ Classes du cœur dans `src/LogiBTP.Api/Reprise/` ; un domaine par source, même 
   fabrication, peinture → atelier ; pose → pose ; PPSPS, DOE, réserves, terminé → administration) et état imposé par
   service (toutes ses cases cochées : TERMINE, une partie : EN_COURS, motif « Reprise MDE : … ») ; note, réunion et fin
   de l'entête et `PP_LIGNECHANTIER` → notes du CRM du chantier (type retrouvé par son libellé, sans accent ni casse,
-  sinon créé, car MDE n'a pas de code ; service par `type_note_suivi`, état par `etat_note_suivi`, vide : à faire ;
-  tâche avec échéance, action sans ; rappel AVANT si coché et non terminée) ; `PP_ATELIER` → ordres E_OF numérotés
-  `AT<ID>` (0 brouillon et à faire, 1 pris en charge en cours, 2 pris en charge terminé ; échéance = fin prévue,
+  sinon créé, car MDE n'a pas de code, « FAB » sous « Fabrication » ; « -1 » ou vide : sans type ; service par
+  `type_note_suivi`, état par `etat_note_suivi` (libellés réels relevés le 13/12/2026 : A Faire, En Cours, Pour Mémo,
+  Terminée, Z Annulée ; « -1 » ou vide : à faire) ; tâche avec échéance, action sans ou « pour mémo » ; rappel AVANT si coché et non terminée) ; `PP_ATELIER` → ordres E_OF numérotés
+  `AT<ID>` (0 brouillon et à faire, 1 pris en charge en cours, 2 et 3 pris en charge terminé ; échéance = fin prévue,
   matière, finition, échéance théorique et remarque en commentaire d'exécution), une étape par poste utilisé (état ou
-  opérateur renseigné, sinon les cinq : débits KBS, KKS, plasma, montage, soudure), validée à 2, opérateur = salarié de
-  même code en ressource, sinon en commentaire ; `PP_FONCTIONINTERLOC` → « Fonctions MDE : … » en commentaire du
+  opérateur renseigné, sinon les cinq : débits KBS, KKS, plasma, montage, soudure), validée à 2 ou 3 ; opérateurs en
+  texte libre (prénoms, « Chris/Jerem ») : premier rapproché d'un seul salarié (code, prénom et nom, prénom, sans accent
+  ni casse) en ressource, texte saisi en commentaire s'il ne désigne pas ce seul salarié, non rapproché signalé une fois ; `PP_FONCTIONINTERLOC` → « Fonctions MDE : … » en commentaire du
   rattachement, contact « facture » = contact de relance du tiers s'il n'en a pas. Non repris : `PP_PLAN` (visas
   inutilisés, Q-PP3, décompte signalé), `PP_AUTH`, `PP_SALARIESFICHEHEURE`, `PP_SYS`.
 
@@ -166,5 +168,5 @@ exploitation : `PointageNonRepris` ; stock : `ConsommationNonReprise` ; GED : `G
 
 ## Restes (voir `TODO.md`)
 Points à confirmer sur une copie des bases réelles (sens de colonnes, unités, codes non documentés) ; reprise en une
-seule transaction (segmentation par domaine avec reprise sur échec à décider) ; libellés `TYPENOTE` et `ETAT` des tables
-`PP_*` à vérifier sur la base réelle (tables `type_note_suivi`, `etat_note_suivi`).
+seule transaction (segmentation par domaine avec reprise sur échec à décider) ; sens exact des états 2 et 3 des postes
+d'atelier (`PP_*`) à confirmer.

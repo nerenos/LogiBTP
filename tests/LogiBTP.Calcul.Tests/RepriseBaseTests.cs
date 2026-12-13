@@ -258,12 +258,16 @@ public class RepriseBaseTests
         Assert.Equal(1L, await Ordre("AT10", """
             c.cha_code = 'CH001' AND s.std_code = 'VALIDE' AND d.ent_exe_etat = 'EN_COURS' AND d.ent_objet = 'Garde-corps escalier' AND d.ent_fin_prevue = '2024-05-15'
             AND d.ent_srv_id = (SELECT srv_id FROM service WHERE srv_code = 'ATELIER') AND d.ent_exe_commentaire LIKE '%Thermolaqué RAL 7016%'
-            AND (SELECT string_agg(ore_code, ',' ORDER BY ore_ordre) FROM exe_ordre_etape WHERE ore_ordre_id = d.ent_id) = 'DEBIT_KBS,MONTAGE'
+            AND (SELECT string_agg(ore_code, ',' ORDER BY ore_ordre) FROM exe_ordre_etape WHERE ore_ordre_id = d.ent_id) = 'DEBIT_KBS,MONTAGE,SOUDURE'
             AND EXISTS (SELECT 1 FROM exe_ordre_etape e JOIN salarie x ON x.sal_id::text = e.ore_ressource ->> 'id' WHERE e.ore_ordre_id = d.ent_id
-                        AND e.ore_code = 'DEBIT_KBS' AND e.ore_valide_le = '2024-05-15' AND x.sal_code = 'SAL01')
+                        AND e.ore_code = 'SOUDURE' AND e.ore_valide_le IS NOT NULL AND x.sal_code = 'SAL02' AND e.ore_commentaire = 'Opérateur : Ahmed/Luc')
+            AND EXISTS (SELECT 1 FROM exe_ordre_etape e JOIN salarie x ON x.sal_id::text = e.ore_ressource ->> 'id' WHERE e.ore_ordre_id = d.ent_id
+                        AND e.ore_code = 'DEBIT_KBS' AND e.ore_valide_le = '2024-05-15' AND x.sal_code = 'SAL01' AND e.ore_commentaire IS NULL)
             AND EXISTS (SELECT 1 FROM exe_ordre_etape e WHERE e.ore_ordre_id = d.ent_id AND e.ore_code = 'MONTAGE' AND e.ore_valide_le IS NULL
                         AND e.ore_ressource IS NULL AND e.ore_commentaire = 'En cours ; Opérateur : XYZ')
             """));
+        Assert.Equal(1L, await Ordre("AT12", "d.ent_exe_etat = 'TERMINE' AND NOT EXISTS (SELECT 1 FROM exe_ordre_etape WHERE ore_ordre_id = d.ent_id AND ore_valide_le IS NULL)"));
+        Assert.Single(r.Anomalies, a => a.Message.Contains("« Kks »"));
         Assert.Equal(1L, await Ordre("AT11", """
             c.cha_code = 'CH002' AND s.std_code = 'BROUILLON' AND d.ent_exe_etat = 'A_FAIRE' AND (SELECT count(*) FROM exe_ordre_etape WHERE ore_ordre_id = d.ent_id) = 5
             """));

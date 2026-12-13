@@ -342,14 +342,13 @@
       ]
     },
     "type_note_suivi": {
-      "description": "Libellé du type d'une note de suivi (PP_LIGNECHANTIER.TYPENOTE, en majuscules sur 10 caractères, sans code dans MDE : Q-PP2) vers le service qui prend la note ; le type de note du CRM est retrouvé ou créé d'après le libellé ; sans entrée : note sans service ; libellés à confirmer sur une base réelle",
+      "description": "Libellé du type d'une note de suivi (PP_LIGNECHANTIER.TYPENOTE, en majuscules sur 10 caractères, sans code dans MDE : Q-PP2) vers le service qui prend la note ; le type de note du CRM est retrouvé ou créé d'après le libellé ; sans entrée : note sans service ; libellés relevés sur une base réelle le 13/12/2026 (ACHAT, DESSIN, DIRECTION, FAB, FINITION, POSE, SUIVI ; « -1 » et vide : sans type)",
       "colonne": "PP_LIGNECHANTIER.TYPENOTE, PP_ENTETECHANTIER.TYPENOTE",
       "cibles": ["SERVICE"],
       "entrees": [
         { "source": "ACHAT", "cible": "ACHAT" },
         { "source": "DESSIN", "cible": "BE" },
-        { "source": "FABRICATIO", "cible": "ATELIER", "note": "FABRICATION tronqué à 10 caractères (colonne char(10))" },
-        { "source": "FAB", "cible": "ATELIER" },
+        { "source": "FAB", "cible": "ATELIER", "note": "Type de note créé sous le libellé « Fabrication »" },
         { "source": "FINITION", "cible": "ATELIER" },
         { "source": "POSE", "cible": "POSE" },
         { "source": "SUIVI", "cible": "CHANTIER" },

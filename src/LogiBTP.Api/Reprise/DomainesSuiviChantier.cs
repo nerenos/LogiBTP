@@ -94,11 +94,61 @@ public sealed class SuiviChantierMde : IDomaineReprise
         return code.Length > 20 ? code[..20] : code;
     }
 
-    /// <summary>Libellé lisible d'un libellé MDE en majuscules (« FABRICATION » → « Fabrication »).</summary>
+    /// <summary>Libellés abrégés de MDE développés pour le type de note créé (valeurs lues sur une base réelle).</summary>
+    public static readonly IReadOnlyDictionary<string, string> Abreges = new Dictionary<string, string>(StringComparer.Ordinal) { ["FAB"] = "Fabrication" };
+
+    /// <summary>Libellé de type de note utilisable : au moins une lettre (MDE stocke aussi « -1 » ou vide pour « sans type »).</summary>
+    public static bool TypeRenseigne(string? source) => source is not null && source.Any(char.IsLetter);
+
+    /// <summary>Libellé lisible d'un libellé MDE en majuscules (« FABRICATION » → « Fabrication », « FAB » → « Fabrication »).</summary>
     public static string Libelle(string source)
     {
+        if (Abreges.TryGetValue(source.Trim().ToUpperInvariant(), out var developpe)) return developpe;
         var t = source.Trim().ToLower(CultureInfo.GetCultureInfo("fr-FR"));
         return t.Length == 0 ? t : char.ToUpper(t[0], CultureInfo.GetCultureInfo("fr-FR")) + t[1..];
+    }
+
+    /// <summary>
+    /// Opérateurs de l'atelier saisis en texte libre dans MDE (« Alex », « Chris/Jerem », « Philippe.m ») rapprochés des
+    /// salariés : chaque partie séparée par « / » est cherchée par code, par prénom et nom, puis par prénom seul (sans accent
+    /// ni casse ni ponctuation), sinon par son premier mot ; un nom porté par plusieurs salariés n'est pas rapproché.
+    /// </summary>
+    public sealed class Operateurs
+    {
+        private readonly Dictionary<string, List<int>> index = new(StringComparer.Ordinal);
+
+        public Operateurs(IEnumerable<(int Id, string Code, string Prenom, string Nom)> salaries)
+        {
+            foreach (var (id, code, prenom, nom) in salaries)
+                foreach (var cle in new[] { code, $"{prenom} {nom}", prenom }.Select(Cle).Where(c => c.Length > 0).Distinct())
+                {
+                    if (!index.TryGetValue(cle, out var ids)) index[cle] = ids = [];
+                    ids.Add(id);
+                }
+        }
+
+        /// <summary>Lettres et chiffres en minuscules sans accent (« Loïc » → « loic », « Alex.P » → « alexp »).</summary>
+        public static string Cle(string texte)
+        {
+            var b = new StringBuilder();
+            foreach (var c in texte.Normalize(NormalizationForm.FormD))
+                if (char.IsLetterOrDigit(c)) b.Append(char.ToLowerInvariant(c));
+            return b.ToString();
+        }
+
+        /// <summary>Premier salarié rapproché (null : aucun) et vrai si le texte désigne ce seul salarié.</summary>
+        public (int? Id, bool Seul) Trouver(string texte)
+        {
+            var parties = texte.Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            foreach (var partie in parties)
+            {
+                var premier = partie.Split([' ', '.'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? partie;
+                foreach (var cle in new[] { Cle(partie), Cle(premier) }.Distinct())
+                    if (index.TryGetValue(cle, out var ids) && ids.Distinct().Count() == 1)
+                        return (ids[0], parties.Length == 1 && cle == Cle(partie));
+            }
+            return (null, false);
+        }
     }
 
     private sealed class Suivi(ContexteReprise ctx, Dictionary<string, int> services)
@@ -120,7 +170,7 @@ public sealed class SuiviChantierMde : IDomaineReprise
                 SELECT DISTINCT TYPENOTE FROM PP_LIGNECHANTIER WHERE TYPENOTE IS NOT NULL
                 UNION SELECT DISTINCT TYPENOTE FROM PP_ENTETECHANTIER WHERE TYPENOTE IS NOT NULL
                 """, ct))
-                if (l.Texte("TYPENOTE")?.Trim() is { Length: > 0 } t && !libelles.Contains(t, StringComparer.OrdinalIgnoreCase)) libelles.Add(t);
+                if (l.Texte("TYPENOTE")?.Trim() is { Length: > 0 } t && TypeRenseigne(t) && !libelles.Contains(t, StringComparer.OrdinalIgnoreCase)) libelles.Add(t);
             var ordre = existants.Count * 10;
             foreach (var source in libelles)
             {
@@ -240,7 +290,7 @@ public sealed class SuiviChantierMde : IDomaineReprise
         /// </summary>
         private async Task NoteAsync(LigneSource l, int cha, string emplacement, List<string> autres, CancellationToken ct)
         {
-            var type = l.Texte("TYPENOTE")?.Trim();
+            var type = l.Texte("TYPENOTE")?.Trim() is { } brut && TypeRenseigne(brut) ? brut : null;
             int? tno = type is { Length: > 0 } && types.TryGetValue(type.ToUpperInvariant(), out var t) ? t : null;
             int? srv = null;
             if (type is { Length: > 0 } && ctx.Correspondances.Tables[TableTypesNote].Trouver(type.ToUpperInvariant()) is { Ignorer: false, Cible: { } sc } entree)
@@ -277,8 +327,9 @@ public sealed class SuiviChantierMde : IDomaineReprise
 
         /// <summary>
         /// Fiches d'atelier : ordre de fabrication du chantier (brouillon à 0, pris en charge sinon ; état d'exécution 0 à
-        /// faire, 1 en cours, 2 terminé), étapes = postes utilisés (état ou opérateur renseigné ; aucun : tous), validées à
-        /// 2, opérateur en ressource s'il est un salarié repris.
+        /// faire, 1 en cours, 2 et 3 terminé), étapes = postes utilisés (état ou opérateur renseigné ; aucun : tous), validées
+        /// à 2 ou 3. Opérateurs saisis en texte libre (prénoms, « Chris/Jerem ») : le premier rapproché d'un seul salarié
+        /// (code, prénom ou prénom et nom, sans accent ni casse) devient la ressource, le texte saisi reste en commentaire.
         /// </summary>
         public async Task AtelierAsync(CancellationToken ct)
         {
@@ -286,9 +337,12 @@ public sealed class SuiviChantierMde : IDomaineReprise
             var lignes = await SqlReprise.SourceAsync(ctx, "SELECT * FROM PP_ATELIER ORDER BY ID", ct);
             if (lignes.Count == 0) return;
             var srv = await SqlReprise.ScalaireAsync(ctx.Unite, "SELECT tyd_srv_id FROM type_document WHERE tyd_code = $1", ct, TypeOrdre) as int?;
-            var salaries = (await SqlReprise.LireAsync(ctx.Unite, """
-                SELECT s.sal_id, trim(coalesce(i.ind_prenom || ' ', '') || coalesce(i.ind_nom, '')) FROM salarie s LEFT JOIN individu i ON i.ind_id = s.sal_ind_id
-                """, r => (r.GetInt32(0), r.IsDBNull(1) ? "" : r.GetString(1)), ct)).ToDictionary(x => x.Item1, x => x.Item2);
+            var liste = await SqlReprise.LireAsync(ctx.Unite, """
+                SELECT s.sal_id, coalesce(s.sal_code, ''), coalesce(i.ind_prenom, ''), coalesce(i.ind_nom, '') FROM salarie s LEFT JOIN individu i ON i.ind_id = s.sal_ind_id
+                """, r => (Id: r.GetInt32(0), Code: r.GetString(1), Prenom: r.GetString(2), Nom: r.GetString(3)), ct);
+            var salaries = liste.ToDictionary(x => x.Id, x => $"{x.Prenom} {x.Nom}".Trim());
+            var operateurs = new Operateurs(liste.Select(x => (x.Id, x.Code, x.Prenom, x.Nom)));
+            var inconnus = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             await using var pieces = await PiecesReprise.OuvrirAsync(ctx, ct);
             foreach (var l in lignes)
             {
@@ -319,7 +373,7 @@ public sealed class SuiviChantierMde : IDomaineReprise
                 if (l.Texte("REMARQUE")?.Trim() is { Length: > 0 } remarque) commentaire.Add(remarque);
                 await SqlReprise.ExecuterAsync(ctx.Unite, """
                     UPDATE document SET ent_srv_id = $2, ent_exe_etat = $3, ent_fin_prevue = $4, ent_exe_commentaire = $5 WHERE ent_id = $1
-                    """, ct, entId.Value, srv, etat switch { 2 => "TERMINE", 1 => "EN_COURS", _ => "A_FAIRE" }, echeance,
+                    """, ct, entId.Value, srv, etat switch { >= 2 => "TERMINE", 1 => "EN_COURS", _ => "A_FAIRE" }, echeance,
                     commentaire.Count > 0 ? string.Join("\n", commentaire) : null);
 
                 var postes = Postes.Where(p => (l.Entier(p.Prefixe + "ETAT") ?? 0) != 0 || !string.IsNullOrWhiteSpace(l.Texte(p.Prefixe + "OP"))).ToList();
@@ -333,21 +387,21 @@ public sealed class SuiviChantierMde : IDomaineReprise
                     string? note = null;
                     if (op is { Length: > 0 })
                     {
-                        if (ctx.Registre.Trouver(RessourcesMde.Salarie, op) is long sal)
-                            ressource = SqlReprise.Json.De(new { type = "SALARIE", id = (int)sal, libelle = salaries.GetValueOrDefault((int)sal) is { Length: > 0 } n ? n : op });
-                        else
-                        {
-                            note = $"Opérateur : {op}";
-                            ctx.Rapport.Signaler(NiveauAnomalie.Information, CodeAnomalie.ValeurInconnue, $"{emplacement}.{p.Prefixe}OP",
-                                $"Opérateur « {op} » sans salarié repris : noté en commentaire de l'étape");
-                        }
+                        var (sal, seul) = operateurs.Trouver(op);
+                        if (sal is { } id)
+                            ressource = SqlReprise.Json.De(new { type = "SALARIE", id, libelle = salaries.GetValueOrDefault(id) is { Length: > 0 } n ? n : op });
+                        else if (inconnus.Add(op))
+                            ctx.Rapport.Signaler(NiveauAnomalie.Information, CodeAnomalie.ValeurInconnue, $"{Atelier}.{p.Prefixe}OP",
+                                $"Opérateur « {op} » rapproché d'aucun salarié : noté en commentaire des étapes");
+                        if (!seul) note = $"Opérateur : {op}";
                     }
+                    var fait = etatPoste >= 2;
                     if (etatPoste == 1) note = note is null ? "En cours" : $"En cours ; {note}";
                     await SqlReprise.ExecuterAsync(ctx.Unite, """
                         INSERT INTO exe_ordre_etape (ore_ordre_id, ore_code, ore_libelle, ore_srv_id, ore_ordre, ore_valide_le, ore_valide_par, ore_commentaire, ore_ressource)
                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-                        """, ct, entId.Value, p.Code, p.Libelle, srv, ++ordre, etatPoste == 2 ? echeance ?? ctx.Options.DateReprise : (DateOnly?)null,
-                        etatPoste == 2 ? AnnuaireReprise.Couper(op is { Length: > 0 } ? op : Auteur, 50) : null, note, ressource);
+                        """, ct, entId.Value, p.Code, p.Libelle, srv, ++ordre, fait ? echeance ?? ctx.Options.DateReprise : (DateOnly?)null,
+                        fait ? AnnuaireReprise.Couper(op is { Length: > 0 } ? op : Auteur, 50) : null, note, ressource);
                 }
             }
             await pieces.TerminerAsync(ct);
