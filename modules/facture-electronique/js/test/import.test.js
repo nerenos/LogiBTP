@@ -7,6 +7,7 @@ it('les écrans se chargent et déclarent leurs raccourcis', async () => {
   const touche = (key, o = {}) => ({ key, ctrlKey: false, shiftKey: false, altKey: false, metaKey: false, ...o });
   expect(actionDe(touche('s', { ctrlKey: true }), ui.GROUPE_RACCOURCIS_PARAMETRES)).toBe('enregistrer');
   expect(actionDe(touche('T', { altKey: true, shiftKey: true }), ui.GROUPE_RACCOURCIS_DETAIL)).toBe('tentative');
+  expect(actionDe(touche('R', { altKey: true, shiftKey: true }), ui.GROUPE_RACCOURCIS_DETAIL)).toBe('relire');
   const groupes = catalogueRaccourcis().map((g) => g.groupe);
   expect(groupes).toEqual(expect.arrayContaining([ui.GROUPE_RACCOURCIS_TABLEAU, ui.GROUPE_RACCOURCIS_CHRONOLOGIE, ui.GROUPE_RACCOURCIS_DEPOT, ui.GROUPE_RACCOURCIS_DETAIL]));
 });

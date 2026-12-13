@@ -18,7 +18,8 @@
       "groupe_chronologie": "Facturation électronique (chronologie)",
       "details": "Afficher ou masquer les détails",
       "groupe_depot": "Facturation électronique (dépôt manuel)",
-      "importer": "Importer un fichier reçu"
+      "importer": "Importer un fichier reçu",
+      "relire": "Relire le flux reçu"
     },
     "connecteurs": {
       "AFNOR": "Plateforme agréée (API AFNOR XP Z12-013)",
@@ -375,7 +376,10 @@
         "http": "HTTP",
         "request_id": "Request-Id"
       },
-      "hors_plateforme": "Reçue hors plateforme : statuts posés gardés au journal, jamais envoyés"
+      "hors_plateforme": "Reçue hors plateforme : statuts posés gardés au journal, jamais envoyés",
+      "relire": "Relire",
+      "relire_titre": "Relire le fichier reçu, gardé, et le traiter de nouveau (flux reçu en erreur)",
+      "confirmer_relire": "Relire « {{nom}} » depuis le fichier gardé et le traiter de nouveau ?"
     },
     "chronologie": {
       "titre": "Chronologie",

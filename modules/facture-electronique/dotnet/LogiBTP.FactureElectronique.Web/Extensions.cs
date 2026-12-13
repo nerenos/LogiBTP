@@ -70,7 +70,7 @@ public static class Extensions
     /// <summary>
     /// Routes HTTP du module, sous /facture-electronique (droits rattachés par l'application à son nœud, lot 11) :
     /// paramètres, santé de la plateforme, flux (liste, détail, fichier, chronologie), chronologie d'un élément, nouvelle
-    /// tentative, confirmation d'un dépôt manuel, import manuel, relève à la demande, vérification du journal.
+    /// tentative, relecture d'un flux reçu en erreur, confirmation d'un dépôt manuel, import manuel, relève à la demande, vérification du journal.
     /// </summary>
     public static RouteGroupBuilder MapModuleFactureElectronique(this RouteGroupBuilder api)
     {
@@ -93,6 +93,8 @@ public static class Extensions
             s.Chronologie(null, type_element, id_element, ct));
         g.MapPost("/flux/{id:long}/tentative", (long id, HttpContext http, ServiceFactureElectronique s, CancellationToken ct) =>
             s.NouvelleTentative(id, Utilisateur.Depuis(http), ct));
+        g.MapPost("/flux/{id:long}/relire", (long id, HttpContext http, ServiceFactureElectronique s, CancellationToken ct) =>
+            s.Relire(id, Utilisateur.Depuis(http), ct));
         g.MapPost("/flux/{id:long}/depot-manuel", (long id, ConfirmationDepot c, HttpContext http, ServiceFactureElectronique s, CancellationToken ct) =>
             s.ConfirmerDepotManuel(id, c, Utilisateur.Depuis(http), ct));
         g.MapPost("/flux/{id:long}/statut", (long id, DemandeStatut d, HttpContext http, ServiceFactureElectronique s, CancellationToken ct) =>

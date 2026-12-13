@@ -15,6 +15,7 @@ export function creerApiFe({ json, fichier }) {
     chronologie: (id) => json('GET', r(`/flux/${id}/chronologie`)),
     chronologieElement: (type, id) => json('GET', r(`/chronologie?type_element=${encodeURIComponent(type)}&id_element=${encodeURIComponent(id)}`)),
     tentative: (id) => json('POST', r(`/flux/${id}/tentative`)),
+    relire: (id) => json('POST', r(`/flux/${id}/relire`)),
     confirmerDepot: (id, corps) => json('POST', r(`/flux/${id}/depot-manuel`), corps),
     importer: (corps) => json('POST', r('/import'), corps),
     poserStatut: (id, corps) => json('POST', r(`/flux/${id}/statut`), corps),

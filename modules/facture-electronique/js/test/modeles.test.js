@@ -69,9 +69,12 @@ describe('tableau des flux', () => {
     expect(actionsFlux(flux({ etat: ETAT_FLUX.ERREUR })).tentative).toBe(true);
     expect(actionsFlux(flux({ etat: ETAT_FLUX.A_ENVOYER })).tentative).toBe(true);
     expect(actionsFlux(flux({ etat: ETAT_FLUX.ERREUR, sens: SENS_FLUX.ENTRANT })).tentative).toBe(false);
-    expect(actionsFlux(flux({ etat: ETAT_FLUX.ACQUITTE }))).toEqual({ tentative: false, confirmerDepot: false, aDeposer: false });
+    expect(actionsFlux(flux({ etat: ETAT_FLUX.ACQUITTE }))).toEqual({ tentative: false, confirmerDepot: false, aDeposer: false, relire: false });
+    expect(actionsFlux(flux({ etat: ETAT_FLUX.ERREUR, sens: SENS_FLUX.ENTRANT })).relire).toBe(true);
+    expect(actionsFlux(flux({ etat: ETAT_FLUX.ERREUR })).relire).toBe(false);
+    expect(actionsFlux(flux({ etat: ETAT_FLUX.RECU, sens: SENS_FLUX.ENTRANT })).relire).toBe(false);
     const manuel = flux({ connecteur: CONNECTEUR_FE.MANUEL, etat: ETAT_FLUX.ENVOYE });
-    expect(actionsFlux(manuel)).toEqual({ tentative: false, confirmerDepot: true, aDeposer: true });
+    expect(actionsFlux(manuel)).toEqual({ tentative: false, confirmerDepot: true, aDeposer: true, relire: false });
     expect(actionsFlux({ ...manuel, id_flux: null }).confirmerDepot).toBe(false);
     expect(depotsEnAttente([manuel, flux({ id: 2 })])).toEqual([manuel]);
   });
