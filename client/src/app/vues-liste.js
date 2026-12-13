@@ -4,6 +4,7 @@ import { ETAT_LISTE_DOCUMENT, PASTILLES_EMISSION_FE_LISTE, PASTILLES_ETAT_DOCUME
 // Thèmes, sources et vues de liste fournis par le cœur. Ces définitions alimentent le
 // script db/121_vues_liste.sql (généré par client/scripts/generer-vues-liste.mjs) : une seule source de vérité.
 
+// Sources des fiches : vues « …_champs » de db/1.8 (vue d'origine + une colonne x_ par champ supplémentaire de la fiche).
 export const SOURCES_LISTE = {
   documents: {
     // Vue db/1.4 : v_liste_documents + une colonne x_ par zone d'entête du registre (module Document 1.2, plan fiches-lignes-documents lot 12).
@@ -26,9 +27,10 @@ export const SOURCES_LISTE = {
       ['lot', 'text'],
     ],
   },
-  // Ordres du module Exécution (db/197 : v_liste_ordres = documents de la famille E + exécution).
+  // Ordres du module Exécution (db/197 : v_liste_ordres = documents de la famille E + exécution ; db/1.8 : v_liste_ordres_zones
+  // ajoute une colonne x_ par zone d'entête du registre).
   ordres: {
-    libelle: 'Ordres (exécution)', vue: 'v_liste_ordres', colonne_id: 'id', colonne_type: 'type_element',
+    libelle: 'Ordres (exécution)', vue: 'v_liste_ordres_zones', colonne_id: 'id', colonne_type: 'type_element',
     colonnes: [
       ['id', 'bigint'], ['type_element', 'text'], ['type_document', 'text'], ['famille', 'text'], ['numero', 'text'], ['indice', 'text'],
       ['date_document', 'date'], ['objet', 'text'], ['chantier', 'text'], ['statut', 'text'], ['tiers', 'bigint'],
@@ -76,7 +78,7 @@ export const SOURCES_LISTE = {
   },
   // Structure des affaires (db/160_structure.sql) : projets, affaires, chantiers, marchés.
   projets: {
-    libelle: 'Projets (chiffrage)', vue: 'v_liste_projets', colonne_id: 'id', colonne_type: 'type_element',
+    libelle: 'Projets (chiffrage)', vue: 'v_liste_projets_champs', colonne_id: 'id', colonne_type: 'type_element',
     colonnes: [
       ['id', 'integer'], ['type_element', 'text'], ['code', 'text'], ['libelle', 'text'], ['client', 'text'], ['statut', 'text'],
       ['date_remise', 'date'], ['date_decision', 'date'], ['montant_estime', 'numeric'], ['ville', 'text'], ['responsable', 'text'],
@@ -87,14 +89,14 @@ export const SOURCES_LISTE = {
     ],
   },
   affaires: {
-    libelle: 'Affaires', vue: 'v_liste_affaires', colonne_id: 'id', colonne_type: 'type_element',
+    libelle: 'Affaires', vue: 'v_liste_affaires_champs', colonne_id: 'id', colonne_type: 'type_element',
     colonnes: [
       ['id', 'integer'], ['type_element', 'text'], ['code', 'text'], ['libelle', 'text'], ['nature', 'text'], ['client', 'text'], ['statut', 'text'],
       ['date_ouverture', 'date'], ['responsable', 'text'], ['nb_chantiers', 'bigint'], ['montant_marches', 'numeric'], ['facture_ht', 'numeric'],
     ],
   },
   chantiers: {
-    libelle: 'Chantiers', vue: 'v_liste_chantiers', colonne_id: 'id', colonne_type: 'type_element',
+    libelle: 'Chantiers', vue: 'v_liste_chantiers_champs', colonne_id: 'id', colonne_type: 'type_element',
     colonnes: [
       ['id', 'integer'], ['type_element', 'text'], ['code', 'text'], ['libelle', 'text'], ['affaire', 'text'], ['projet', 'text'], ['client', 'text'],
       ['ville', 'text'], ['statut', 'text'], ['date_ouverture', 'date'], ['date_fin_prevue', 'date'], ['conducteur', 'text'],
@@ -106,7 +108,7 @@ export const SOURCES_LISTE = {
     ],
   },
   marches: {
-    libelle: 'Marchés', vue: 'v_liste_marches', colonne_id: 'id', colonne_type: 'type_element',
+    libelle: 'Marchés', vue: 'v_liste_marches_champs', colonne_id: 'id', colonne_type: 'type_element',
     colonnes: [
       ['id', 'integer'], ['type_element', 'text'], ['code', 'text'], ['libelle', 'text'], ['chantier', 'text'], ['affaire', 'text'], ['client', 'text'],
       ['commande', 'text'], ['nature', 'text'], ['montant_ht', 'numeric'], ['statut', 'text'], ['date_marche', 'date'],
@@ -114,7 +116,7 @@ export const SOURCES_LISTE = {
     ],
   },
   marches_st: {
-    libelle: 'Marchés de sous-traitance', vue: 'v_liste_marches_st', colonne_id: 'id', colonne_type: 'type_element',
+    libelle: 'Marchés de sous-traitance', vue: 'v_liste_marches_st_champs', colonne_id: 'id', colonne_type: 'type_element',
     colonnes: [
       ['id', 'integer'], ['type_element', 'text'], ['code', 'text'], ['libelle', 'text'], ['chantier', 'text'], ['affaire', 'text'], ['sous_traitant', 'text'],
       ['marche_vente', 'text'], ['nature', 'text'], ['garantie', 'text'], ['montant_ht', 'numeric'], ['montant_agree', 'numeric'], ['facture_ht', 'numeric'],
@@ -152,14 +154,14 @@ export const SOURCES_LISTE = {
     ],
   },
   depots: {
-    libelle: 'Dépôts de stock', vue: 'v_liste_depots', colonne_id: 'id', colonne_type: 'type_element',
+    libelle: 'Dépôts de stock', vue: 'v_liste_depots_champs', colonne_id: 'id', colonne_type: 'type_element',
     colonnes: [
       ['id', 'integer'], ['type_element', 'text'], ['code', 'text'], ['libelle', 'text'], ['depot', 'boolean'], ['ville', 'text'], ['statut', 'text'],
       ['nb_articles', 'bigint'], ['valeur', 'numeric'], ['nb_emplacements', 'bigint'],
     ],
   },
   salaries: {
-    libelle: 'Salariés (démonstration)', vue: 'v_liste_salaries', colonne_id: 'id', colonne_type: 'type_element',
+    libelle: 'Salariés (démonstration)', vue: 'v_liste_salaries_champs', colonne_id: 'id', colonne_type: 'type_element',
     // Saisie dans les listes : vue simple sur une table ; type_element est calculé (lecture seule dans la base).
     // service : libellé du service principal (lecture seule) ; service_code : son code (db/226).
     modifiable: true, lecture_seule: ['id', 'type_element', 'service'],
@@ -170,7 +172,7 @@ export const SOURCES_LISTE = {
     ],
   },
   materiels: {
-    libelle: 'Matériels (démonstration)', vue: 'v_liste_materiels', colonne_id: 'id', type_element: 'materiel',
+    libelle: 'Matériels (démonstration)', vue: 'v_liste_materiels_champs', colonne_id: 'id', type_element: 'materiel',
     // famille : libellé du type de matériel (lecture seule) ; famille_code : son code (db/227).
     modifiable: true, lecture_seule: ['id', 'famille'],
     colonnes: [
@@ -183,7 +185,7 @@ export const SOURCES_LISTE = {
     ],
   },
   elements: {
-    libelle: 'Bibliothèque : articles et ouvrages', vue: 'v_liste_elements', colonne_id: 'id', colonne_type: 'type_element',
+    libelle: 'Bibliothèque : articles et ouvrages', vue: 'v_liste_elements_champs', colonne_id: 'id', colonne_type: 'type_element',
     colonnes: [
       ['id', 'bigint'], ['type_element', 'text'], ['bib_code', 'text'], ['code', 'text'], ['type', 'text'], ['libelle', 'text'], ['famille', 'text'],
       ['nature', 'text'], ['regroupement', 'text'], ['gestion', 'text'], ['unite_stock', 'text'], ['scenario_pa', 'text'], ['pa', 'numeric'],
@@ -197,7 +199,7 @@ export const SOURCES_LISTE = {
   },
   // Annuaire : relations (casquettes) et rôles sont des colonnes multivaluées (tableaux de codes) ; segments et filtres « parmi ».
   personnes: {
-    libelle: 'Annuaire : personnes (sociétés, établissements, particuliers…)', vue: 'v_liste_personnes', colonne_id: 'id', colonne_type: 'type_element',
+    libelle: 'Annuaire : personnes (sociétés, établissements, particuliers…)', vue: 'v_liste_personnes_champs', colonne_id: 'id', colonne_type: 'type_element',
     colonnes: [
       ['id', 'bigint'], ['type_element', 'text'], ['code', 'text'], ['raison_sociale', 'text'], ['nom_commercial', 'text'], ['niveau', 'text'],
       ['casquettes', 'ARRAY'], ['parent', 'text'], ['chemin', 'text'], ['siren', 'text'], ['siret', 'text'], ['tva_intra', 'text'], ['pays', 'text'],
@@ -208,7 +210,7 @@ export const SOURCES_LISTE = {
     ],
   },
   individus: {
-    libelle: 'Annuaire : individus (contacts, salariés, particuliers…)', vue: 'v_liste_individus', colonne_id: 'id', colonne_type: 'type_element',
+    libelle: 'Annuaire : individus (contacts, salariés, particuliers…)', vue: 'v_liste_individus_champs', colonne_id: 'id', colonne_type: 'type_element',
     colonnes: [
       ['id', 'bigint'], ['type_element', 'text'], ['civilite', 'text'], ['nom', 'text'], ['prenom', 'text'], ['nom_complet', 'text'], ['personnes', 'text'],
       ['fonction', 'text'], ['roles', 'ARRAY'], ['telephone', 'text'], ['portable', 'text'], ['email', 'text'], ['ville', 'text'], ['utilisateur', 'text'],
