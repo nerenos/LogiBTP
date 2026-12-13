@@ -6898,6 +6898,54 @@
         "corriger": "Correction de {{periode}} préparée.",
         "relancer": "Nouvel essai de {{periode}} préparé."
       }
+    },
+    "parametrage": {
+      "titre_signaux": "Signaux de notification",
+      "aide_signaux": "Niveau et envoi des notifications du module aux comptes qui consultent la facturation électronique.",
+      "titre_types": "Code du type de facture (BT-3) par type de pièce",
+      "aide_types": "Code transmis pour chaque type de pièce de vente ; vide : le type n'est jamais émis. L'avoir d'une facture d'acompte devient 503 de lui-même.",
+      "titre_natures": "Biens ou services par nature d'article",
+      "aide_natures": "Fixe le cadre de facturation (biens, services ou mixte) d'après les lignes vendues ; vide : selon le type de ligne (un ouvrage compte en services).",
+      "colonnes": {
+        "signal": "Signal",
+        "niveau": "Niveau",
+        "actif": "Envoyé",
+        "type": "Type de pièce",
+        "code_bt3": "Code BT-3",
+        "nature_article": "Nature d'article",
+        "nature_fe": "Biens / services"
+      },
+      "niveaux": {
+        "INFO": "Information",
+        "ATTENTION": "Attention",
+        "URGENT": "Urgent"
+      },
+      "natures": {
+        "B": "Biens",
+        "S": "Services"
+      },
+      "non_emis": "Jamais émis",
+      "selon_ligne": "Selon le type de ligne",
+      "inactive": "(inactive)",
+      "types_facture": {
+        "380": "380 – Facture",
+        "389": "389 – Autofacture",
+        "393": "393 – Facture affacturée",
+        "501": "501 – Autofacture affacturée",
+        "386": "386 – Facture d'acompte",
+        "500": "500 – Autofacture d'acompte",
+        "384": "384 – Facture rectificative",
+        "471": "471 – Rectificative autofacturée",
+        "472": "472 – Rectificative affacturée",
+        "473": "473 – Rectificative autofacturée affacturée",
+        "261": "261 – Avoir d'autofacture",
+        "262": "262 – Avoir de remise globale",
+        "381": "381 – Avoir",
+        "396": "396 – Avoir affacturé",
+        "502": "502 – Avoir d'autofacture affacturé",
+        "503": "503 – Avoir de facture d'acompte"
+      },
+      "enregistre": "Paramètre enregistré"
     }
   },
   "hors_ligne_btp": {

@@ -199,8 +199,10 @@ Analyse du 23/10/2026 : [ANALYSE-MODULE-SOUS-TRAITANCE.md](documentation/concept
     avoirs internes ; autoliquidation de la sous-traitance reçue (`per_st_autoliquidation`).
   - [ ] **Contrôle veraPDF du lot 18** à lancer à la main (absent de la machine) : `npm run exporter-resultats --workspace
     modules/edition/js` puis `verapdf --flavour 3b modules/edition/tests/resultats-js/05_pdfa.js.pdf` ; noter le résultat au lot 18.
-  - [ ] Écrans de paramétrage manquants : niveau et activation des signaux (`facture_electronique_signal`), BT-3 par type et
-    nature par nature d'article (valeurs des scripts, modifiables en SQL seulement), drapeau « code service obligatoire ».
+  - [x] Écrans de paramétrage manquants : faits le 13/12/2026. Onglet Paramètres de `/facture-electronique` : niveau et envoi des
+    signaux, code BT-3 par type de pièce de vente, biens / services par nature d'article (`Btp/ParametrageFeBtp.cs`,
+    `facture-electronique/parametrage-fe.js`) ; case « Code service obligatoire » de la fiche personne (db/1.9 : CODE_SERVICE_ABSENT
+    bloquant). Non vérifiés en navigateur.
   - [ ] Émission, points ouverts : pièce **enregistrée** contrôlée (pas la saisie en cours) ; pièce à 0 € (BG-23 absent du
     Factur-X) ; Factur-X du modèle d'édition par défaut, distinct du PDF de la validation ; tiers jamais vérifié émis quand même
     (adresse = SIREN) ; avertissement PEPPOL-EN16931-R008 (livraison vide) ; moyens LCR et autres : code 1 ; cadres 8 / 9 non

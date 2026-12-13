@@ -32,6 +32,8 @@ public sealed record PartieEmissionFe
     public string? CodeService { get; init; }
     /// <summary>per_fe_engagement : numéro d'engagement (BT-13) exigé par la structure publique (B2G, lot 27).</summary>
     public bool EngagementObligatoire { get; init; }
+    /// <summary>per_fe_code_service_obligatoire (db/1.9) : code service (BT-10) exigé par la structure publique ; sinon avertissement.</summary>
+    public bool CodeServiceObligatoire { get; init; }
     public string Pays { get; init; } = "FR";
     public AdressePostale? Adresse { get; init; }
     public Contact? Contact { get; init; }
@@ -266,7 +268,8 @@ public static partial class EmissionFactureBtp
         if (acheteurFe?.TypeFe == TypeFeB2g)
         {
             if (string.IsNullOrWhiteSpace(acheteurFe.Siret)) Ecart(EcartsEmissionFe.SiretAbsent, "BT-46");
-            if (string.IsNullOrWhiteSpace(acheteurFe.CodeService)) Ecart(EcartsEmissionFe.CodeServiceAbsent, "BT-10", null, NiveauCompletude.Avertissement);
+            if (string.IsNullOrWhiteSpace(acheteurFe.CodeService))
+                Ecart(EcartsEmissionFe.CodeServiceAbsent, "BT-10", null, acheteurFe.CodeServiceObligatoire ? null : NiveauCompletude.Avertissement);
             if (acheteurFe.EngagementObligatoire && string.IsNullOrWhiteSpace(d.EntReferenceExterne)) Ecart(EcartsEmissionFe.EngagementAbsent, "BT-13");
         }
         // Cotraitance (cadre S6) : récapitulatif de cotraitance joint (BT-123 RECAPITULATIF_COTRAITANCE).
@@ -568,7 +571,7 @@ public static partial class EmissionFactureBtp
 
     private sealed record LignePersonneSql(long Id, string RaisonSociale, string? NomCommercial, string? Siren, string? Siret, string? Tva,
         string? AdresseFe, string? Routage, string? TypeFe, string? Service, string Pays, string? Iban, string? Bic, string? Mode, string? Delai,
-        bool Engagement);
+        bool Engagement, bool ServiceObligatoire);
     private sealed record LignePieceJointeSql(long Id, string Titre, string NomFichier, string? TypeMime, string Chemin);
     private sealed record LigneTauxSql(int Id, decimal Taux, string Comportement, string? Categorie, string? Vatex, string? Mention);
     private sealed record LigneAnterieureSql(string? Numero, DateOnly? Date, string? Cle);
@@ -601,7 +604,7 @@ public static partial class EmissionFactureBtp
                per_siret::text AS siret, per_tva_intra AS tva, per_fe_adresse AS adresse_fe, per_fe_code_routage AS routage,
                per_fe_type AS type_fe, per_fe_code_service AS service, per_pays::text AS pays, per_iban AS iban, per_bic AS bic,
                coalesce(per_cli_mode_reglement, per_mode_reglement) AS mode, coalesce(per_cli_delai_paiement, per_delai_paiement) AS delai,
-               per_fe_engagement AS engagement
+               per_fe_engagement AS engagement, per_fe_code_service_obligatoire AS service_obligatoire
         FROM personne
         """;
 
@@ -634,7 +637,7 @@ public static partial class EmissionFactureBtp
         var partie = new PartieEmissionFe
         {
             RaisonSociale = l.RaisonSociale, NomCommercial = l.NomCommercial, Siren = l.Siren, Siret = l.Siret, NumeroTva = l.Tva,
-            AdresseFe = l.AdresseFe, CodeRoutage = l.Routage, TypeFe = l.TypeFe, CodeService = l.Service, EngagementObligatoire = l.Engagement, Pays = l.Pays,
+            AdresseFe = l.AdresseFe, CodeRoutage = l.Routage, TypeFe = l.TypeFe, CodeService = l.Service, EngagementObligatoire = l.Engagement, CodeServiceObligatoire = l.ServiceObligatoire, Pays = l.Pays,
             Adresse = Adresse(Champ(snap, "adresse"), l.Pays),
             Contact = contact is null && Texte("telephone") is null && Texte("email") is null ? null : new Contact(contact, Texte("telephone"), Texte("email")),
         };

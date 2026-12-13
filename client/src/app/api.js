@@ -849,6 +849,13 @@ export const api = {
   },
   optionEmissionFe: () => appel('GET', '/facture-electronique/emission/option'),
   definirOptionEmissionFe: (automatique) => appel('PUT', '/facture-electronique/emission/option', { automatique }),
+  // Paramétrage BTP de la facturation électronique (Btp/ParametrageFeBtp.cs) : signaux, BT-3 par type de pièce, nature par nature d'article.
+  parametrageFe: {
+    lire: () => appel('GET', '/facture-electronique/parametrage'),
+    signal: (code, niveau, actif) => appel('PUT', `/facture-electronique/parametrage/signaux/${encodeURIComponent(code)}`, { niveau, actif }),
+    type: (code, typeFacture) => appel('PUT', `/facture-electronique/parametrage/types/${encodeURIComponent(code)}`, { type_facture: typeFacture || null }),
+    nature: (id, nature) => appel('PUT', `/facture-electronique/parametrage/natures/${id}`, { nature: nature || null }),
+  },
   // Annulation par avoir (pièce et, dans un marché, pièces d'avancement suivantes) : liste puis annulation.
   piecesAnnulation: (id) => appel('GET', `/structure/documents/${id}/annulation`),
   annulerParAvoir: (id) => appel('POST', `/structure/documents/${id}/annulation`),
