@@ -16,7 +16,7 @@ namespace LogiBTP.Api.Reprise;
 /// s'il manque), service par la table « type_note_suivi », état par la table « etat_note_suivi » ; avec échéance : tâche,
 /// sinon action ; rappel avant l'échéance si coché.</item>
 /// <item><c>PP_ATELIER</c> : ordres de fabrication (E_OF) du chantier, une étape par poste utilisé (débits KBS, KKS,
-/// plasma, montage, soudure ; 0 à faire, 1 en cours, 2 fait), opérateur (trigramme = code du salarié) en ressource.</item>
+/// plasma, montage, soudure ; 0 à faire, 1 en cours, 2 en attente, 3 terminé), opérateur rapproché d'un salarié en ressource.</item>
 /// <item><c>PP_FONCTIONINTERLOC</c> : fonctions du contact (DP, commande, facture, SAV, commercial) en commentaire du
 /// rattachement ; contact « facture » = contact de relance du tiers s'il n'en a pas.</item>
 /// </list>
@@ -327,8 +327,8 @@ public sealed class SuiviChantierMde : IDomaineReprise
 
         /// <summary>
         /// Fiches d'atelier : ordre de fabrication du chantier (brouillon à 0, pris en charge sinon ; état d'exécution 0 à
-        /// faire, 1 en cours, 2 et 3 terminé), étapes = postes utilisés (état ou opérateur renseigné ; aucun : tous), validées
-        /// à 2 ou 3. Opérateurs saisis en texte libre (prénoms, « Chris/Jerem ») : le premier rapproché d'un seul salarié
+        /// faire, 1 en cours, 2 en attente, 3 terminé : liste de MDE), étapes = postes utilisés (état ou opérateur renseigné ;
+        /// aucun : tous), validées à 3, « En cours » ou « En attente » en commentaire à 1 ou 2. Opérateurs saisis en texte libre (prénoms, « Chris/Jerem ») : le premier rapproché d'un seul salarié
         /// (code, prénom ou prénom et nom, sans accent ni casse) devient la ressource, le texte saisi reste en commentaire.
         /// </summary>
         public async Task AtelierAsync(CancellationToken ct)
@@ -373,7 +373,7 @@ public sealed class SuiviChantierMde : IDomaineReprise
                 if (l.Texte("REMARQUE")?.Trim() is { Length: > 0 } remarque) commentaire.Add(remarque);
                 await SqlReprise.ExecuterAsync(ctx.Unite, """
                     UPDATE document SET ent_srv_id = $2, ent_exe_etat = $3, ent_fin_prevue = $4, ent_exe_commentaire = $5 WHERE ent_id = $1
-                    """, ct, entId.Value, srv, etat switch { >= 2 => "TERMINE", 1 => "EN_COURS", _ => "A_FAIRE" }, echeance,
+                    """, ct, entId.Value, srv, etat switch { >= 3 => "TERMINE", 2 => "EN_ATTENTE", 1 => "EN_COURS", _ => "A_FAIRE" }, echeance,
                     commentaire.Count > 0 ? string.Join("\n", commentaire) : null);
 
                 var postes = Postes.Where(p => (l.Entier(p.Prefixe + "ETAT") ?? 0) != 0 || !string.IsNullOrWhiteSpace(l.Texte(p.Prefixe + "OP"))).ToList();
@@ -395,8 +395,9 @@ public sealed class SuiviChantierMde : IDomaineReprise
                                 $"Opérateur « {op} » rapproché d'aucun salarié : noté en commentaire des étapes");
                         if (!seul) note = $"Opérateur : {op}";
                     }
-                    var fait = etatPoste >= 2;
-                    if (etatPoste == 1) note = note is null ? "En cours" : $"En cours ; {note}";
+                    var fait = etatPoste >= 3;
+                    if (etatPoste is 1 or 2 && (etatPoste == 1 ? "En cours" : "En attente") is var etape)
+                        note = note is null ? etape : $"{etape} ; {note}";
                     await SqlReprise.ExecuterAsync(ctx.Unite, """
                         INSERT INTO exe_ordre_etape (ore_ordre_id, ore_code, ore_libelle, ore_srv_id, ore_ordre, ore_valide_le, ore_valide_par, ore_commentaire, ore_ressource)
                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)

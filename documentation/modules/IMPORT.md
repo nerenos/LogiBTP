@@ -136,9 +136,9 @@ Classes du cœur dans `src/LogiBTP.Api/Reprise/` ; un domaine par source, même 
   sinon créé, car MDE n'a pas de code, « FAB » sous « Fabrication » ; « -1 » ou vide : sans type ; service par
   `type_note_suivi`, état par `etat_note_suivi` (libellés réels relevés le 13/12/2026 : A Faire, En Cours, Pour Mémo,
   Terminée, Z Annulée ; « -1 » ou vide : à faire) ; tâche avec échéance, action sans ou « pour mémo » ; rappel AVANT si coché et non terminée) ; `PP_ATELIER` → ordres E_OF numérotés
-  `AT<ID>` (0 brouillon et à faire, 1 pris en charge en cours, 2 et 3 pris en charge terminé ; échéance = fin prévue,
+  `AT<ID>` (0 brouillon et à faire ; pris en charge : 1 en cours, 2 en attente, 3 terminé ; échéance = fin prévue,
   matière, finition, échéance théorique et remarque en commentaire d'exécution), une étape par poste utilisé (état ou
-  opérateur renseigné, sinon les cinq : débits KBS, KKS, plasma, montage, soudure), validée à 2 ou 3 ; opérateurs en
+  opérateur renseigné, sinon les cinq : débits KBS, KKS, plasma, montage, soudure), validée à 3, « En cours » / « En attente » en commentaire à 1 / 2 ; opérateurs en
   texte libre (prénoms, « Chris/Jerem ») : premier rapproché d'un seul salarié (code, prénom et nom, prénom, sans accent
   ni casse) en ressource, texte saisi en commentaire s'il ne désigne pas ce seul salarié, non rapproché signalé une fois ; `PP_FONCTIONINTERLOC` → « Fonctions MDE : … » en commentaire du
   rattachement, contact « facture » = contact de relance du tiers s'il n'en a pas. Non repris : `PP_PLAN` (visas
@@ -168,5 +168,4 @@ exploitation : `PointageNonRepris` ; stock : `ConsommationNonReprise` ; GED : `G
 
 ## Restes (voir `TODO.md`)
 Points à confirmer sur une copie des bases réelles (sens de colonnes, unités, codes non documentés) ; reprise en une
-seule transaction (segmentation par domaine avec reprise sur échec à décider) ; sens exact des états 2 et 3 des postes
-d'atelier (`PP_*`) à confirmer.
+seule transaction (segmentation par domaine avec reprise sur échec à décider) ; sens de `PP_ATELIER.MATIERE` inconnu.
