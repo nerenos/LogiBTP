@@ -22,6 +22,7 @@ public static class CiblesReprise
         (CorrespondancesReprise.Listes.ModeReglement, "SELECT mre_code FROM mode_reglement"),
         (CorrespondancesReprise.Listes.FonctionIntervenant, "SELECT fin_code FROM fonction_intervenant"),
         (CorrespondancesReprise.Listes.RubriquePointage, "SELECT DISTINCT rub_code FROM poi_rubrique"),
+        (CorrespondancesReprise.Listes.Service, "SELECT srv_code FROM service"),
         // Champs standard des fiches (zones supplémentaires MDE versées dans un champ existant).
         (CorrespondancesReprise.Listes.ChampFiche, """
             SELECT t.tyf_code || '.' || (c->>'code') FROM type_fiche t, jsonb_array_elements(t.tyf_definition->'champs') c
@@ -42,6 +43,7 @@ public static class CiblesReprise
         {
             [CorrespondancesReprise.Listes.TypeFiche] = Constantes(typeof(TypesFiche)),
             [CorrespondancesReprise.Listes.NatureNote] = Constantes(typeof(NatureNote)),
+            [CorrespondancesReprise.Listes.EtatNote] = Constantes(typeof(EtatNote)),
             [CorrespondancesReprise.Listes.TypeChamp] = LogiBTP.Fiches.ChampsSupplementaires.Types.ToList(),
             [CorrespondancesReprise.Listes.TypeElement] = Constantes(typeof(LogiBTP.Bibliotheque.TypeElement)),
         };

@@ -26,6 +26,10 @@ public static class CorrespondancesReprise
         public const string TypeElement = "TYPE_ELEMENT";
         public const string FonctionIntervenant = "FONCTION_INTERVENANT";
         public const string RubriquePointage = "RUBRIQUE_POINTAGE";
+        /// <summary>Services (codes), cibles du suivi des chantiers MDE.</summary>
+        public const string Service = "SERVICE";
+        /// <summary>États d'une note du CRM.</summary>
+        public const string EtatNote = "ETAT_NOTE";
         /// <summary>Champs standard des fiches (« type_fiche.code » du paramétrage des fiches), cibles des zones MDE.</summary>
         public const string ChampFiche = "CHAMP_FICHE";
     }
@@ -38,7 +42,7 @@ public static class CorrespondancesReprise
             "type_document", "type_fiche", "type_facture", "etat_suite", "type_tiers", "tiers_payeur",
             "type_ligne_vente", "type_ligne_achat", "part_sous_traitance", "mode_avancement", "type_arrondi", "compteur",
             "mode_paiement", "civilite", "pays", "table_fiche", "type_champ", "champ_fiche", "regroupement_nature", "type_element", "fonction_intervenant",
-            "rubrique_pointage",
+            "rubrique_pointage", "etape_suivi_chantier", "type_note_suivi", "etat_note_suivi",
         ],
         SourceReprise.Optim =>
         [

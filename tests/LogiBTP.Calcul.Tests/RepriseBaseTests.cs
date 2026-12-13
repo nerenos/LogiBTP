@@ -145,6 +145,7 @@ public class RepriseBaseTests
         await VerifierReglementsAsync(b, source, reelle.Rapport);
         await VerifierExploitationAsync(b, source, reelle.Rapport);
         await VerifierStockAsync(b, source, reelle.Rapport);
+        await VerifierSuiviChantierAsync(b, source, reelle.Rapport);
         await VerifierGedAsync(b, source, reelle.Rapport, demande.StockageGed!);
 
         // Correspondances fournies invalides : refus avant toute lecture.
@@ -171,7 +172,7 @@ public class RepriseBaseTests
         async Task<long> Lies(string type, string table, string colonne, string code) => await Compter($"""
             SELECT count(*) FROM document_ged d JOIN {table} x ON d.dge_id_element = x.{colonne}::text WHERE d.dge_type_element = '{type}' AND x.{code}
             """);
-        async Task<long> Notes(string nature, string etat) => await Compter($"SELECT count(*) FROM crm_note n JOIN crm_note_lien l ON l.nli_not_id = n.not_id WHERE n.not_nature = '{nature}' AND n.not_etat = '{etat}'");
+        async Task<long> Notes(string nature, string etat) => await Compter($"SELECT count(*) FROM crm_note n JOIN crm_note_lien l ON l.nli_not_id = n.not_id WHERE n.not_nature = '{nature}' AND n.not_etat = '{etat}' AND n.not_tno_id IS NULL");
         if (source == SourceReprise.Mde)
         {
             Assert.Single(chemins);
@@ -210,6 +211,76 @@ public class RepriseBaseTests
     }
 
     /// <summary>Lot 14 : inventaire d'ouverture par article et lieu, consommations hors pièce en coût du chantier, heures de matériel.</summary>
+    /// <summary>Suivi des chantiers de l'outil PP de MDE (lot 17).</summary>
+    private static async Task VerifierSuiviChantierAsync(BaseNeuve b, string source, RapportReprise r)
+    {
+        if (source != SourceReprise.Mde) return;
+        async Task<long> Compter(string sql) => await b.CompterAsync(sql);
+        const string Ch001 = "(SELECT cha_id::text FROM chantier WHERE cha_code = 'CH001')";
+        // Parcours du modèle SUIVI_MDE (une étape par case) et états imposés : BE toutes cochées, atelier et administratif en partie, pose rien.
+        Assert.Equal(12L, await Compter("SELECT count(*) FROM exe_parcours_etape e JOIN exe_parcours_modele m ON m.pam_id = e.pae_pam_id WHERE m.pam_code = 'SUIVI_MDE'"));
+        Assert.Equal(12L, await Compter($"SELECT count(*) FROM exe_parcours_element_etape e JOIN exe_parcours p ON p.par_id = e.pee_par_id WHERE p.par_type_element = 'chantier' AND p.par_id_element = {Ch001}"));
+        Assert.Equal(1L, await Compter("SELECT count(*) FROM exe_parcours_etape WHERE pae_code = 'FAB' AND pae_amonts = '{DESSIN}' AND pae_srv_id = (SELECT srv_id FROM service WHERE srv_code = 'ATELIER')"));
+        async Task<string?> Etat(string service) => await b.TexteAsync($"""
+            SELECT m.etm_etat FROM exe_etat_manuel m JOIN service s ON s.srv_id = m.etm_srv_id WHERE m.etm_id_element = {Ch001} AND s.srv_code = '{service}'
+            """);
+        Assert.Equal("TERMINE", await Etat("BE"));
+        Assert.Equal("EN_COURS", await Etat("ATELIER"));
+        Assert.Equal("EN_COURS", await Etat("ADMIN"));
+        Assert.True(string.IsNullOrEmpty(await Etat("POSE")));
+        Assert.Equal(1L, await Compter("SELECT count(*) FROM exe_etat_manuel WHERE etm_motif = 'Reprise MDE : Fabrication'"));
+        Assert.Equal((2, 1, 1), Volume(r, SuiviChantierMde.Entete));
+
+        // Notes du chantier : types par libellé (existant retrouvé sans accent ni casse, créé s'il manque), service et état par les tables, tâche avec échéance, rappel.
+        async Task<long> Note(string condition) => await Compter($"""
+            SELECT count(*) FROM crm_note n JOIN crm_note_lien l ON l.nli_not_id = n.not_id AND l.nli_type_element = 'chantier' AND l.nli_id_element = {Ch001}
+            LEFT JOIN crm_type_note t ON t.tno_id = n.not_tno_id LEFT JOIN service s ON s.srv_id = n.not_srv_id WHERE {condition}
+            """);
+        Assert.Equal(4L, await Note("TRUE"));
+        Assert.Equal(1L, await Note("""
+            n.not_objet = 'Accès par la rue arrière' AND n.not_nature = 'TACHE' AND n.not_etat = 'A_FAIRE' AND t.tno_code = 'SUIVI' AND s.srv_code = 'CHANTIER'
+            AND n.not_message_html LIKE '%Réunion de chantier : Mardi 9h%' AND n.not_message_html LIKE '%Fin : 15/12/2024%' AND n.not_cree_par = 'JDU'
+            AND EXISTS (SELECT 1 FROM crm_rappel x WHERE x.rap_not_id = n.not_id AND x.rap_type = 'AVANT')
+            """));
+        Assert.Equal(1L, await Note("""
+            n.not_objet = 'Commander les profilés' AND n.not_nature = 'TACHE' AND n.not_etat = 'TERMINE' AND t.tno_libelle = 'Achat' AND s.srv_code = 'ACHAT'
+            AND NOT EXISTS (SELECT 1 FROM crm_rappel x WHERE x.rap_not_id = n.not_id)
+            """));
+        Assert.Equal(1L, await Note("n.not_objet = 'Plan de façade à reprendre' AND n.not_etat = 'EN_COURS' AND s.srv_code = 'BE' AND EXISTS (SELECT 1 FROM crm_rappel x WHERE x.rap_not_id = n.not_id)"));
+        Assert.Equal(1L, await Note("n.not_objet = 'Point avec le client' AND n.not_nature = 'ACTION' AND n.not_etat = 'A_FAIRE' AND t.tno_code = 'REUNION' AND n.not_srv_id IS NULL"));
+        Assert.Equal((4, 3, 1), Volume(r, SuiviChantierMde.Lignes));
+
+        // Fiches d'atelier : ordres de fabrication, étapes des postes utilisés, opérateur repris en ressource ou en commentaire.
+        async Task<long> Ordre(string numero, string condition) => await Compter($"""
+            SELECT count(*) FROM document d JOIN type_document t ON t.tyd_id = d.ent_tyd_id AND t.tyd_code = 'E_OF' JOIN statut_document s ON s.std_id = d.ent_std_id
+            JOIN chantier c ON c.cha_id = d.ent_chantier_id WHERE d.ent_numero = '{numero}' AND {condition}
+            """);
+        Assert.Equal(1L, await Ordre("AT10", """
+            c.cha_code = 'CH001' AND s.std_code = 'VALIDE' AND d.ent_exe_etat = 'EN_COURS' AND d.ent_objet = 'Garde-corps escalier' AND d.ent_fin_prevue = '2024-05-15'
+            AND d.ent_srv_id = (SELECT srv_id FROM service WHERE srv_code = 'ATELIER') AND d.ent_exe_commentaire LIKE '%Thermolaqué RAL 7016%'
+            AND (SELECT string_agg(ore_code, ',' ORDER BY ore_ordre) FROM exe_ordre_etape WHERE ore_ordre_id = d.ent_id) = 'DEBIT_KBS,MONTAGE,SOUDURE'
+            AND EXISTS (SELECT 1 FROM exe_ordre_etape e JOIN salarie x ON x.sal_id::text = e.ore_ressource ->> 'id' WHERE e.ore_ordre_id = d.ent_id
+                        AND e.ore_code = 'SOUDURE' AND e.ore_valide_le IS NULL AND x.sal_code = 'SAL02' AND e.ore_commentaire = 'En attente ; Opérateur : Ahmed/Luc')
+            AND EXISTS (SELECT 1 FROM exe_ordre_etape e JOIN salarie x ON x.sal_id::text = e.ore_ressource ->> 'id' WHERE e.ore_ordre_id = d.ent_id
+                        AND e.ore_code = 'DEBIT_KBS' AND e.ore_valide_le = '2024-05-15' AND x.sal_code = 'SAL01' AND e.ore_commentaire IS NULL)
+            AND EXISTS (SELECT 1 FROM exe_ordre_etape e WHERE e.ore_ordre_id = d.ent_id AND e.ore_code = 'MONTAGE' AND e.ore_valide_le IS NULL
+                        AND e.ore_ressource IS NULL AND e.ore_commentaire = 'En cours ; Opérateur : XYZ')
+            """));
+        Assert.Equal(1L, await Ordre("AT12", "d.ent_exe_etat = 'TERMINE' AND NOT EXISTS (SELECT 1 FROM exe_ordre_etape WHERE ore_ordre_id = d.ent_id AND ore_valide_le IS NULL)"));
+        Assert.Single(r.Anomalies, a => a.Message.Contains("« Kks »"));
+        Assert.Equal(1L, await Ordre("AT11", """
+            c.cha_code = 'CH002' AND s.std_code = 'BROUILLON' AND d.ent_exe_etat = 'A_FAIRE' AND (SELECT count(*) FROM exe_ordre_etape WHERE ore_ordre_id = d.ent_id) = 5
+            """));
+
+        // Fonctions des interlocuteurs : commentaire du rattachement, contact « facture » de relance du tiers.
+        Assert.Equal(1L, await Compter("""
+            SELECT count(*) FROM rattachement r JOIN personne p ON p.per_id = r.rat_per_id
+            WHERE r.rat_commentaire LIKE '%Fonctions MDE : DP, facture%' AND p.per_rel_contact_ind_id = r.rat_ind_id
+            """));
+        Assert.Equal((3, 1, 2), Volume(r, SuiviChantierMde.Fonctions));
+        Assert.Equal((1, 0, 1), Volume(r, SuiviChantierMde.Plans));
+    }
+
     private static async Task VerifierStockAsync(BaseNeuve b, string source, RapportReprise r)
     {
         async Task<decimal> Somme(string sql) => decimal.Parse(await b.TexteAsync(sql) ?? "0", System.Globalization.CultureInfo.InvariantCulture);

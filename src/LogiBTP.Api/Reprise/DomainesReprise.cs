@@ -27,6 +27,8 @@ public static class DomainesReprise
         public const string Reglements = "REGLEMENTS";
         public const string Exploitation = "EXPLOITATION";
         public const string Stock = "STOCK";
+        /// <summary>Suivi des chantiers MDE (tables PP_*, lot 17) : notes, parcours, ordres d'atelier, fonctions des contacts.</summary>
+        public const string SuiviChantier = "SUIVI_CHANTIER";
         /// <summary>GED et notes (lot 16) : contenus rangés sous le répertoire de stockage de la société.</summary>
         public const string Ged = "GED";
         /// <summary>Valeurs des champs supplémentaires : déclaré en dernier (après toutes les fiches reprises).</summary>
@@ -43,7 +45,7 @@ public static class DomainesReprise
     /// <param name="stockageGed">Répertoire de la GED de la société (sous le nom de sa base) ; null : documents non repris.</param>
     public static IReadOnlyList<IDomaineReprise> Pour(string source, string? stockageGed = null) => source switch
     {
-        SourceReprise.Mde => [new SuspensionSuivis(), new SocieteMde(), new ReferentielsMde(), new ChampsMde(), new AnnuaireMde(), new RessourcesMde(), new BibliothequeMde(), new StructureMde(), new PiecesVenteMde(), new AchatsMde(), new ReglementsMde(), new ExploitationMde(), new StockMde(), new GedMde(stockageGed), new ValeursChampsMde(), new RecalculSuivis()],
+        SourceReprise.Mde => [new SuspensionSuivis(), new SocieteMde(), new ReferentielsMde(), new ChampsMde(), new AnnuaireMde(), new RessourcesMde(), new BibliothequeMde(), new StructureMde(), new PiecesVenteMde(), new AchatsMde(), new ReglementsMde(), new ExploitationMde(), new StockMde(), new SuiviChantierMde(), new GedMde(stockageGed), new ValeursChampsMde(), new RecalculSuivis()],
         SourceReprise.Optim => [new SuspensionSuivis(), new SocieteOptim(), new ReferentielsOptim(), new ChampsOptim(), new AnnuaireOptim(), new RessourcesOptim(), new BibliothequeOptim(), new StructureOptim(), new PiecesVenteOptim(), new AchatsOptim(), new ReglementsOptim(), new ExploitationOptim(), new StockOptim(), new GedOptim(stockageGed), new ValeursChampsOptim(), new RecalculSuivis()],
         _ => throw new ArgumentException($"Source de reprise inconnue : {source}"),
     };

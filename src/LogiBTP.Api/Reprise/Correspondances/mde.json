@@ -321,6 +321,56 @@
         { "source": "B", "cible": "booleen" },
         { "source": "Choix multiple", "cible": "liste", "note": "Valeurs lues dans PARAMS (S: M \"&Oui;&Non\") : lettre qui suit &, enregistrée par MDE" }
       ]
+    },
+    "etape_suivi_chantier": {
+      "description": "Case d'avancement de la fiche de suivi des chantiers (PP_ENTETECHANTIER) vers le service de son étape dans le parcours « SUIVI_MDE » (lot 17, Q-PP1) ; toutes les cases d'un service cochées : service terminé, une partie : en cours",
+      "colonne": "PP_ENTETECHANTIER (cases)",
+      "cibles": ["SERVICE"],
+      "entrees": [
+        { "source": "RESA", "cible": "BE" },
+        { "source": "PRINCIPEENVOYE", "cible": "BE" },
+        { "source": "PRINCIPEVALIDE", "cible": "BE" },
+        { "source": "COTES3D", "cible": "BE" },
+        { "source": "DESSIN", "cible": "BE" },
+        { "source": "FAB", "cible": "ATELIER" },
+        { "source": "PEINTURE", "cible": "ATELIER" },
+        { "source": "POSE", "cible": "POSE" },
+        { "source": "PPSPS", "cible": "ADMIN" },
+        { "source": "DOE", "cible": "ADMIN" },
+        { "source": "RESERVES", "cible": "ADMIN" },
+        { "source": "TERMINE", "cible": "ADMIN" }
+      ]
+    },
+    "type_note_suivi": {
+      "description": "Libellé du type d'une note de suivi (PP_LIGNECHANTIER.TYPENOTE, en majuscules sur 10 caractères, sans code dans MDE : Q-PP2) vers le service qui prend la note ; le type de note du CRM est retrouvé ou créé d'après le libellé ; sans entrée : note sans service ; libellés relevés sur une base réelle le 13/12/2026 (ACHAT, DESSIN, DIRECTION, FAB, FINITION, POSE, SUIVI ; « -1 » et vide : sans type)",
+      "colonne": "PP_LIGNECHANTIER.TYPENOTE, PP_ENTETECHANTIER.TYPENOTE",
+      "cibles": ["SERVICE"],
+      "entrees": [
+        { "source": "ACHAT", "cible": "ACHAT" },
+        { "source": "DESSIN", "cible": "BE" },
+        { "source": "FAB", "cible": "ATELIER", "note": "Type de note créé sous le libellé « Fabrication »" },
+        { "source": "FINITION", "cible": "ATELIER" },
+        { "source": "POSE", "cible": "POSE" },
+        { "source": "SUIVI", "cible": "CHANTIER" },
+        { "source": "DIRECTION", "cible": "DIRECTION" }
+      ]
+    },
+    "etat_note_suivi": {
+      "description": "Libellé de l'état d'une note de suivi (PP_LIGNECHANTIER.ETAT, en majuscules, Q-PP2) vers l'état de la note du CRM ; vide : à faire ; libellés à confirmer sur une base réelle",
+      "colonne": "PP_LIGNECHANTIER.ETAT, PP_ENTETECHANTIER.ETAT",
+      "cibles": ["ETAT_NOTE"],
+      "entrees": [
+        { "source": "A FAIRE", "cible": "A_FAIRE" },
+        { "source": "À FAIRE", "cible": "A_FAIRE" },
+        { "source": "EN COURS", "cible": "EN_COURS" },
+        { "source": "FAIT", "cible": "TERMINE" },
+        { "source": "TERMINE", "cible": "TERMINE" },
+        { "source": "TERMINÉ", "cible": "TERMINE" },
+        { "source": "SOLDE", "cible": "TERMINE" },
+        { "source": "SOLDÉ", "cible": "TERMINE" },
+        { "source": "ANNULE", "cible": "ANNULEE" },
+        { "source": "ANNULÉ", "cible": "ANNULEE" }
+      ]
     }
   }
 }
