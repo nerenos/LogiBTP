@@ -7,8 +7,8 @@ de chaque lot : [traitements-longs.md](../conception/plans/traitements-longs.md)
 Module **obligatoire** (Q1) qui range les tâches des traitements longs du serveur en PostgreSQL. Le contrat d'un traitement
 (`ITraitementLong`), l'exécuteur par base, la soumission (réponse `202`) et l'annonce par diffusion sont dans le socle
 (`socle/dotnet/LogiBTP.Socle.Web/Traitements`) ; le module fournit le magasin durable (`IMagasinTaches`). Il ne dépend que du
-socle. État au lot 7 : schéma, magasin, routes de suivi, reprise au démarrage, purge et panneau client ;
-branchement du cœur aux lots 8 et 9.
+socle. Schéma, magasin, routes de suivi, reprise au démarrage, purge et panneau client ; branché par le cœur (lots 8 et 9,
+voir `modules/traitement/CLAUDE.md`).
 
 ## Inventaire
 - `modules/traitement/db/1.1_traitement.sql` : mineure 1.1 (premier script du module), rejouable sans dommage (`IF NOT EXISTS`).
@@ -26,7 +26,7 @@ branchement du cœur aux lots 8 et 9.
 ## Client (`modules/traitement/js`, espace `@logibtp/traitement`)
 - `src/panneau.js` (réexporté par `src/index.js`) : état sans DOM, testé seul : `compter` (en cours, en attente), `trier`, `actionsPermises` (arrêt : en attente ou en cours arrêtable, droit `peut_arreter` du serveur, arrêt pas déjà demandé ; relance : tâche finie et `peut_relancer` ; résultat : `TERMINE`), `filtrer`, `demandeurs`, `remplacer`.
 - `ui/panneau-traitements.js` : `PanneauTraitements(zone, options)` (liste, état et avancement par `etatTraitementHtml` du socle, écoute du sujet `traitements`, arrêt par `confirmer`, relance, lien vers le résultat, `administration: true` pour la page de toute la base avec filtres en `creerCombo`) et `IconeTraitements(bouton, options)` (pastille du nombre de tâches actives, panneau dans une fenêtre `ouvrirModale`). Options fournies par le cœur : `libelle(code)`, `lien(tache)`, `suivre(instantane, tache)`, `erreur(e)`, `api`. Raccourci `actualiser` du groupe `traitements` (`declarerRaccourcis`).
-- `personnalisation/fr.json` (clés `traitement.*`), `images/icones.json`, `theme.css` (variables `--traitement-*`), `ui/traitement.css`. Couche déclarée dans `client/personnalisation/couches.js` ; branchement dans l'application au lot 9.
+- `personnalisation/fr.json` (clés `traitement.*`), `images/icones.json`, `theme.css` (variables `--traitement-*`), `ui/traitement.css`. Couche déclarée dans `client/personnalisation/couches.js` ; branchement dans l'application : `client/src/app/traitements.js`, `pages/traitements.js`.
 - Tests : `npm test --workspace @logibtp/traitement` (`js/test/panneau.test.js`).
 
 ## Modèle de données (table `traitement`, préfixe `tra_`)
