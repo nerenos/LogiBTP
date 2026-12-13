@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import {
   ERREUR_FE, ETAPE_CONTROLE, NIVEAU_CONTROLE, PROFIL_FACTURE, SPECIFICATION_FACTURE, SYNTAXE,
 } from '../src/codes.js';
@@ -11,8 +11,10 @@ import { controlesAEnchainer, validerFacture } from '../outils/valider.js';
 // puis réutilisés tant que les XSLT ne changent pas (npm run compiler-schematrons).
 const EXEMPLES = join(RACINE_MODULE, 'tests', 'exemples');
 const lister = (d) => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? lister(join(d, n)) : [join(d, n)]));
+// Chemin relatif aux exemples, toujours avec « / » (path.relative rend des « \\ » sous Windows).
+const relatif = (f) => relative(EXEMPLES, f).split(sep).join('/');
 // CDAR (cdar/) : cdar.test.js.
-const fichiers = lister(EXEMPLES).filter((f) => /\.(xml|pdf)$/.test(f) && !relative(EXEMPLES, f).startsWith('cdar')).sort();
+const fichiers = lister(EXEMPLES).filter((f) => /\.(xml|pdf)$/.test(f) && !relatif(f).startsWith('cdar/')).sort();
 const lire = (chemin) => readFileSync(join(EXEMPLES, chemin), 'utf8');
 const CII_EN16931 = 'cii/en16931/UC1_F202500003_00-INV_20250701_EN16931_FX_CII_Commentee.xml';
 const UBL_EN16931 = 'ubl/en16931/UC1_F202500003_00-INV_20250701_EN16931_UBL_Commentee.xml';
@@ -26,7 +28,7 @@ beforeAll(async () => { await compilerSchematrons(); }, 600_000);
 describe('exemples FNFE et LogiBTP : aucune erreur fatale', () => {
   it('le jeu contient les exemples des trois syntaxes', () => expect(fichiers.length).toBeGreaterThanOrEqual(40));
   for (const f of fichiers) {
-    const nom = relative(EXEMPLES, f);
+    const nom = relatif(f);
     it(nom, async () => {
       const r = await validerFacture(f);
       expect(fatals(r)).toEqual([]);
