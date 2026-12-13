@@ -49,6 +49,13 @@
       "rentabilite/couts"
     ]
   },
+  "noeuds_ecriture": {
+    "FACTURATION": [
+      "documents/V_SITUATION",
+      "documents/V_FACTURE_AVT",
+      "documents/V_AVOIR"
+    ]
+  },
   "profils": {
     "chef": {
       "total": false,
@@ -141,7 +148,8 @@
         "CRM_NOTES",
         "ENVOI",
         "VALIDATION",
-        "VOLUME"
+        "VOLUME",
+        "FACTURATION"
       ]
     },
     {
@@ -160,7 +168,8 @@
         "CRM_NOTES",
         "ENVOI",
         "VALIDATION",
-        "VOLUME"
+        "VOLUME",
+        "FACTURATION"
       ]
     },
     {
@@ -180,7 +189,8 @@
         "CRM_NOTES",
         "ENVOI",
         "VALIDATION",
-        "VOLUME"
+        "VOLUME",
+        "FACTURATION"
       ]
     },
     {
@@ -203,11 +213,48 @@
         "GED_CONFIDENTIEL",
         "CRM_NOTES",
         "ENVOI",
-        "VOLUME"
+        "VOLUME",
+        "FACTURATION"
       ]
     }
   ],
   "interdits": [
+    {
+      "nom": "écriture seule : lecture d'une situation permise",
+      "noeud": "documents/V_SITUATION",
+      "action": "CONSULTER",
+      "interdits_ecriture": [
+        "documents/V_SITUATION"
+      ],
+      "attendu": false
+    },
+    {
+      "nom": "écriture seule : alias VOIR permis",
+      "noeud": "documents/V_SITUATION",
+      "action": "VOIR",
+      "interdits_ecriture": [
+        "documents/V_SITUATION"
+      ],
+      "attendu": false
+    },
+    {
+      "nom": "écriture seule : modification refusée",
+      "noeud": "documents/V_SITUATION",
+      "action": "MODIFIER",
+      "interdits_ecriture": [
+        "documents/V_SITUATION"
+      ],
+      "attendu": true
+    },
+    {
+      "nom": "écriture seule : un autre nœud n'est pas touché",
+      "noeud": "documents/V_DEVIS",
+      "action": "MODIFIER",
+      "interdits_ecriture": [
+        "documents/V_SITUATION"
+      ],
+      "attendu": false
+    },
     {
       "nom": "consultation d'un devis",
       "noeud": "documents/V_DEVIS",
@@ -657,6 +704,48 @@
           }
         }
       }
+    },
+    {
+      "nom": "FACTURATION actif : chaîne aval en lecture seule (CONSULTER conservé), le reste inchangé",
+      "profil": "chef",
+      "plafond": {
+        "modele": "PREPARATION"
+      },
+      "gardes_fous": [
+        "FACTURATION"
+      ],
+      "attendu": {
+        "total": false,
+        "lignes": {
+          "documents": {
+            "CONSULTER": "TOUT",
+            "CREER": "SERVICE",
+            "MODIFIER": "SERVICE"
+          },
+          "documents/V_AVOIR": {
+            "CONSULTER": "TOUT"
+          },
+          "documents/V_FACTURE": {
+            "CONSULTER": "TOUT"
+          },
+          "documents/V_FACTURE_AVT": {
+            "CONSULTER": "TOUT"
+          },
+          "documents/V_SITUATION": {
+            "CONSULTER": "TOUT"
+          },
+          "fiches": {
+            "CONSULTER": "TOUT",
+            "MODIFIER": "TOUT"
+          },
+          "fiches/salarie": {
+            "CONSULTER": "EQUIPE"
+          },
+          "parametres": {
+            "CONSULTER": "TOUT"
+          }
+        }
+      }
     }
   ],
   "controles": [
@@ -972,6 +1061,140 @@
     }
   ],
   "classements": [
+    {
+      "nom": "FACTURATION actif : lecture d'une situation permise",
+      "outil": {
+        "noeud": "documents/V_SITUATION",
+        "action": "CONSULTER"
+      },
+      "profil": "chef",
+      "plafond": {
+        "modele": "PREPARATION"
+      },
+      "gardes_fous": [
+        "FACTURATION"
+      ],
+      "attendu": "LECTURE"
+    },
+    {
+      "nom": "FACTURATION actif : lecture d'un avoir permise (plafond LECTURE)",
+      "outil": {
+        "noeud": "documents/V_AVOIR",
+        "action": "CONSULTER"
+      },
+      "profil": "chef",
+      "plafond": {
+        "modele": "LECTURE"
+      },
+      "gardes_fous": [
+        "FACTURATION"
+      ],
+      "attendu": "LECTURE"
+    },
+    {
+      "nom": "FACTURATION levé : lecture d'une facture d'avancement",
+      "outil": {
+        "noeud": "documents/V_FACTURE_AVT",
+        "action": "CONSULTER"
+      },
+      "profil": "chef",
+      "plafond": {
+        "modele": "PREPARATION"
+      },
+      "gardes_fous": [],
+      "attendu": "LECTURE"
+    },
+    {
+      "nom": "FACTURATION actif : création d'une situation retirée",
+      "outil": {
+        "noeud": "documents/V_SITUATION",
+        "action": "CREER"
+      },
+      "profil": "chef",
+      "plafond": {
+        "modele": "PREPARATION"
+      },
+      "gardes_fous": [
+        "FACTURATION"
+      ],
+      "attendu": "INTERDIT"
+    },
+    {
+      "nom": "FACTURATION actif : modification d'un avoir retirée",
+      "outil": {
+        "noeud": "documents/V_AVOIR",
+        "action": "MODIFIER"
+      },
+      "profil": "chef",
+      "plafond": {
+        "modele": "PREPARATION"
+      },
+      "gardes_fous": [
+        "FACTURATION"
+      ],
+      "attendu": "INTERDIT"
+    },
+    {
+      "nom": "FACTURATION actif : validation d'une facture jamais proposée",
+      "outil": {
+        "noeud": "documents/V_FACTURE_AVT",
+        "action": "VALIDER"
+      },
+      "profil": "chef",
+      "plafond": {
+        "modele": "PREPARATION"
+      },
+      "gardes_fous": [
+        "FACTURATION",
+        "VALIDATION"
+      ],
+      "attendu": "INTERDIT"
+    },
+    {
+      "nom": "FACTURATION levé : création d'une situation",
+      "outil": {
+        "noeud": "documents/V_SITUATION",
+        "action": "CREER"
+      },
+      "profil": "chef",
+      "plafond": {
+        "modele": "PREPARATION"
+      },
+      "gardes_fous": [
+        "VALIDATION"
+      ],
+      "attendu": "BROUILLON"
+    },
+    {
+      "nom": "FACTURATION levé : validation d'une facture proposée",
+      "outil": {
+        "noeud": "documents/V_FACTURE_AVT",
+        "action": "VALIDER"
+      },
+      "profil": "chef",
+      "plafond": {
+        "modele": "PREPARATION"
+      },
+      "gardes_fous": [
+        "VALIDATION"
+      ],
+      "attendu": "PROPOSITION"
+    },
+    {
+      "nom": "FACTURATION actif : le devis reste ouvert",
+      "outil": {
+        "noeud": "documents/V_DEVIS",
+        "action": "CREER"
+      },
+      "profil": "chef",
+      "plafond": {
+        "modele": "PREPARATION"
+      },
+      "gardes_fous": [
+        "FACTURATION"
+      ],
+      "attendu": "BROUILLON"
+    },
     {
       "nom": "lecture d'un devis",
       "outil": {

@@ -74,3 +74,15 @@ export const TYPE_ELEMENT = Object.freeze({
 
 /** Élément vendu (article, ouvrage) : sa nature est obligatoire (ventilation, analyses). Réplique de TypeElement.EstVendu. */
 export const elementVendu = (type) => type === TYPE_ELEMENT.ARTICLE || type === TYPE_ELEMENT.OUVRAGE;
+
+/** Code d'erreur d'un article provisoire (création, validation, fusion), testé par l'interface. */
+export const ERREUR_PROVISOIRE = Object.freeze({
+  CODE: 'CODE',
+  UNITE: 'UNITE',
+  FAMILLE: 'FAMILLE',
+  NON_PROVISOIRE: 'NON_PROVISOIRE',
+  CIBLE_PROVISOIRE: 'CIBLE_PROVISOIRE',
+  MEME_ELEMENT: 'MEME_ELEMENT',
+  TYPE: 'TYPE',
+  ELEMENT_UTILISE: 'ELEMENT_UTILISE',
+});

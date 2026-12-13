@@ -112,6 +112,7 @@ public class CodesTests
         Assert.Empty(Constantes.Ecarts(CasPartages.Chemin("modules", "bibliotheque", "js", "src", "codes.js"), "SOURCE_PA_REFERENCE", typeof(SourcePaReference)));
         Assert.Empty(Constantes.Ecarts(CasPartages.Chemin("modules", "bibliotheque", "js", "src", "codes.js"), "TYPE_ELEMENT", typeof(TypeElement)));
         Assert.Empty(Constantes.Ecarts(CasPartages.Chemin("modules", "bibliotheque", "js", "src", "codes.js"), "ERREUR_CALCUL", typeof(ErreurCalculElement)));
+        Assert.Empty(Constantes.Ecarts(CasPartages.Chemin("modules", "bibliotheque", "js", "src", "codes.js"), "ERREUR_PROVISOIRE", typeof(ErreurProvisoire)));
     }
 
     [Theory]
@@ -168,6 +169,32 @@ public class FiltreChoixTests
     public void Specialise_l_element_ecarte_disparait_des_choix() => Assert.Equal(["A", "C"], new ServiceFiltre(true).Codes(Elements()));
 }
 
+/// <summary>Pagination de la recherche : même contrat que le fournisseur mémoire JS (page de 50, une ligne lue en plus).</summary>
+public class PaginationRechercheTests
+{
+    private static LogiBTP.Bibliotheque.Web.ElementRechercheDto Dto(int n)
+        => new(n, "GEN", $"E{n:000}", "ARTICLE", null, "", "u", null, null, null, null, 0m, 0m);
+
+    private static LogiBTP.Bibliotheque.Web.PageRechercheDto Page(int lues)
+        => LogiBTP.Bibliotheque.Web.ServiceBibliotheque.Paginer(Enumerable.Range(0, lues).ToList(), Dto);
+
+    [Fact]
+    public void Cinquante_et_un_resultats_levent_le_signal_et_rendent_cinquante()
+    {
+        var p = Page(51);
+        Assert.Equal(50, p.Elements.Count);
+        Assert.True(p.Tronque);
+    }
+
+    [Fact]
+    public void Cinquante_resultats_sans_signal()
+    {
+        var p = Page(50);
+        Assert.Equal(50, p.Elements.Count);
+        Assert.False(p.Tronque);
+    }
+}
+
 public class PaReferenceTests
 {
     private static JsonObject Jeu() => CasPartages.Lire(CasPartages.Chemin("modules", "bibliotheque", "tests", "cas", "04_mise_a_jour_pa.json"));
@@ -215,5 +242,31 @@ public class PaReferenceTests
         Assert.Equal(at["debut"]?.GetValue<string>(), t.Debut);
         foreach (var (champ, v) in new[] { ("prix", (decimal?)t.Prix), ("prix_public", t.PrixPublic), ("remise1", t.Remise1), ("remise2", t.Remise2) })
             Assert.True(CasPartages.Egal(V(v), at[champ]), $"{champ} : attendu {at[champ]?.ToJsonString()}, obtenu {v}");
+    }
+}
+
+/// <summary>Code d'un article provisoire : mêmes refus que FournisseurBibliothequeMemoire.creerProvisoire (test JS « article provisoire »).</summary>
+public class ArticleProvisoireTests
+{
+    [Theory]
+    [InlineData("tmp1", "TMP1"), InlineData("  a_b-9 ", "A_B-9")]
+    public void Code_normalise(string saisie, string attendu) => Assert.Equal(attendu, LogiBTP.Bibliotheque.Web.ServiceBibliotheque.CodeProvisoire(saisie));
+
+    [Theory]
+    [InlineData("A:B"), InlineData("A B"), InlineData("")]
+    public void Code_refuse(string saisie) => Assert.ThrowsAny<Exception>(() => LogiBTP.Bibliotheque.Web.ServiceBibliotheque.CodeProvisoire(saisie));
+
+    [Fact]
+    public void Code_de_31_caracteres_refuse_et_de_30_accepte()
+    {
+        Assert.Equal(new string('A', 30), LogiBTP.Bibliotheque.Web.ServiceBibliotheque.CodeProvisoire(new string('a', 30)));
+        Assert.ThrowsAny<Exception>(() => LogiBTP.Bibliotheque.Web.ServiceBibliotheque.CodeProvisoire(new string('A', 31)));
+    }
+
+    [Fact]
+    public void Le_resultat_de_recherche_porte_le_marqueur_provisoire()
+    {
+        var dto = new LogiBTP.Bibliotheque.Web.ElementRechercheDto(1, "GEN", "T", "ARTICLE", null, "", "u", null, null, null, null, 1m, 1m, true);
+        Assert.True(dto.Provisoire);
     }
 }

@@ -453,6 +453,19 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
             """, ct);
     }
 
+    /// <summary>
+    /// Suppression sous jeton délégué (agent IA, lot 11 des compléments MCP) : seulement une pièce créée par un agent sans
+    /// écriture humaine depuis (règle de la pastille, <see cref="OriginesHistoriqueBtp.CreeeParAgent"/>) ; sinon 409
+    /// <see cref="ErreursMcpBtp.SuppressionAgent"/>, sans suppression. La garde est ici, dans le service de la route : un appel
+    /// direct de <c>DELETE /api/documents/{id}</c> sous l'identité d'un agent y est soumis comme l'outil. Humain : inchangé.
+    /// </summary>
+    public override async Task AvantSuppressionAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp document, Utilisateur u, CancellationToken ct)
+    {
+        if (u.Agent is null) return;
+        if (!OriginesHistoriqueBtp.CreeeParAgent(await OriginesHistoriqueBtp.LireLignesAsync(db.Database, document.EntId, ct)))
+            throw ExceptionMetier.Conflit(ErreursMcpBtp.SuppressionAgent, "Pièce non créée par un agent ou reprise par un humain : suppression réservée à un humain (proposition possible)");
+    }
+
     private static string? Tronquer(string? v) => v is { Length: > LongueurOrigine } ? v[..LongueurOrigine] : v;
 
     /// <summary>

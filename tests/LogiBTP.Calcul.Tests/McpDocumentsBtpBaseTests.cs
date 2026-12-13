@@ -261,4 +261,38 @@ public sealed class McpDocumentsBtpBaseTests : IAsyncLifetime
         var pasDevis = await OutilAsync("modifier_lignes", $$"""{"id":{{commande["ent_id"]}},"operations":[]}""", 422);
         Assert.Equal(ErreursMcpBtp.TypeNonPermis, pasDevis["code"]!.GetValue<string>());
     }
+
+    [Fact]
+    public async Task Suppression_garde_cote_serveur_route_directe_sous_identite_d_agent_et_humain_inchange()
+    {
+        if (Connexion is null) return;
+        var tiers = await ScalaireAsync<long>("SELECT per_id FROM personne WHERE per_niv_code <> 'PARTICULIER' ORDER BY per_id LIMIT 1");
+        Assert.True(tiers > 0);
+        async Task<long> CreerAsync() => (await OutilAsync("creer_devis", $$"""{"modele":"COMPLET","tiers_id":{{tiers}},"objet":"Essai suppression lot 11"}"""))["ent_id"]!.GetValue<long>();
+
+        // Brouillon créé par l'agent, sans écriture humaine : l'appel direct de la route (hors outil) est accepté.
+        var propre = await CreerAsync();
+        var direct = await EnvoyerAsync("DELETE", $"/api/documents/{propre}", null);
+        Assert.True(direct.Statut is 200 or 204, direct.Corps);
+        Assert.Equal(0L, await ScalaireAsync<long>("SELECT count(*) FROM document WHERE ent_id = @id", ("id", propre)));
+
+        // Même pièce retouchée par un humain : refus 409 de la route sous l'identité de l'agent, aussi hors outil ; rien supprimé.
+        var retouche = await CreerAsync();
+        var complet = await DocumentAsync(retouche);
+        complet["document"]!["ent_objet"] = "Retouché par un humain";
+        var put = await EnvoyerAsync("PUT", $"/api/documents/{retouche}", complet.ToJsonString(), humain: true);
+        Assert.True(put.Statut == 200, put.Corps);
+        var refus = await EnvoyerAsync("DELETE", $"/api/documents/{retouche}", null);
+        Assert.Equal(409, refus.Statut);
+        Assert.Equal(ErreursMcpBtp.SuppressionAgent, JsonNode.Parse(refus.Corps)!["code"]!.GetValue<string>());
+        Assert.Equal(1L, await ScalaireAsync<long>("SELECT count(*) FROM document WHERE ent_id = @id", ("id", retouche)));
+
+        // Par l'outil : proposition de suppression déposée (pas de suppression) ; l'humain garde sa suppression inchangée.
+        var o = await OutilAsync("supprimer_brouillon", $$"""{"id":{{retouche}}}""");
+        Assert.True(o["propose"]!.GetValue<bool>());
+        Assert.False(o["supprime"]!.GetValue<bool>());
+        var humain = await EnvoyerAsync("DELETE", $"/api/documents/{retouche}", null, humain: true);
+        Assert.True(humain.Statut is 200 or 204, humain.Corps);
+        Assert.Equal(0L, await ScalaireAsync<long>("SELECT count(*) FROM document WHERE ent_id = @id", ("id", retouche)));
+    }
 }

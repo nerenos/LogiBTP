@@ -142,6 +142,7 @@ public static class GardeFou
     public const string Envoi = "ENVOI";
     public const string Validation = "VALIDATION";
     public const string Volume = "VOLUME";
+    public const string Facturation = "FACTURATION";
 }
 
 /// <summary>Modèles de plafond d'une délégation d'agent.</summary>

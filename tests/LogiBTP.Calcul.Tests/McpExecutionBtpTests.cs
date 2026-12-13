@@ -92,9 +92,9 @@ public class McpExecutionBtpTests
         Assert.Empty(ventilation.Routes);
         foreach (var nom in new[] { "preparer_ordre_execution", "preparer_demandes_appro", "proposer_ventilation" })
             Assert.NotEqual($"mcp_btp.outils.{nom}", s.Texte($"mcp_btp.outils.{nom}"));
-        // Écritures : seulement les routes de la liste blanche du lot 7 (transformation, PUT, verrou).
+        // Écritures : seulement les routes de la liste blanche (transformation, PUT, verrou ; DELETE de la pièce : lot 11, gardé côté serveur).
         Assert.Equal(
-            ["DELETE /api/documents/{id}/verrou", "POST /api/documents/avec-contenu", "POST /api/documents/{id}/copie", "POST /api/documents/{id}/transformer",
+            ["DELETE /api/documents/{id}", "DELETE /api/documents/{id}/verrou", "POST /api/documents/avec-contenu", "POST /api/documents/{id}/copie", "POST /api/documents/{id}/transformer",
              "POST /api/documents/{id}/verrou", "PUT /api/documents/{id}"],
             PlafondMcp.RoutesEcriture(s).Select(r => $"{r.Methode} {r.Gabarit}").Order(StringComparer.Ordinal));
         var routes = new SpecialisationDroitsBtp().Routes;

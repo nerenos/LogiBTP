@@ -40,10 +40,18 @@ public static class McpDocumentsBtp
     public const string RouteTypes = "/api/types-document";
     public const string RouteModeles = "/api/modeles-document";
     public const string RouteElement = "/api/bibliotheque/elements/{id}";
+    public const string RouteUnites = "/api/unites";
+    public const string RouteNatures = "/api/bibliotheque/natures";
 
     /// <summary>Nœuds de droits des outils (type exact : le classement ne dépend pas d'un droit sur un autre type).</summary>
     public static readonly string NoeudDevis = FamillesDocument.NoeudDroits(FamillesDocument.Vente, TypesDocument.VDevis);
     public static readonly string NoeudCommande = FamillesDocument.NoeudDroits(FamillesDocument.Vente, TypesDocument.VCommande);
+    public static readonly string NoeudSituation = FamillesDocument.NoeudDroits(FamillesDocument.Vente, TypesDocument.VSituation);
+    public static readonly string NoeudAvoir = FamillesDocument.NoeudDroits(FamillesDocument.Vente, TypesDocument.VAvoir);
+    public static readonly string NoeudFacture = FamillesDocument.NoeudDroits(FamillesDocument.Vente, TypesDocument.VFactureAvt);
+
+    /// <summary>Type de la chaîne aval (situation, facture d'avancement, avoir) : garde-fou FACTURATION.</summary>
+    public static bool EstChaineAval(string? code) => code is TypesDocument.VSituation or TypesDocument.VFactureAvt or TypesDocument.VAvoir;
 
     private static readonly JsonSerializerOptions Json = OperationsLignesBtp.Json;
 
@@ -110,16 +118,18 @@ public static class McpDocumentsBtp
             if (tiers is long t && origine.Document.EntTiersId is long ancien && ancien != t)
             {
                 var contenu = Contenu(origine, t, objet, out var correspondance);
+                AppliquerEntete(contenu, a, definition.TauxTva);
                 return await CreerAvecContenuAsync(x, definition, contenu, Traduire(operations, correspondance), ct, copieDe: s);
             }
             var copie = await AppelAsync(x, "POST", Chemin(RouteCopie, s), new JsonObject(), ct);
             var id = copie?["document"]?["ent_id"]?.GetValue<long>() ?? throw new EchecAppel(new ReponseInterne(500, ""));
-            if (tiers is null && string.IsNullOrEmpty(objet) && (operations is null || operations.Count == 0))
+            if (tiers is null && string.IsNullOrEmpty(objet) && !AEntete(a) && (operations is null || operations.Count == 0))
                 return await ResumeAsync(x, copie.Deserialize<DocumentCompletBtp>(Json)!, null, definition, ct, copieDe: s);
             return await ModifierAsync(x, id, null, operations, definition, ct, d =>
             {
                 if (tiers is long nt) d.Document.EntTiersId = nt;
                 if (!string.IsNullOrEmpty(objet)) d.Document.EntObjet = objet;
+                AppliquerEntete(d, a, definition.TauxTva);
             }, copieDe: s, correspondance: d => d.Lignes.Where(l => l.LigOrigineId is not null).ToDictionary(l => l.LigOrigineId!.Value, l => l.LigId));
         }
 
@@ -136,8 +146,71 @@ public static class McpDocumentsBtp
                 EntProprietes = JsonDocument.Parse("{}"), EntEtiquettes = JsonDocument.Parse("[]"),
             },
         };
+        AppliquerEntete(vide, a, definition.TauxTva);
         return await CreerAvecContenuAsync(x, definition, vide, operations, ct);
     });
+
+    // ------------------------------------------------------------------ entête (creer_devis, modifier_entete)
+
+    public const int TexteEnteteMax = 10000;
+    public const int ReferenceClientMax = 200;
+    public const int ValiditeMaxJours = 3650;
+
+    /// <summary>Liste fermée des champs d'entête que l'agent saisit (tiers, statut, numéro, indice : jamais).</summary>
+    public static readonly string[] ChampsEntete = ["chantier_id", "affaire_id", "marche_id", "validite_jours", "tva", "texte_intro", "texte_fin", "reference_client"];
+
+    /// <summary>Vrai si l'appel porte au moins un champ d'entête.</summary>
+    internal static bool AEntete(IReadOnlyDictionary<string, JsonNode?> a) => ChampsEntete.Any(a.ContainsKey);
+
+    private static ErreurOutilMcp EnteteRefus(string message) => new(422, ErreursMcpBtp.EnteteInvalide, message);
+
+    /// <summary>
+    /// Champs d'entête donnés, posés sur le document (valeur absente ou nulle : champ vidé ; champ non donné : inchangé). TVA désignée
+    /// par valeur, valable pour les lignes posées ensuite seulement (<see cref="OperationsLignesBtp.TauxParDefaut"/> ; les lignes existantes
+    /// gardent leur taux). Textes encodés comme la désignation. Cohérence chantier / affaire / marché : contrôles du serveur à l'enregistrement.
+    /// </summary>
+    internal static void AppliquerEntete(DocumentCompletBtp d, IReadOnlyDictionary<string, JsonNode?> a, IReadOnlyList<TauxTva> taux)
+    {
+        var e = d.Document;
+        int? Identifiant(string cle)
+        {
+            if (a.GetValueOrDefault(cle) is not { } n) return null;
+            return OperationsLignesBtp.Entier(n) is long v && v > 0 && v <= int.MaxValue ? (int)v : throw EnteteRefus($"{cle} invalide (identifiant attendu)");
+        }
+        string? Encoder(string cle, int max)
+        {
+            if (a.GetValueOrDefault(cle) is not { } n) return null;
+            var t = OperationsLignesBtp.Texte(n)?.Trim() ?? "";
+            if (t.Length > max) throw EnteteRefus($"{cle} : {max} caractères au plus");
+            return t.Length == 0 ? null : t;
+        }
+        if (a.ContainsKey("chantier_id")) e.EntChantierId = Identifiant("chantier_id");
+        if (a.ContainsKey("affaire_id")) e.EntAffaireId = Identifiant("affaire_id");
+        if (a.ContainsKey("marche_id")) e.EntMarcheId = Identifiant("marche_id");
+        if (a.ContainsKey("validite_jours"))
+        {
+            e.EntValiditeJours = a["validite_jours"] is null ? null
+                : OperationsLignesBtp.Entier(a["validite_jours"]) is long v && v >= 1 && v <= ValiditeMaxJours ? (short)v
+                : throw EnteteRefus($"validite_jours invalide (1 à {ValiditeMaxJours})");
+        }
+        if (a.ContainsKey("tva")) e.EntTvaId = a["tva"] is null ? null : OperationsLignesBtp.ResoudreTaux(taux, a["tva"]);
+        if (a.ContainsKey("texte_intro")) e.EntTexteIntroHtml = Encoder("texte_intro", TexteEnteteMax) is { } i ? System.Net.WebUtility.HtmlEncode(i) : null;
+        if (a.ContainsKey("texte_fin")) e.EntTexteFinHtml = Encoder("texte_fin", TexteEnteteMax) is { } f ? System.Net.WebUtility.HtmlEncode(f) : null;
+        if (a.ContainsKey("reference_client")) e.EntReferenceExterne = Encoder("reference_client", ReferenceClientMax);
+    }
+
+    /// <summary>
+    /// <c>modifier_entete</c> : champs d'entête de la liste fermée (<see cref="ChampsEntete"/>) d'un devis BROUILLON, PUT complet sous verrou.
+    /// Aucun champ donné : refus. Tiers, statut, numéro, indice : absents du schéma, jamais modifiés. Pas de <c>lig_id</c>.
+    /// </summary>
+    public static Task<ReponseInterne> ModifierEnteteAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VDevis)
+    {
+        if (typeDocument != TypesDocument.VDevis && x.Arguments.ContainsKey("validite_jours"))
+            return Task.FromResult(Erreur(EnteteRefus("validite_jours ne s'applique qu'au devis")));
+        if (!AEntete(x.Arguments))
+            return Task.FromResult(Erreur(EnteteRefus("Aucun champ d'entête donné (" + string.Join(", ", ChampsEntete) + ")")));
+        return OperationAsync(x, (d, c) => AppliquerEntete(d, c.Arguments, c.Taux), ct, typeDocument, ligneCreee: false);
+    }
 
     /// <summary>Clés des opérations qui désignent une ligne.</summary>
     private static readonly string[] ClesLigne = ["lig_id", "parent_id", "apres_id"];
@@ -218,11 +291,11 @@ public static class McpDocumentsBtp
 
     // ------------------------------------------------------------------ modifier_lignes
 
-    public static Task<ReponseInterne> ModifierLignesAsync(ExecutionOutil x, CancellationToken ct) => Executer(async () =>
+    public static Task<ReponseInterne> ModifierLignesAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VDevis) => Executer(async () =>
     {
-        var id = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("id")) ?? throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Devis attendu (id)");
+        var id = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("id")) ?? throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Pièce attendue (id)");
         var version = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("version"));
-        var definition = await LireAsync<DefinitionType>(x, Chemin(RouteDefinition, TypesDocument.VDevis), ct);
+        var definition = await LireAsync<DefinitionType>(x, Chemin(RouteDefinition, typeDocument), ct);
         return await ModifierAsync(x, id, version is long v ? (int)v : null, x.Arguments.GetValueOrDefault("operations") as JsonArray, definition, ct);
     });
 
@@ -232,7 +305,7 @@ public static class McpDocumentsBtp
     /// </summary>
     internal static async Task<JsonObject> ModifierAsync(ExecutionOutil x, long id, int? version, JsonArray? operations, DefinitionType definition,
         CancellationToken ct, Action<DocumentCompletBtp>? entete = null, long? copieDe = null,
-        Func<DocumentCompletBtp, IReadOnlyDictionary<long, long>>? correspondance = null)
+        Func<DocumentCompletBtp, IReadOnlyDictionary<long, long>>? correspondance = null, Action<DocumentCompletBtp>? operation = null, bool ligneCreee = false)
     {
         if (await AppelAsync(x, "GET", Chemin(RouteVerrou, id), null, ct) is JsonObject ouvert)
             throw new ErreurOutilMcp(409, ErreursMcpBtp.Verrou, $"Document ouvert en modification par {OperationsLignesBtp.Texte(ouvert["utilisateur"])}", ouvert.DeepClone());
@@ -250,18 +323,203 @@ public static class McpDocumentsBtp
                     new JsonObject { ["version_lue"] = v, ["version_serveur"] = lu.Document.EntVersion });
             }
             var avant = (lu.Document.EntStdId, lu.Document.EntVerrouille, lu.Document.EntNumero, lu.Document.EntIndice);
+            var idsAvant = lu.Lignes.Select(l => l.LigId).ToHashSet();
             entete?.Invoke(lu);
+            operation?.Invoke(lu);
             await AppliquerAsync(x, lu, correspondance is null ? operations : Traduire(operations, correspondance(lu)), definition, ct);
             var reponse = await AppelAsync(x, "PUT", Chemin(RouteDocument, id), JsonSerializer.SerializeToNode(lu, Json), ct);
             var enregistre = reponse?["document"].Deserialize<DocumentCompletBtp>(Json) ?? throw new EchecAppel(new ReponseInterne(500, ""));
             var apres = (enregistre.Document.EntStdId, enregistre.Document.EntVerrouille, enregistre.Document.EntNumero, enregistre.Document.EntIndice);
             if (apres != avant) throw new ErreurOutilMcp(409, ErreursMcpBtp.EnteteModifiee, "Statut, numéro, indice ou verrouillage changés par l'enregistrement");
-            return await ResumeAsync(x, enregistre, reponse as JsonObject, definition, ct, copieDe);
+            var resume = await ResumeAsync(x, enregistre, reponse as JsonObject, definition, ct, copieDe);
+            if (ligneCreee) resume["lig_id"] = LigneCreee(idsAvant, enregistre).LigId;
+            return resume;
         }
         finally
         {
             await x.EnvoyerAsync("DELETE", Chemin(RouteVerrou, id, "jeton=" + jeton), null, CancellationToken.None);
         }
+    }
+
+    // ------------------------------------------------------------------ outils d'une opération (lots 5 à 12)
+
+    /// <summary>
+    /// Ligne créée par une opération, relue dans la pièce enregistrée (le serveur renumérote les identifiants temporaires) :
+    /// parmi les lignes absentes avant l'opération, la racine (celle dont le parent n'est pas nouveau), la première dans l'ordre
+    /// du document si l'opération en a posé plusieurs (ensemble, ouvrage). Aucune : refus 500 (l'enregistrement a perdu la ligne).
+    /// </summary>
+    internal static DocumentLigneBtp LigneCreee(IReadOnlySet<long> idsAvant, DocumentCompletBtp enregistre)
+    {
+        var nouvelles = enregistre.Lignes.Where(l => !idsAvant.Contains(l.LigId)).ToList();
+        var ids = nouvelles.Select(l => l.LigId).ToHashSet();
+        return nouvelles.Where(l => l.LigParentId is not long p || !ids.Contains(p)).OrderBy(l => l.LigChemin, StringComparer.Ordinal).ThenBy(l => l.LigOrdre).FirstOrDefault()
+            ?? throw new ErreurOutilMcp(500, ErreursMcpBtp.Ligne, "Ligne créée introuvable dans la pièce enregistrée");
+    }
+
+    /// <summary>Ce que reçoit l'opération d'un outil : définition du type de la pièce (taux de TVA, statuts) et arguments de l'appel.</summary>
+    public sealed record ContexteOperation(DefinitionType Definition, IReadOnlyDictionary<string, JsonNode?> Arguments)
+    {
+        public IReadOnlyList<TauxTva> Taux => Definition.TauxTva;
+
+        /// <summary>Taux de TVA désigné par valeur dans l'argument <paramref name="cle"/> (refus si absent ou ambigu) ; null si l'argument n'est pas donné.</summary>
+        public int? TauxArgument(string cle = "tva") =>
+            Arguments.GetValueOrDefault(cle) is { } v ? OperationsLignesBtp.ResoudreTaux(Taux, v) : null;
+    }
+
+    /// <summary>
+    /// Base commune des outils d'une opération (un outil par opération, plans/mcp-complements.md Q2) : verrou, lecture, empreinte de
+    /// version (argument <c>version</c> facultatif), <paramref name="operation"/> appliquée au document lu, PUT complet recalculé par
+    /// le serveur, entête contrôlée inchangée, verrou rendu. La réponse est celle de <see cref="ResumeAsync"/> ; avec
+    /// <paramref name="ligneCreee"/>, elle porte <c>lig_id</c> : l'identifiant définitif de la ligne créée (à réutiliser comme
+    /// <c>parent_id</c> / <c>apres_id</c> des appels suivants). Le type de la pièce visé est <paramref name="typeDocument"/> (devis par défaut).
+    /// Toute règle de calcul reste au serveur ; l'opération ne pose que des champs saisis.
+    /// </summary>
+    public static Task<ReponseInterne> OperationAsync(ExecutionOutil x, Action<DocumentCompletBtp, ContexteOperation> operation, CancellationToken ct,
+        string typeDocument = TypesDocument.VDevis, bool ligneCreee = true) => Executer(async () =>
+    {
+        var id = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("id")) ?? throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Pièce attendue (id)");
+        var version = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("version"));
+        var definition = await LireAsync<DefinitionType>(x, Chemin(RouteDefinition, typeDocument), ct);
+        var contexte = new ContexteOperation(definition, x.Arguments);
+        return await ModifierAsync(x, id, version is long v ? (int)v : null, null, definition, ct, operation: d => operation(d, contexte), ligneCreee: ligneCreee);
+    });
+
+    // ------------------------------------------------------------------ ajouter_ligne_libre
+
+    /// <summary>
+    /// <c>ajouter_ligne_libre</c> : ligne de prix sans article de bibliothèque, prix de vente fixé (<see cref="OperationsLignesBtp.LigneLibre"/>).
+    /// Unités et natures lues avant le verrou : un refus de contenu ne prend pas le verrou de la pièce. Rend aussi le <c>lig_id</c> définitif.
+    /// </summary>
+    public static async Task<ReponseInterne> AjouterLigneLibreAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VDevis)
+    {
+        try
+        {
+            var unites = await LireAsync<List<Unite>>(x, RouteUnites, ct);
+            var natures = await LireAsync<List<NatureDto>>(x, RouteNatures, ct);
+            var couts = x.GardesFous.Contains(GardeFou.Couts);
+            return await OperationAsync(x, (d, c) =>
+                OperationsLignesBtp.Inserer(d, OperationsLignesBtp.LigneLibre(c.Arguments, unites, natures, c.TauxArgument(), couts), c.Arguments, c.Taux), ct, typeDocument);
+        }
+        catch (ErreurOutilMcp e) { return Erreur(e); }
+        catch (EchecAppel e) { return e.Reponse; }
+    }
+
+    // ------------------------------------------------------------------ ajouter_titre
+
+    /// <summary>
+    /// <c>ajouter_titre</c> : titre ou sous-titre (<see cref="OperationsLignesBtp.Titre"/>), TVA facultative portée par le titre.
+    /// Rend le <c>lig_id</c> définitif, réutilisable comme <c>parent_id</c>.
+    /// </summary>
+    public static Task<ReponseInterne> AjouterTitreAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VDevis) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.Inserer(d, OperationsLignesBtp.Titre(c.Arguments, c.TauxArgument()), c.Arguments, c.Taux), ct, typeDocument);
+
+    // ------------------------------------------------------------------ ajouter_texte
+
+    /// <summary>
+    /// <c>ajouter_texte</c> : ligne de texte libre (<c>texte</c>) ou de bibliothèque (<c>element_id</c> de type TEXTE, lu avant le verrou),
+    /// sans prix (<see cref="OperationsLignesBtp.LigneTexte"/>). Rend le <c>lig_id</c> définitif.
+    /// </summary>
+    public static async Task<ReponseInterne> AjouterTexteAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VDevis)
+    {
+        try
+        {
+            var element = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("element_id")) is long id
+                ? await LireAsync<ElementDetailDto>(x, Chemin(RouteElement, id), ct) : null;
+            return await OperationAsync(x, (d, c) => OperationsLignesBtp.Inserer(d, OperationsLignesBtp.LigneTexte(d, c.Arguments, element), c.Arguments, c.Taux), ct, typeDocument);
+        }
+        catch (ErreurOutilMcp e) { return Erreur(e); }
+        catch (EchecAppel e) { return e.Reponse; }
+    }
+
+    // ------------------------------------------------------------------ ajouter_pied
+
+    /// <summary>
+    /// <c>ajouter_pied</c> : poste de pied de la bibliothèque (<c>element_id</c> de type POSTE_PIED, lu avant le verrou) posé en pied du document
+    /// ou d'une section (<see cref="OperationsLignesBtp.InsererPied"/>), valeur modifiable. Rend le <c>lig_id</c> définitif.
+    /// </summary>
+    public static async Task<ReponseInterne> AjouterPiedAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VDevis)
+    {
+        try
+        {
+            var element = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("element_id")) is long id
+                ? await LireAsync<ElementDetailDto>(x, Chemin(RouteElement, id), ct) : null;
+            return await OperationAsync(x, (d, c) => OperationsLignesBtp.InsererPied(d, c.Arguments, element, c.Taux), ct, typeDocument);
+        }
+        catch (ErreurOutilMcp e) { return Erreur(e); }
+        catch (EchecAppel e) { return e.Reponse; }
+    }
+
+    // ------------------------------------------------------------------ modifier_prix
+
+    /// <summary>
+    /// <c>modifier_prix</c> : prix de vente fixé ou retour au calculé, déboursé et coefficients hors COUTS (<see cref="OperationsLignesBtp.ModifierPrix"/>).
+    /// Aucune ligne créée : pas de <c>lig_id</c> rendu.
+    /// </summary>
+    public static Task<ReponseInterne> ModifierPrixAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VDevis)
+    {
+        var couts = x.GardesFous.Contains(GardeFou.Couts);
+        return OperationAsync(x, (d, c) => OperationsLignesBtp.ModifierPrix(d, c.Arguments, couts), ct, typeDocument, ligneCreee: false);
+    }
+
+    // ------------------------------------------------------------------ marquer_option, demarquer_option
+
+    /// <summary><c>marquer_option</c> : titre, ouvrage ou ligne de prix en option (<see cref="OperationsLignesBtp.ChangerOption"/>). Aucune ligne créée.</summary>
+    public static Task<ReponseInterne> MarquerOptionAsync(ExecutionOutil x, CancellationToken ct) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.ChangerOption(d, c.Arguments, true), ct, ligneCreee: false);
+
+    /// <summary><c>demarquer_option</c> : retire l'option d'une ligne marquée (retour au vendu). Aucune ligne créée.</summary>
+    public static Task<ReponseInterne> DemarquerOptionAsync(ExecutionOutil x, CancellationToken ct) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.ChangerOption(d, c.Arguments, false), ct, ligneCreee: false);
+
+    // ------------------------------------------------------------------ poser_metre, retirer_metre
+
+    /// <summary>
+    /// <c>poser_metre</c> (lot 18) : script de métré d'une ligne de prix, évalué par le moteur du serveur et refusé s'il est invalide
+    /// (<see cref="OperationsLignesBtp.PoserMetre"/>). Aucune ligne créée ; la quantité recalculée figure dans les lignes résumées.
+    /// </summary>
+    public static Task<ReponseInterne> PoserMetreAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VDevis) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.PoserMetre(d, c.Arguments, c.Taux), ct, typeDocument, ligneCreee: false);
+
+    /// <summary><c>retirer_metre</c> : retour à la quantité saisie (<see cref="OperationsLignesBtp.RetirerMetre"/>). Aucune ligne créée.</summary>
+    public static Task<ReponseInterne> RetirerMetreAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VDevis) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.RetirerMetre(d, c.Arguments), ct, typeDocument, ligneCreee: false);
+
+    // ------------------------------------------------------------------ retenir_option, ecarter_option, choisir_variante
+
+    /// <summary><c>retenir_option</c> : option ou variante retenue (prix vendu, sous-arbre compris). Aucune ligne créée.</summary>
+    public static Task<ReponseInterne> RetenirOptionAsync(ExecutionOutil x, CancellationToken ct) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.ChoisirOption(d, c.Arguments, true), ct, ligneCreee: false);
+
+    /// <summary><c>ecarter_option</c> : option ou variante non retenue (retirée du brouillon avec son contenu). Aucune ligne créée.</summary>
+    public static Task<ReponseInterne> EcarterOptionAsync(ExecutionOutil x, CancellationToken ct) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.ChoisirOption(d, c.Arguments, false), ct, ligneCreee: false);
+
+    /// <summary><c>choisir_variante</c> : variante retenue, base et autres variantes du groupe écartées. Aucune ligne créée.</summary>
+    public static Task<ReponseInterne> ChoisirVarianteAsync(ExecutionOutil x, CancellationToken ct) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.ChoisirVariante(d, c.Arguments), ct, ligneCreee: false);
+
+    // ------------------------------------------------------------------ supprimer_brouillon
+
+    /// <summary>
+    /// <c>supprimer_brouillon</c> (lot 11 des compléments MCP) : <c>DELETE /api/documents/{id}</c> sous le jeton de l'agent ; la garde
+    /// est côté serveur (<c>SpecialisationBtp.AvantSuppressionAsync</c>) : seule une pièce créée par un agent sans écriture humaine
+    /// depuis est supprimée. Refus 409 <see cref="ErreursMcpBtp.SuppressionAgent"/> : l'outil dépose une proposition de suppression
+    /// (exécuteur <see cref="McpPropositionsBtp.SupprimerPiece"/>) acceptée par un humain. Autres refus (DOCUMENT_LIE, pièce validée,
+    /// droit) rendus tels quels.
+    /// </summary>
+    public static Task<ReponseInterne> SupprimerBrouillonAsync(ExecutionOutil x, CancellationToken ct) => Executer(async () =>
+    {
+        var id = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("id")) ?? throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Pièce attendue (id)");
+        var r = await x.EnvoyerAsync("DELETE", Chemin(RouteDocument, id), null, ct);
+        if (r.Statut < 400) return new JsonObject { ["supprime"] = true, ["propose"] = false, ["ent_id"] = id };
+        if (r.Statut == 409 && CodeDe(r) == ErreursMcpBtp.SuppressionAgent) return await McpPropositionsBtp.ProposerSuppressionAsync(x, id, ct);
+        throw new EchecAppel(r);
+    });
+
+    private static string? CodeDe(ReponseInterne r)
+    {
+        try { return JsonNode.Parse(r.Corps) is JsonObject o && o["code"] is JsonValue v && v.TryGetValue<string>(out var c) ? c : null; }
+        catch (JsonException) { return null; }
     }
 
     // ------------------------------------------------------------------ transformer
@@ -276,10 +534,142 @@ public static class McpDocumentsBtp
         // Seule cible permise : la commande, sans type intermédiaire (un intermédiaire serait validé d'office).
         var regle = devis.Transformations.FirstOrDefault(t => t.TraSourceTydId == devis.Type.TydId && t.TraCibleTydId == commande.Type.TydId);
         if (regle is null || regle.TraIntermediaireTydId is not null) throw TypeNonPermis("Transformation devis → commande non permise sans validation");
-        var cible = await AppelAsync(x, "POST", Chemin(RouteTransformer, id), new JsonObject { ["cible_tyd_id"] = commande.Type.TydId }, ct);
+        var corps = new JsonObject { ["cible_tyd_id"] = commande.Type.TydId };
+        // Devis déjà validé (verrouillé) : choix des options et variantes donné à la transformation, comme la fenêtre de l'éditeur.
+        if (x.Arguments.GetValueOrDefault("choix") is JsonArray choix) corps["choix"] = ChoixOptions(choix);
+        JsonNode? cible;
+        try { cible = await AppelAsync(x, "POST", Chemin(RouteTransformer, id), corps, ct); }
+        catch (EchecAppel e) when (e.Reponse.Statut == 422 && CodeDe(e.Reponse) == CodeOptionNonTraitee)
+        {
+            var details = JsonNode.Parse(e.Reponse.Corps) is JsonObject o ? (o["details"] ?? o["detail"])?.DeepClone() : null;
+            throw new ErreurOutilMcp(422, ErreursMcpBtp.OptionNonTraitee,
+                "Chaque option et chaque variante du devis doit être retenue ou écartée avant la transformation : retenir_option, ecarter_option, choisir_variante "
+                + "(devis brouillon), ou choix = [{lig_id, retenue}] de transformer (devis validé)", details);
+        }
         var cree = cible.Deserialize<DocumentCompletBtp>(Json) ?? throw new EchecAppel(new ReponseInterne(500, ""));
         return await ResumeAsync(x, cree, null, commande, ct);
     });
+
+    // ------------------------------------------------------------------ situation brouillon (lot 21)
+
+    /// <summary>
+    /// <c>creer_situation</c> (lot 21, A1) : situation de travaux BROUILLON depuis une commande client VALIDÉE, par la transformation du module
+    /// Document (<c>POST /api/documents/{id}/transformer</c>, comme l'écran de situation). Jamais depuis un brouillon (SOURCE_NON_VALIDEE) ni
+    /// depuis un autre type (le devis → situation validerait la commande d'office) ; seule une règle directe, sans type intermédiaire, est
+    /// acceptée. Retenues et pieds sont repris de la commande par la transformation : l'agent ne les saisit pas (A2). Aucune validation.
+    /// </summary>
+    public static Task<ReponseInterne> CreerSituationAsync(ExecutionOutil x, CancellationToken ct) => Executer(async () =>
+    {
+        var id = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("id")) ?? throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Commande attendue (id)");
+        var commande = await LireAsync<DefinitionType>(x, Chemin(RouteDefinition, TypesDocument.VCommande), ct);
+        var situation = await LireAsync<DefinitionType>(x, Chemin(RouteDefinition, TypesDocument.VSituation), ct);
+        var source = await LireAsync<DocumentCompletBtp>(x, Chemin(RouteDocument, id), ct);
+        if (source.Document.EntTydId != commande.Type.TydId) throw TypeNonPermis($"Le document {id} n'est pas une commande client");
+        if (!source.Document.EntVerrouille)
+            throw new ErreurOutilMcp(422, ErreursMcpBtp.SourceNonValidee, "La commande est un brouillon : seule une commande validée se transforme en situation (proposer_validation)");
+        var regle = commande.Transformations.FirstOrDefault(t => t.TraSourceTydId == commande.Type.TydId && t.TraCibleTydId == situation.Type.TydId);
+        if (regle is null || regle.TraIntermediaireTydId is not null) throw TypeNonPermis("Transformation commande → situation non permise sans validation");
+        var cible = await AppelAsync(x, "POST", Chemin(RouteTransformer, id), new JsonObject { ["cible_tyd_id"] = situation.Type.TydId }, ct);
+        var cree = cible.Deserialize<DocumentCompletBtp>(Json) ?? throw new EchecAppel(new ReponseInterne(500, ""));
+        return await ResumeAsync(x, cree, null, situation, ct);
+    });
+
+    /// <summary><c>saisir_avancement_situation</c> : pourcentage cumulé ou quantité cumulée d'une ligne de la situation (<see cref="OperationsLignesBtp.SaisirAvancement"/>).</summary>
+    public static Task<ReponseInterne> SaisirAvancementAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VSituation) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.SaisirAvancement(d, c.Arguments), ct, typeDocument, ligneCreee: false);
+
+    /// <summary><c>modifier_designation_situation</c> : objet de la situation (<see cref="OperationsLignesBtp.ModifierDesignation"/>).</summary>
+    public static Task<ReponseInterne> ModifierDesignationAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VSituation) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.ModifierDesignation(d, c.Arguments), ct, typeDocument, ligneCreee: false);
+
+    // ------------------------------------------------------------------ facture brouillon (lot 22)
+
+    /// <summary>
+    /// <c>creer_facture</c> (lot 22, A3) : facture d'avancement BROUILLON (<c>V_FACTURE_AVT</c>) depuis une commande client ou une situation de
+    /// travaux VALIDÉE, par la transformation du module Document. Jamais depuis un brouillon (SOURCE_NON_VALIDEE), jamais sans origine, jamais par
+    /// une règle à type intermédiaire (elle validerait d'office la pièce intermédiaire : devis → facture) ; une facture ne valide donc jamais
+    /// une commande ni une situation. Aucune validation, aucun envoi, aucune transmission électronique (A8 : le brouillon n'est pas transmissible).
+    /// </summary>
+    public static Task<ReponseInterne> CreerFactureAsync(ExecutionOutil x, CancellationToken ct) => Executer(async () =>
+    {
+        var id = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("id")) ?? throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Commande ou situation attendue (id)");
+        var source = await LireAsync<DocumentCompletBtp>(x, Chemin(RouteDocument, id), ct);
+        var facture = await LireAsync<DefinitionType>(x, Chemin(RouteDefinition, TypesDocument.VFactureAvt), ct);
+        var commande = await LireAsync<DefinitionType>(x, Chemin(RouteDefinition, TypesDocument.VCommande), ct);
+        var situation = await LireAsync<DefinitionType>(x, Chemin(RouteDefinition, TypesDocument.VSituation), ct);
+        var tydSource = source.Document.EntTydId;
+        if (tydSource != commande.Type.TydId && tydSource != situation.Type.TydId)
+            throw TypeNonPermis($"Le document {id} n'est ni une commande client ni une situation de travaux (pas de facture sans origine)");
+        if (!source.Document.EntVerrouille)
+            throw new ErreurOutilMcp(422, ErreursMcpBtp.SourceNonValidee, "La pièce source est un brouillon : seule une commande ou une situation validée se facture (proposer_validation)");
+        var regles = tydSource == commande.Type.TydId ? commande.Transformations : situation.Transformations;
+        var regle = regles.FirstOrDefault(t => t.TraSourceTydId == tydSource && t.TraCibleTydId == facture.Type.TydId);
+        if (regle is null || regle.TraIntermediaireTydId is not null) throw TypeNonPermis("Transformation vers la facture non permise sans validation d'une pièce intermédiaire");
+        var cible = await AppelAsync(x, "POST", Chemin(RouteTransformer, id), new JsonObject { ["cible_tyd_id"] = facture.Type.TydId }, ct);
+        var cree = cible.Deserialize<DocumentCompletBtp>(Json) ?? throw new EchecAppel(new ReponseInterne(500, ""));
+        return await ResumeAsync(x, cree, null, facture, ct);
+    });
+
+    // ------------------------------------------------------------------ avoir brouillon (lot 23)
+
+    /// <summary>
+    /// <c>creer_avoir</c> (lot 23, A4) : avoir BROUILLON (<c>V_AVOIR</c>) depuis une facture client (<c>V_FACTURE</c>) VALIDÉE, par la transformation du
+    /// module Document (étape AVOIR, comme l'écran). Total (sans <c>lignes</c>) ou partiel (<c>lignes</c> = [{lig_id, quantite}]). Motif OBLIGATOIRE :
+    /// l'application ne porte pas de motif d'avoir distinct (la nature ANNULATION n'est posée que par l'annulation, qui valide d'office), il devient
+    /// l'objet de l'avoir, vérifié avant toute écriture. Jamais depuis un brouillon (SOURCE_NON_VALIDEE), jamais de validation, d'envoi ni de transmission.
+    /// </summary>
+    public static Task<ReponseInterne> CreerAvoirAsync(ExecutionOutil x, CancellationToken ct) => Executer(async () =>
+    {
+        var id = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("id")) ?? throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Facture attendue (id)");
+        var motif = OperationsLignesBtp.Texte(x.Arguments.GetValueOrDefault("motif"))?.Trim();
+        if (string.IsNullOrEmpty(motif) || motif.Length > OperationsLignesBtp.DesignationMax)
+            throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, $"Motif de l'avoir obligatoire (1 à {OperationsLignesBtp.DesignationMax} caractères)");
+        var corps = new JsonObject();
+        if (x.Arguments.GetValueOrDefault("lignes") is JsonArray lignes)
+        {
+            var qtes = new JsonArray();
+            foreach (var l in lignes)
+            {
+                if (l is not JsonObject o || OperationsLignesBtp.Entier(o["lig_id"]) is not long lig || OperationsLignesBtp.Nombre(o["quantite"]) is not decimal q || q <= 0)
+                    throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Ligne invalide : { lig_id, quantite (> 0) } attendu");
+                qtes.Add(new JsonObject { ["lig_id"] = lig, ["qte"] = q });
+            }
+            if (qtes.Count > 0) corps["lignes"] = qtes;
+        }
+        var source = await LireAsync<DocumentCompletBtp>(x, Chemin(RouteDocument, id), ct);
+        var facture = await LireAsync<DefinitionType>(x, Chemin(RouteDefinition, TypesDocument.VFacture), ct);
+        var avoir = await LireAsync<DefinitionType>(x, Chemin(RouteDefinition, TypesDocument.VAvoir), ct);
+        if (source.Document.EntTydId != facture.Type.TydId)
+            throw TypeNonPermis($"Le document {id} n'est pas une facture client (l'avoir d'une facture d'avancement est posé par le serveur à sa validation)");
+        if (!source.Document.EntVerrouille)
+            throw new ErreurOutilMcp(422, ErreursMcpBtp.SourceNonValidee, "La facture est un brouillon : seule une facture validée donne un avoir (proposer_validation)");
+        var regle = facture.Transformations.FirstOrDefault(t => t.TraSourceTydId == facture.Type.TydId && t.TraCibleTydId == avoir.Type.TydId);
+        if (regle is null || regle.TraIntermediaireTydId is not null) throw TypeNonPermis("Transformation facture → avoir non permise sans validation d'une pièce intermédiaire");
+        corps["cible_tyd_id"] = avoir.Type.TydId;
+        var cible = await AppelAsync(x, "POST", Chemin(RouteTransformer, id), corps, ct);
+        var cree = cible.Deserialize<DocumentCompletBtp>(Json) ?? throw new EchecAppel(new ReponseInterne(500, ""));
+        // Le motif devient l'objet de l'avoir brouillon ; l'entête (statut, numéro, indice) est contrôlé par ModifierAsync.
+        return await ModifierAsync(x, cree.Document.EntId, null, null, avoir, ct, entete: d => d.Document.EntObjet = motif);
+    });
+
+    /// <summary><c>modifier_quantite_avoir</c> : quantité d'une ligne de l'avoir (<see cref="OperationsLignesBtp.ModifierQuantite"/>), jamais un prix.</summary>
+    public static Task<ReponseInterne> ModifierQuantiteAsync(ExecutionOutil x, CancellationToken ct, string typeDocument = TypesDocument.VAvoir) =>
+        OperationAsync(x, (d, c) => OperationsLignesBtp.ModifierQuantite(d, c.Arguments), ct, typeDocument, ligneCreee: false);
+
+    /// <summary>Code du refus du module Document (<c>TransformationService</c>) : options et variantes non traitées.</summary>
+    private const string CodeOptionNonTraitee = "OPTION_NON_TRAITEE";
+
+    private static JsonArray ChoixOptions(JsonArray choix)
+    {
+        var r = new JsonArray();
+        foreach (var c in choix)
+        {
+            if (c is not JsonObject o || OperationsLignesBtp.Entier(o["lig_id"]) is not long id || o["retenue"] is not JsonValue v || !v.TryGetValue<bool>(out var retenue))
+                throw new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Choix invalide : { lig_id, retenue (booléen) } attendu");
+            r.Add(new JsonObject { ["lig_id"] = id, ["retenue"] = retenue });
+        }
+        return r;
+    }
 
     // ------------------------------------------------------------------ lire_document
 
@@ -318,18 +708,27 @@ public static class McpDocumentsBtp
         var id = OperationsLignesBtp.Entier(x.Arguments.GetValueOrDefault("id"));
         if (id is null) return Erreur(new ErreurOutilMcp(422, ErreursMcpBtp.Operation, "Document attendu (id)"));
         var r = await x.EnvoyerAsync("GET", Chemin(RouteDocument, id), null, ct);
-        if (r.Statut >= 400 || !x.GardesFous.Contains(GardeFou.Couts)) return r;
+        if (r.Statut >= 400) return r;
         var doc = JsonNode.Parse(r.Corps);
         var tyd = doc?["document"]?["ent_tyd_id"]?.GetValue<int>();
         var types = await x.EnvoyerAsync("GET", RouteTypes, null, ct);
         if (types.Statut >= 400) return types;
-        var famille = JsonNode.Parse(types.Corps)?.AsArray().OfType<JsonObject>()
-            .FirstOrDefault(t => t["tyd_id"]?.GetValue<int>() == tyd)?["tyd_famille"]?.GetValue<string>();
-        if (!FamillesDocument.EstAchat(famille)) return r;
-        var retirees = MasquerPrix(doc);
-        if (doc is JsonObject o) o["couts_masques"] = new JsonArray([.. retirees.Select(c => (JsonNode?)c)]);
+        var type = JsonNode.Parse(types.Corps)?.AsArray().OfType<JsonObject>().FirstOrDefault(t => t["tyd_id"]?.GetValue<int>() == tyd);
+        // Pièce d'achat sous COUTS : prix et montants retirés (les taux de TVA du type, eux, ne sont pas un coût).
+        if (x.GardesFous.Contains(GardeFou.Couts) && FamillesDocument.EstAchat(type?["tyd_famille"]?.GetValue<string>()) && doc is JsonObject achat)
+            achat["couts_masques"] = new JsonArray([.. MasquerPrix(doc).Select(c => (JsonNode?)c)]);
+        // Taux de TVA actifs du type : valeur à désigner dans les outils de lignes (lot 5, Q6).
+        if (doc is JsonObject o && type?["tyd_code"]?.GetValue<string>() is { } code)
+        {
+            var definition = await x.EnvoyerAsync("GET", Chemin(RouteDefinition, code), null, ct);
+            if (definition.Statut >= 400) return definition;
+            o[CleTauxTva] = OperationsLignesBtp.TauxDisponibles(JsonSerializer.Deserialize<DefinitionType>(definition.Corps, Json)?.TauxTva ?? []);
+        }
         return new ReponseInterne(r.Statut, doc!.ToJsonString());
     }
+
+    /// <summary>Clé de la réponse de <c>lire_document</c> qui liste les taux de TVA actifs du type de la pièce.</summary>
+    public const string CleTauxTva = "taux_tva_disponibles";
 
     // ------------------------------------------------------------------ réponse
 
@@ -359,9 +758,19 @@ public static class McpDocumentsBtp
                 ["lig_id"] = l.LigId, ["lig_parent_id"] = l.LigParentId, ["lig_tyl_id"] = l.LigTylId, ["lig_numerotation"] = l.LigNumerotation,
                 ["lig_code"] = l.LigCode, ["lig_libelle"] = l.LigLibelleBrut ?? l.LigLibelleAffiche ?? l.LigLibelleHtml, ["lig_qte"] = l.LigQte,
                 ["lig_unt_code"] = l.LigUntCode, ["lig_pv"] = l.LigPv, ["lig_coef_remise"] = l.LigCoefRemise, ["lig_montant_ht"] = l.LigMontantHt,
-            })]),
+            }.AvecAvancement(l))]),
         };
         if (copieDe is long c) o["copie_de"] = c;
+        return o;
+    }
+
+    /// <summary>Avancement d'une ligne de situation (mode P ou Q saisi, % et quantité cumulés, précédents) ajouté au résumé ; rien hors d'un document d'avancement.</summary>
+    private static JsonObject AvecAvancement(this JsonObject o, DocumentLigneBtp l)
+    {
+        if (string.IsNullOrEmpty(l.LigAvtMode)) return o;
+        o["lig_avt_mode"] = l.LigAvtMode; o["lig_avt_valeur"] = l.LigAvtValeur; o["lig_avt_pct"] = l.LigAvtPct; o["lig_avt_qte_cumul"] = l.LigAvtQteCumul;
+        o["lig_avt_pct_precedent"] = l.LigAvtPctPrecedent; o["lig_avt_qte_precedent"] = l.LigAvtQtePrecedent;
+        o["lig_avt_qte_marche"] = l.LigAvtQteMarche; o["lig_avt_montant_cumul"] = l.LigAvtMontantCumul;
         return o;
     }
 }

@@ -13,12 +13,14 @@ public sealed record PlafondDelegation(string? Modele, IReadOnlyDictionary<strin
 
 /// <summary>
 /// Données fournies par la spécialisation : catalogue (nœud → actions, développe un profil total), nœuds retenus par
-/// garde-fou (garde-fou → nœuds), interdits supplémentaires (codes d'action ou préfixes de nœuds).
+/// garde-fou (garde-fou → nœuds), interdits supplémentaires (codes d'action ou préfixes de nœuds), nœuds retenus en écriture
+/// seule par garde-fou (CONSULTER conservé, toute autre action retirée).
 /// </summary>
 public sealed record OptionsDelegation(
     IReadOnlyDictionary<string, IReadOnlyList<string>>? Catalogue = null,
     IReadOnlyDictionary<string, IReadOnlyList<string>>? Noeuds = null,
-    IReadOnlyList<string>? Interdits = null);
+    IReadOnlyList<string>? Interdits = null,
+    IReadOnlyDictionary<string, IReadOnlyList<string>>? NoeudsEcriture = null);
 
 /// <summary>Délégation saisie : modèle, échéance en jours (null : défaut), garde-fous levés.</summary>
 public sealed record DelegationSaisie(string? Modele, int? Jours, IReadOnlyList<string>? Leves);
@@ -68,7 +70,7 @@ public static class ReglesDelegation
     public static readonly IReadOnlyList<string> GardesFous =
     [
         GardeFou.Rgpd, GardeFou.Tiers, GardeFou.Salaries, GardeFou.Paie, GardeFou.Couts, GardeFou.GedConfidentiel,
-        GardeFou.CrmNotes, GardeFou.Envoi, GardeFou.Validation, GardeFou.Volume,
+        GardeFou.CrmNotes, GardeFou.Envoi, GardeFou.Validation, GardeFou.Volume, GardeFou.Facturation,
     ];
 
     private static readonly HashSet<string> Actions = typeof(ActionsDroits).GetFields()
@@ -121,13 +123,14 @@ public static class ReglesDelegation
     }
 
     /// <summary>Interdit absolu (nœuds d'administration, connexions, messagerie, paramétrage en écriture, actions interdites) ou de la spécialisation.</summary>
-    public static bool EstInterdit(string noeud, string? action, IEnumerable<string>? interdits = null)
+    public static bool EstInterdit(string noeud, string? action, IEnumerable<string>? interdits = null, IEnumerable<string>? interditsEcriture = null)
     {
         var brute = (action ?? "").Trim().ToUpperInvariant();
         var a = NormaliserAction(brute);
         if (ActionsInterdites.Contains(brute) || ActionsInterdites.Contains(a)) return true;
         if (NoeudsInterdits.Any(p => Sous(noeud, p))) return true;
         if (a != ActionsDroits.Consulter && NoeudsLectureSeule.Any(p => Sous(noeud, p))) return true;
+        if (a != ActionsDroits.Consulter && (interditsEcriture ?? []).Any(p => Sous(noeud, p))) return true;
         foreach (var i in interdits ?? [])
             if (Actions.Contains(i) ? brute == i || a == i : Sous(noeud, i)) return true;
         return false;
@@ -160,8 +163,9 @@ public static class ReglesDelegation
         if (actifs.Contains(GardeFou.Validation)) retirees.UnionWith(RetireesValidation);
         if (actifs.Contains(GardeFou.Rgpd)) retirees.UnionWith(RetireesRgpd);
         var retenus = Retenus(actifs, options?.Noeuds);
+        var ecritureSeule = Retenus(actifs, options?.NoeudsEcriture);
         var interdits = options?.Interdits ?? [];
-        var noeuds = lignesProfil.Keys.Concat(lignesPlafond?.Keys ?? Enumerable.Empty<string>()).Concat(retenus)
+        var noeuds = lignesProfil.Keys.Concat(lignesPlafond?.Keys ?? Enumerable.Empty<string>()).Concat(retenus).Concat(ecritureSeule)
             .Concat(NoeudsInterdits).Concat(NoeudsLectureSeule).Concat(interdits.Where(i => !Actions.Contains(i)))
             .Distinct().OrderBy(n => n, StringComparer.Ordinal);
 
@@ -180,7 +184,7 @@ public static class ReglesDelegation
                     if (permises is not null && !permises.Contains(norm)) continue;
                     if (q is not null && !q.Contains(norm)) continue;
                     if (retirees.Contains(a) || retirees.Contains(norm)) continue;
-                    if (EstInterdit(n, a, interdits)) continue;
+                    if (EstInterdit(n, a, interdits, ecritureSeule)) continue;
                     ligne[a] = Rang(portee) <= Rang(porteeMax) ? portee : porteeMax;
                 }
             }
@@ -250,13 +254,15 @@ public static class ReglesDelegation
         var noeud = outil.Noeud ?? "";
         var brute = (outil.Action ?? "").Trim().ToUpperInvariant();
         var a = NormaliserAction(brute);
-        if (EstInterdit(noeud, brute, options?.Interdits)) return ClasseOutil.Interdit;
         var actifs = (gardesFous ?? []).ToList();
+        var ecritureSeule = Retenus(actifs, options?.NoeudsEcriture);
+        if (EstInterdit(noeud, brute, options?.Interdits, ecritureSeule)) return ClasseOutil.Interdit;
         var total = profil?.Total ?? false;
         var modele = plafond?.Modele;
         var proposable = modele is not null && Modeles.Contains(modele) && modele != ModelePlafond.Lecture && !(total && modele == ModelePlafond.CommeMoi)
             && (total || (LigneDe(profil?.Lignes, noeud)?.ContainsKey(a) ?? false))
-            && !Retenus(actifs, options?.Noeuds).Any(r => Sous(noeud, r));
+            && !Retenus(actifs, options?.Noeuds).Any(r => Sous(noeud, r))
+            && !ecritureSeule.Any(r => Sous(noeud, r));
         if (outil.Envoi && actifs.Contains(GardeFou.Envoi)) return proposable ? ClasseOutil.Proposition : ClasseOutil.Interdit;
         if (AutoriseAgent(DroitsEffectifs(profil, plafond, actifs, options), noeud, a))
             return a == ActionsDroits.Consulter ? ClasseOutil.Lecture : ClasseOutil.Brouillon;

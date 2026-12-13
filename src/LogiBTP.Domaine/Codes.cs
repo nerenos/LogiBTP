@@ -392,6 +392,38 @@ public static class ErreursMcpBtp
     public const string Destinataire = "MCP_DESTINATAIRE";
     /// <summary>Ventilation à appliquer sans aucune part ni réappro (rien à créer).</summary>
     public const string VentilationVide = "MCP_VENTILATION_VIDE";
+    /// <summary>Taux de TVA désigné par valeur absent des taux actifs du type de pièce (lot 5, plans/mcp-complements.md Q6).</summary>
+    public const string TvaInconnue = "MCP_TVA_INCONNUE";
+    /// <summary>Taux de TVA désigné par valeur : plusieurs taux actifs du type ont cette valeur (désignation refusée, jamais devinée).</summary>
+    public const string TvaAmbigue = "MCP_TVA_AMBIGUE";
+    /// <summary>Ligne libre : unité absente du référentiel des unités actives (ni code ni synonyme).</summary>
+    public const string UniteInconnue = "MCP_UNITE_INCONNUE";
+    /// <summary>Ligne libre : nature obligatoire, absente ou inconnue des natures actives de la bibliothèque.</summary>
+    public const string NatureInconnue = "MCP_NATURE_INCONNUE";
+    /// <summary>Ligne libre : prix de vente fixé obligatoire, absent ou négatif.</summary>
+    public const string PvAbsent = "MCP_PV_ABSENT";
+    /// <summary>proposer_validation (lot 24, A5) d'une situation, facture d'avancement ou avoir alors que le garde-fou FACTURATION est actif (403).</summary>
+    public const string FacturationRefusee = "MCP_FACTURATION_REFUSEE";
+    /// <summary>Déboursé (PA) ou coefficient donné alors que le garde-fou COUTS est actif : refus explicite, jamais masqué.</summary>
+    public const string CoutsRefuses = "MCP_COUTS_REFUSES";
+    /// <summary>Suppression sous jeton délégué d'une pièce qui n'est pas un brouillon créé par un agent sans écriture humaine depuis (409, lot 11 des compléments).</summary>
+    public const string SuppressionAgent = "MCP_SUPPRESSION_AGENT";
+    /// <summary>Entête (lot 12 des compléments) : aucun champ de la liste fermée donné, ou valeur invalide (durée, identifiant, texte trop long).</summary>
+    public const string EnteteInvalide = "MCP_ENTETE_INVALIDE";
+    /// <summary>proposer_article (lot 15) : code déjà pris par un élément de la bibliothèque (409), proposition refusée.</summary>
+    public const string ArticleExistant = "MCP_ARTICLE_EXISTANT";
+    /// <summary>proposer_article : avertissement d'un élément de code ou de libellé voisin déjà en bibliothèque.</summary>
+    public const string ArticleProche = "MCP_ARTICLE_PROCHE";
+    /// <summary>transformer (lot 17) : options ou variantes du devis ni retenues ni écartées (refus OPTION_NON_TRAITEE du module Document, 422).</summary>
+    public const string OptionNonTraitee = "MCP_OPTION_NON_TRAITEE";
+    /// <summary>poser_metre (lot 18) : script du métré refusé par le moteur (erreur positionnée) ou sans « Renvoyer » (quantité absente), 422.</summary>
+    public const string MetreInvalide = "MCP_METRE_INVALIDE";
+    /// <summary>retirer_metre : la ligne n'a pas de métré à retirer.</summary>
+    public const string MetreAbsent = "MCP_METRE_ABSENT";
+    /// <summary>creer_situation (lot 21) : la commande source est un brouillon (seule une commande validée se transforme en situation), 422.</summary>
+    public const string SourceNonValidee = "MCP_SOURCE_NON_VALIDEE";
+    /// <summary>saisir_avancement_situation : ni pourcentage ni quantité cumulée, les deux, ou valeur négative.</summary>
+    public const string AvancementInvalide = "MCP_AVANCEMENT_INVALIDE";
 }
 
 /// <summary>

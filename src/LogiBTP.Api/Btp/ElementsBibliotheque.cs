@@ -33,6 +33,20 @@ public static class ElementsBibliotheque
     /// <summary>Élément composé (ouvrage ou ensemble) : son prix vient de sa composition.</summary>
     public static bool EstCompose(string? type) => type is "OUVRAGE" or "ENSEMBLE";
 
+    /// <summary>
+    /// Fiche d'élément lue par l'agent (lot 14) : la composition d'un ouvrage, stockée en texte JSON, devient un objet, afin que
+    /// le filtre des clés sensibles (prix d'achat et de revient, coefficients des lignes) la parcoure sous COUTS.
+    /// </summary>
+    public static void RendreCompositionLisible(System.Text.Json.Nodes.JsonObject fiche)
+    {
+        var cleValeurs = fiche.Select(kv => kv.Key).FirstOrDefault(k => string.Equals(k, "valeurs", StringComparison.OrdinalIgnoreCase));
+        if (cleValeurs is null || fiche[cleValeurs] is not System.Text.Json.Nodes.JsonObject valeurs) return;
+        var cle = valeurs.Select(kv => kv.Key).FirstOrDefault(k => string.Equals(k, "composition", StringComparison.OrdinalIgnoreCase));
+        if (cle is null || valeurs[cle] is not System.Text.Json.Nodes.JsonValue v || !v.TryGetValue<string>(out var texte) || string.IsNullOrWhiteSpace(texte)) return;
+        try { valeurs[cle] = System.Text.Json.Nodes.JsonNode.Parse(texte); }
+        catch (JsonException) { /* texte non JSON : laissé tel quel */ }
+    }
+
     private static readonly JsonDocument FormatNumerotation =
         JsonDocument.Parse("""{"separateur":".","niveaux":[{"style":"1"},{"style":"1"},{"style":"1"}]}""");
 

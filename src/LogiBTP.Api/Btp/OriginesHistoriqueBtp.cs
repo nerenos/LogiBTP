@@ -31,10 +31,28 @@ public static class OriginesHistoriqueBtp
         var droits = http.RequestServices.GetService<IDroits>();
         if (droits is not null && !await droits.AutoriseAsync(Utilisateur.Depuis(http), FamillesDocument.NoeudDroits(famille, code), ActionsDroits.Consulter, ct))
             throw ExceptionMetier.AccesRefuse(ActionsDroits.Consulter);
-        return await db.Database.SqlQuery<OrigineHistorique>($"""
+        return await LireLignesAsync(db.Database, id, ct);
+    }
+
+    /// <summary>Lignes de l'historique d'une pièce dans l'ordre, avec leur origine (sans contrôle de droit : usage serveur).</summary>
+    public static async Task<IReadOnlyList<OrigineHistorique>> LireLignesAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade bd, long id, CancellationToken ct) =>
+        await bd.SqlQuery<OrigineHistorique>($"""
             SELECT his_id AS his_id, his_action AS his_action, his_utilisateur AS his_utilisateur, his_origine AS his_origine,
                    his_delegation AS his_delegation, his_client AS his_client
             FROM document_historique WHERE his_ent_id = {id} ORDER BY his_id
             """).ToListAsync(ct);
+
+    /// <summary>Action de création d'une pièce dans l'historique (module Document ; ACTION_CREATION du client).</summary>
+    public const string ActionCreation = "CREATION";
+
+    /// <summary>
+    /// Pièce créée par un agent et pas encore reprise par un humain : la création est d'un agent et toutes les lignes qui
+    /// suivent aussi. Réplique de creeeParAgent (client/src/app/agents/origines.js, même jeu de cas dans les tests).
+    /// </summary>
+    public static bool CreeeParAgent(IEnumerable<OrigineHistorique> lignes)
+    {
+        var tri = lignes.OrderBy(l => l.HisId).ToList();
+        var i = tri.FindIndex(l => l.HisAction == ActionCreation);
+        return i >= 0 && tri.Skip(i).All(l => l.HisOrigine == OrigineEcriture.Agent);
     }
 }

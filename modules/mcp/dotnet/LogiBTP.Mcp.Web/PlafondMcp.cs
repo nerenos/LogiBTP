@@ -46,6 +46,10 @@ public static class LecturesMcp
     /// <summary>Interdits de la délégation : ceux de la spécialisation, son propre nœud de gestion, nœuds retenus par les garde-fous actifs.</summary>
     public static IReadOnlyList<string> Interdits(SpecialisationMcp s, IEnumerable<string> actifs) =>
         s.Interdits.Append(s.Noeud).Concat(actifs.SelectMany(g => s.NoeudsRetenus.TryGetValue(g, out var n) ? n : [])).Distinct().ToList();
+
+    /// <summary>Nœuds retenus en écriture seule par les garde-fous actifs (lecture permise, écriture refusée).</summary>
+    public static IReadOnlyList<string> InterditsEcriture(SpecialisationMcp s, IEnumerable<string> actifs) =>
+        actifs.SelectMany(g => s.NoeudsRetenusEcriture.TryGetValue(g, out var n) ? n : []).Distinct().ToList();
 }
 
 /// <summary>
@@ -106,6 +110,7 @@ public sealed class PlafondMcp(McpDbContext db, SpecialisationMcp specialisation
         var actifs = ReglesDelegation.GardesFousActifs(levees.Levables, LecturesMcp.Liste(d.MdeLeves));
         var routes = RoutesEcriture(specialisation);
         return new PlafondAgent(d.MdeCode, d.MdeModele, LecturesMcp.Plafond(d).Actions ?? new Dictionary<string, IReadOnlyList<string>>(),
-            d.MdePortee ?? PorteesDroits.Tout, actifs, routes, LecturesMcp.Interdits(specialisation, actifs));
+            d.MdePortee ?? PorteesDroits.Tout, actifs, routes, LecturesMcp.Interdits(specialisation, actifs),
+            LecturesMcp.InterditsEcriture(specialisation, actifs));
     }
 }

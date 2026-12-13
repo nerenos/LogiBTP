@@ -48,6 +48,7 @@ public static class EcrituresBtp
         new("/api/annuaire", Parametrage), new("/api/annuaire/coordonnees", Action), new("/api/annuaire/individus", Action),
         new("/api/annuaire/personnes", Action),
         new("/api/bibliotheque", Parametrage), new("/api/bibliotheque/elements", Action),
+        new("/api/bibliotheque/elements/provisoire", Action), new("/api/bibliotheque/elements/{id}/validation", Action), new("/api/bibliotheque/elements/{id}/fusion", Action),
         new("/api/bibliotheque/recalcul", Lot), new("/api/bibliotheque/tarifs/import", Fichier),
         new("/api/calendriers", Parametrage),
         new("/api/comptabilite", Parametrage), new("/api/comptabilite/export", Lot), new("/api/comptabilite/export/{id}", Action), new("/api/comptabilite/export/modele", Parametrage),

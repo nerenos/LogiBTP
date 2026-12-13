@@ -90,14 +90,16 @@ export function gardesFousActifs(levables, leves) {
 /**
  * Interdit absolu (jamais levable) : nœuds d'administration, de connexions et de messagerie, paramétrage en écriture,
  * actions FORCER, USURPER, PARAMETRER, DEVERROUILLER ; plus les interdits fournis par la spécialisation (codes
- * d'action ou préfixes de nœuds).
+ * d'action ou préfixes de nœuds). `interditsEcriture` : préfixes de nœuds retenus en écriture seule (toute action sauf
+ * CONSULTER interdite : la lecture reste permise).
  */
-export function estInterdit(noeud, action, interdits = []) {
+export function estInterdit(noeud, action, interdits = [], interditsEcriture = []) {
   const brute = String(action ?? '').trim().toUpperCase();
   const a = normaliserAction(brute);
   if (ACTIONS_INTERDITES.includes(brute) || ACTIONS_INTERDITES.includes(a)) return true;
   if (NOEUDS_INTERDITS.some((p) => sous(noeud, p))) return true;
   if (a !== ACTION_DROIT.CONSULTER && NOEUDS_LECTURE_SEULE.some((p) => sous(noeud, p))) return true;
+  if (a !== ACTION_DROIT.CONSULTER && (interditsEcriture ?? []).some((p) => sous(noeud, p))) return true;
   for (const i of interdits ?? []) {
     if (ACTIONS.includes(i) ? brute === i || a === i : sous(noeud, i)) return true;
   }
@@ -115,7 +117,8 @@ const egales = (a, b) => {
 /**
  * Droits effectifs d'un agent : { total: false, lignes } (même forme que les droits d'un profil, lignes redondantes
  * retirées). `options` : `catalogue` { nœud: [actions] } (développe un profil total), `noeuds` { GARDE_FOU: [nœuds] }
- * (un nœud retenu par un garde-fou actif perd toutes ses actions : sans lecture, pas d'écriture), `interdits`.
+ * (un nœud retenu par un garde-fou actif perd toutes ses actions : sans lecture, pas d'écriture), `noeudsEcriture` { GARDE_FOU: [nœuds] }
+ * (nœuds retenus en écriture seule : CONSULTER conservé, toute autre action retirée), `interdits`.
  * Profil total : jamais COMME_MOI (rien), SUR_MESURE borné à la préparation. Modèle inconnu : rien.
  */
 export function droitsEffectifs(droitsProfil, plafond, gardesFous = [], options = {}) {
@@ -132,9 +135,10 @@ export function droitsEffectifs(droitsProfil, plafond, gardesFous = [], options 
     : null;
   const retirees = new Set((gardesFous ?? []).flatMap((g) => RETIREES[g] ?? []));
   const noeudsRetenus = retenus(gardesFous, options.noeuds);
+  const ecritureSeule = retenus(gardesFous, options.noeudsEcriture);
   const interdits = options.interdits ?? [];
   const noeuds = new Set([
-    ...Object.keys(lignesProfil), ...Object.keys(lignesPlafond ?? {}), ...noeudsRetenus,
+    ...Object.keys(lignesProfil), ...Object.keys(lignesPlafond ?? {}), ...noeudsRetenus, ...ecritureSeule,
     ...NOEUDS_INTERDITS, ...NOEUDS_LECTURE_SEULE, ...interdits.filter((i) => !ACTIONS.includes(i)),
   ]);
   const lignes = {};
@@ -149,7 +153,7 @@ export function droitsEffectifs(droitsProfil, plafond, gardesFous = [], options 
         if (permises && !permises.includes(norm)) continue;
         if (q && !q.includes(norm)) continue;
         if (retirees.has(a) || retirees.has(norm)) continue;
-        if (estInterdit(n, a, interdits)) continue;
+        if (estInterdit(n, a, interdits, ecritureSeule)) continue;
         ligne[a] = rang(p[a]) <= rang(porteeMax) ? p[a] : porteeMax;
       }
     }
@@ -224,13 +228,15 @@ export function classerOutil(outil, droitsProfil, plafond, gardesFous = [], opti
   const noeud = outil?.noeud ?? '';
   const brute = String(outil?.action ?? '').trim().toUpperCase();
   const a = normaliserAction(brute);
-  if (estInterdit(noeud, brute, options.interdits)) return CLASSE_OUTIL.INTERDIT;
+  const ecritureSeule = retenus(gardesFous, options.noeudsEcriture);
+  if (estInterdit(noeud, brute, options.interdits, ecritureSeule)) return CLASSE_OUTIL.INTERDIT;
   const actifs = new Set(gardesFous ?? []);
   const total = Boolean(droitsProfil?.total);
   const modele = plafond?.modele;
   const proposable = MODELES.includes(modele) && modele !== MODELE_PLAFOND.LECTURE && !(total && modele === MODELE_PLAFOND.COMME_MOI)
     && (total || ligneDe(droitsProfil?.lignes, noeud)?.[a] != null)
-    && !retenus(gardesFous, options.noeuds).some((r) => sous(noeud, r));
+    && !retenus(gardesFous, options.noeuds).some((r) => sous(noeud, r))
+    && !ecritureSeule.some((r) => sous(noeud, r));
   if (outil?.envoi && actifs.has(GARDE_FOU.ENVOI)) return proposable ? CLASSE_OUTIL.PROPOSITION : CLASSE_OUTIL.INTERDIT;
   if (autoriseAgent(droitsEffectifs(droitsProfil, plafond, gardesFous, options), noeud, a)) {
     return a === ACTION_DROIT.CONSULTER ? CLASSE_OUTIL.LECTURE : CLASSE_OUTIL.BROUILLON;

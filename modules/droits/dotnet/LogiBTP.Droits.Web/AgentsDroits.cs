@@ -50,6 +50,7 @@ public static class AgentsDroits
         if (ActionsInterdites.Contains(brute) || ActionsInterdites.Contains(a)) return true;
         if (NoeudsInterdits.Any(p => Sous(noeud, p))) return true;
         if (a != ActionsDroits.Consulter && Sous(noeud, NoeudParametres)) return true;
+        if (a != ActionsDroits.Consulter && (plafond.InterditsEcriture ?? []).Any(p => Sous(noeud, p))) return true;
         foreach (var i in plafond.Interdits ?? [])
         {
             if (CodesActions.Contains(i) ? brute == i || a == ReglesDroits.NormaliserAction(i) : Sous(noeud, i)) return true;

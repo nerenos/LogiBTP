@@ -22,7 +22,8 @@
       "CRM_NOTES": "Notes du CRM",
       "ENVOI": "Envois",
       "VALIDATION": "Validations",
-      "VOLUME": "Volume"
+      "VOLUME": "Volume",
+      "FACTURATION": "Facturation"
     },
     "gardes_fous_aide": {
       "RGPD": "Données personnelles et confidentielles retirées",
@@ -34,7 +35,8 @@
       "CRM_NOTES": "Notes du CRM fermées",
       "ENVOI": "Tout envoi passe par une proposition à valider",
       "VALIDATION": "Toute validation passe par une proposition à valider",
-      "VOLUME": "Quotas d'éléments lus par appel et par jour"
+      "VOLUME": "Quotas d'éléments lus par appel et par jour",
+      "FACTURATION": "Situations, factures et avoirs fermés : ni brouillon ni proposition de validation"
     },
     "portees": {
       "SOI": "Moi seulement",

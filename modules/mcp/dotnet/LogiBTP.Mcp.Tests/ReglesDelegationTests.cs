@@ -27,7 +27,7 @@ public class ReglesDelegationTests
     private static PlafondDelegation Plafond(JsonNode? n) =>
         new(n?["modele"]?.GetValue<string>(), Arbre(n?["actions"]), n?["portee"]?.GetValue<string>());
 
-    private static OptionsDelegation Options(JsonNode c) => new(Arbre(Jeu["catalogue"]), Arbre(Jeu["noeuds"]), Liste(c["interdits"]) ?? []);
+    private static OptionsDelegation Options(JsonNode c) => new(Arbre(Jeu["catalogue"]), Arbre(Jeu["noeuds"]), Liste(c["interdits"]) ?? [], Arbre(Jeu["noeuds_ecriture"]));
 
     private static IEnumerable<JsonObject> Cas(string nom) => Jeu[nom]!.AsArray().Select(c => c!.AsObject());
 
@@ -64,7 +64,7 @@ public class ReglesDelegationTests
         foreach (var c in Cas("actifs"))
             Verifier(fautes, "actifs", c, Json(ReglesDelegation.GardesFousActifs(Liste(c["levables"]), Liste(c["leves"]))));
         foreach (var c in Cas("interdits"))
-            Verifier(fautes, "interdit", c, ReglesDelegation.EstInterdit(c["noeud"]!.GetValue<string>(), c["action"]!.GetValue<string>(), Liste(c["interdits"])));
+            Verifier(fautes, "interdit", c, ReglesDelegation.EstInterdit(c["noeud"]!.GetValue<string>(), c["action"]!.GetValue<string>(), Liste(c["interdits"]), Liste(c["interdits_ecriture"])));
         foreach (var c in Cas("effectifs"))
             Verifier(fautes, "effectifs", c, Json(ReglesDelegation.DroitsEffectifs(Profil(c["profil"]), Plafond(c["plafond"]), Liste(c["gardes_fous"]), Options(c))));
         foreach (var c in Cas("controles"))

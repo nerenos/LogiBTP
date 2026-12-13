@@ -3,6 +3,8 @@ import { arr6, D, S } from '@logibtp/socle';
 import { calculerDocument, TL } from '../../calcul/index.js';
 import { ENTETES } from '../api.js';
 import { DEFINITION_DEMO } from '../demo.js';
+import { texte } from '@logibtp/socle/dictionnaire';
+import { pastille } from '../pastilles.js';
 
 // Bibliothèque du cœur : fournisseur (API), calcul des ouvrages par le moteur de devis BTP
 // (composition : lignes, métrés, variables), colonnes de la liste dérivées des fiches.
@@ -73,3 +75,15 @@ export function calculerEnsemble(composition) {
 }
 
 export const creerFournisseurBibliotheque = () => new FournisseurBibliothequeApi({ base: '/api/bibliotheque', entetes: ENTETES });
+
+/** Article provisoire (créé par un agent ou un outil, en attente de validation ou de fusion). */
+export const estProvisoire = (e) => e?.provisoire === true;
+
+/** Pastille « provisoire » d'un élément (chaîne vide pour un élément validé). */
+export const pastilleProvisoire = (e) => (estProvisoire(e) ? pastille(texte('bibliotheque_btp.provisoire.pastille'), 'attention', { titre: texte('bibliotheque_btp.provisoire.aide') }) : '');
+
+/** Validation : lève le provisoire, famille choisie ici (famille de la bibliothèque de l'article). */
+export const validerArticleProvisoire = (fournisseur, id, famId) => fournisseur.validerProvisoire(id, { fam_id: famId });
+
+/** Fusion dans un article existant : les références de l'application sont reportées sur la cible. */
+export const fusionnerArticleProvisoire = (fournisseur, id, cibleId) => fournisseur.fusionnerProvisoire(id, { cible_id: cibleId });
