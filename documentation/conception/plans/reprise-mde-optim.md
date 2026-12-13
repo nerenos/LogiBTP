@@ -36,7 +36,7 @@
 | 14 | Exploitation : pointage, planning, stock, consommations | cœur | 12 | À FAIRE |
 | 15 | Recette de la phase 1, documentation | documentation + tests | 14 | À FAIRE |
 | 16 | Phase 2 : GED et notes | cœur | 15 | À FAIRE |
-| 17 | Phase 2 : tables `PP_*` de MDE vers les ordres et la synthèse | cœur | 15 | À FAIRE |
+| 17 | Phase 2 : tables `PP_*` de MDE vers les ordres et la synthèse | cœur | 15 | FAIT (13/12/2026) |
 
 ---
 
@@ -457,4 +457,11 @@ l'utilisateur sur son poste. *Critère* : `npm test` et `dotnet test LogiBTP.sln
 - **Lot 17, tables `PP_*`** : analyse courte, puis alimentation des ordres et de la synthèse par chantier (module
   Exécution).
   **Analyse courte rédigée (16/11/2026)** : [ANALYSE-REPRISE-PP-MDE.md](../ANALYSE-REPRISE-PP-MDE.md), questions Q-PP1 à
-  Q-PP6 en attente de réponse avant le développement.
+  Q-PP6 en attente de réponse avant le développement. **Réponses le 13/12/2026, lot FAIT le 13/12/2026.**
+  - **Réalisé** : domaine `SUIVI_CHANTIER` (`DomainesSuiviChantier.cs`, après le stock) ; tables de correspondance
+    `etape_suivi_chantier`, `type_note_suivi`, `etat_note_suivi` (listes de cibles `SERVICE`, `ETAT_NOTE`) ; parcours
+    `SUIVI_MDE` et états imposés par service, notes du CRM du chantier, ordres E_OF et leurs étapes, fonctions des
+    contacts (détail : `documentation/modules/IMPORT.md`). Tests : `VerifierSuiviChantierAsync`.
+  - **Écarts** : `PP_PLAN` non repris (Q-PP3) ; `MATIERE` gardé en nombre dans le commentaire (sens inconnu) ; date de
+    validation d'un poste fait = échéance de la fiche (sinon date de reprise), MDE n'en ayant pas ; libellés réels de
+    `TYPENOTE` et `ETAT` à confirmer (tables par défaut devinées) ; couleur de l'entête ignorée.

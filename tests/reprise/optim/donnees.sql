@@ -375,7 +375,7 @@ INSERT INTO svh_rapport_journalier (RJR_ID, RJR_SLR_ID, RJR_FTY_ID, RJR_CHT_ID, 
 INSERT INTO pln_planification (PLA_ID, PLA_CHT_ID, PLA_ABS_ID, PLA_SLR_ID, PLA_DateDebut, PLA_DateFin, PLA_Libelle, PLA_IsDesactive) VALUES
  (1, 1, 0, 0, '2024-06-10', '2024-06-14', 'Coffrage voiles', 0),
  (2, 0, 1, 2, '2024-06-11', '2024-06-12', 'Congés', 0),
- (3, 2, 0, 2, '2026-12-01', '2026-12-03', 'Reprise d''enduit', 0);
+ (3, 2, 0, 2, '2030-12-01', '2030-12-03', 'Reprise d''enduit', 0);
 INSERT INTO pln_affectation (PLF_ID, PLF_PLA_ID, PLF_TypeEntite, PLF_EntiteId, PLF_DureePrev, PLF_IsDesactive) VALUES
  (1, 1, 'SAL', 1, 32, 0), (2, 1, 'MAT', 1, 16, 0), (3, 1, 'ART', 5, 4, 0);
 

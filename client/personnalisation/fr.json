@@ -8883,6 +8883,7 @@
         "REGLEMENTS": "Règlements",
         "EXPLOITATION": "Pointages",
         "STOCK": "Stock",
+        "SUIVI_CHANTIER": "Suivi des chantiers MDE (notes, parcours, ordres d'atelier)",
         "GED": "GED et notes",
         "VALEURS_CHAMPS": "Valeurs des champs supplémentaires",
         "SUIVIS_SUSPENDUS": "Préparation (suivis des chantiers et de la rentabilité suspendus)",

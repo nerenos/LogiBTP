@@ -127,6 +127,20 @@ Classes du cœur dans `src/LogiBTP.Api/Reprise/` ; un domaine par source, même 
   reprise, sans historique des mouvements (les sorties reprises sont antérieures : elles ne changent pas le stock).
 - Pointages repris sans validation (la couche VALIDE se refait dans LogiBTP) ; heures supplémentaires fondues dans un
   pointage, recalculées par les règles de paie.
+- Suivi des chantiers de l'outil PP de MDE (domaine `SUIVI_CHANTIER`, `DomainesSuiviChantier.cs`, lot 17, MDE seul,
+  tables absentes ignorées) : cases de `PP_ENTETECHANTIER` → parcours `SUIVI_MDE` du chantier (modèle créé s'il manque,
+  une étape par case, service par la table `etape_suivi_chantier` : réservation, principes, cotes 3D, dessin → BE ;
+  fabrication, peinture → atelier ; pose → pose ; PPSPS, DOE, réserves, terminé → administration) et état imposé par
+  service (toutes ses cases cochées : TERMINE, une partie : EN_COURS, motif « Reprise MDE : … ») ; note, réunion et fin
+  de l'entête et `PP_LIGNECHANTIER` → notes du CRM du chantier (type retrouvé par son libellé, sans accent ni casse,
+  sinon créé, car MDE n'a pas de code ; service par `type_note_suivi`, état par `etat_note_suivi`, vide : à faire ;
+  tâche avec échéance, action sans ; rappel AVANT si coché et non terminée) ; `PP_ATELIER` → ordres E_OF numérotés
+  `AT<ID>` (0 brouillon et à faire, 1 pris en charge en cours, 2 pris en charge terminé ; échéance = fin prévue,
+  matière, finition, échéance théorique et remarque en commentaire d'exécution), une étape par poste utilisé (état ou
+  opérateur renseigné, sinon les cinq : débits KBS, KKS, plasma, montage, soudure), validée à 2, opérateur = salarié de
+  même code en ressource, sinon en commentaire ; `PP_FONCTIONINTERLOC` → « Fonctions MDE : … » en commentaire du
+  rattachement, contact « facture » = contact de relance du tiers s'il n'en a pas. Non repris : `PP_PLAN` (visas
+  inutilisés, Q-PP3, décompte signalé), `PP_AUTH`, `PP_SALARIESFICHEHEURE`, `PP_SYS`.
 
 ## Correspondances
 - Fichier JSON à commentaires (`source`, `version`, `tables`) ; chaque table : `colonne`, `type_parametre` (OPTIM),
@@ -152,4 +166,5 @@ exploitation : `PointageNonRepris` ; stock : `ConsommationNonReprise` ; GED : `G
 
 ## Restes (voir `TODO.md`)
 Points à confirmer sur une copie des bases réelles (sens de colonnes, unités, codes non documentés) ; reprise en une
-seule transaction (segmentation par domaine avec reprise sur échec à décider) ; tables `PP_*` (lot 17).
+seule transaction (segmentation par domaine avec reprise sur échec à décider) ; libellés `TYPENOTE` et `ETAT` des tables
+`PP_*` à vérifier sur la base réelle (tables `type_note_suivi`, `etat_note_suivi`).

@@ -57,6 +57,8 @@ public class RepriseCorrespondancesTests
                 @"INSERT INTO poi_rubrique .*?;", RegexOptions.Singleline).Value, @"\(\s*'[A-Z_]+',\s*'([A-Z0-9_]+)'")
             .Select(m => m.Groups[1].Value).Distinct().ToList(),
         [CorrespondancesReprise.Listes.NatureNote] = Constantes.Js(CasPartages.Chemin("modules", "crm", "js", "src", "codes.js"), "NATURE_NOTE").Values.ToList(),
+        [CorrespondancesReprise.Listes.EtatNote] = Constantes.Js(CasPartages.Chemin("modules", "crm", "js", "src", "codes.js"), "ETAT_NOTE").Values.ToList(),
+        [CorrespondancesReprise.Listes.Service] = CodesInseres("service"),
     };
 
     [Fact]

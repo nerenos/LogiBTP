@@ -54,6 +54,16 @@ Le sens des codes (`ETAT`, `TYPENOTE`, `MATIERE`…) reste donc à confirmer : l
   SELECT 'PLAN', count(*) FROM PP_PLAN UNION ALL SELECT 'ATE', count(*) FROM PP_ATELIER`
   et me donner aussi les valeurs distinctes de `TYPENOTE` et `ETAT` ? Cela suffit pour trancher Q-PP2 et Q-PP4.
 
+## 3 bis. Réponses (13/12/2026)
+
+- **Q-PP1** : oui ; réservation, principe envoyé ou validé, cotes 3D, dessin → BE ; fabrication, peinture → atelier ;
+  pose → pose ; PPSPS, DOE, réserves, terminé → administratif.
+- **Q-PP2** : pas de code pour les types et les états, seulement un libellé en majuscules (rapprochement par libellé).
+- **Q-PP3** : visas des plans inutilisés : `PP_PLAN` non repris.
+- **Q-PP4** : `CODE` = code du chantier ; états 0 à faire, 1 en cours, 2 fait ; `…OP` = trigrammes des salariés.
+- **Q-PP5** : `PP_FONCTIONINTERLOC.ID` = interlocuteur de `COMM_TIERSINTERLOC`.
+- **Q-PP6** : 523 entêtes, 2 323 lignes, 451 plans, 395 fiches d'atelier.
+
 ## 4. Découpage proposé (après les réponses)
 
 1. Correspondances : tables `type_note_pp`, `etape_pp` et `visa_pp` dans `mde.json`, avec les cibles lues dans la base.
