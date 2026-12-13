@@ -182,9 +182,17 @@ CREATE TABLE IF NOT EXISTS fe_evenement (
     fev_empreinte_precedente CHAR(64)      NOT NULL,
     fev_empreinte            CHAR(64)      NOT NULL UNIQUE
 );
-ALTER TABLE fe_evenement DROP CONSTRAINT IF EXISTS fe_evenement_type_check;
-ALTER TABLE fe_evenement ADD CONSTRAINT fe_evenement_type_check CHECK (fev_type IN ('PRODUCTION','CONTROLE','DEPOT','ACCUSE',
-    'RECEPTION','STATUT_RECU','STATUT_POSE','ERREUR','REPRISE','ACTION_UTILISATEUR','AVOIR_INTERNE','RATTACHEMENT','IMPORT_MANUEL'));
+-- Types : contrainte posée seulement si elle manque. Les scripts suivants l'élargissent (099g : LECTURE, PIECE_CREEE,
+-- DOUBLON) ; la reposer ici avec la liste d'origine échouerait au rejeu sur un journal qui contient ces types.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                    WHERE conrelid = 'fe_evenement'::regclass AND conname = 'fe_evenement_type_check') THEN
+        ALTER TABLE fe_evenement ADD CONSTRAINT fe_evenement_type_check CHECK (fev_type IN ('PRODUCTION','CONTROLE','DEPOT',
+            'ACCUSE','RECEPTION','STATUT_RECU','STATUT_POSE','ERREUR','REPRISE','ACTION_UTILISATEUR','AVOIR_INTERNE',
+            'RATTACHEMENT','IMPORT_MANUEL'));
+    END IF;
+END $$;
 ALTER TABLE fe_evenement DROP CONSTRAINT IF EXISTS fe_evenement_acteur_check;
 ALTER TABLE fe_evenement ADD CONSTRAINT fe_evenement_acteur_check CHECK (fev_acteur IN ('UTILISATEUR','SYSTEME','PLATEFORME'));
 CREATE INDEX IF NOT EXISTS ix_fe_evenement_flux ON fe_evenement (fev_ffl_id, fev_rang) WHERE fev_ffl_id IS NOT NULL;
