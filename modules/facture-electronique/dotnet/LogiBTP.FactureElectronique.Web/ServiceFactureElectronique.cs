@@ -814,6 +814,36 @@ public class ServiceFactureElectronique(
         return await DtoAsync(f, ct);
     }
 
+    /// <summary>
+    /// Relecture d'un flux reçu en erreur (facture ou statuts CDAR illisibles, par exemple après une correction de la
+    /// lecture) : fichier original gardé relu et traité de nouveau comme à la réception, sans rien redemander à la
+    /// plateforme. ERREUR → RECU (étape ACTION_UTILISATEUR « RELIRE »), puis TRAITE, ou ERREUR si la lecture échoue encore.
+    /// Les erreurs précédentes restent dans fe_erreur.
+    /// </summary>
+    public async Task<FluxDto> Relire(long id, Utilisateur u, CancellationToken ct)
+    {
+        specialisation.Exiger(u, ActionsDroits.Modifier);
+        var f = await Charger(id, ct);
+        if (f.FflSens != SensFlux.Entrant || f.FflEtat != EtatFlux.Erreur)
+            throw ExceptionMetier.Invalide(ErreurFe.EtatFluxInvalide, $"Flux {id} : relecture impossible ({f.FflSens}, {f.FflEtat})");
+        var original = await db.Fichiers.AsNoTracking().FirstOrDefaultAsync(x => x.FfiFflId == f.FflId && x.FfiDocument == TypeDocumentFlux.Original, ct)
+            ?? throw ExceptionMetier.Invalide(ErreurFe.EtatFluxInvalide, $"Flux {id} : fichier original absent");
+        var avant = f.FflEtat;
+        await using var tx = await db.Unite().CommencerAsync(ct);
+        f.FflEtat = EtatFlux.Recu;
+        f.FflDerniereErreur = null;
+        f.FflModifieLe = Maintenant;
+        await db.SaveChangesAsync(ct);
+        await JournalFe.AjouterAsync(db, EtapeFe.Du(f, EvenementFe.ActionUtilisateur, ActeurFe.Utilisateur, u.Code) with
+        {
+            EtatAvant = avant, EtatApres = f.FflEtat, Detail = new { action = "RELIRE" },
+        }, ct);
+        if (f.FflSyntaxe == Syntaxe.Cdar) await TraiterStatutsRecusAsync(f, original.FfiContenu, ct);
+        else if (SyntaxesFacture.Contains(f.FflSyntaxe)) await TraiterFactureRecueAsync(f, original.FfiContenu, ct);
+        await tx.CommitAsync(ct);
+        return await DtoAsync(f, ct);
+    }
+
     /// <summary>Dépôt fait à la main sur le portail de la PA (connecteur MANUEL) : accusé Ok ou Error saisi par l'utilisateur.</summary>
     public async Task<FluxDto> ConfirmerDepotManuel(long id, ConfirmationDepot c, Utilisateur u, CancellationToken ct)
     {

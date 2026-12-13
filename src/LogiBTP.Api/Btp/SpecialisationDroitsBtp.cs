@@ -239,6 +239,7 @@ public sealed class SpecialisationDroitsBtp : SpecialisationDroits
         // l'émission d'une pièce (GET …/documents/{id}/envoi) en lecture, bouton « Émettre » (POST) en écriture (lot 24).
         new("/api/facture-electronique", ModeRoute.Module, SpecialisationFactureElectroniqueBtp.Noeud),
         new("/api/facture-electronique/flux/{id}/tentative", ModeRoute.Action, SpecialisationFactureElectroniqueBtp.Noeud, ActionsDroits.Modifier),
+        new("/api/facture-electronique/flux/{id}/relire", ModeRoute.Action, SpecialisationFactureElectroniqueBtp.Noeud, ActionsDroits.Modifier),
         new("/api/facture-electronique/flux/{id}/depot-manuel", ModeRoute.Action, SpecialisationFactureElectroniqueBtp.Noeud, ActionsDroits.Modifier),
         new("/api/facture-electronique/flux/{id}/statut", ModeRoute.Action, SpecialisationFactureElectroniqueBtp.Noeud, ActionsDroits.Modifier),
         new("/api/facture-electronique/documents/{id}/annulation", ModeRoute.Action, SpecialisationFactureElectroniqueBtp.Noeud, ActionsDroits.Modifier),

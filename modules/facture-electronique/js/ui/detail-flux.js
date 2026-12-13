@@ -15,6 +15,7 @@ declarerRaccourcis(GROUPE_RACCOURCIS_DETAIL, {
   libelle: texte('facture_electronique.raccourcis.groupe_detail'),
   actions: {
     tentative: { libelle: texte('facture_electronique.raccourcis.tentative'), defaut: 'Alt+Shift+T' },
+    relire: { libelle: texte('facture_electronique.raccourcis.relire'), defaut: 'Alt+Shift+R' },
     telecharger: { libelle: texte('facture_electronique.raccourcis.telecharger'), defaut: 'Alt+Shift+O' },
     confirmer: { libelle: texte('facture_electronique.raccourcis.confirmer_depot'), defaut: 'Alt+Shift+C' },
   },
@@ -44,6 +45,7 @@ export class DetailFlux {
       if (!action || !this.#d) return;
       const a = actionsFlux(this.#d.flux);
       if (action === 'tentative' && a.tentative && this.#o.peut.modifier) this.tentative();
+      if (action === 'relire' && a.relire && this.#o.peut.modifier) this.relire();
       else if (action === 'telecharger') this.telecharger();
       else if (action === 'confirmer' && a.confirmerDepot && this.#o.peut.modifier) this.confirmerDepot();
       else return;
@@ -112,6 +114,7 @@ export class DetailFlux {
         ${a.aDeposer ? `<button type="button" data-a-deposer>${iconeHtml('fe_telecharger')} ${texteHtml('facture_electronique.depot.telecharger')}</button>` : ''}
         ${a.confirmerDepot && peut.modifier ? `<button type="button" class="principal" data-confirmer>${iconeHtml('fe_confirmer')} ${texteHtml('facture_electronique.depot.confirmer')}</button>` : ''}
         ${a.tentative && peut.modifier ? `<button type="button" class="principal" data-tentative>${iconeHtml('fe_tentative')} ${texteHtml('facture_electronique.detail.tentative')}</button>` : ''}
+        ${a.relire && peut.modifier ? `<button type="button" class="principal" data-relire title="${echapper(texte('facture_electronique.detail.relire_titre'))}">${iconeHtml('fe_relire')} ${texteHtml('facture_electronique.detail.relire')}</button>` : ''}
       </span></span></div>
       ${f.derniere_erreur ? `<p class="fe-erreur">${iconeHtml('fe_avertissement')} ${echapper(f.derniere_erreur)}</p>` : ''}
       <div class="fe-detail">
@@ -141,6 +144,7 @@ export class DetailFlux {
     const nouvelle = e.ctrlKey || e.metaKey;
     if (b.matches('[data-actualiser]')) this.charger();
     else if (b.matches('[data-tentative]')) this.tentative();
+    else if (b.matches('[data-relire]')) this.relire();
     else if (b.matches('[data-confirmer]')) this.confirmerDepot();
     else if (b.matches('[data-a-deposer]')) this.telecharger();
     else if (b.dataset.document) this.telecharger(b.dataset.document);
@@ -173,6 +177,13 @@ export class DetailFlux {
     const cle = f.id_flux ? 'facture_electronique.detail.confirmer_redepot' : 'facture_electronique.detail.confirmer_tentative';
     if (!await confirmer(texte(cle, { nom: f.numero ?? f.nom }), { titre: texte('facture_electronique.detail.tentative') })) return;
     await this.#ecrire(() => this.#o.api.tentative(f.id));
+  }
+
+  /** Relecture du fichier original gardé d'un flux reçu en erreur, après confirmation. */
+  async relire() {
+    const f = this.#d.flux;
+    if (!await confirmer(texte('facture_electronique.detail.confirmer_relire', { nom: f.numero ?? f.nom }), { titre: texte('facture_electronique.detail.relire') })) return;
+    await this.#ecrire(() => this.#o.api.relire(f.id));
   }
 
   /** Saisie de l'accusé du dépôt fait sur le portail de la PA. */

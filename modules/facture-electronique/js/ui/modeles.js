@@ -172,7 +172,8 @@ export function graviteStatut(code) {
 /**
  * Actions permises sur un flux, comme le serveur les accepte : nouvelle tentative (flux sortant en erreur ou à envoyer,
  * ServiceFactureElectronique.NouvelleTentative), confirmation d'un dépôt manuel (connecteur MANUEL, envoyé, identifiant
- * de dépôt connu, ConfirmerDepotManuel), téléchargement du fichier à déposer (dépôt manuel en attente).
+ * de dépôt connu, ConfirmerDepotManuel), téléchargement du fichier à déposer (dépôt manuel en attente), relecture d'un
+ * flux reçu en erreur (fichier original gardé relu, ServiceFactureElectronique.Relire).
  */
 export function actionsFlux(flux) {
   const sortant = flux?.sens === SENS_FLUX.SORTANT;
@@ -181,6 +182,7 @@ export function actionsFlux(flux) {
     tentative: sortant && (flux.etat === ETAT_FLUX.ERREUR || flux.etat === ETAT_FLUX.A_ENVOYER),
     confirmerDepot: sortant && manuelEnAttente,
     aDeposer: sortant && manuelEnAttente,
+    relire: flux?.sens === SENS_FLUX.ENTRANT && flux?.etat === ETAT_FLUX.ERREUR,
   };
 }
 

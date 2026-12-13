@@ -295,6 +295,28 @@ public sealed class ServiceFactureElectroniqueTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Relecture_d_un_flux_recu_en_erreur()
+    {
+        if (Connexion is null) return;
+        await Connecteur(ConnecteurFe.Simule);
+        await using var db = Db();
+        var s = Service(db);
+        specialisation.Element = null;
+        var i = await s.Importer(new ImportManuel("relire.xml", Convert.ToBase64String(Facture("L"))), Admin, default);
+        // Relecture refusée tant que le flux n'est pas en erreur.
+        Assert.Equal(ErreurFe.EtatFluxInvalide, (await Assert.ThrowsAsync<ExceptionMetier>(() => s.Relire(i.Id, Admin, default))).Code);
+        // Flux mis en erreur (lecture refusée par une version précédente) : relu depuis le fichier gardé.
+        var f = await db.Flux.FirstAsync(x => x.FflId == i.Id);
+        f.FflEtat = EtatFlux.Erreur;
+        f.FflDerniereErreur = "DONNEE_INVALIDE : Date illisible";
+        await db.SaveChangesAsync();
+        var relu = await s.Relire(i.Id, Admin, default);
+        Assert.Equal((EtatFlux.Recu, numero + "L"), (relu.Etat, relu.Numero));
+        Assert.Null((await db.Flux.AsNoTracking().FirstAsync(x => x.FflId == i.Id)).FflDerniereErreur);
+        Assert.Equal(["IMPORT_MANUEL:>RECU", "LECTURE:RECU>RECU", "ACTION_UTILISATEUR:ERREUR>RECU", "LECTURE:RECU>RECU"], await Etapes(db, i.Id));
+    }
+
+    [Fact]
     public async Task Statuts_poses_cdar_en_file_transition_refusee_et_statut_non_envoye()
     {
         if (Connexion is null) return;
