@@ -380,7 +380,7 @@ export class FichePersonne extends FicheAnnuaire {
       },
       this.ongletGraphe(TYPE_FICHE.PERSONNE),
       this.ongletPhoto(TYPE_FICHE.PERSONNE, texte('fiches_btp.annuaire.onglets.logo')),
-      ...(fournisseur && this.id !== null && this.services.bibliotheque?.tarifsTiers ? [{ code: 'tarifs', titre: texte('fiches_btp.annuaire.onglets.tarifs'), rendre: (corps) => this.#tarifs(corps).catch((e) => this.message(e.message, 'erreur')) }] : []),
+      ...(fournisseur && this.id !== null && this.services.bibliotheque?.tarifsTiers ? [{ code: 'tarifs', titre: texte('fiches_btp.annuaire.onglets.tarifs'), rendre: (corps, { modifiable }) => this.#tarifs(corps, modifiable).catch((e) => this.message(e.message, 'erreur')) }] : []),
       // Sous-traitant (module Sous-traitance, lot 2) : pièces annexes valables pour tous ses marchés.
       ...((this.valeur('casquettes') ?? []).includes('SOUS_TRAITANT') && this.id !== null && this.moduleActif(MODULE_FACULTATIF.SOUS_TRAITANCE) && this.services.ged
         ? [{
@@ -396,8 +396,10 @@ export class FichePersonne extends FicheAnnuaire {
   }
 
   /** Onglet Tarifs (lot 8) : saisie des tarifs du fournisseur et import CSV (annuaire/tarifs-fournisseur.js). */
-  async #tarifs(corps) {
+  /** Hors du mode modification de la fiche, les tarifs sont en lecture : rien ne s'écrit en quittant un champ. */
+  async #tarifs(corps, modifiable) {
     await rendreTarifsFournisseur(corps, {
+      modifiable,
       bibliotheque: this.services.bibliotheque, tiers: { id: Number(this.id), nom: this.valeur('raison_sociale') || this.valeur('code') || `Tiers ${this.id}` },
       message: (t, n) => this.message(t, n), ouvrir: (type, id, e) => this.ouvrirFiche({ type, id }, e),
     });

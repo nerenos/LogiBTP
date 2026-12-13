@@ -52,6 +52,8 @@ export async function rendreTarifsFournisseur(corps, { bibliotheque, tiers, mess
       <datalist id="tarifs-elements">${elementsTrouves.map((e) => `<option value="${echapper(`${e.bib_code}:${e.code} – ${e.libelle ?? ''}`)}"></option>`).join('')}</datalist>
       <datalist id="tarifs-unites">${unites.map((u) => `<option value="${echapper(u.unt_code ?? u.code)}"></option>`).join('')}</datalist>
       <p class="aide">${texteHtml('annuaire_btp.tarifs.aide')}</p></div>`;
+    // Consultation : champs en lecture seule (la ligne ne s'enregistre qu'en mode modification de la fiche).
+    if (!modifiable) corps.querySelectorAll('[data-c]').forEach((el) => { if (el.type === 'checkbox' || el.type === 'date') el.disabled = true; else el.readOnly = true; });
     corps.querySelectorAll('[data-element]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); ouvrir('element', Number(a.dataset.element), e); }));
     const champRecherche = corps.querySelector('[data-c="recherche"]');
     let minuterie;
@@ -86,7 +88,9 @@ export async function rendreTarifsFournisseur(corps, { bibliotheque, tiers, mess
         } catch (e) { tr.classList.add('erreur'); tr.title = e.message; message(e.message, 'erreur'); }
       };
       tr.querySelector('[data-enregistrer]')?.addEventListener('click', enregistrer);
-      if (t.id) {
+      // Enregistrement à la sortie de la ligne (choix confirmé le 13/12/2026), en mode modification seulement ; le
+      // résultat est annoncé par la notification (pile aria-live).
+      if (t.id && modifiable) {
         let sale = false;
         tr.addEventListener('change', () => { sale = true; });
         tr.addEventListener('focusout', (e) => {
