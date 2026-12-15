@@ -62,7 +62,7 @@ Classes du cœur dans `src/LogiBTP.Api/Reprise/` ; un domaine par source, même 
 | `ACHATS` | pièces d'achat et de sous-traitance MDE | `ach_doc_*`, `ach_export_facture_*`, `afc_prestation_st*` | pièces d'achat et de sous-traitance (avoirs en positif) |
 | `REGLEMENTS` | `COMM_ECHEANCE`, `FIN_DOCUMENT`, `PMEDOCRETENUE` | `vac_doc_echeance_reglement`, `vac_reglement_*`, `vac_doc_retenue_caution` | échéanciers, règlements, pointages plafonnés, retenues, cautions, état de paiement |
 | `EXPLOITATION` | `PMECHTSUIVMOCHT` | `svh_rapport_journalier`, `svhz_*`, `pln_planification`, `pln_affectation` | pointages (couche SAISIE), variables de paie et zones, congés validés, tâches et affectations du planning |
-| `STOCK` | `PMEDEPOT`, `PMESTOCKREEL`, `PMECHTSUIVFO`, `PMECHTSUIVMAT` | `bib_article_stock`, `svc_rapport_conso` | inventaire d'ouverture (`stk_comptage`), consommations hors pièce (sorties S_SORTIE + mouvements), heures de matériel (`pointage_materiel` IMPORT) |
+| `STOCK` | `PMEDEPOT`, `PMESTOCKREEL`, `PMECHTSUIVFO`, `PMESTOCKENT`, `PMESTOCKTRANS`, `PMESTOCKSORT`, `PMESTOCKINVENT` (lignes `PMESTOCKINVENTBXLIG`), `PMECHTSUIVMAT` | `bib_article_stock`, `svc_rapport_conso` | inventaire d'ouverture (`stk_comptage`) ; consommations hors pièce d'achat (MDE : fournitures du suivi sans BLORIG ni FACORIG — bons de sortie BSORIG / de retour BRORIG, une pièce par bon numérotée comme lui, mouvements MVTORIG, régie, sans origine — ; sorties S_SORTIE du chantier + mouvements, par mois hors bon) ; MDE : entrées S_ENTREE valorisées, transferts S_TRANSFERT, sorties sans chantier non citées par le suivi, inventaires clos en comptages datés (avant l'inventaire d'ouverture) ; `PMESTOCKMVT` non relu (journal de ces pièces et des achats) ; heures de matériel (`pointage_materiel` IMPORT) |
 | `GED` | `SYS_MDEIMAGES` (images des éléments, photos des salariés), `PMEAFFACTION`, `PMEACTION` | `ged_conteneur`, `ged_document` (base64), `ged_document_entite`, `msg_message_observation` | contenus par empreinte dans le stockage de la société, documents de la GED sur leurs fiches (sinon répertoires « Reprise »), notes du CRM |
 | `VALEURS_CHAMPS` | tables des fiches | `z_dataspec_data` | valeurs des champs supplémentaires (toujours en dernier) |
 
@@ -96,7 +96,7 @@ Classes du cœur dans `src/LogiBTP.Api/Reprise/` ; un domaine par source, même 
   ou le chantier.
 - MDE, traçabilité (`TracabiliteMde.cs`, fin du domaine `ACHATS`) : `TRACABILITEDOC` → `document_lien` entre entêtes
   repris (type eTypeDocument → table d'entête, `CODEDOC*INT`), `TRACABILITE` → `document_ligne_lien` (étape de la
-  transformation autorisée entre les deux types, quantité de la source) et `lig_origine_id` de la ligne cible ; lignes
+  transformation autorisée entre les deux types ; quantité **recalculée** depuis les deux lignes — `UnitesLignesBtp.QuantiteLien` : quantité de la cible dans l'unité d'origine, même unité ou conversion de l'article, jamais au-delà de l'origine ; sans conversion : `REPRISE_CONVERSION_MANQUANTE` —, `TRACABILITE.QUANTITE` ignorée car MDE y garde une conversion d'unité parfois fausse, 5 190 000 pour 5,19 t ; bases déjà reprises : `scripts/reprise/corriger-quantites-liens-mde.sql`) et `lig_origine_id` de la ligne cible ; lignes
   retrouvées par le registre (`PieceSource.TableLignes` : clé de chaque ligne reprise) ; type inconnu : perte notée.
 - Pièces d'avancement (situations, factures d'avancement) : `ent_marche_id` = marché de vente du chantier (un seul par
   chantier dans MDE) ; factures simples et avoirs restent au chantier, sans marché.

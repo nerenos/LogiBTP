@@ -41,6 +41,24 @@ public static class UnitesLignesBtp
     private static decimal? Facteur(string de, string vers, MouvementsStockBtp.UnitesArticle a) =>
         MouvementsStockBtp.RatioOuNull(de, a) is { } r1 && MouvementsStockBtp.RatioOuNull(vers, a) is { } r2 && r2 != 0 ? r1 / r2 : null;
 
+    /// <summary>
+    /// Quantité d'un lien de transformation calculée depuis ses deux lignes (reprise : la quantité de lien des sources n'est
+    /// pas fiable) : quantité de la ligne cible, dans l'unité de la ligne d'origine — même unité, ou conversion de l'article
+    /// (<paramref name="facteur"/> : quantité dans l'unité d'origine pour 1 unité de la cible) —, jamais au-delà de la ligne
+    /// d'origine. Null si les unités diffèrent sans conversion.
+    /// </summary>
+    public static decimal? QuantiteLien(decimal qteSource, string? uniteSource, decimal qteCible, string? uniteCible, decimal? facteur)
+    {
+        decimal q;
+        if (Meme(uniteSource, uniteCible)) q = qteCible;
+        else if (facteur is { } f) q = Math.Round(qteCible * f, 6);
+        else return null;
+        return qteSource != 0 && Math.Abs(q) > Math.Abs(qteSource) ? Math.Sign(q) * Math.Abs(qteSource) : q;
+    }
+
+    /// <summary>Facteur de conversion d'une unité vers une autre selon les conversions d'un article (reprise), null sans conversion.</summary>
+    public static decimal? FacteurArticle(string de, string vers, MouvementsStockBtp.UnitesArticle article) => Facteur(de, vers, article);
+
     /// <summary>Contrôle à la validation : unités des lignes transformées et des articles gérés en stock.</summary>
     public static async Task ControlerAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentCompletBtp document, TypeDocument type,
         List<MessageCalcul> erreurs, CancellationToken ct)

@@ -194,7 +194,25 @@
       "annulees_masquees_autre": "{{nombre}} faits de pièces annulées masqués (comptés avec leur avoir)",
       "aucun": "Aucun fait.",
       "sans_piece": "—",
-      "total_indicateur": "Total {{indicateur}}"
+      "total_indicateur": "Total {{indicateur}}",
+      "sans_tiers": "Sans tiers",
+      "niveaux_titre": "Regrouper par",
+      "niveaux_aide": "Cochez les étapes à montrer et changez leur ordre ; le détail des lignes vient toujours en dernier. La nature est passée quand le chiffre ne porte que sur une nature.",
+      "niveau_actif": "Montrer l'étape « {{niveau}} »",
+      "niveau_avant": "Placer « {{niveau}} » avant",
+      "niveau_apres": "Placer « {{niveau}} » après",
+      "niveaux": {
+        "NATURE": "Nature",
+        "TYPE": "Type de pièce",
+        "TIERS": "Tiers",
+        "PIECE": "Pièce"
+      },
+      "tout_deplier": "Tout déplier",
+      "tout_replier": "Tout replier",
+      "deplier": "Déplier",
+      "replier": "Replier",
+      "nombre_un": "{{nombre}} ligne",
+      "nombre_autre": "{{nombre}} lignes"
     },
     "sources": {
       "DOCUMENT": "Pièce",

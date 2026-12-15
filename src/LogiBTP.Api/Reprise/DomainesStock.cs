@@ -8,16 +8,28 @@ using LogiBTP.Import.Reprise;
 namespace LogiBTP.Api.Reprise;
 
 /// <summary>Consommation de fourniture hors pièce (Q15) : sortie d'un article du lieu de stock vers un chantier.</summary>
+/// <see cref="Bon"/> : bon de sortie ou de retour de la source (une pièce par bon et par chantier, numérotée comme lui).
 public sealed record ConsommationReprise(int ChaId, DateOnly Date, long EleId, int? LieuId, decimal Qte, decimal? Prix, int? NatId,
-    string? Libelle, string Emplacement);
+    string? Libelle, string Emplacement, string? Bon = null);
+
+/// <summary>Ligne d'une pièce de stock de la source (quantité positive, en unité de stock).</summary>
+public sealed record LigneStockReprise(long EleId, decimal Qte, decimal? Prix, string? Libelle);
+
+/// <summary>
+/// Pièce de stock de la source (entrée, sortie sans chantier, transfert) : mouvements datés de la pièce, sortie du lieu
+/// d'origine, entrée dans le lieu de destination (prix seulement pour une entrée).
+/// </summary>
+public sealed record PieceStockReprise((string Table, string Cle) Origine, string TypeDocument, string? Numero, DateOnly Date, string? Objet,
+    int? LieuOrigine, int? LieuDestination, List<LigneStockReprise> Lignes);
 
 /// <summary>
 /// Stock et consommations reprises (plan reprise-mde-optim, lot 14, Q15 et Q18) : inventaire d'ouverture (un comptage
 /// par article et par lieu à la date de reprise, sans historique des mouvements ; prix de la source sinon PA de l'article) ;
 /// lieux = chantiers (dépôt sans chantier → premier dépôt géré, INT-DEPOT ; chantier interne → dépôt géré ; autre chantier
-/// → stock tenu) ; consommations de fournitures hors pièce en sorties de stock validées (une par chantier, lieu et mois,
-/// mouvements datés du jour de la source, antérieurs à l'inventaire : seul le coût du chantier en Rentabilité les voit) ;
-/// heures de matériel hors pièce en pointages de matériel (source IMPORT).
+/// → stock tenu) ; consommations de fournitures hors pièce d'achat en sorties de stock validées (une par bon de la source,
+/// sinon par chantier, lieu et mois ; mouvements datés du jour de la source, antérieurs à l'inventaire) ; pièces de stock
+/// de la source (entrées, transferts, sorties sans chantier) avec leurs mouvements ; inventaires clos de la source en
+/// comptages datés ; heures de matériel hors pièce en pointages de matériel (source IMPORT).
 /// </summary>
 public sealed class StockReprise
 {
@@ -29,7 +41,9 @@ public sealed class StockReprise
     private readonly int? depotDefaut;
     private readonly Dictionary<long, (string? Code, string? Libelle, string? Unite, int? NatId)> elements;
     private readonly Dictionary<(long Ele, int Lieu), (decimal Qte, decimal? Prix)> inventaire = [];
-    private readonly Dictionary<(int Cha, int Lieu, int Annee, int Mois), List<ConsommationReprise>> sorties = [];
+    private readonly Dictionary<(int Cha, int Lieu, int Annee, int Mois, string? Bon), List<ConsommationReprise>> sorties = [];
+    private readonly List<PieceStockReprise> pieces = [];
+    private readonly Dictionary<(long Ele, int Lieu, DateOnly Date, string Commentaire), decimal> comptages = [];
     private readonly HashSet<int> lieux = [];
 
     private StockReprise(ContexteReprise ctx, int? depotDefaut, Dictionary<long, (string?, string?, string?, int?)> elements)
@@ -73,8 +87,22 @@ public sealed class StockReprise
         inventaire[k] = (q + qte, prix ?? p);
     }
 
-    public void Consommer(ConsommationReprise c, int lieuId) =>
-        (sorties.TryGetValue((c.ChaId, lieuId, c.Date.Year, c.Date.Month), out var l) ? l : sorties[(c.ChaId, lieuId, c.Date.Year, c.Date.Month)] = []).Add(c);
+    /// <summary>Consommation d'un chantier : regroupée par bon de la source, sinon par chantier, lieu et mois.</summary>
+    public void Consommer(ConsommationReprise c, int lieuId)
+    {
+        var k = c.Bon is { } bon ? (c.ChaId, lieuId, 0, 0, bon) : (c.ChaId, lieuId, c.Date.Year, c.Date.Month, (string?)null);
+        (sorties.TryGetValue(k, out var l) ? l : sorties[k] = []).Add(c);
+    }
+
+    /// <summary>Pièce de stock de la source, écrite à la fin avec ses mouvements.</summary>
+    public void Ajouter(PieceStockReprise p) => pieces.Add(p);
+
+    /// <summary>Comptage d'un inventaire de la source (cumulé par article, lieu, date et inventaire ; zéro compris).</summary>
+    public void Compter(long eleId, int lieuId, DateOnly date, decimal qte, string commentaire)
+    {
+        var k = (eleId, lieuId, date, commentaire);
+        comptages[k] = comptages.GetValueOrDefault(k) + qte;
+    }
 
     /// <summary>Heures d'un matériel sur un chantier, un jour (consommation hors pièce).</summary>
     public async Task PointerMaterielAsync(int matId, int chaId, DateOnly date, int minutes, string? commentaire, CancellationToken ct) =>
@@ -96,50 +124,89 @@ public sealed class StockReprise
                 """, ct, ele, lieu, date, qte, prix, CommentaireInventaire, ctx.Options.Auteur ?? "reprise");
             volume.Ecrites++;
         }
-        if (sorties.Count == 0) return;
-        await using var pieces = await PiecesReprise.OuvrirAsync(ctx, ct);
-        var mouvements = ctx.Rapport.Volume("stk_mouvement");
-        foreach (var ((cha, lieu, annee, mois), lignes) in sorties.OrderBy(s => (s.Key.Annee, s.Key.Mois, s.Key.Cha)))
+        foreach (var ((ele, lieu, jour, commentaire), qte) in comptages)
         {
-            var cle = $"{cha}-{lieu}-{annee:0000}{mois:00}";
-            var source = lignes.Select((c, i) =>
+            await SqlReprise.ExecuterAsync(ctx.Unite, """
+                INSERT INTO stk_comptage (cpt_ele_id, cpt_lieu_id, cpt_date, cpt_quantite, cpt_prix, cpt_commentaire, cpt_par)
+                VALUES ($1, $2, $3, $4, (SELECT ele_pa FROM element WHERE ele_id = $1), $5, $6)
+                """, ct, ele, lieu, new DateTimeOffset(jour.ToDateTime(new TimeOnly(23, 59)), TimeSpan.Zero), qte, commentaire, ctx.Options.Auteur ?? "reprise");
+            volume.Ecrites++;
+        }
+        if (sorties.Count == 0 && pieces.Count == 0) return;
+        await using var ecrivain = await PiecesReprise.OuvrirAsync(ctx, ct);
+        var mouvements = ctx.Rapport.Volume("stk_mouvement");
+        foreach (var p in pieces.OrderBy(p => p.Date))
+        {
+            var ent = await ecrivain.EcrireAsync(new PieceSource
             {
-                var e = elements.GetValueOrDefault(c.EleId);
-                return new LignePiece
-                {
-                    Cle = i.ToString(), Type = TL.Element, Code = e.Code, Qte = c.Qte, PrecisionQte = 6, Unite = e.Unite,
-                    LibelleHtml = System.Net.WebUtility.HtmlEncode(c.Libelle ?? e.Libelle ?? ""), NatId = c.NatId ?? e.NatId, Pa = c.Prix ?? 0,
-                    ChantierId = cha,
-                };
-            }).ToList();
-            var ent = await pieces.EcrireAsync(new PieceSource
+                Origine = p.Origine, TypeDocument = p.TypeDocument, Numero = p.Numero, Date = p.Date, Objet = p.Objet,
+                Statut = PiecesReprise.Statut.Valide, Verrouille = true,
+                Lignes = p.Lignes.Select((l, i) => Ligne(i, l.EleId, l.Qte, l.Prix, l.Libelle, null, null)).ToList(),
+            }, ct);
+            if (ent is not long entId) continue;
+            await SqlReprise.ExecuterAsync(ctx.Unite, "UPDATE document SET ent_stk_origine_id = $1, ent_stk_destination_id = $2 WHERE ent_id = $3",
+                ct, p.LieuOrigine, p.LieuDestination, entId);
+            var instant = new DateTimeOffset(p.Date.ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero);
+            foreach (var (l, lig) in p.Lignes.Zip(await LignesAsync(entId, ct)))
             {
-                Origine = (TableSortie, cle), TypeDocument = TypesDocument.SSortie, Numero = $"REP-{annee:0000}{mois:00}-{cha}",
-                Date = lignes.Max(c => c.Date), Objet = $"Consommations reprises {mois:00}/{annee:0000}", ChantierId = cha,
-                Statut = PiecesReprise.Statut.Valide, Verrouille = true, Lignes = source,
+                if (p.LieuOrigine is int o) await MouvementAsync(l.EleId, o, instant, -l.Qte, null, entId, lig, ct);
+                if (p.LieuDestination is int d)
+                    await MouvementAsync(l.EleId, d, instant, l.Qte, p.TypeDocument == TypesDocument.SEntree ? l.Prix : null, entId, lig, ct);
+                mouvements.Ecrites += (p.LieuOrigine is null ? 0 : 1) + (p.LieuDestination is null ? 0 : 1);
+            }
+        }
+        foreach (var ((cha, lieu, annee, mois, bon), lignes) in sorties.OrderBy(s => (s.Value.Min(c => c.Date), s.Key.Cha)))
+        {
+            var debut = lignes.Min(c => c.Date);
+            var cle = bon is null ? $"{cha}-{lieu}-{annee:0000}{mois:00}" : $"{cha}-{lieu}-{bon}";
+            var ent = await ecrivain.EcrireAsync(new PieceSource
+            {
+                Origine = (TableSortie, cle), TypeDocument = TypesDocument.SSortie, Numero = bon ?? $"REP-{annee:0000}{mois:00}-{cha}",
+                Date = lignes.Max(c => c.Date), ChantierId = cha, Statut = PiecesReprise.Statut.Valide, Verrouille = true,
+                Objet = bon is null ? $"Consommations reprises {mois:00}/{annee:0000}" : $"Bon {bon} du {debut:dd/MM/yyyy} (reprise)",
+                Lignes = lignes.Select((c, i) => Ligne(i, c.EleId, c.Qte, c.Prix, c.Libelle, c.NatId, cha)).ToList(),
             }, ct);
             if (ent is not long entId) continue;
             await SqlReprise.ExecuterAsync(ctx.Unite, "UPDATE document SET ent_stk_origine_id = $1 WHERE ent_id = $2", ct, lieu, entId);
-            var ligIds = await SqlReprise.LireAsync(ctx.Unite,
-                "SELECT lig_id FROM document_ligne WHERE lig_ent_id = $1 AND lig_parent_id IS NULL ORDER BY lig_ordre", r => r.GetInt64(0), ct, entId);
-            foreach (var (c, lig) in lignes.Zip(ligIds))
+            foreach (var (c, lig) in lignes.Zip(await LignesAsync(entId, ct)))
             {
-                await SqlReprise.ExecuterAsync(ctx.Unite, """
-                    INSERT INTO stk_mouvement (mvt_ele_id, mvt_lieu_id, mvt_date, mvt_quantite, mvt_prix, mvt_ent_id, mvt_lig_id)
-                    VALUES ($1, $2, $3, $4, $5, $6, $7)
-                    """, ct, c.EleId, lieu, new DateTimeOffset(c.Date.ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero), -c.Qte, c.Prix, entId, lig);
+                await MouvementAsync(c.EleId, lieu, new DateTimeOffset(c.Date.ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero), -c.Qte, c.Prix, entId, lig, ct);
                 mouvements.Ecrites++;
             }
         }
-        await pieces.TerminerAsync(ct);
+        await ecrivain.TerminerAsync(ct);
     }
+
+    private LignePiece Ligne(int i, long eleId, decimal qte, decimal? prix, string? libelle, int? natId, int? chaId)
+    {
+        var e = elements.GetValueOrDefault(eleId);
+        return new LignePiece
+        {
+            Cle = i.ToString(), Type = TL.Element, Code = e.Code, Qte = qte, PrecisionQte = 6, Unite = e.Unite,
+            LibelleHtml = System.Net.WebUtility.HtmlEncode(libelle ?? e.Libelle ?? ""), NatId = natId ?? e.NatId, Pa = prix ?? 0,
+            ChantierId = chaId,
+        };
+    }
+
+    private Task<List<long>> LignesAsync(long entId, CancellationToken ct) => SqlReprise.LireAsync(ctx.Unite,
+        "SELECT lig_id FROM document_ligne WHERE lig_ent_id = $1 AND lig_parent_id IS NULL ORDER BY lig_ordre", r => r.GetInt64(0), ct, entId);
+
+    private Task MouvementAsync(long ele, int lieu, DateTimeOffset date, decimal qte, decimal? prix, long entId, long lig, CancellationToken ct) =>
+        SqlReprise.ExecuterAsync(ctx.Unite, """
+            INSERT INTO stk_mouvement (mvt_ele_id, mvt_lieu_id, mvt_date, mvt_quantite, mvt_prix, mvt_ent_id, mvt_lig_id)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
+            """, ct, ele, lieu, date, qte, prix, entId, lig);
 }
 
 /// <summary>
 /// Stock MDE (lot 14) : PMESTOCKREEL par dépôt (PMEDEPOT : chantier du dépôt, sinon dépôt par défaut) en inventaire
-/// d'ouverture ; PMECHTSUIVFO sans pièce d'origine (TYPEORIG, BLORIG, BRORIG, BSORIG, FACORIG, MVTORIG, CLELIGORIG vides ;
-/// les bons de régie CLEREGIEORIG en sont) en sorties de stock ; PMECHTSUIVMAT en heures de matériel (DUREE en heures).
-/// PMECHTSUIVREGIE n'est pas lu : ses fournitures, matériels et heures sont recopiés dans les tables de suivi.
+/// d'ouverture ; PMECHTSUIVFO hors pièce d'achat (BLORIG et FACORIG vides : bons de sortie BSORIG, de retour BRORIG,
+/// mouvements de stock MVTORIG, bons de régie CLEREGIEORIG, sans origine) en sorties de stock du chantier, une pièce par
+/// bon, sinon par chantier, dépôt et mois ; PMESTOCKENT en entrées, PMESTOCKTRANS en transferts, PMESTOCKSORT non cité
+/// par le suivi en sorties sans chantier ; PMESTOCKINVENT clos (lignes PMESTOCKINVENTBXLIG) en comptages datés,
+/// antérieurs à l'inventaire d'ouverture ; PMECHTSUIVMAT en heures de matériel (DUREE en heures). PMESTOCKMVT, journal
+/// des mouvements de toutes ces pièces et des achats, n'est pas relu. PMECHTSUIVREGIE n'est pas lu : ses fournitures,
+/// matériels et heures sont recopiés dans les tables de suivi.
 /// </summary>
 public sealed class StockMde : IDomaineReprise
 {
@@ -150,8 +217,13 @@ public sealed class StockMde : IDomaineReprise
     public const string StockReel = "PMESTOCKREEL";
     public const string SuiviFournitures = "PMECHTSUIVFO";
     public const string SuiviMateriel = "PMECHTSUIVMAT";
+    public const string Entrees = "PMESTOCKENT";
+    public const string Sorties = "PMESTOCKSORT";
+    public const string Transferts = "PMESTOCKTRANS";
+    public const string Inventaires = "PMESTOCKINVENT";
 
-    private static readonly string[] Origines = ["TYPEORIG", "BLORIG", "BRORIG", "BSORIG", "FACORIG", "MVTORIG", "CLELIGORIG"];
+    /// <summary>Origines couvertes par les pièces d'achat reprises (bon de livraison, facture) : écartées du suivi.</summary>
+    private static readonly string[] OriginesAchat = ["BLORIG", "FACORIG"];
 
     public async Task ExecuterAsync(ContexteReprise ctx, CancellationToken ct)
     {
@@ -160,6 +232,7 @@ public sealed class StockMde : IDomaineReprise
         foreach (var d in await SqlReprise.SourceAsync(ctx, "SELECT CODE, CODECHT FROM PMEDEPOT", ct))
             depots[d.Texte("CODE")!] = (int?)ctx.Registre.Trouver(StructureMde.Chantier, d.Texte("CODECHT")) is int c ? await s.LieuAsync(c, ct) : s.DepotDefaut;
         int? Lieu(string? depot) => depot is not null && depots.TryGetValue(depot, out var l) ? l : s.DepotDefaut;
+        var bonsCites = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         var volume = ctx.Rapport.Volume(StockReel);
         foreach (var l in await SqlReprise.SourceAsync(ctx, "SELECT * FROM PMESTOCKREEL", ct))
@@ -179,11 +252,13 @@ public sealed class StockMde : IDomaineReprise
         foreach (var l in await SqlReprise.SourceAsync(ctx, "SELECT * FROM PMECHTSUIVFO ORDER BY DATESUIVI, CLE", ct))
         {
             volume.Lues++;
-            if (Origines.Any(o => l.Texte(o) is not null))
+            if (OriginesAchat.Any(o => l.Texte(o) is not null))
             {
                 volume.Ecartees++;
                 continue;
             }
+            var bon = l.Texte("BSORIG") ?? l.Texte("BRORIG");
+            if (bon is not null) bonsCites.Add(bon);
             var emplacement = $"{SuiviFournitures} {l.Texte("CLE")}";
             var cha = (int?)ctx.Registre.Trouver(StructureMde.Chantier, l.Texte("CODECHT"));
             var ele = ctx.Registre.Trouver(BibliothequeMde.Element, l.Texte("CODEELEM"));
@@ -197,9 +272,14 @@ public sealed class StockMde : IDomaineReprise
                 continue;
             }
             s.Consommer(new ConsommationReprise(cha.Value, date.Value, ele.Value, lieu, qte, l.Decimal("DEBUNIT") is { } p and not 0 ? p : null,
-                (int?)ctx.Registre.Trouver(BibliothequeMde.Nature, l.Texte("CLENATURE")), l.Texte("LIBELLE"), emplacement), lieu);
+                (int?)ctx.Registre.Trouver(BibliothequeMde.Nature, l.Texte("CLENATURE")), l.Texte("LIBELLE"), emplacement, bon), lieu);
             volume.Ecrites++;
         }
+
+        await PiecesAsync(ctx, s, Entrees, "PMESTOCKENTLIG", TypesDocument.SEntree, null, Lieu, ct);
+        await PiecesAsync(ctx, s, Transferts, "PMESTOCKTRANSLIG", TypesDocument.STransfert, null, Lieu, ct);
+        await PiecesAsync(ctx, s, Sorties, "PMESTOCKSORTLIG", TypesDocument.SSortie, bonsCites, Lieu, ct);
+        await InventairesAsync(ctx, s, Lieu, ct);
 
         volume = ctx.Rapport.Volume(SuiviMateriel);
         foreach (var l in await SqlReprise.SourceAsync(ctx, "SELECT * FROM PMECHTSUIVMAT ORDER BY DATEDEB, CLE", ct))
@@ -222,6 +302,94 @@ public sealed class StockMde : IDomaineReprise
             volume.Ecrites++;
         }
         await s.TerminerAsync(ct);
+    }
+
+    /// <summary>
+    /// Entrées, transferts ou sorties de la source (une pièce par en-tête, lignes d'article par CODE) : dépôt DEPOT d'origine
+    /// (destination d'une entrée), DEPOTDEST de destination d'un transfert ; une sortie citée par le suivi d'un chantier
+    /// (<paramref name="cites"/> : CODE ou CODEDOCUTIL) y est déjà reprise.
+    /// </summary>
+    private static async Task PiecesAsync(ContexteReprise ctx, StockReprise s, string entete, string tableLignes, string type,
+        HashSet<string>? cites, Func<string?, int?> lieu, CancellationToken ct)
+    {
+        // Requêtes constantes : noms de tables d'une liste fermée.
+        var lignes = (await SqlReprise.SourceAsync(ctx, $"SELECT * FROM {tableLignes} ORDER BY CODE, NUMEROLIGNE", ct))
+            .GroupBy(l => l.Texte("CODE") ?? "").ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
+        var volumeLignes = ctx.Rapport.Volume(tableLignes);
+        foreach (var e in await SqlReprise.SourceAsync(ctx, $"SELECT * FROM {entete} ORDER BY DATEDOC, CODE", ct))
+        {
+            var cle = e.Texte("CODE")!;
+            var numero = e.Texte("CODEDOCUTIL") ?? cle;
+            var source = lignes.GetValueOrDefault(cle) ?? [];
+            if (cites is not null && (cites.Contains(cle) || cites.Contains(numero)))
+            {
+                volumeLignes.Lues += source.Count;
+                volumeLignes.Ecartees += source.Count;
+                continue;
+            }
+            var transfert = type == TypesDocument.STransfert;
+            int? origine = type == TypesDocument.SEntree ? null : lieu(e.Texte("DEPOT"));
+            int? destination = type == TypesDocument.SEntree ? lieu(e.Texte("DEPOT")) : transfert ? lieu(e.Texte("DEPOTDEST")) : null;
+            var date = SourcesRessources.Jour(e, "DATEDOC");
+            var reprises = new List<LigneStockReprise>();
+            foreach (var l in source)
+            {
+                volumeLignes.Lues++;
+                var qte = l.Decimal("QUANTITE") ?? 0;
+                if (l.Texte("CODEARTICLE") is null || qte == 0)
+                {
+                    volumeLignes.Ecartees++;
+                    continue;
+                }
+                if (ctx.Registre.Trouver(BibliothequeMde.Element, l.Texte("CODEARTICLE")) is not long ele)
+                {
+                    volumeLignes.Ecartees++;
+                    ctx.Rapport.Signaler(NiveauAnomalie.Avertissement, CodeAnomalie.ConsommationNonReprise,
+                        $"{tableLignes} {cle} {l.Texte("NUMEROLIGNE")}", "Ligne de stock sans article repris : non reprise");
+                    continue;
+                }
+                reprises.Add(new LigneStockReprise(ele, qte, l.Decimal("PRIXUNITAIRE") is { } p and not 0 ? p : null,
+                    l.Texte("DESCRIPTIF") ?? l.Texte("DESIGNATION")));
+                volumeLignes.Ecrites++;
+            }
+            if (date is null || reprises.Count == 0 || origine is null && destination is null || transfert && origine == destination)
+            {
+                if (date is null || transfert && origine == destination)
+                    ctx.Rapport.Signaler(NiveauAnomalie.Avertissement, CodeAnomalie.ConsommationNonReprise, $"{entete} {cle}",
+                        date is null ? "Pièce de stock sans date : non reprise" : "Transfert vers son propre dépôt : non repris");
+                continue;
+            }
+            s.Ajouter(new PieceStockReprise((entete, cle), type, numero, date.Value, AnnuaireReprise.Couper(e.Texte("DESCRIPTION"), 250),
+                origine, destination, reprises));
+        }
+    }
+
+    /// <summary>
+    /// Inventaires clos de la source : lignes PMESTOCKINVENTBXLIG (CODEINV = bordereau PMESTOCKINVENTBX, sinon
+    /// inventaire) en comptages du dépôt de l'inventaire à sa date.
+    /// </summary>
+    private static async Task InventairesAsync(ContexteReprise ctx, StockReprise s, Func<string?, int?> lieu, CancellationToken ct)
+    {
+        var inventaires = (await SqlReprise.SourceAsync(ctx, "SELECT CODE, CODEDOCUTIL, DATEDOC, DEPOT, CLOTURE FROM PMESTOCKINVENT", ct))
+            .ToDictionary(i => i.Texte("CODE")!, StringComparer.Ordinal);
+        var bordereaux = (await SqlReprise.SourceAsync(ctx, "SELECT CODE, CODEINV FROM PMESTOCKINVENTBX", ct))
+            .ToDictionary(b => b.Texte("CODE")!, b => b.Texte("CODEINV"), StringComparer.Ordinal);
+        var volume = ctx.Rapport.Volume("PMESTOCKINVENTBXLIG");
+        foreach (var l in await SqlReprise.SourceAsync(ctx, "SELECT CODEINV, CODEARTICLE, QUANTITE FROM PMESTOCKINVENTBXLIG", ct))
+        {
+            volume.Lues++;
+            var code = l.Texte("CODEINV");
+            var inv = code is null ? null : bordereaux.TryGetValue(code, out var parent) && parent is not null && inventaires.ContainsKey(parent) ? parent : code;
+            if (inv is null || !inventaires.TryGetValue(inv, out var i) || (i.Entier("CLOTURE") ?? 0) == 0
+                || SourcesRessources.Jour(i, "DATEDOC") is not DateOnly date || date >= ctx.Options.DateReprise
+                || ctx.Registre.Trouver(BibliothequeMde.Element, l.Texte("CODEARTICLE")) is not long ele || lieu(i.Texte("DEPOT")) is not int depot)
+            {
+                volume.Ecartees++;
+                continue;
+            }
+            s.Compter(ele, depot, date, l.Decimal("QUANTITE") ?? 0, $"Inventaire {i.Texte("CODEDOCUTIL") ?? inv} (reprise)");
+            volume.Ecrites++;
+        }
     }
 }
 

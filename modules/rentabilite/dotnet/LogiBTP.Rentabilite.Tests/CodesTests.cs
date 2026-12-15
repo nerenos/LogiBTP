@@ -19,6 +19,7 @@ public class CodesTests
     [InlineData("ERREUR_PERIODE", typeof(ErreurPeriode))]
     [InlineData("TYPE_PHOTO", typeof(TypePhoto))]
     [InlineData("NIVEAU_LISTE", typeof(NiveauListe))]
+    [InlineData("NIVEAU_FAITS", typeof(NiveauFaits))]
     [InlineData("ETAT_PREVISION", typeof(EtatPrevision))]
     [InlineData("ACTION_PREVISION", typeof(ActionPrevision))]
     [InlineData("ERREUR_PREVISION", typeof(ErreurPrevision))]

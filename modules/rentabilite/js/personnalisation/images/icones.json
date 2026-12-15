@@ -1,6 +1,8 @@
 {
   "rentabilite_detail": "📈",
   "rentabilite_faits": "🔎",
+  "rentabilite_avant": "◂",
+  "rentabilite_apres": "▸",
   "rentabilite_nouvelle_fenetre": "⧉",
   "rentabilite_anomalie": "⚠",
   "rentabilite_annulee": "⊘",

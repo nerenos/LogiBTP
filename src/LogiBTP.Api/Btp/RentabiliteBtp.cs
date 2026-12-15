@@ -50,7 +50,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
     public const string NoeudPrevisions = "rentabilite/previsions";
     public const string NoeudFacturation = "rentabilite/facturation";
 
-    public override int VersionRegles => 6;
+    public override int VersionRegles => 7;
 
     /// <summary>Règles appliquées (afa_regle), affichées dans la page des faits.</summary>
     public static class Regles
@@ -100,6 +100,12 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
     }
 
     /// <summary>
+    /// Facteur qui porte au total le montant d'une composante d'ouvrage (montant pour une unité du parent) : quantité totale
+    /// ÷ quantité vendue = quantité totale du parent (produit des quantités englobantes) ; 1 sans quantité vendue.
+    /// </summary>
+    public static decimal FacteurComposante(decimal qteTotale, decimal qteVendue) => qteVendue == 0 ? 1m : qteTotale / qteVendue;
+
+    /// <summary>
     /// Produit interne d'un pointage de matériel sur un autre chantier (plan materiel-suites, lot 7, MO4) : même montant que le
     /// déboursé valorisé sur ce chantier (heures × coût horaire effectif) ; 0 si le matériel est loué à la date ou sans coût.
     /// </summary>
@@ -120,7 +126,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
         string? NatureAvoir, bool Annule, decimal TotalHt, long? Ordre, bool SansCommande, string? Numero);
 
     private sealed record LigneSql(long LigId, long EntId, long? ParentId, int Ordre, short Tyl, string TypePrix, decimal Ht, decimal Pa, decimal Pr,
-        decimal Qte, string? Unite, int? NatId, int? ChaId, long? ArtId, string? Libelle, long? AvtSource, bool Solde, bool Heures);
+        decimal Qte, string? Unite, int? NatId, int? ChaId, long? ArtId, string? Libelle, long? AvtSource, bool Solde, bool Heures, decimal QteVendue);
 
     private sealed record LienSql(long Source, long Cible, decimal Qte);
     private sealed record SoldeSql(long LigId, DateOnly Date);
@@ -185,7 +191,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
         List<LigneSql> lignes = ents.Length == 0 ? [] : await db.Database.SqlQuery<LigneSql>($"""
             SELECT l.lig_id, l.lig_ent_id AS ent_id, l.lig_parent_id AS parent_id, l.lig_ordre AS ordre, l.lig_tyl_id AS tyl,
                    coalesce(l.lig_type_prix, 'V') AS type_prix, coalesce(l.lig_montant_ht, 0) AS ht, coalesce(l.lig_montant_pa, 0) AS pa,
-                   coalesce(l.lig_montant_pr, 0) AS pr, coalesce(l.lig_qte_totale, l.lig_qte, 0) AS qte, l.lig_unt_code AS unite, l.lig_nat_id AS nat_id,
+                   coalesce(l.lig_montant_pr, 0) AS pr, coalesce(l.lig_qte_totale, l.lig_qte, 0) AS qte, coalesce(l.lig_qte_vendue, l.lig_qte, 0) AS qte_vendue, l.lig_unt_code AS unite, l.lig_nat_id AS nat_id,
                    l.lig_cha_id AS cha_id, l.lig_art_id AS art_id, left(coalesce(l.lig_libelle_brut, l.lig_libelle_affiche), 200) AS libelle,
                    l.lig_avt_source_lig_id AS avt_source, coalesce(l.lig_solde, FALSE) AS solde,
                    (lower(coalesce(l.lig_unt_code, '')) IN ('h', 'heure', 'heures')
@@ -426,6 +432,11 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
         }
 
         /// <summary>Feuilles d'une ligne chiffrée : lignes chiffrées sans ligne chiffrée en dessous (la ligne elle-même sans composante).</summary>
+        /// <summary>
+        /// Feuilles chiffrées d'une ligne vendue. Le montant d'une composante d'ouvrage est celui d'une unité de son parent :
+        /// il est porté au total par la quantité totale du parent (quantité totale de la feuille ÷ sa quantité vendue, soit le
+        /// produit des quantités des ouvrages englobants, tranche comprise) ; la ligne vendue elle-même garde son montant.
+        /// </summary>
         public List<LigneSql> Feuilles(LigneSql l)
         {
             var r = new List<LigneSql>();
@@ -434,11 +445,14 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
                 var sous = enfants.GetValueOrDefault(x.LigId, []).OrderBy(e => e.Ordre).ToList();
                 var avant = r.Count;
                 foreach (var e in sous) Descendre(e);
-                if (Chiffree(x) && r.Count == avant) r.Add(x);
+                if (Chiffree(x) && r.Count == avant) r.Add(x == l ? x : AuTotal(x));
             }
             Descendre(l);
             return r;
         }
+
+        private static LigneSql AuTotal(LigneSql x) =>
+            FacteurComposante(x.Qte, x.QteVendue) is var f && f == 1m ? x : x with { Pa = R6(x.Pa * f), Pr = R6(x.Pr * f), Ht = R6(x.Ht * f) };
 
         private int? ChantierDe(LigneSql l, PieceSql p) => l.ChaId ?? p.ChantierEntete;
 
@@ -1053,7 +1067,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
         List<LigneSql> lignesSql = ents.Length == 0 ? [] : await db.Database.SqlQuery<LigneSql>($"""
             SELECT l.lig_id, l.lig_ent_id AS ent_id, l.lig_parent_id AS parent_id, l.lig_ordre AS ordre, l.lig_tyl_id AS tyl,
                    coalesce(l.lig_type_prix, 'V') AS type_prix, coalesce(l.lig_montant_ht, 0) AS ht, coalesce(l.lig_montant_pa, 0) AS pa,
-                   coalesce(l.lig_montant_pr, 0) AS pr, coalesce(l.lig_qte_totale, l.lig_qte, 0) AS qte, l.lig_unt_code AS unite, l.lig_nat_id AS nat_id,
+                   coalesce(l.lig_montant_pr, 0) AS pr, coalesce(l.lig_qte_totale, l.lig_qte, 0) AS qte, coalesce(l.lig_qte_vendue, l.lig_qte, 0) AS qte_vendue, l.lig_unt_code AS unite, l.lig_nat_id AS nat_id,
                    l.lig_cha_id AS cha_id, l.lig_art_id AS art_id, NULL::text AS libelle, l.lig_avt_source_lig_id AS avt_source, FALSE AS solde,
                    (lower(coalesce(l.lig_unt_code, '')) IN ('h', 'heure', 'heures')
                     AND EXISTS (SELECT 1 FROM nature_element n WHERE n.nat_id = l.lig_nat_id AND n.nat_rgn_code = 'MO')) AS heures

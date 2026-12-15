@@ -1,6 +1,14 @@
 /* Module Rentabilité : tableau du Détail (bandes de couleur par indicateur sous l'en-tête et à gauche des cellules,
    jamais toute la cellule ; total en haut ; montants anormaux en rouge) et tableau des faits regroupés par pièce. */
-.rentabilite-detail th[scope="row"] { text-align: left; font-weight: normal; white-space: nowrap; }
+/* Détail dans sa propre zone de défilement : première colonne figée au défilement horizontal (fond opaque), en-têtes
+   figés en haut et ligne de total (en haut) figée juste dessous, à la hauteur des en-têtes (--rentabilite-hauteur-entete,
+   mesurée par TableauDetail). */
+.rentabilite-defilant { max-height: 75vh; overflow: auto; border: 1px solid color-mix(in srgb, var(--bord) 60%, transparent); border-radius: 0.3rem; }
+.rentabilite-detail th[scope="row"] { position: sticky; left: 0; z-index: 1; background: var(--surface); text-align: left; font-weight: normal;
+  white-space: nowrap; box-shadow: inset -1px 0 0 var(--bord); }
+.rentabilite-detail .rentabilite-ligne-total th, .rentabilite-detail .rentabilite-ligne-total td { position: sticky; top: var(--rentabilite-hauteur-entete, 2.6em);
+  z-index: 2; box-shadow: inset 0 -1px 0 var(--bord); }
+.rentabilite-detail .rentabilite-ligne-total th[scope="row"] { z-index: 3; box-shadow: inset -1px -1px 0 var(--bord); }
 .rentabilite-detail td.montant { cursor: zoom-in; border-left: 3px solid transparent; }
 .rentabilite-detail .rentabilite-ligne-total th, .rentabilite-detail .rentabilite-ligne-total td { background: var(--rentabilite-total-fond); font-weight: 600; }
 .rentabilite-detail .rentabilite-ligne-groupe th, .rentabilite-detail .rentabilite-ligne-groupe td { background: var(--rentabilite-groupe-fond); font-weight: 600; }
@@ -9,14 +17,14 @@
 .rentabilite-detail td:hover { outline: 1px solid var(--accent); outline-offset: -1px; }
 
 /* Bande de couleur : en-tête coloré, filet coloré à gauche de chaque cellule de la colonne. */
-.rentabilite-colonne-budget { background: var(--rentabilite-budget); color: var(--rentabilite-budget-texte); }
-.rentabilite-colonne-budget-execution { background: var(--rentabilite-budget-execution); color: var(--rentabilite-budget-execution-texte); }
-.rentabilite-colonne-engage { background: var(--rentabilite-engage); color: var(--rentabilite-engage-texte); }
-.rentabilite-colonne-debourse { background: var(--rentabilite-debourse); color: var(--rentabilite-debourse-texte); }
-.rentabilite-colonne-depense { background: var(--rentabilite-depense); color: var(--rentabilite-depense-texte); }
-.rentabilite-colonne-reste-depenser { background: var(--rentabilite-reste-depenser); color: var(--rentabilite-reste-depenser-texte); }
-.rentabilite-colonne-facture { background: var(--rentabilite-facture); color: var(--rentabilite-facture-texte); }
-.rentabilite-colonne-reste-facturer { background: var(--rentabilite-reste-facturer); color: var(--rentabilite-reste-facturer-texte); }
+.rentabilite-colonne-budget { --rentabilite-entete: var(--rentabilite-budget); background: var(--rentabilite-budget); color: var(--rentabilite-budget-texte); }
+.rentabilite-colonne-budget-execution { --rentabilite-entete: var(--rentabilite-budget-execution); background: var(--rentabilite-budget-execution); color: var(--rentabilite-budget-execution-texte); }
+.rentabilite-colonne-engage { --rentabilite-entete: var(--rentabilite-engage); background: var(--rentabilite-engage); color: var(--rentabilite-engage-texte); }
+.rentabilite-colonne-debourse { --rentabilite-entete: var(--rentabilite-debourse); background: var(--rentabilite-debourse); color: var(--rentabilite-debourse-texte); }
+.rentabilite-colonne-depense { --rentabilite-entete: var(--rentabilite-depense); background: var(--rentabilite-depense); color: var(--rentabilite-depense-texte); }
+.rentabilite-colonne-reste-depenser { --rentabilite-entete: var(--rentabilite-reste-depenser); background: var(--rentabilite-reste-depenser); color: var(--rentabilite-reste-depenser-texte); }
+.rentabilite-colonne-facture { --rentabilite-entete: var(--rentabilite-facture); background: var(--rentabilite-facture); color: var(--rentabilite-facture-texte); }
+.rentabilite-colonne-reste-facturer { --rentabilite-entete: var(--rentabilite-reste-facturer); background: var(--rentabilite-reste-facturer); color: var(--rentabilite-reste-facturer-texte); }
 .rentabilite-detail td.rentabilite-bande-budget { border-left-color: var(--rentabilite-budget); }
 .rentabilite-detail td.rentabilite-bande-budget-execution { border-left-color: var(--rentabilite-budget-execution); }
 .rentabilite-detail td.rentabilite-bande-engage { border-left-color: var(--rentabilite-engage); }
@@ -36,10 +44,10 @@
 .page-rentabilite td.montant, .page-rentabilite th.montant, .rentabilite-detail .montant, .rentabilite-faits .montant { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* Liste : arbre multi-origine, total figé en pied, colonnes d'acompte. */
-.rentabilite-colonne-acompte { background: var(--rentabilite-acompte); color: var(--rentabilite-acompte-texte); }
+.rentabilite-colonne-acompte { --rentabilite-entete: var(--rentabilite-acompte); background: var(--rentabilite-acompte); color: var(--rentabilite-acompte-texte); }
 .rentabilite-detail td.rentabilite-bande-acompte, .rentabilite-liste td.rentabilite-bande-acompte { border-left-color: var(--rentabilite-acompte); }
 /* Production (lot 4) : production, factures à établir (FAE), produits constatés d'avance (PCA). */
-.rentabilite-colonne-production { background: var(--rentabilite-production); color: var(--rentabilite-production-texte); }
+.rentabilite-colonne-production { --rentabilite-entete: var(--rentabilite-production); background: var(--rentabilite-production); color: var(--rentabilite-production-texte); }
 .rentabilite-detail td.rentabilite-bande-production, .rentabilite-liste td.rentabilite-bande-production { border-left-color: var(--rentabilite-production); }
 .rentabilite-liste td.montant { border-left: 3px solid transparent; }
 .rentabilite-liste td.rentabilite-bande-budget { border-left-color: var(--rentabilite-budget); }
@@ -52,12 +60,46 @@
 .rentabilite-liste td.rentabilite-bande-reste-facturer { border-left-color: var(--rentabilite-reste-facturer); }
 .rentabilite-liste td.rentabilite-detaillable { cursor: zoom-in; }
 .rentabilite-liste td.rentabilite-detaillable:hover { outline: 1px solid var(--accent); outline-offset: -1px; }
-.rentabilite-liste th[scope="row"] { text-align: left; font-weight: normal; white-space: nowrap; padding-left: calc(0.3em + var(--profondeur, 0) * 1.2em); }
+/* Première colonne figée au défilement horizontal : fond opaque, au-dessus des chiffres ; libellés en arbre, retrait par
+   profondeur, alignés à gauche, coupés (…) au-delà de la largeur de la colonne, libellé entier en bulle. */
+.rentabilite-liste th[scope="row"] { position: sticky; left: 0; z-index: 1; background: var(--surface); text-align: left; font-weight: normal;
+  white-space: nowrap; min-width: 14rem; max-width: 24rem; box-shadow: inset -1px 0 0 var(--bord); }
+.rentabilite-arbre { display: flex; align-items: center; gap: 0.15em; padding-left: calc(var(--profondeur, 0) * 1em); min-width: 0; text-align: left; }
+.rentabilite-arbre .rentabilite-bascule { flex: none; }
+.rentabilite-arbre .rentabilite-libelle { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rentabilite-arbre .rentabilite-marques { flex: none; margin-left: 0.3em; }
+/* En-têtes figés en haut, opaques (les lignes ne se voient plus derrière), titres sur deux ou trois lignes pour gagner en
+   largeur ; coin « Origine » (« Nature » au Détail) figé dans les deux sens, au-dessus de tout. */
+table:is(.rentabilite-liste, .rentabilite-detail) thead th, table:is(.rentabilite-liste, .rentabilite-detail) thead th.montant { position: sticky; top: 0; z-index: 2; white-space: normal; vertical-align: bottom; min-width: 5.5rem; max-width: 8rem;
+  text-wrap: balance; hyphens: manual; line-height: 1.15; box-shadow: inset 0 -1px 0 var(--bord); }
+/* Fond de couleur de l'indicateur gardé sous l'en-tête figé (le fond neutre des tableaux compacts l'emportait). */
+table:is(.rentabilite-liste, .rentabilite-detail) thead th.montant[class*="rentabilite-colonne-"] { background: var(--rentabilite-entete, var(--surface)); }
+table:is(.rentabilite-liste, .rentabilite-detail) thead th:first-child { left: 0; z-index: 3; text-align: left; background: var(--surface); max-width: none; box-shadow: inset -1px -1px 0 var(--bord); }
 .rentabilite-liste .rentabilite-ligne-charge th, .rentabilite-liste .rentabilite-ligne-charge td,
 .rentabilite-liste .rentabilite-ligne-affaire th, .rentabilite-liste .rentabilite-ligne-affaire td { background: var(--rentabilite-groupe-fond); font-weight: 600; }
 .rentabilite-liste .rentabilite-ligne-sans_ordre th { font-style: italic; }
-.rentabilite-liste tfoot { position: sticky; bottom: 0; }
-.rentabilite-liste tfoot th, .rentabilite-liste tfoot td { background: var(--rentabilite-total-fond); font-weight: 600; }
+.rentabilite-liste tfoot th, .rentabilite-liste tfoot td { position: sticky; bottom: 0; z-index: 2; background: var(--rentabilite-total-fond); font-weight: 600;
+  box-shadow: inset 0 1px 0 var(--bord); }
+.rentabilite-liste tfoot th:first-child { left: 0; z-index: 3; text-align: left; background: var(--rentabilite-total-fond); }
+/* Page de la Liste : la liste occupe toute la hauteur et défile seule (en-têtes et première colonne figés dans sa zone,
+   sans marge où verraient passer les lignes) ; paramètres et filtres dans le panneau latéral. */
+.page-rentabilite-liste .panneau-detail { padding-left: 0; overflow: auto; border: 1px solid color-mix(in srgb, var(--bord) 60%, transparent); border-radius: 0.3rem; }
+.page-rentabilite-liste .panneau-detail > .rentabilite-zone-liste > .aide { padding: 0.5em; }
+.page-rentabilite-liste .panneau-lateral { min-width: 240px; }
+.rentabilite-parametres { display: flex; flex-direction: column; gap: 0.6em; padding: 0.4em 0.2em; }
+.rentabilite-parametres fieldset { margin: 0; padding: 0.3em 0.5em 0.5em; border: 1px solid color-mix(in srgb, var(--bord) 60%, transparent); border-radius: 0.3rem;
+  display: flex; flex-direction: column; gap: 0.35em; }
+.rentabilite-parametres legend { padding: 0 0.3em; font-weight: 600; }
+.rentabilite-parametres label { display: flex; align-items: center; gap: 0.5em; }
+.rentabilite-parametres label > span:first-child { flex: none; min-width: 4.5em; }
+.rentabilite-parametres label > span:last-child:not(:first-child) { flex: 1; min-width: 0; }
+.rentabilite-parametres .combo { width: 100%; }
+.rentabilite-parametres label.rentabilite-case { align-items: flex-start; }
+.rentabilite-parametres-ligne { display: flex; align-items: center; gap: 0.3em; }
+.rentabilite-parametres-ligne > [data-vue] { flex: 1; min-width: 0; }
+.rentabilite-raccourcis { display: flex; flex-wrap: wrap; gap: 0.2em 0.6em; }
+.rentabilite-raccourcis .actif { font-weight: 600; text-decoration: underline; }
+.rentabilite-parametres .aide { margin: 0; }
 .rentabilite-liste .montant { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rentabilite-bascule { display: inline-block; width: 1.4em; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .rentabilite-liste input[type="checkbox"] { margin: 0 0.3em 0 0; vertical-align: middle; }
@@ -76,7 +118,7 @@
 .page-rentabilite .rentabilite-sous-type { padding-left: 1.5em; }
 
 /* Saisies prévisionnelles (lot 6) : colonnes « prévu » du Détail (en italique, jamais mélangées au réel) et saisies. */
-.rentabilite-colonne-prevu { background: var(--rentabilite-prevu); color: var(--rentabilite-prevu-texte); font-style: italic; }
+.rentabilite-colonne-prevu { --rentabilite-entete: var(--rentabilite-prevu); background: var(--rentabilite-prevu); color: var(--rentabilite-prevu-texte); font-style: italic; }
 .rentabilite-detail td.rentabilite-bande-prevu { border-left-color: var(--rentabilite-prevu); font-style: italic; }
 .rentabilite-detail .rentabilite-debut-prevu { box-shadow: inset 2px 0 0 var(--rentabilite-ecart); }
 .rentabilite-previsions .rentabilite-prevision-soldee td { color: var(--discret); text-decoration: line-through; }
@@ -119,3 +161,25 @@ dialog.rentabilite-prevision-saisie { width: min(620px, calc(100vw - 32px)); }
 .rentabilite-bulle { position: absolute; z-index: 2; padding: 0.4em 0.6em; background: var(--surface); color: var(--texte); border: 1px solid var(--bord);
   border-radius: 6px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rentabilite-graphique-tableau summary { cursor: pointer; color: var(--discret); font-size: 0.9em; }
+
+/* Page des faits : origine du chiffre en en-tête (colonne choisie à la couleur de son indicateur), parcours hiérarchique
+   (étapes au choix et dans l'ordre voulu, chacune passable), lignes de détail en retrait sous leur dernière étape. */
+.rentabilite-origine { display: flex; flex-wrap: wrap; gap: 0.3em 1.4em; margin: 0; align-items: baseline; }
+.rentabilite-origine > div { display: flex; gap: 0.4em; align-items: baseline; }
+.rentabilite-origine dt { color: var(--discret); font-size: 0.85em; }
+.rentabilite-origine dd { margin: 0; font-weight: 600; }
+.rentabilite-pastille-colonne { display: inline-block; padding: 0.05em 0.5em; border-radius: 0.3rem; }
+.rentabilite-etapes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.4em; margin-bottom: 0.4em; }
+.rentabilite-etape { display: inline-flex; align-items: center; gap: 0.15em; padding: 0.1em 0.3em; border: 1px solid var(--bord); border-radius: 0.3rem; background: var(--surface); }
+.rentabilite-etape label { display: inline-flex; align-items: center; gap: 0.25em; white-space: nowrap; }
+.rentabilite-etape-passee label { color: var(--discret); text-decoration: line-through; }
+.rentabilite-etape-fleche { color: var(--discret); }
+.rentabilite-etapes-actions { margin-left: auto; display: inline-flex; gap: 0.3em; }
+.rentabilite-faits-arbre th[scope="row"] { text-align: left; font-weight: 600; }
+.rentabilite-faits-arbre .rentabilite-niveau-nom { margin-right: 0.3em; }
+.rentabilite-faits-arbre .rentabilite-niveau-1 th, .rentabilite-faits-arbre .rentabilite-niveau-1 td,
+.rentabilite-faits-arbre .rentabilite-niveau-2 th, .rentabilite-faits-arbre .rentabilite-niveau-2 td,
+.rentabilite-faits-arbre .rentabilite-niveau-3 th, .rentabilite-faits-arbre .rentabilite-niveau-3 td { background: var(--surface); }
+.rentabilite-faits-arbre td.rentabilite-retrait { padding-left: calc(0.3em + 1.6em + var(--profondeur, 0) * 1em); white-space: nowrap; }
+table.rentabilite-faits-arbre thead th { position: sticky; top: 0; z-index: 2; box-shadow: inset 0 -1px 0 var(--bord); }
+.rentabilite-faits-arbre tfoot th, .rentabilite-faits-arbre tfoot td { position: sticky; bottom: 0; z-index: 2; background: var(--rentabilite-total-fond); box-shadow: inset 0 1px 0 var(--bord); }

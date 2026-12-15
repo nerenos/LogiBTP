@@ -9377,7 +9377,15 @@
       "titre": "Faits {{code}}",
       "fenetre": "Ouvrir dans une nouvelle fenêtre",
       "jusquau": "jusqu'au {{date}}",
-      "depuis": "depuis le {{date}}"
+      "depuis": "depuis le {{date}}",
+      "origine": {
+        "chantier": "Chantier",
+        "colonne": "Origine",
+        "ligne": "Ligne",
+        "ordre": "Ordre",
+        "regle": "Règle",
+        "periode": "Période"
+      }
     },
     "rapprochement": {
       "aide": "Pour chaque pièce ou source : le total qu'elle montre et la somme des faits qu'elle a produits. Un écart signale un oubli ou une règle à revoir.",
@@ -9423,6 +9431,13 @@
       "lecture": "Consultation : seul un administrateur modifie ces paramètres."
     },
     "liste": {
+      "panneau_titre": "Paramètres et filtres",
+      "panneau_objet": "paramètres et filtres",
+      "vue": "Vue",
+      "periode": "Période",
+      "affichage": "Affichage",
+      "filtres": "Chantiers montrés",
+      "choix": "Ouvrir un chantier",
       "du": "Du",
       "au": "Au",
       "periode_titre": "« 2026 » = l'année, « 10/2026 » = le mois, sinon une date (« 15 », « 15/10 ») ; vide : depuis l'origine ou jusqu'à aujourd'hui. Avec un début, budget, budget d'exécution, déboursé et facturé sont ceux de la période ; engagé, dépensé et restes restent au cumul.",

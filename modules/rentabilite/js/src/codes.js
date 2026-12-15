@@ -89,6 +89,14 @@ export const NIVEAU_LISTE = Object.freeze({
   AFFAIRE: 'AFFAIRE',
 });
 
+/** Niveaux de regroupement des faits d'un chiffre (page des faits) : ordre et niveaux montrés au choix de l'utilisateur. */
+export const NIVEAU_FAITS = Object.freeze({
+  NATURE: 'NATURE',
+  TYPE: 'TYPE',
+  TIERS: 'TIERS',
+  PIECE: 'PIECE',
+});
+
 /** État d'une saisie prévisionnelle : ouverte, échue (échéance passée sans solde), soldée. */
 export const ETAT_PREVISION = Object.freeze({
   OUVERTE: 'OUVERTE',

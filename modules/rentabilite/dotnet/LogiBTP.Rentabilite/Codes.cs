@@ -101,6 +101,15 @@ public static class NiveauListe
     public const string Affaire = "AFFAIRE";
 }
 
+/// <summary>Niveaux de regroupement des faits d'un chiffre (page des faits) : ordre et niveaux montrés au choix de l'utilisateur.</summary>
+public static class NiveauFaits
+{
+    public const string Nature = "NATURE";
+    public const string Type = "TYPE";
+    public const string Tiers = "TIERS";
+    public const string Piece = "PIECE";
+}
+
 /// <summary>État d'une saisie prévisionnelle : ouverte, échue (échéance passée sans solde), soldée.</summary>
 public static class EtatPrevision
 {
