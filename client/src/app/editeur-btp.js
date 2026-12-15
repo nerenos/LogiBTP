@@ -181,7 +181,8 @@ export class DictionnaireBtp extends DictionnaireMetre {
       const pc = res.lignes.find((l) => l.lig_id === parent.lig_id);
       entrees.push({ valeur: `{{document_ligne[${parent.lig_id}].lig_qte_vendue}}`, libelle: texte('document_btp.donnees.qte_parent'), detail: pc?.lig_qte_vendue ?? '', groupe: texte('document_btp.donnees.groupe_ligne') });
     }
-    if (ligne.lig_art_id) entrees.push({ valeur: '{{article.art_poids}}', libelle: texte('document_btp.donnees.art_poids'), detail: '', groupe: texte('document_btp.donnees.groupe_article') });
+    // Pas de {{article.…}} : aucune table liée n'est fournie aux moteurs ; les données techniques de l'article sont
+    // recopiées sur la ligne à l'appel ({{lig_poids}}, {{lig_longueur}}…).
     return entrees;
   }
 
