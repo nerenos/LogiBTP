@@ -9324,7 +9324,6 @@
       "RECEPTION": "Réception",
       "RETOUR": "Retour fournisseur",
       "ECART_PRIX": "Écart de prix facture / réception",
-      "ECART_PRIX_BORNE": "Écart de prix facture / réception — quantité du lien hors de proportion avec la réception (unité ?) : réception comptée entière, lien à vérifier",
       "FACTURE_ACHAT": "Facture fournisseur",
       "FACTURE_ST": "Facture de sous-traitance",
       "PIED_ACHAT": "Pied de pièce d'achat (non ventilé)",
