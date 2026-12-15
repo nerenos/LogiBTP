@@ -643,9 +643,7 @@
       "ent_precision_montant": "Décimales des montants",
       "groupe_ligne": "Ligne",
       "groupe_entete": "Entête",
-      "groupe_article": "Article",
       "qte_parent": "Quantité de l'ouvrage parent",
-      "art_poids": "Poids de l'article",
       "variable": "Variable {{variable}}"
     },
     "editeur": {

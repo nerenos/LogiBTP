@@ -38,6 +38,9 @@ export function cleElementVentilation(l, libelleHtml = l.lig_libelle_html) {
   return `${String(l.lig_code ?? '').trim().toUpperCase()}|${texteBrut(libelleHtml ?? '').replace(/\s+/g, ' ').trim().toLowerCase()}`;
 }
 
+/** Portée où un métré publie ses variables selon le type de sa ligne (les autres lignes : `@`, le document : `$$`). */
+const PUBLICATION_SCRIPT = Object.freeze({ [TL.TITRE]: '$', [TL.OUVRAGE]: '@@' });
+
 export class MoteurDevisBtp extends MoteurDocument {
   constructor(entree) {
     super(entree);
@@ -194,11 +197,12 @@ export class MoteurDevisBtp extends MoteurDocument {
 
   /**
    * Script d'un métré : erreurs non bloquantes, libellé calculé, lignes de variables. Ligne null : métré du document
-   * (variables `$$`, aucune écriture de donnée) ; tranche : variables publiées en `$`.
+   * (variables `$$`, aucune écriture de donnée) ; tranche : variables publiées en `$` ; ouvrage : en `@@`, lues par ses
+   * composantes (la portée `@@` d'une ligne d'ouvrage commence à lui-même).
    */
   evaluerScript(l, metre) {
     const ligId = l?.lig_id ?? null;
-    const publication = l && l.lig_tyl_id === TL.TITRE ? '$' : undefined;
+    const publication = PUBLICATION_SCRIPT[l?.lig_tyl_id];
     const r = evaluerScriptMetre(metre, {
       resoudre: this.resolveurScript(l), ecrire: (ref, valeur) => this.ecrireScript(l, ref, valeur), portees: this.portees, ligneId: ligId,
       fonctions: this.fonctionsScript, publication,

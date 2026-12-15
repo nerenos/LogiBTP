@@ -291,7 +291,7 @@ public sealed class BibliothequeReprise
         var pvFixe = false;
         string? composition = null;
         if (e.Type == TypeElement.Ouvrage && e.Composantes.Count > 0)
-            (pa, pr, pv, pvNet, coefFg, coefBenef, pvFixe, composition) = Ouvrage(e, code, stock, natId, coefFg, coefBenef);
+            (pa, pr, pv, pvNet, coefFg, coefBenef, pvFixe, composition) = Ouvrage(e, code, stock, natId, coefFg, coefBenef, await TechniquesComposantsAsync(e, ct));
         else if (e.Type != TypeElement.Texte)
         {
             var entree = new EntreeElement
@@ -353,11 +353,37 @@ public sealed class BibliothequeReprise
             $"{code} : PV calculé {calcule.ToString("0.00", CultureInfo.InvariantCulture)} ≠ PV source {attendu.ToString("0.00", CultureInfo.InvariantCulture)}, PV imposé");
 
     /// <summary>
+    /// Données techniques des éléments composants d'un ouvrage, en colonnes de ligne (lig_poids en kg, surface, volume ;
+    /// dimensions de l'élément en mm ramenées en m, comme techniquesLigne du client) ; écrites par la reprise juste après
+    /// chaque élément, donc présentes pour tout composant déjà repris.
+    /// </summary>
+    private async Task<Dictionary<long, Dictionary<string, object?>>> TechniquesComposantsAsync(ElementSource e, CancellationToken ct)
+    {
+        var ids = e.Composantes.Select(c => c.Composant is { } k ? ctx.Registre.Trouver(k.Table, ctx.CleConservee(k.Table, k.Cle)) : null)
+            .OfType<long>().Distinct().ToArray();
+        if (ids.Length == 0) return [];
+        static decimal? Metres(decimal? mm) => mm is { } v ? ArrondiCalcul.Arr6(v / 1000) : null;
+        var lues = await SqlReprise.LireAsync(ctx.Unite, """
+            SELECT ele_id, ele_poids, ele_surface, ele_volume, ele_hauteur, ele_largeur, ele_epaisseur, ele_longueur
+            FROM element WHERE ele_id = ANY($1)
+            """, r =>
+            {
+                decimal? Lire(int i) => r.IsDBNull(i) ? null : r.GetDecimal(i);
+                return (Id: r.GetInt64(0), Colonnes: new Dictionary<string, object?>
+                {
+                    ["lig_poids"] = Lire(1), ["lig_surface"] = Lire(2), ["lig_volume"] = Lire(3), ["lig_hauteur"] = Metres(Lire(4)),
+                    ["lig_largeur"] = Metres(Lire(5)), ["lig_epaisseur"] = Metres(Lire(6)), ["lig_longueur"] = Metres(Lire(7)),
+                });
+            }, ct, ids);
+        return lues.ToDictionary(x => x.Id, x => x.Colonnes.Where(c => c.Value is not null).ToDictionary(c => c.Key, c => c.Value));
+    }
+
+    /// <summary>
     /// Ouvrage : composition au format des documents (racine de type ouvrage, composantes avec leur perte en coefficient
     /// de quantité), prix par le moteur dans le premier mode qui retrouve le PV source, sinon PV imposé.
     /// </summary>
     private (decimal? Pa, decimal? Pr, decimal? Pv, decimal? PvNet, decimal CoefFg, decimal CoefBenef, bool PvFixe, string Composition) Ouvrage(
-        ElementSource e, string code, string stock, long? natId, decimal coefFg, decimal coefBenef)
+        ElementSource e, string code, string stock, long? natId, decimal coefFg, decimal coefBenef, Dictionary<long, Dictionary<string, object?>> techniques)
     {
         var lignes = new List<Dictionary<string, object?>>();
         var racine = new Dictionary<string, object?>
@@ -390,7 +416,7 @@ public sealed class BibliothequeReprise
             }
             var qte = ArrondiCalcul.Arr6(c.Quantite);
             var perte = c.CoefPerte ?? composant?.CoefPerte ?? 1m;
-            lignes.Add(new Dictionary<string, object?>
+            var ligne = new Dictionary<string, object?>
             {
                 ["lig_id"] = ordre + 1, ["lig_pa"] = ArrondiCalcul.Arr6(c.Pa ?? composant?.Pa ?? 0), ["lig_qte"] = qte, ["lig_ordre"] = ordre,
                 ["lig_ent_id"] = 0, ["lig_nat_id"] = c.NatId ?? composant?.NatId, ["lig_tyl_id"] = TypeLigneElement,
@@ -402,7 +428,15 @@ public sealed class BibliothequeReprise
                 ["lig_qte_source"] = "S", ["lig_coef_remise"] = 1, ["lig_libelle_html"] = c.LibelleHtml ?? composant?.Code ?? "",
                 ["lig_precision_pv"] = 2, // Précision de la quantité vendue (quantité × perte), arrondie par le moteur.
                 ["lig_precision_qte"] = Math.Clamp(Decimales(ArrondiCalcul.Arr6(qte * perte)), 2, 6),
-            });
+            };
+            // Lien vers l'article et données techniques recopiées de l'élément (comme l'appel de la bibliothèque) : lues par
+            // les métrés de la composante ({{lig_poids}}, {{lig_longueur}}…).
+            if (composant is not null)
+            {
+                ligne["lig_art_id"] = composant.Id;
+                if (techniques.GetValueOrDefault(composant.Id) is { } tec) foreach (var (cle, valeur) in tec) ligne[cle] = valeur;
+            }
+            lignes.Add(ligne);
         }
         string Json(string mode) => JsonSerializer.Serialize(new Dictionary<string, object> { ["mode"] = mode, ["lignes"] = lignes, ["metres"] = Array.Empty<object>(), ["variables"] = Array.Empty<object>() });
 

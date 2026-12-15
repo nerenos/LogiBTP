@@ -47,7 +47,8 @@ Renvoyer Longueur_profile
   (le bloc de déclaration est le maître de la définition des variables).
 - Types : `chaîne`, `numérique`, `booléen` (alias `bool`). Valeur par défaut sans `=` : `""`, `0`, `Faux`.
 - Sans `local` : **paramètre du métré** → affiché dans la grille, enregistré (`variable_definition`),
-  publié en portée `@` de la ligne (lisible par `{{@MaLargeur}}` dans le libellé et les variables de la ligne).
+  publié en portée `@` de la ligne (lisible par `{{@MaLargeur}}` dans le libellé et les variables de la ligne) ;
+  métré d'un ouvrage : publié en `@@` de l'ouvrage (`{{@@MaLargeur}}`, lu aussi par ses composantes) ; d'une tranche : en `$`.
 - Avec `local` : interne au script, ni affiché ni enregistré.
 - Variable non déclarée utilisée → erreur `VARIABLE_INCONNUE` ; déclarée deux fois → `DECLARATION_DOUBLE`.
 - Toute erreur de script est signalée mais **ne bloque jamais l'enregistrement** (§ 4 bis).

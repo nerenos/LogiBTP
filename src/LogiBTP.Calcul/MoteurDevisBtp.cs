@@ -205,12 +205,13 @@ public sealed partial class MoteurDevisBtp : MoteurDocument<DocumentBtp, Documen
 
     /// <summary>
     /// Script d'un métré : erreurs non bloquantes, libellé calculé, lignes de variables. Ligne null : métré du document
-    /// (variables $$, aucune écriture de donnée) ; tranche : variables publiées en $.
+    /// (variables $$, aucune écriture de donnée) ; tranche : variables publiées en $ ; ouvrage : en @@, lues par ses
+    /// composantes (la portée @@ d'une ligne d'ouvrage commence à lui-même).
     /// </summary>
     private void EvaluerScript(DocumentLigneBtp? l, Metre metre)
     {
         var ligId = l?.LigId;
-        var publication = l is not null && l.LigTylId == TL.Titre ? "$" : null;
+        var publication = l?.LigTylId switch { TL.Titre => "$", TL.Ouvrage => "@@", _ => null };
         var r = ScriptMetre.Evaluer(metre, new ContexteScript
         {
             Resoudre = ResolveurScript(l), Ecrire = (reference, valeur) => EcrireScript(l, reference, valeur), Portees = _portees, LigneId = ligId,

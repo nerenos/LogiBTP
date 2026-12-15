@@ -1,0 +1,166 @@
+{
+  "nom": "Métré d'ouvrage : variables @@ lues par les composantes",
+  "description": "Ouvrage « Grille » (composition de bibliothèque) à métré : Longueur 1,2 et Largeur 1,5 publiées en @@ de l'ouvrage (lignes de variables en portée @@, identifiant 60 gardé alors qu'il était rangé en @), lues par le libellé de l'ouvrage et par ses composantes : cadre 2 × (1,2 + 1,5) = 5,4 × 10 = 54, remplissage 1,2 × 1,5 = 1,8 × 20 = 36. Sous-ouvrage « Renfort » à métré : sa Longueur 2 masque celle de la grille pour ses composantes, la Largeur 1,5 vient de l'ouvrage englobant (barre 2 × 1,5 = 3 × 1 = 3). Ouvrage 93.",
+  "entree": {
+    "document": {
+      "ent_id": 1,
+      "ent_mode_calcul_ouvrage": "V",
+      "ent_precision_montant": 2
+    },
+    "taux_tva": [
+      {
+        "ttv_id": 1,
+        "ttv_code": "T20",
+        "ttv_libelle": "TVA 20 %",
+        "ttv_taux": 20,
+        "ttv_categorie": "N"
+      }
+    ],
+    "lignes": [
+      {
+        "lig_id": 1,
+        "lig_parent_id": null,
+        "lig_ordre": 1,
+        "lig_tyl_id": 2,
+        "lig_libelle_html": "Grille {{@@Longueur}} × {{@@Largeur}}",
+        "lig_tva_id": 1,
+        "lig_qte": 1,
+        "lig_mtr_id": 40
+      },
+      {
+        "lig_id": 2,
+        "lig_parent_id": 1,
+        "lig_ordre": 1,
+        "lig_tyl_id": 3,
+        "lig_libelle_html": "Cadre",
+        "lig_tva_id": 1,
+        "lig_qte_source": "M",
+        "lig_mtr_id": 41,
+        "lig_pa": 10
+      },
+      {
+        "lig_id": 3,
+        "lig_parent_id": 1,
+        "lig_ordre": 2,
+        "lig_tyl_id": 3,
+        "lig_libelle_html": "Remplissage",
+        "lig_tva_id": 1,
+        "lig_qte_source": "M",
+        "lig_mtr_id": 42,
+        "lig_pa": 20
+      },
+      {
+        "lig_id": 4,
+        "lig_parent_id": 1,
+        "lig_ordre": 3,
+        "lig_tyl_id": 2,
+        "lig_libelle_html": "Renfort",
+        "lig_tva_id": 1,
+        "lig_qte": 1,
+        "lig_mtr_id": 43
+      },
+      {
+        "lig_id": 5,
+        "lig_parent_id": 4,
+        "lig_ordre": 1,
+        "lig_tyl_id": 3,
+        "lig_libelle_html": "Barre",
+        "lig_tva_id": 1,
+        "lig_qte_source": "M",
+        "lig_mtr_id": 44,
+        "lig_pa": 1
+      }
+    ],
+    "metres": [
+      {
+        "mtr_id": 40,
+        "mtr_lig_id": 1,
+        "mtr_libelle": "Dimensions",
+        "mtr_script": "Longueur est un numérique = 1.2\nLargeur est un numérique = 1.5"
+      },
+      {
+        "mtr_id": 41,
+        "mtr_lig_id": 2,
+        "mtr_libelle": "Cadre",
+        "mtr_script": "Renvoyer 2 * (@@Longueur + @@Largeur)"
+      },
+      {
+        "mtr_id": 42,
+        "mtr_lig_id": 3,
+        "mtr_libelle": "Remplissage",
+        "mtr_script": "Renvoyer {{@@Longueur}} * {{@@Largeur}}"
+      },
+      {
+        "mtr_id": 43,
+        "mtr_lig_id": 4,
+        "mtr_libelle": "Renfort",
+        "mtr_script": "Longueur est un numérique = 2"
+      },
+      {
+        "mtr_id": 44,
+        "mtr_lig_id": 5,
+        "mtr_libelle": "Barre",
+        "mtr_script": "Renvoyer @@Longueur * @@Largeur"
+      }
+    ],
+    "variables": [
+      {
+        "var_id": 60,
+        "var_lig_id": 1,
+        "var_mtr_id": 40,
+        "var_portee": "@",
+        "var_nom": "Longueur",
+        "var_operation": "=",
+        "var_formule": "1.2",
+        "var_ordre": 1,
+        "var_type": "N"
+      }
+    ]
+  },
+  "attendu": {
+    "erreurs": [],
+    "document": {
+      "ent_total_ht": 93
+    },
+    "metres": {
+      "41": {
+        "mtr_resultat": 5.4
+      },
+      "42": {
+        "mtr_resultat": 1.8
+      },
+      "44": {
+        "mtr_resultat": 3
+      }
+    },
+    "variables": {
+      "60": {
+        "var_portee": "@@",
+        "var_lig_id": 1,
+        "var_mtr_id": 40,
+        "var_valeur": 1.2
+      }
+    },
+    "lignes": {
+      "1": {
+        "lig_pv": 93,
+        "lig_montant_ht": 93,
+        "lig_libelle_affiche": "Grille 1,2 × 1,5"
+      },
+      "2": {
+        "lig_qte_vendue": 5.4,
+        "lig_montant_ht": 54
+      },
+      "3": {
+        "lig_qte_vendue": 1.8,
+        "lig_montant_ht": 36
+      },
+      "4": {
+        "lig_pv": 3
+      },
+      "5": {
+        "lig_qte_vendue": 3
+      }
+    }
+  }
+}
