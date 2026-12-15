@@ -50,7 +50,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
     public const string NoeudPrevisions = "rentabilite/previsions";
     public const string NoeudFacturation = "rentabilite/facturation";
 
-    public override int VersionRegles => 6;
+    public override int VersionRegles => 7;
 
     /// <summary>Règles appliquées (afa_regle), affichées dans la page des faits.</summary>
     public static class Regles
@@ -73,6 +73,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
         public const string Reception = "RECEPTION";
         public const string Retour = "RETOUR";
         public const string EcartPrix = "ECART_PRIX";
+        public const string EcartPrixBorne = "ECART_PRIX_BORNE";
         public const string FactureAchat = "FACTURE_ACHAT";
         public const string FactureSt = "FACTURE_ST";
         public const string PiedAchat = "PIED_ACHAT";
@@ -97,6 +98,18 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
         public const string MaterielSansCout = "MATERIEL_SANS_COUT";
         public const string TacheMateriel = "TACHE_MATERIEL";
         public const string ProduitInterne = "PRODUIT_INTERNE";
+    }
+
+    /// <summary>
+    /// Valeur reçue par un lien réception → facture d'achat : part de la réception (quantité du lien / quantité de la
+    /// réception) × HT de la réception ; réception sans quantité : entière. Une part au-delà de la réception entière
+    /// (quantité du lien dans une autre unité, reprise) est bornée à la réception et signalée.
+    /// </summary>
+    public static (decimal Valeur, bool Borne) ValeurLienReception(decimal qteLien, decimal qteReception, decimal htReception)
+    {
+        if (qteReception == 0) return (htReception, false);
+        var part = qteLien / qteReception;
+        return Math.Abs(part) <= 1 ? (part * htReception, false) : (Math.Sign(part) * htReception, true);
     }
 
     /// <summary>
@@ -672,7 +685,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
                                 evenements.Add((DatePiece(Pieces[Lignes[r.Cible].EntId]), -(unitaire is { } u2 ? r.Qte * u2 : Lignes[r.Cible].Ht), Pieces[Lignes[r.Cible].EntId], Lignes[r.Cible]));
                             break;
                         // Facture liée à la commande et à une réception (remontée à l'origine) : déjà consommée par la réception.
-                        case RolesRentabilite.FactureAchat when ValeurRecue(x) is null:
+                        case RolesRentabilite.FactureAchat when ValeurRecue(x).Valeur is null:
                         case RolesRentabilite.MouvementStock:
                             evenements.Add((DatePiece(px), valeur, px, x));
                             break;
@@ -726,9 +739,9 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
                 var st = p.Role is RolesRentabilite.FactureSt or RolesRentabilite.AvoirSt;
                 var d = DatePiece(p);
                 var s = Signe(p);
-                var recu = ValeurRecue(l);
+                var (recu, borne) = ValeurRecue(l);
                 var montant = recu is { } v ? s * (l.Ht - v) : s * l.Ht;
-                var regle = st ? Regles.FactureSt : recu is null ? Regles.FactureAchat : Regles.EcartPrix;
+                var regle = st ? Regles.FactureSt : recu is null ? Regles.FactureAchat : borne ? Regles.EcartPrixBorne : Regles.EcartPrix;
                 Ajouter(Indicateur.Debourse, st ? Composante.SousTraitance : Composante.Achat, d, p, l, l.NatId, montant, montant * Coef(l.NatId, d), 0, regle, p.Ordre,
                     qte: recu is null ? s * l.Qte : null, unite: l.Unite);
             }
@@ -745,19 +758,24 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
             }
         }
 
-        /// <summary>Valeur des réceptions facturées par une ligne de facture d'achat (au prix de la réception), null sans réception liée.</summary>
-        private decimal? ValeurRecue(LigneSql facture)
+        /// <summary>
+        /// Valeur des réceptions facturées par une ligne de facture d'achat (au prix de la réception), null sans réception liée.
+        /// Un lien ne compte jamais plus que sa réception entière : une quantité de lien hors de proportion (unité différente,
+        /// reprise) est bornée à la réception et signalée (<c>borne</c> : règle ECART_PRIX_BORNE).
+        /// </summary>
+        private (decimal? Valeur, bool Borne) ValeurRecue(LigneSql facture)
         {
             var liens = liensCible[facture.LigId].Where(k => Pieces[Lignes[k.Source].EntId] is { Role: RolesRentabilite.ReceptionAchat, Annule: false }).ToList();
-            if (liens.Count == 0) return null;
-            return liens.Sum(k => Lignes[k.Source] is var r && r.Qte != 0 ? k.Qte / r.Qte * r.Ht : r.Ht);
+            if (liens.Count == 0) return (null, false);
+            var valeurs = liens.Select(k => Lignes[k.Source] is var r ? ValeurLienReception(k.Qte, r.Qte, r.Ht) : default).ToList();
+            return (valeurs.Sum(x => x.Valeur), valeurs.Any(x => x.Borne));
         }
 
         // Montants d'une pièce pour le rapprochement.
         public decimal Part(long ent) => parts.GetValueOrDefault(ent);
         public decimal TotalPied(long ent) => pieds.GetValueOrDefault(ent, []).Sum(x => x.Ht);
         public decimal Recu(long ent) =>
-            vendues.GetValueOrDefault(ent, []).Where(l => ChantierDe(l, Pieces[ent]) == chantier).Sum(l => ValeurRecue(l) ?? 0);
+            vendues.GetValueOrDefault(ent, []).Where(l => ChantierDe(l, Pieces[ent]) == chantier).Sum(l => ValeurRecue(l).Valeur ?? 0);
 
         // ------------------------------------------------------------- pointages, stock, matériel, planning
 
