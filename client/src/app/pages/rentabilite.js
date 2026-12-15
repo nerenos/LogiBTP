@@ -8,6 +8,7 @@ import { choisirPersonne } from '@logibtp/annuaire/ui';
 import { TYPE_FICHE, ROLE_RENTABILITE, ROLE_RELANCE, urlFiche, urlDocument } from '../codes.js';
 import { api } from '../api.js';
 import { champRattachement } from '../structure/selection.js';
+import { gabaritPanneau, brancherPanneau } from '../panneau-lateral.js';
 
 // Module Rentabilité, lot 1 (ANALYSE-MODULE-ANALYSE.md § 7, § 8, § 10) : choix d'un chantier, Détail d'un chantier et de
 // ses ordres (natures, total en haut, montants anormaux en rouge), faits d'un chiffre (double-clic, Ctrl : nouvelle
@@ -88,36 +89,42 @@ export class PageRentabilite extends PageBase {
     this.vue = enregistre?.vue ? this.vues.find((v) => v.id === enregistre.vue) ?? null : defaut ?? null;
     this.p = parametresVue(enregistre?.parametres ?? this.vue?.parametres);
     const admin = this.app.estAdmin();
-    this.conteneur.innerHTML = `<div class="page-parametres page-rentabilite"><div class="entete-page"><h1 class="page-titre">${iconeHtml('rentabilite_detail')} ${texteHtml('rentabilite_btp.routes.accueil')}</h1>
+    // Liste sur toute la hauteur (en-têtes et première colonne figés dans sa zone de défilement) ; vue, période,
+    // affichage et filtres dans le panneau latéral réductible (état et largeur gardés dans le navigateur).
+    this.conteneur.innerHTML = `<div class="page-parametres page-rentabilite page-rentabilite-liste page-avec-panneau"><div class="entete-page"><h1 class="page-titre">${iconeHtml('rentabilite_detail')} ${texteHtml('rentabilite_btp.routes.accueil')}</h1>
         <div class="barre-outils">
-          <div class="groupe-outils"><span data-vue></span>
-            <button type="button" data-enregistrer-vue title="${texteHtml('rentabilite_btp.liste.vue_enregistrer_titre')}">${iconeHtml('rentabilite_btp_vue_enregistrer')}</button>
-            <button type="button" data-supprimer-vue title="${texteHtml('rentabilite_btp.liste.vue_supprimer')}">${iconeHtml('rentabilite_btp_vue_supprimer')}</button></div>
           <div class="groupe-outils">
-            <button type="button" data-deplier title="${texteHtml('rentabilite_btp.liste.deplier_titre')}">${iconeHtml('rentabilite_deplier')} ${texteHtml('rentabilite_btp.liste.deplier')}</button>
-            <button type="button" data-replier title="${texteHtml('rentabilite_btp.liste.replier_titre')}">${iconeHtml('rentabilite_replier')}</button></div>
+            <button type="button" data-deplier-tout title="${texteHtml('rentabilite_btp.liste.deplier_titre')}">${iconeHtml('rentabilite_deplier')} ${texteHtml('rentabilite_btp.liste.deplier')}</button>
+            <button type="button" data-replier-tout title="${texteHtml('rentabilite_btp.liste.replier_titre')}">${iconeHtml('rentabilite_replier')}</button></div>
           <div class="groupe-outils">
             <button type="button" data-controle title="${texteHtml('rentabilite_btp.liste.controle_titre')}" disabled>${iconeHtml('rentabilite_btp_controle')} ${texteHtml('rentabilite_btp.liste.controle')}</button>
             <button type="button" data-csv title="${texteHtml('rentabilite_btp.liste.csv_titre')}">${iconeHtml('rentabilite_btp_csv')}</button>
             <a class="bouton" href="/rentabilite/facturation" title="${texteHtml('rentabilite_btp.facturation.lien_titre')}">${iconeHtml('rentabilite_facturation')} ${texteHtml('rentabilite_btp.facturation.lien')}</a>
             ${admin ? `<button type="button" data-tout title="${texteHtml('rentabilite_btp.accueil.tout_titre')}">${iconeHtml('rentabilite_btp_recalculer')} ${texteHtml('rentabilite_btp.accueil.tout')}</button>` : ''}</div>
         </div></div>
-      <p class="ligne">
-        <label title="${texteHtml('rentabilite_btp.liste.periode_titre')}">${texteHtml('rentabilite_btp.liste.du')} <input type="text" size="10" data-du></label>
-        <label title="${texteHtml('rentabilite_btp.liste.periode_titre')}">${texteHtml('rentabilite_btp.liste.au')} <input type="text" size="10" data-au></label>
-        ${Object.values(RACCOURCI_PERIODE).map((r) => `<button type="button" class="lien" data-raccourci="${r}">${texteHtml(`rentabilite_btp.liste.raccourcis.${r}`)}</button>`).join(' ')}
-      </p>
-      <p class="ligne">
-        <label>${texteHtml('rentabilite_btp.liste.niveau')} <span data-niveau></span></label>
-        <label data-zone-cout hidden>${texteHtml('rentabilite_btp.chantier.cout')} <span data-cout></span></label>
-        <label>${texteHtml('rentabilite_btp.liste.arrondi')} <span data-arrondi></span></label>
-        <label title="${texteHtml('rentabilite_btp.liste.exclus_titre')}"><input type="checkbox" data-exclus> ${texteHtml('rentabilite_btp.liste.exclus')}</label>
-        <label><input type="checkbox" data-clos> ${texteHtml('rentabilite_btp.liste.clos')}</label>
-        <span data-choix title="${texteHtml('rentabilite_btp.liste.choix_titre')}"></span>
-      </p>
-      <p class="aide" data-file></p>
-      <div class="rentabilite-zone-liste" data-liste></div>
-      <p class="aide">${texteHtml('rentabilite_btp.liste.aide')}</p></div>`;
+      ${gabaritPanneau('rentabiliteParametres', { titre: texteHtml('rentabilite_btp.liste.panneau_titre'), objet: texte('rentabilite_btp.liste.panneau_objet'), largeur: 300, iconeDeplier: 'rentabilite_btp_parametres' })}</div>`;
+    this.conteneur.querySelector('.panneau-lateral-liste').innerHTML = `<div class="rentabilite-parametres">
+        <fieldset><legend>${texteHtml('rentabilite_btp.liste.vue')}</legend>
+          <div class="rentabilite-parametres-ligne"><span data-vue></span>
+            <button type="button" class="bouton-icone" data-enregistrer-vue title="${texteHtml('rentabilite_btp.liste.vue_enregistrer_titre')}" aria-label="${texteHtml('rentabilite_btp.liste.vue_enregistrer_titre')}">${iconeHtml('rentabilite_btp_vue_enregistrer')}</button>
+            <button type="button" class="bouton-icone" data-supprimer-vue title="${texteHtml('rentabilite_btp.liste.vue_supprimer')}" aria-label="${texteHtml('rentabilite_btp.liste.vue_supprimer')}">${iconeHtml('rentabilite_btp_vue_supprimer')}</button></div></fieldset>
+        <fieldset><legend>${texteHtml('rentabilite_btp.liste.periode')}</legend>
+          <label title="${texteHtml('rentabilite_btp.liste.periode_titre')}"><span>${texteHtml('rentabilite_btp.liste.du')}</span> <input type="text" size="10" data-du></label>
+          <label title="${texteHtml('rentabilite_btp.liste.periode_titre')}"><span>${texteHtml('rentabilite_btp.liste.au')}</span> <input type="text" size="10" data-au></label>
+          <div class="rentabilite-raccourcis">${Object.values(RACCOURCI_PERIODE).map((r) => `<button type="button" class="lien" data-raccourci="${r}">${texteHtml(`rentabilite_btp.liste.raccourcis.${r}`)}</button>`).join('')}</div></fieldset>
+        <fieldset><legend>${texteHtml('rentabilite_btp.liste.affichage')}</legend>
+          <label><span>${texteHtml('rentabilite_btp.liste.niveau')}</span> <span data-niveau></span></label>
+          <label data-zone-cout hidden><span>${texteHtml('rentabilite_btp.chantier.cout')}</span> <span data-cout></span></label>
+          <label><span>${texteHtml('rentabilite_btp.liste.arrondi')}</span> <span data-arrondi></span></label></fieldset>
+        <fieldset><legend>${texteHtml('rentabilite_btp.liste.filtres')}</legend>
+          <label class="rentabilite-case" title="${texteHtml('rentabilite_btp.liste.exclus_titre')}"><input type="checkbox" data-exclus> ${texteHtml('rentabilite_btp.liste.exclus')}</label>
+          <label class="rentabilite-case"><input type="checkbox" data-clos> ${texteHtml('rentabilite_btp.liste.clos')}</label></fieldset>
+        <fieldset><legend>${texteHtml('rentabilite_btp.liste.choix')}</legend>
+          <span data-choix title="${texteHtml('rentabilite_btp.liste.choix_titre')}"></span></fieldset>
+        <p class="aide">${texteHtml('rentabilite_btp.liste.aide')}</p></div>`;
+    this.conteneur.querySelector('[data-legende]').innerHTML = '<span class="aide" data-file></span>';
+    this.conteneur.querySelector('.panneau-detail').innerHTML = '<div class="rentabilite-zone-liste" data-tableau></div>';
+    brancherPanneau(this.conteneur);
     const $ = (s) => this.conteneur.querySelector(s);
     this.#rendreVues();
     const niveau = creerCombo({ options: Object.values(NIVEAU_LISTE).map((n) => ({ valeur: n, libelle: texte(`rentabilite_btp.liste.niveaux.${n}`) })), valeur: this.p.niveau, vide: false });
@@ -155,7 +162,7 @@ export class PageRentabilite extends PageBase {
       type: TYPE_FICHE.CHANTIER, refs, valeur: null, titre: texte('rentabilite_btp.accueil.chantier'),
       choisir: (id) => { if (id) this.app.naviguer(`/rentabilite/chantier/${id}`); },
     }));
-    this.tableau = new TableauListe($('[data-liste]'), {
+    this.tableau = new TableauListe($('[data-tableau]'), {
       selection: this.selection,
       ouvrirDetail: (id, nouvelle) => this.app.naviguer(this.#urlDetail(id), { nouvelleFenetre: nouvelle }),
       ouvrirChangements: (id, nouvelle) => this.app.naviguer(`/rentabilite/changements/${id}`, { nouvelleFenetre: nouvelle }),
@@ -165,8 +172,8 @@ export class PageRentabilite extends PageBase {
       },
       selectionModifiee: (s) => { $('[data-controle]').disabled = !s.size; },
     });
-    $('[data-deplier]').addEventListener('click', () => this.tableau.ouvrirJusqua('chantier'));
-    $('[data-replier]').addEventListener('click', () => this.tableau.ouvrirJusqua(null));
+    $('[data-deplier-tout]').addEventListener('click', () => this.tableau.ouvrirJusqua('chantier'));
+    $('[data-replier-tout]').addEventListener('click', () => this.tableau.ouvrirJusqua(null));
     $('[data-controle]').addEventListener('click', async () => {
       try {
         const r = await api.rentabilite.controler([...this.selection]);
@@ -214,7 +221,7 @@ export class PageRentabilite extends PageBase {
   }
 
   async #charger() {
-    const zone = this.conteneur.querySelector('[data-liste]');
+    const zone = this.conteneur.querySelector('[data-tableau]');
     try {
       this.donnees = await api.rentabilite.liste({ du: this.p.du, au: this.p.au, exclus: this.p.exclus, clos: this.p.clos });
     } catch (e) { this.app.erreur(e); zone.innerHTML = ''; return; }

@@ -7,18 +7,19 @@ import { texteHtml, iconeHtml } from '@logibtp/socle/dictionnaire';
 /**
  * Présentation de référence du module (synthèse) : corps à panneau latéral. Panneau à gauche (barre : titre, filtres,
  * actions à droite et « pour réduire ; liste ; légende fixée en bas), séparateur à glisser (largeur), bouton 👥 quand il
- * est réduit, détail à droite. Préférences `<cle>Reduite` et `<cle>Largeur` (navigateur).
+ * est réduit, détail à droite. Préférences `<cle>Reduite` et `<cle>Largeur` (navigateur). Options : `largeur` initiale (px),
+ * `iconeDeplier` (icône du bouton quand le panneau est réduit).
  */
-export function gabaritPanneau(cle, { titre, objet, filtres = '', actions = '' }) {
+export function gabaritPanneau(cle, { titre, objet, filtres = '', actions = '', largeur = 560, iconeDeplier = 'navigation_btp_panneau_deplier' }) {
   const prefs = lirePreferences();
   const reduit = prefs[`${cle}Reduite`] ?? window.matchMedia('(max-width: 900px)').matches;
   return `<div class="corps-panneau${reduit ? ' panneau-reduit' : ''}" data-panneau="${cle}">
-      <aside class="panneau-lateral" style="width: ${Number(prefs[`${cle}Largeur`]) || 560}px">
+      <aside class="panneau-lateral" style="width: ${Number(prefs[`${cle}Largeur`]) || largeur}px">
         <div class="panneau-lateral-barre"><b>${titre}</b> ${filtres}
           <span class="panneau-actions">${actions}<button type="button" class="bouton-icone" data-replier title="${texteHtml('navigation_btp.panneau_lateral.reduire', { objet })}" aria-label="${texteHtml('navigation_btp.panneau_lateral.reduire', { objet })}">${iconeHtml('navigation_btp_panneau_replier')}</button></span></div>
         <div data-corrections></div><div data-liste class="panneau-lateral-liste"></div><div class="panneau-legende" data-legende></div></aside>
       <div class="panneau-separateur" data-separateur title="${texteHtml('navigation_btp.panneau_lateral.separateur')}"></div>
-      <button type="button" class="bouton-icone panneau-deplier" data-deplier title="${texteHtml('navigation_btp.panneau_lateral.afficher', { objet })}" aria-label="${texteHtml('navigation_btp.panneau_lateral.afficher', { objet })}">${iconeHtml('navigation_btp_panneau_deplier')}</button>
+      <button type="button" class="bouton-icone panneau-deplier" data-deplier title="${texteHtml('navigation_btp.panneau_lateral.afficher', { objet })}" aria-label="${texteHtml('navigation_btp.panneau_lateral.afficher', { objet })}">${iconeHtml(iconeDeplier)}</button>
       <div data-detail class="panneau-detail"></div></div>`;
 }
 

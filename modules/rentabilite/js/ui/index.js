@@ -212,21 +212,23 @@ export class TableauListe {
     if (!this.#racine.enfants.length) { this.#zone.innerHTML = `<p class="aide">${texteHtml('rentabilite.liste.aucun')}</p>`; return; }
     this.#lignes = lignesListe(this.#racine, this.#ouverts);
     const sel = this.#o.selection;
-    const tete = COLONNES_LISTE.map((c) => `<th class="montant rentabilite-colonne-${c.teinte}" title="${echapper(infoColonne(c))}">${echapper(libelleColonne(c))}</th>`).join('');
+    const tete = COLONNES_LISTE.map((c) => `<th scope="col" class="montant rentabilite-colonne-${c.teinte}" title="${echapper(infoColonne(c))}">${echapper(libelleColonne(c))}</th>`).join('');
     const ligne = (l, i) => {
       const bascule = l.feuille ? '<span class="rentabilite-bascule"></span>'
         : `<button type="button" class="rentabilite-bascule" data-basculer="${i}" title="${echapper(texte(l.ouvert ? 'rentabilite.liste.replier' : 'rentabilite.liste.deplier'))}">${iconeHtml(l.ouvert ? 'rentabilite_replier' : 'rentabilite_deplier')}</button>`;
       const coche = l.type === 'chantier' ? `<input type="checkbox" data-cocher="${l.chantier}"${sel.has(l.chantier) ? ' checked' : ''} title="${echapper(texte('rentabilite.liste.selection'))}">` : '';
       const libelle = l.type === 'chantier'
-        ? `<a href="#" data-detail="${l.chantier}" title="${echapper(texte('rentabilite.liste.ouvrir_detail'))}">${echapper(l.libelle)}</a>`
-        : echapper(l.libelle);
+        ? `<a href="#" class="rentabilite-libelle" data-detail="${l.chantier}" title="${echapper(`${l.libelle}\n${texte('rentabilite.liste.ouvrir_detail')}`)}">${echapper(l.libelle)}</a>`
+        : `<span class="rentabilite-libelle" title="${echapper(l.libelle)}">${echapper(l.libelle)}</span>`;
+      const etat = this.#etat(l);
+      // Arbre : retrait par profondeur, bascule puis case à cocher puis libellé, tous alignés à gauche de la colonne figée.
       return `<tr class="rentabilite-ligne-${l.type}" data-i="${i}">
-        <th scope="row" style="--profondeur:${l.profondeur}">${coche}${bascule}${libelle} ${this.#etat(l)}</th>
+        <th scope="row"><div class="rentabilite-arbre" style="--profondeur:${l.profondeur}">${bascule}${coche}${libelle}${etat ? `<span class="rentabilite-marques">${etat}</span>` : ''}</div></th>
         ${COLONNES_LISTE.map((c) => this.#cellule(l, c)).join('')}</tr>`;
     };
     const total = this.#racine;
     this.#zone.innerHTML = `<table class="rentabilite-liste tableau-compact">
-      <thead><tr><th>${texteHtml('rentabilite.liste.origine')}</th>${tete}</tr></thead>
+      <thead><tr><th scope="col">${texteHtml('rentabilite.liste.origine')}</th>${tete}</tr></thead>
       <tbody>${this.#lignes.map(ligne).join('')}</tbody>
       <tfoot><tr class="rentabilite-ligne-total"><th scope="row">${echapper(total.libelle)}</th>${COLONNES_LISTE.map((c) => this.#cellule(total, c)).join('')}</tr></tfoot>
     </table>`;
