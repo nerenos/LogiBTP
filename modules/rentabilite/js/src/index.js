@@ -8,3 +8,4 @@ export { LIGNES_RESULTATS, blocResultats } from './resultats.js';
 export { margeChantier } from './marge.js';
 export { montantPrevu, controlerFacturation, comparerFacturation, moisDe, moisEntre } from './facturation.js';
 export { seriesEvolution, echelle } from './evolution.js';
+export { NIVEAUX_FAITS_DEFAUT, niveauxFaits, arbreFaits } from './faits.js';

@@ -9377,7 +9377,15 @@
       "titre": "Faits {{code}}",
       "fenetre": "Ouvrir dans une nouvelle fenêtre",
       "jusquau": "jusqu'au {{date}}",
-      "depuis": "depuis le {{date}}"
+      "depuis": "depuis le {{date}}",
+      "origine": {
+        "chantier": "Chantier",
+        "colonne": "Origine",
+        "ligne": "Ligne",
+        "ordre": "Ordre",
+        "regle": "Règle",
+        "periode": "Période"
+      }
     },
     "rapprochement": {
       "aide": "Pour chaque pièce ou source : le total qu'elle montre et la somme des faits qu'elle a produits. Un écart signale un oubli ou une règle à revoir.",

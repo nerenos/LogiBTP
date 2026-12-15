@@ -161,3 +161,25 @@ dialog.rentabilite-prevision-saisie { width: min(620px, calc(100vw - 32px)); }
 .rentabilite-bulle { position: absolute; z-index: 2; padding: 0.4em 0.6em; background: var(--surface); color: var(--texte); border: 1px solid var(--bord);
   border-radius: 6px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rentabilite-graphique-tableau summary { cursor: pointer; color: var(--discret); font-size: 0.9em; }
+
+/* Page des faits : origine du chiffre en en-tête (colonne choisie à la couleur de son indicateur), parcours hiérarchique
+   (étapes au choix et dans l'ordre voulu, chacune passable), lignes de détail en retrait sous leur dernière étape. */
+.rentabilite-origine { display: flex; flex-wrap: wrap; gap: 0.3em 1.4em; margin: 0; align-items: baseline; }
+.rentabilite-origine > div { display: flex; gap: 0.4em; align-items: baseline; }
+.rentabilite-origine dt { color: var(--discret); font-size: 0.85em; }
+.rentabilite-origine dd { margin: 0; font-weight: 600; }
+.rentabilite-pastille-colonne { display: inline-block; padding: 0.05em 0.5em; border-radius: 0.3rem; }
+.rentabilite-etapes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.4em; margin-bottom: 0.4em; }
+.rentabilite-etape { display: inline-flex; align-items: center; gap: 0.15em; padding: 0.1em 0.3em; border: 1px solid var(--bord); border-radius: 0.3rem; background: var(--surface); }
+.rentabilite-etape label { display: inline-flex; align-items: center; gap: 0.25em; white-space: nowrap; }
+.rentabilite-etape-passee label { color: var(--discret); text-decoration: line-through; }
+.rentabilite-etape-fleche { color: var(--discret); }
+.rentabilite-etapes-actions { margin-left: auto; display: inline-flex; gap: 0.3em; }
+.rentabilite-faits-arbre th[scope="row"] { text-align: left; font-weight: 600; }
+.rentabilite-faits-arbre .rentabilite-niveau-nom { margin-right: 0.3em; }
+.rentabilite-faits-arbre .rentabilite-niveau-1 th, .rentabilite-faits-arbre .rentabilite-niveau-1 td,
+.rentabilite-faits-arbre .rentabilite-niveau-2 th, .rentabilite-faits-arbre .rentabilite-niveau-2 td,
+.rentabilite-faits-arbre .rentabilite-niveau-3 th, .rentabilite-faits-arbre .rentabilite-niveau-3 td { background: var(--surface); }
+.rentabilite-faits-arbre td.rentabilite-retrait { padding-left: calc(0.3em + 1.6em + var(--profondeur, 0) * 1em); white-space: nowrap; }
+table.rentabilite-faits-arbre thead th { position: sticky; top: 0; z-index: 2; box-shadow: inset 0 -1px 0 var(--bord); }
+.rentabilite-faits-arbre tfoot th, .rentabilite-faits-arbre tfoot td { position: sticky; bottom: 0; z-index: 2; background: var(--rentabilite-total-fond); box-shadow: inset 0 1px 0 var(--bord); }

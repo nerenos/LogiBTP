@@ -2,8 +2,8 @@ import { texte, texteHtml, icone, iconeHtml, pluriel } from '@logibtp/socle/dict
 import { PageBase } from '@logibtp/navigation';
 import { echapper, creerCombo, champDate, formatNombre, formatDate, formatDateHeure, lireStockage, ecrireStockage, confirmer, saisir, ouvrirDialogue, telechargerCsv } from '@logibtp/socle/ui';
 import { aujourdhui, Dz, ACTION_DROIT } from '@logibtp/socle';
-import { COUT, COLONNES_DETAIL, COLONNES_PREVISION, INDICATEUR, COLONNES_LISTE, NIVEAU_LISTE, RACCOURCI_PERIODE, BORNE_PERIODE, ERREUR_PERIODE, lirePeriode, controlerPeriode, raccourciPeriode } from '@logibtp/rentabilite';
-import { TableauDetail, TableauFaits, TableauListe, TableauResultats, PanneauPrevisions, PanneauFacturation, TableauFacturationListe, GraphiquesEvolution } from '@logibtp/rentabilite/ui';
+import { COUT, COLONNES_DETAIL, COLONNES_PREVISION, COLONNES_HEURES, INDICATEUR, COLONNES_LISTE, SOURCE_FAIT, NIVEAU_LISTE, RACCOURCI_PERIODE, BORNE_PERIODE, ERREUR_PERIODE, lirePeriode, controlerPeriode, raccourciPeriode } from '@logibtp/rentabilite';
+import { TableauDetail, TableauFaits, ArbreFaits, TableauListe, TableauResultats, PanneauPrevisions, PanneauFacturation, TableauFacturationListe, GraphiquesEvolution } from '@logibtp/rentabilite/ui';
 import { choisirPersonne } from '@logibtp/annuaire/ui';
 import { TYPE_FICHE, ROLE_RENTABILITE, ROLE_RELANCE, urlFiche, urlDocument } from '../codes.js';
 import { api } from '../api.js';
@@ -17,6 +17,7 @@ import { gabaritPanneau, brancherPanneau } from '../panneau-lateral.js';
 const CLE_COUT = 'rentabiliteCout';
 const CLE_HEURES = 'rentabiliteHeures';
 const CLE_PREVU = 'rentabilitePrevu';
+const CLE_NIVEAUX_FAITS = 'rentabiliteFaitsNiveaux';
 const NOEUD_PREVISIONS = 'rentabilite/previsions';
 const NOEUD_FACTURATION = 'rentabilite/facturation';
 const montant = (v) => formatNombre(v, 2);
@@ -649,9 +650,9 @@ export class PageRentabiliteFaits extends PageBase {
     this.titre = texte('rentabilite_btp.routes.faits');
     const r = this.requete;
     this.annulees = false;
-    this.conteneur.innerHTML = `<div class="page-parametres page-rentabilite"><div class="entete-page"><h1 class="page-titre" data-titre>${iconeHtml('rentabilite_faits')} ${texteHtml('rentabilite_btp.routes.faits')}</h1>
+    this.conteneur.innerHTML = `<div class="page-parametres page-rentabilite page-rentabilite-faits"><div class="entete-page"><h1 class="page-titre" data-titre>${iconeHtml('rentabilite_faits')} ${texteHtml('rentabilite_btp.routes.faits')}</h1>
         <div class="barre-outils"><div class="groupe-outils"><button type="button" data-fenetre title="${texteHtml('rentabilite_btp.faits.fenetre')}">${iconeHtml('rentabilite_nouvelle_fenetre')}</button></div></div></div>
-      <p class="aide" data-filtre></p>
+      <dl class="rentabilite-origine" data-filtre></dl>
       <p class="ligne"><label><input type="checkbox" data-annulees> ${texteHtml('rentabilite.faits.annulees')}</label></p>
       <div data-faits></div></div>`;
     this.conteneur.querySelector('[data-fenetre]').addEventListener('click', () => this.app.naviguer(this.urlCourante(), { nouvelleFenetre: true }));
@@ -664,28 +665,50 @@ export class PageRentabiliteFaits extends PageBase {
     const c = d.chantier;
     this.titre = texte('rentabilite_btp.faits.titre', { code: c.code });
     this.conteneur.querySelector('[data-titre]').innerHTML = `${iconeHtml('rentabilite_faits')} ${texteHtml('rentabilite_btp.faits.titre', { code: c.code })}`;
-    const colonne = r.colonne ? texte(`rentabilite.colonnes.${r.colonne}.libelle`) : (r.indicateur ?? '').split(',').filter(Boolean).map((i) => texte(`rentabilite.indicateurs.${i}`)).join(', ');
-    this.conteneur.querySelector('[data-filtre]').innerHTML = [
-      `<a href="/rentabilite/chantier/${Number(c.id)}">${iconeHtml('rentabilite_detail')} ${echapper(c.code)} ${echapper(c.libelle ?? '')}</a>`,
-      colonne ? echapper(colonne) : '', r.ligne ? echapper(r.ligne) : '', r.regle ? texteHtml(`rentabilite_btp.regles.${r.regle}`) : '',
-      r.du ? texteHtml('rentabilite_btp.faits.depuis', { date: formatDate(r.du) }) : '',
-      r.au ? texteHtml('rentabilite_btp.faits.jusquau', { date: formatDate(r.au) }) : '',
-    ].filter(Boolean).join(' · ');
-    this.#rendre();
-  }
-
-  #rendre() {
-    const d = this.donnees;
-    if (!d) return;
+    this.conteneur.querySelector('[data-filtre]').innerHTML = this.#origineHtml(r, d);
+    let niveaux = null;
+    try { niveaux = JSON.parse(lireStockage(CLE_NIVEAUX_FAITS, 'null')); } catch { niveaux = null; }
     const natures = new Map(d.natures.map((n) => [n.id, `${n.code} – ${n.libelle}`]));
     const ordres = new Map(d.ordres.map((o) => [o.id, o.numero ?? `#${o.id}`]));
-    new TableauFaits(this.conteneur.querySelector('[data-faits]'), {
-      annulees: this.annulees, voirCouts: d.voir_couts,
+    // Tiers d'un fait : celui de sa pièce (fournisseur, sous-traitant, client), sinon le salarié ou l'engin pointé.
+    const ressources = new Set([SOURCE_FAIT.POINTAGE, SOURCE_FAIT.POINTAGE_MATERIEL]);
+    this.arbre = new ArbreFaits(this.conteneur.querySelector('[data-faits]'), {
+      niveaux, voirCouts: d.voir_couts,
       libelleRegle: (code) => texte(`rentabilite_btp.regles.${code}`),
       libelleNature: (id) => (id === null || id === undefined ? texte('rentabilite.detail.non_ventile') : natures.get(id) ?? ''),
       libelleOrdre: (id) => (id === null || id === undefined ? '' : ordres.get(id) ?? ''),
+      tiers: (f, p) => p?.tiers || (ressources.has(f.afa_source_type) ? f.afa_libelle ?? '' : ''),
       ouvrirPiece: (id, nouvelle) => this.app.naviguer(urlDocument(id), { nouvelleFenetre: nouvelle }),
-    }).rendre(d);
+      niveauxModifies: (n) => ecrireStockage(CLE_NIVEAUX_FAITS, JSON.stringify(n)),
+    });
+    this.#rendre();
+  }
+
+  /** Origine du chiffre dans l'en-tête : chantier, colonne choisie (à la couleur de son indicateur), ligne, ordre, période. */
+  #origineHtml(r, d) {
+    const c = d.chantier;
+    const code = r.colonne ?? '';
+    const col = [...COLONNES_LISTE, ...COLONNES_PREVISION, ...COLONNES_HEURES].find((x) => x.code === code);
+    const colonne = code ? texte(`rentabilite.colonnes.${code}.libelle`) : (r.indicateur ?? '').split(',').filter(Boolean).map((i) => texte(`rentabilite.indicateurs.${i}`)).join(', ');
+    const teinte = col ? (col.prevision ? 'prevu' : col.teinte) : null;
+    const ordre = r.ordre === undefined || r.ordre === null || r.ordre === '' ? null
+      : Number(r.ordre) === 0 ? texte('rentabilite_btp.chantier.sans_ordre')
+        : (() => { const o = d.ordres.find((x) => String(x.id) === String(r.ordre)); return o ? `${o.numero ?? `#${o.id}`} ${o.libelle ?? ''}`.trim() : `#${r.ordre}`; })();
+    const periode = [r.du ? texte('rentabilite_btp.faits.depuis', { date: formatDate(r.du) }) : '', r.au ? texte('rentabilite_btp.faits.jusquau', { date: formatDate(r.au) }) : ''].filter(Boolean).join(' ');
+    const element = (cle, valeur) => (valeur ? `<div><dt>${texteHtml(`rentabilite_btp.faits.origine.${cle}`)}</dt><dd>${valeur}</dd></div>` : '');
+    return [
+      element('chantier', `<a href="/rentabilite/chantier/${Number(c.id)}">${iconeHtml('rentabilite_detail')} ${echapper(c.code)} ${echapper(c.libelle ?? '')}</a>`),
+      element('colonne', colonne ? `<span class="rentabilite-pastille-colonne${teinte ? ` rentabilite-colonne-${teinte}` : ''}"${col ? ` title="${echapper(texte(`rentabilite.colonnes.${code}.info`))}"` : ''}>${echapper(colonne)}</span>` : ''),
+      element('ligne', r.ligne ? echapper(r.ligne) : ''),
+      element('ordre', ordre ? echapper(ordre) : ''),
+      element('regle', r.regle ? texteHtml(`rentabilite_btp.regles.${r.regle}`) : ''),
+      element('periode', periode ? echapper(periode) : ''),
+    ].join('');
+  }
+
+  #rendre() {
+    if (!this.donnees || !this.arbre) return;
+    this.arbre.rendre(this.donnees, { annulees: this.annulees });
   }
 }
 

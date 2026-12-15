@@ -1,13 +1,14 @@
 // Module Rentabilité, interface (ANALYSE-MODULE-ANALYSE.md § 7, § 8) : tableau du Détail (bandes de couleur par
 // indicateur, total en haut, montants anormaux en rouge, double-clic = faits du chiffre) et tableau des faits regroupés par
 // pièce. Composants sans métier : l'application fournit les agrégats, les natures, les faits et l'ouverture d'une pièce.
-import { texte, texteHtml, iconeHtml } from '@logibtp/socle/dictionnaire';
+import { texte, texteHtml, iconeHtml, pluriel } from '@logibtp/socle/dictionnaire';
 import { Dz } from '@logibtp/socle';
 import { formatNombre, formatDate, formatDateHeure, echapper, celluleCsv } from '@logibtp/socle/ui';
 import { COLONNES_DETAIL, COLONNES_HEURES, COLONNES_PREVISION, COUT, lignesDetail, anomalie, libelleColonne, infoColonne, regrouperFaits } from '../src/indicateurs.js';
 import { COLONNES_LISTE, arbreListe, lignesListe, clesJusqua, arrondiAffiche } from '../src/liste.js';
 import { NIVEAU_LISTE } from '../src/codes.js';
 import { blocResultats } from '../src/resultats.js';
+import { arbreFaits, niveauxFaits } from '../src/faits.js';
 
 const montant = (v, decimales = 2) => formatNombre(v?.toString?.() ?? v, decimales);
 /** Écart à la référence (contrôle ou photo) sous le chiffre, avec la valeur de référence en bulle. */
@@ -280,6 +281,133 @@ export class TableauListe {
       ...tout.map(ligne),
       ligne({ ...this.#racine, profondeur: 0 }),
     ];
+  }
+}
+
+/**
+ * Parcours hiérarchique des faits d'un chiffre (page des faits) : étapes au choix (nature, type de pièce, tiers, pièce),
+ * dans l'ordre voulu, chacune passable, puis le détail des lignes ; chaque étape dépliable avec ses totaux. options :
+ * { niveaux ([{ code, actif }]), annulees, voirCouts, ouvrirPiece(entId, nouvelleFenetre), libelleRegle(code),
+ * libelleNature(id), libelleOrdre(id), tiers(fait, piece), niveauxModifies(niveaux) }.
+ */
+export class ArbreFaits {
+  #zone;
+  #o;
+  #donnees = null;
+  #fermes = new Set();
+
+  constructor(zone, options = {}) {
+    this.#zone = zone;
+    this.#o = { niveaux: null, annulees: false, voirCouts: true, ouvrirPiece: () => {}, libelleRegle: (c) => c, libelleNature: () => '', libelleOrdre: () => '',
+      tiers: (f, p) => p?.tiers ?? '', niveauxModifies: () => {}, ...options };
+    this.#o.niveaux = niveauxFaits(this.#o.niveaux);
+  }
+
+  /** donnees : { faits, pieces, masques } du serveur. */
+  rendre(donnees, options = {}) {
+    if (donnees) this.#donnees = donnees;
+    Object.assign(this.#o, options);
+    this.#o.niveaux = niveauxFaits(this.#o.niveaux);
+    this.#dessiner();
+  }
+
+  #barre() {
+    const n = this.#o.niveaux;
+    const etapes = n.map((x, i) => {
+      const nom = texte(`rentabilite.faits.niveaux.${x.code}`);
+      return `<span class="rentabilite-etape${x.actif ? '' : ' rentabilite-etape-passee'}" data-etape="${x.code}">
+        <button type="button" class="bouton-icone" data-avant="${i}"${i === 0 ? ' disabled' : ''} title="${echapper(texte('rentabilite.faits.niveau_avant', { niveau: nom }))}" aria-label="${echapper(texte('rentabilite.faits.niveau_avant', { niveau: nom }))}">${iconeHtml('rentabilite_avant')}</button>
+        <label title="${echapper(texte('rentabilite.faits.niveau_actif', { niveau: nom }))}"><input type="checkbox" data-actif="${i}"${x.actif ? ' checked' : ''}> ${echapper(nom)}</label>
+        <button type="button" class="bouton-icone" data-apres="${i}"${i === n.length - 1 ? ' disabled' : ''} title="${echapper(texte('rentabilite.faits.niveau_apres', { niveau: nom }))}" aria-label="${echapper(texte('rentabilite.faits.niveau_apres', { niveau: nom }))}">${iconeHtml('rentabilite_apres')}</button></span>`;
+    }).join(`<span class="rentabilite-etape-fleche" aria-hidden="true">›</span>`);
+    return `<div class="rentabilite-etapes" role="group" aria-label="${texteHtml('rentabilite.faits.niveaux_titre')}" title="${texteHtml('rentabilite.faits.niveaux_aide')}">
+      <b>${texteHtml('rentabilite.faits.niveaux_titre')}</b> ${etapes}<span class="rentabilite-etape-fleche" aria-hidden="true">›</span><span class="rentabilite-etape">${texteHtml('rentabilite.faits.ligne')}</span>
+      <span class="rentabilite-etapes-actions"><button type="button" data-tout-deplier>${iconeHtml('rentabilite_replier')} ${texteHtml('rentabilite.faits.tout_deplier')}</button>
+      <button type="button" data-tout-replier>${iconeHtml('rentabilite_deplier')} ${texteHtml('rentabilite.faits.tout_replier')}</button></span></div>`;
+  }
+
+  #dessiner() {
+    const d = this.#donnees ?? { faits: [], pieces: {}, masques: [] };
+    const o = this.#o;
+    const a = arbreFaits(d.faits ?? [], d.pieces ?? {}, { niveaux: o.niveaux, annulees: o.annulees, libelleNature: o.libelleNature, tiers: o.tiers });
+    const couts = o.voirCouts;
+    const entetes = ['date', 'indicateur', 'piece', 'ligne', 'nature', 'ordre', 'qte', 'unite', ...(couts ? ['pa', 'pr'] : []), 'pv', 'heures'];
+    const numeriques = new Set(['qte', 'pa', 'pr', 'pv', 'heures']);
+    const nbTexte = entetes.length - (couts ? 4 : 2);
+    const montants = (t) => `${couts ? `<td class="montant">${montant(t.pa)}</td><td class="montant">${montant(t.pr)}</td>` : ''}<td class="montant">${montant(t.pv)}</td><td class="montant">${t.heures.isZero() ? '' : montant(t.heures)}</td>`;
+    const ligneTotal = (libelle, t) => `<tr class="rentabilite-ligne-total"><th scope="row" colspan="${nbTexte}">${echapper(libelle)}</th>${montants(t)}</tr>`;
+    const nomPiece = (f) => {
+      const p = f.afa_ent_id ? d.pieces?.[f.afa_ent_id] : null;
+      if (!p) return echapper(texte(`rentabilite.sources.${f.afa_source_type}`));
+      const nom = `${p.type_libelle ?? p.type} ${p.numero ?? ''}${p.indice ? ` (${p.indice})` : ''}`;
+      return `<a href="#" data-piece="${f.afa_ent_id}">${echapper(nom)}</a>${p.annulee ? ` ${iconeHtml('rentabilite_annulee')}` : ''}`;
+    };
+    const ligneFait = (f, profondeur) => `<tr class="${f.afa_ent_id && d.pieces?.[f.afa_ent_id]?.annulee ? 'rentabilite-annulee' : ''}" title="${echapper(o.libelleRegle(f.afa_regle))}">
+      <td style="--profondeur:${profondeur}" class="rentabilite-retrait">${formatDate(f.afa_date)}</td>
+      <td>${texteHtml(`rentabilite.indicateurs.${f.afa_indicateur}`)}</td>
+      <td>${nomPiece(f)}</td>
+      <td>${echapper(f.afa_libelle ?? '')}</td>
+      <td>${echapper(o.libelleNature(f.afa_nat_id))}</td>
+      <td>${echapper(o.libelleOrdre(f.afa_ordre_id))}</td>
+      <td class="montant">${f.afa_qte === null || f.afa_qte === undefined ? '' : formatNombre(f.afa_qte, 2)}</td>
+      <td>${echapper(f.afa_unite ?? '')}</td>
+      ${couts ? `<td class="montant">${montant(f.afa_montant_pa)}</td><td class="montant">${montant(f.afa_montant_pr)}</td>` : ''}
+      <td class="montant">${montant(f.afa_montant_pv)}</td>
+      <td class="montant">${f.afa_heures === null || f.afa_heures === undefined ? '' : montant(f.afa_heures)}</td></tr>`;
+    const noeud = (n, profondeur) => {
+      const ouvert = !this.#fermes.has(n.cle);
+      const nombre = n.faits ? n.faits.length : null;
+      const libelle = n.entId ? `<a href="#" data-piece="${n.entId}">${echapper(n.libelle)}</a>${n.piece?.annulee ? ` ${iconeHtml('rentabilite_annulee')}` : ''}` : echapper(n.libelle);
+      const tete = `<tr class="rentabilite-ligne-groupe rentabilite-niveau-${profondeur}">
+        <th scope="row" colspan="${nbTexte}"><div class="rentabilite-arbre" style="--profondeur:${profondeur}">
+          <button type="button" class="rentabilite-bascule" data-basculer="${echapper(n.cle)}" aria-expanded="${ouvert}" title="${echapper(texte(ouvert ? 'rentabilite.faits.replier' : 'rentabilite.faits.deplier'))}">${iconeHtml(ouvert ? 'rentabilite_replier' : 'rentabilite_deplier')}</button>
+          <small class="rentabilite-niveau-nom">${texteHtml(`rentabilite.faits.niveaux.${n.niveau}`)}</small> <span class="rentabilite-libelle">${libelle}</span>
+          ${nombre !== null ? `<small>${echapper(pluriel('rentabilite.faits.nombre', nombre, { nombre }))}</small>` : ''}</div></th>${montants(n.totaux)}</tr>`;
+      if (!ouvert) return tete;
+      return tete + (n.faits ? n.faits.map((f) => ligneFait(f, profondeur + 1)).join('') : n.enfants.map((e) => noeud(e, profondeur + 1)).join(''));
+    };
+    const lignesMasquees = (d.masques ?? []).map((m) => `<tr class="rentabilite-masque"><td colspan="${nbTexte}">${iconeHtml('rentabilite_anomalie')} ${texteHtml(m.pieces > 1 ? 'rentabilite.faits.masques_autre' : 'rentabilite.faits.masques_un', { nombre: m.pieces, type: m.type })}</td>
+      ${couts ? `<td class="montant">${montant(m.pa)}</td><td class="montant">${montant(m.pr)}</td>` : ''}<td class="montant">${montant(m.pv)}</td><td></td></tr>`).join('');
+    const vide = !a.enfants.length && !(a.faits ?? []).length && !lignesMasquees;
+    const totaux = a.parIndicateur.length
+      ? a.parIndicateur.map((x) => ligneTotal(texte('rentabilite.faits.total_indicateur', { indicateur: texte(`rentabilite.indicateurs.${x.indicateur}`) }), x.totaux)).join('')
+      : ligneTotal(texte('rentabilite.faits.total'), a.total);
+    this.#zone.innerHTML = `${this.#barre()}
+      ${a.masques ? `<p class="aide">${iconeHtml('rentabilite_annulee')} ${texteHtml(a.masques > 1 ? 'rentabilite.faits.annulees_masquees_autre' : 'rentabilite.faits.annulees_masquees_un', { nombre: a.masques })}</p>` : ''}
+      ${vide ? `<p class="aide">${texteHtml('rentabilite.faits.aucun')}</p>` : `<div class="rentabilite-defilant"><table class="rentabilite-faits rentabilite-faits-arbre tableau-compact">
+      <thead><tr>${entetes.map((e) => `<th scope="col"${numeriques.has(e) ? ' class="montant"' : ''}>${texteHtml(`rentabilite.faits.${e}`)}</th>`).join('')}</tr></thead>
+      <tbody>${a.faits ? a.faits.map((f) => ligneFait(f, 0)).join('') : a.enfants.map((n) => noeud(n, 0)).join('')}${lignesMasquees}</tbody>
+      <tfoot>${totaux}</tfoot></table></div>`}`;
+    this.#brancher(a);
+  }
+
+  #brancher(a) {
+    const z = this.#zone;
+    const changer = (niveaux) => { this.#o.niveaux = niveaux; this.#o.niveauxModifies(niveaux.map((n) => ({ ...n }))); this.#dessiner(); };
+    const deplacer = (i, j) => { const n = this.#o.niveaux.map((x) => ({ ...x })); [n[i], n[j]] = [n[j], n[i]]; changer(n); };
+    z.querySelectorAll('[data-avant]').forEach((b) => b.addEventListener('click', () => { const i = Number(b.dataset.avant); deplacer(i, i - 1); }));
+    z.querySelectorAll('[data-apres]').forEach((b) => b.addEventListener('click', () => { const i = Number(b.dataset.apres); deplacer(i, i + 1); }));
+    z.querySelectorAll('[data-actif]').forEach((c) => c.addEventListener('change', () => {
+      const n = this.#o.niveaux.map((x) => ({ ...x }));
+      n[Number(c.dataset.actif)].actif = c.checked;
+      changer(n);
+    }));
+    const cles = [];
+    const parcourir = (l) => l.forEach((n) => { cles.push(n.cle); parcourir(n.enfants ?? []); });
+    parcourir(a.enfants);
+    z.querySelector('[data-tout-deplier]').addEventListener('click', () => { this.#fermes.clear(); this.#dessiner(); });
+    z.querySelector('[data-tout-replier]').addEventListener('click', () => { this.#fermes = new Set(cles); this.#dessiner(); });
+    z.querySelector('table')?.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-basculer]');
+      if (b) {
+        const cle = b.dataset.basculer;
+        if (this.#fermes.has(cle)) this.#fermes.delete(cle); else this.#fermes.add(cle);
+        this.#dessiner();
+        return;
+      }
+      const p = ev.target.closest('a[data-piece]');
+      if (p) { ev.preventDefault(); this.#o.ouvrirPiece(Number(p.dataset.piece), ev.ctrlKey || ev.metaKey); }
+    });
   }
 }
 
