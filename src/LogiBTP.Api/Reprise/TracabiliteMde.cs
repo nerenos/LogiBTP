@@ -60,7 +60,7 @@ public static class TracabiliteMde
 
         var lignes = ctx.Rapport.Volume(TableLignes);
         foreach (var l in await SqlReprise.SourceAsync(ctx, """
-            SELECT COMPTEUR, TYPEDOCORIGINE, COMPTEURLIGNEDOCORIGINE, TYPEDOCDESTINATION, COMPTEURLIGNEDOCDESTINATION, QUANTITE FROM TRACABILITE ORDER BY COMPTEUR
+            SELECT COMPTEUR, TYPEDOCORIGINE, COMPTEURLIGNEDOCORIGINE, TYPEDOCDESTINATION, COMPTEURLIGNEDOCDESTINATION FROM TRACABILITE ORDER BY COMPTEUR
             """, ct))
         {
             lignes.Lues++;
@@ -71,7 +71,8 @@ public static class TracabiliteMde
                 lignes.Ecartees++;
                 continue;
             }
-            if (await pieces.LierLignesAsync(source, cible, l.Decimal("QUANTITE") ?? 0, ct)) lignes.Ecrites++;
+            // QUANTITE de TRACABILITE ignorée (conversion d'unité de MDE parfois fausse) : recalculée depuis les deux lignes.
+            if (await pieces.LierLignesAsync(source, cible, $"{TableLignes} {l.Texte("COMPTEUR")}", ct)) lignes.Ecrites++;
             else
             {
                 lignes.Ecartees++;

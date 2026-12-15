@@ -679,10 +679,32 @@ public sealed class PiecesReprise : IAsyncDisposable
 
     /// <summary>
     /// Lien entre deux lignes reprises (traçabilité de la source) : ligne d'origine de la cible, et lien de ligne à
-    /// l'étape de la transformation autorisée entre les deux types de pièce ; faux si aucune n'est autorisée.
+    /// l'étape de la transformation autorisée entre les deux types de pièce ; faux si aucune n'est autorisée. La quantité du
+    /// lien n'est pas celle de la source (MDE y garde une conversion d'unité parfois fausse : 5 190 000 pour 5,19 t) : elle
+    /// est recalculée depuis les deux lignes (<see cref="UnitesLignesBtp.QuantiteLien"/>) ; unités différentes sans
+    /// conversion dans la fiche de l'article : quantité de la cible telle quelle, signalée (REPRISE_CONVERSION_MANQUANTE).
     /// </summary>
-    public async Task<bool> LierLignesAsync(long source, long cible, decimal qte, CancellationToken ct)
+    public async Task<bool> LierLignesAsync(long source, long cible, string reference, CancellationToken ct)
     {
+        var lignes = await SqlReprise.LireAsync(ctx.Unite, """
+            SELECT l.lig_id, coalesce(l.lig_qte_totale, l.lig_qte, 0), l.lig_unt_code, e.ele_code, e.ele_unt_stock, e.ele_unites::text, e.ele_proprietes::text,
+                   e.ele_poids, e.ele_surface, e.ele_surface_peinture, e.ele_volume, e.ele_hauteur, e.ele_largeur, e.ele_epaisseur, e.ele_longueur
+            FROM document_ligne l LEFT JOIN element e ON e.ele_id = l.lig_art_id WHERE l.lig_id = ANY($1)
+            """, r => (Id: r.GetInt64(0), Qte: r.GetDecimal(1), Unite: r.IsDBNull(2) ? null : r.GetString(2), Code: r.IsDBNull(3) ? null : r.GetString(3),
+                Article: r.IsDBNull(4) ? null : new MouvementsStockBtp.UnitesArticle(r.GetString(4), r.IsDBNull(5) ? "[]" : r.GetString(5), r.IsDBNull(6) ? "{}" : r.GetString(6),
+                    Dec(r, 7), Dec(r, 8), Dec(r, 9), Dec(r, 10), Dec(r, 11), Dec(r, 12), Dec(r, 13), Dec(r, 14))), ct, new[] { source, cible });
+        var s = lignes.FirstOrDefault(x => x.Id == source);
+        var c = lignes.FirstOrDefault(x => x.Id == cible);
+        decimal qte = c.Qte;
+        if (s.Id != 0 && c.Id != 0)
+        {
+            var article = c.Article ?? s.Article;
+            var facteur = article is not null && !string.IsNullOrWhiteSpace(c.Unite) && !string.IsNullOrWhiteSpace(s.Unite)
+                ? UnitesLignesBtp.FacteurArticle(c.Unite!, s.Unite!, article) : null;
+            if (UnitesLignesBtp.QuantiteLien(s.Qte, s.Unite, c.Qte, c.Unite, facteur) is { } q) qte = q;
+            else ctx.Rapport.Signaler(NiveauAnomalie.Avertissement, CodeAnomalie.ConversionManquante, reference,
+                $"Lien de {s.Unite} vers {c.Unite} sans conversion dans la fiche de l'article {c.Code ?? s.Code ?? "?"} : quantité de la ligne cible reprise telle quelle");
+        }
         await SqlReprise.ExecuterAsync(ctx.Unite, "UPDATE document_ligne SET lig_origine_id = $1 WHERE lig_id = $2 AND lig_origine_id IS NULL", ct, source, cible);
         return await SqlReprise.ExecuterAsync(ctx.Unite, """
             INSERT INTO document_ligne_lien (lil_source_lig_id, lil_cible_lig_id, lil_etape, lil_qte, lil_montant_ht)
@@ -693,6 +715,8 @@ public sealed class PiecesReprise : IAsyncDisposable
             WHERE ls.lig_id = $1 AND lc.lig_id = $2 AND t.tra_source_tyd_id = ds.ent_tyd_id
             ORDER BY t.tra_etape LIMIT 1
             """, ct, source, cible, qte) > 0;
+
+        static decimal? Dec(Npgsql.NpgsqlDataReader r, int i) => r.IsDBNull(i) ? null : r.GetDecimal(i);
     }
 
     /// <summary>

@@ -96,7 +96,7 @@ Classes du cœur dans `src/LogiBTP.Api/Reprise/` ; un domaine par source, même 
   ou le chantier.
 - MDE, traçabilité (`TracabiliteMde.cs`, fin du domaine `ACHATS`) : `TRACABILITEDOC` → `document_lien` entre entêtes
   repris (type eTypeDocument → table d'entête, `CODEDOC*INT`), `TRACABILITE` → `document_ligne_lien` (étape de la
-  transformation autorisée entre les deux types, quantité de la source) et `lig_origine_id` de la ligne cible ; lignes
+  transformation autorisée entre les deux types ; quantité **recalculée** depuis les deux lignes — `UnitesLignesBtp.QuantiteLien` : quantité de la cible dans l'unité d'origine, même unité ou conversion de l'article, jamais au-delà de l'origine ; sans conversion : `REPRISE_CONVERSION_MANQUANTE` —, `TRACABILITE.QUANTITE` ignorée car MDE y garde une conversion d'unité parfois fausse, 5 190 000 pour 5,19 t ; bases déjà reprises : `scripts/reprise/corriger-quantites-liens-mde.sql`) et `lig_origine_id` de la ligne cible ; lignes
   retrouvées par le registre (`PieceSource.TableLignes` : clé de chaque ligne reprise) ; type inconnu : perte notée.
 - Pièces d'avancement (situations, factures d'avancement) : `ent_marche_id` = marché de vente du chantier (un seul par
   chantier dans MDE) ; factures simples et avoirs restent au chantier, sans marché.
