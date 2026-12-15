@@ -37,6 +37,7 @@ export class TableauDetail {
   #zone;
   #o;
   #lignes = [];
+  #mesure = null;
 
   constructor(zone, options = {}) {
     this.#zone = zone;
@@ -55,13 +56,19 @@ export class TableauDetail {
     const refs = ref ? new Map(lignesDetail({ ...parametres, agregats: ref.agregats ?? [] }).map((l) => [l.code, { libelle: ref.libelle, valeurs: l.valeurs }])) : null;
     const vide = this.#lignes.length === 1 && colonnes.every((c) => this.#lignes[0].valeurs[c.code].isZero());
     if (vide) { this.#zone.innerHTML = `<p class="aide">${texteHtml('rentabilite.detail.aucun')}</p>`; return; }
-    this.#zone.innerHTML = `<table class="rentabilite-detail tableau-compact">
+    this.#zone.innerHTML = `<div class="rentabilite-defilant"><table class="rentabilite-detail tableau-compact">
       <thead><tr><th>${texteHtml('rentabilite.detail.nature')}</th>${colonnes.map((c) => `<th class="montant rentabilite-colonne-${c.prevision ? 'prevu' : c.teinte}${c.code === 'h_budget' ? ' rentabilite-debut-heures' : ''}${c.code === PREMIERE_PREVISION ? ' rentabilite-debut-prevu' : ''}" title="${echapper(infoColonne(c))}">${echapper(libelleColonne(c))}</th>`).join('')}</tr></thead>
       <tbody>${this.#lignes.map((l, i) => `<tr class="rentabilite-ligne-${l.type}" data-i="${i}"${l.info ? ` title="${echapper(l.info)}"` : ''}>
         <th scope="row">${echapper(l.libelle)}</th>
         ${colonnes.map((c) => cellule(l.valeurs[c.code], c, l, refs ? refs.get(l.code) ?? { libelle: ref.libelle, valeurs: {} } : null)).join('')}
-      </tr>`).join('')}</tbody></table>`;
+      </tr>`).join('')}</tbody></table></div>`;
     const table = this.#zone.querySelector('table');
+    // Ligne de total figée sous les en-têtes : décalage = hauteur des en-têtes (titres sur plusieurs lignes).
+    this.#mesure?.disconnect();
+    const thead = table.tHead;
+    const caler = () => table.parentElement.style.setProperty('--rentabilite-hauteur-entete', `${thead.offsetHeight}px`);
+    caler();
+    if (typeof ResizeObserver !== 'undefined') { this.#mesure = new ResizeObserver(caler); this.#mesure.observe(thead); }
     table.addEventListener('dblclick', (ev) => {
       const td = ev.target.closest('td[data-colonne]');
       if (!td) return;

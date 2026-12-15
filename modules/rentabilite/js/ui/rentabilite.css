@@ -1,6 +1,14 @@
 /* Module Rentabilité : tableau du Détail (bandes de couleur par indicateur sous l'en-tête et à gauche des cellules,
    jamais toute la cellule ; total en haut ; montants anormaux en rouge) et tableau des faits regroupés par pièce. */
-.rentabilite-detail th[scope="row"] { text-align: left; font-weight: normal; white-space: nowrap; }
+/* Détail dans sa propre zone de défilement : première colonne figée au défilement horizontal (fond opaque), en-têtes
+   figés en haut et ligne de total (en haut) figée juste dessous, à la hauteur des en-têtes (--rentabilite-hauteur-entete,
+   mesurée par TableauDetail). */
+.rentabilite-defilant { max-height: 75vh; overflow: auto; border: 1px solid color-mix(in srgb, var(--bord) 60%, transparent); border-radius: 0.3rem; }
+.rentabilite-detail th[scope="row"] { position: sticky; left: 0; z-index: 1; background: var(--surface); text-align: left; font-weight: normal;
+  white-space: nowrap; box-shadow: inset -1px 0 0 var(--bord); }
+.rentabilite-detail .rentabilite-ligne-total th, .rentabilite-detail .rentabilite-ligne-total td { position: sticky; top: var(--rentabilite-hauteur-entete, 2.6em);
+  z-index: 2; box-shadow: inset 0 -1px 0 var(--bord); }
+.rentabilite-detail .rentabilite-ligne-total th[scope="row"] { z-index: 3; box-shadow: inset -1px -1px 0 var(--bord); }
 .rentabilite-detail td.montant { cursor: zoom-in; border-left: 3px solid transparent; }
 .rentabilite-detail .rentabilite-ligne-total th, .rentabilite-detail .rentabilite-ligne-total td { background: var(--rentabilite-total-fond); font-weight: 600; }
 .rentabilite-detail .rentabilite-ligne-groupe th, .rentabilite-detail .rentabilite-ligne-groupe td { background: var(--rentabilite-groupe-fond); font-weight: 600; }
@@ -61,12 +69,12 @@
 .rentabilite-arbre .rentabilite-libelle { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .rentabilite-arbre .rentabilite-marques { flex: none; margin-left: 0.3em; }
 /* En-têtes figés en haut, opaques (les lignes ne se voient plus derrière), titres sur deux ou trois lignes pour gagner en
-   largeur ; coin « Origine » figé dans les deux sens, au-dessus de tout. */
-table.rentabilite-liste thead th, table.rentabilite-liste thead th.montant { position: sticky; top: 0; z-index: 2; white-space: normal; vertical-align: bottom; min-width: 5.5rem; max-width: 7.5rem;
+   largeur ; coin « Origine » (« Nature » au Détail) figé dans les deux sens, au-dessus de tout. */
+table:is(.rentabilite-liste, .rentabilite-detail) thead th, table:is(.rentabilite-liste, .rentabilite-detail) thead th.montant { position: sticky; top: 0; z-index: 2; white-space: normal; vertical-align: bottom; min-width: 5.5rem; max-width: 8rem;
   text-wrap: balance; hyphens: manual; line-height: 1.15; box-shadow: inset 0 -1px 0 var(--bord); }
 /* Fond de couleur de l'indicateur gardé sous l'en-tête figé (le fond neutre des tableaux compacts l'emportait). */
-table.rentabilite-liste thead th.montant[class*="rentabilite-colonne-"] { background: var(--rentabilite-entete, var(--surface)); }
-table.rentabilite-liste thead th:first-child { left: 0; z-index: 3; text-align: left; background: var(--surface); max-width: none; box-shadow: inset -1px -1px 0 var(--bord); }
+table:is(.rentabilite-liste, .rentabilite-detail) thead th.montant[class*="rentabilite-colonne-"] { background: var(--rentabilite-entete, var(--surface)); }
+table:is(.rentabilite-liste, .rentabilite-detail) thead th:first-child { left: 0; z-index: 3; text-align: left; background: var(--surface); max-width: none; box-shadow: inset -1px -1px 0 var(--bord); }
 .rentabilite-liste .rentabilite-ligne-charge th, .rentabilite-liste .rentabilite-ligne-charge td,
 .rentabilite-liste .rentabilite-ligne-affaire th, .rentabilite-liste .rentabilite-ligne-affaire td { background: var(--rentabilite-groupe-fond); font-weight: 600; }
 .rentabilite-liste .rentabilite-ligne-sans_ordre th { font-style: italic; }
