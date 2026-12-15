@@ -8,6 +8,7 @@ import { apiFe } from '../facture-electronique/api-fe.js';
 import { libelleElementFe, NOEUD_FE } from '../documents/chronologie-document.js';
 import { ListeEncaissementsFe } from '../facture-electronique/encaissements-fe.js';
 import { ListeEreportingFe } from '../facture-electronique/ereporting-fe.js';
+import { ParametrageFeBtp } from '../facture-electronique/parametrage-fe.js';
 import { api } from '../api.js';
 
 // Module Facturation électronique, lot 11 du cœur (plans/facturation-electronique.md) : page /facture-electronique qui
@@ -18,6 +19,8 @@ import { api } from '../api.js';
 // navigateur. Lot 26 : onglet « Encaissements », liste à valider des statuts Encaissée (212). Lot 28 : onglet « E-reporting »
 // (périodes du flux 10, préparation, envoi, correction, relance). 19/11/2026 : le suivi des flux passe par la liste
 // « fe_flux » (vues Total, Émis, Reçus) ; /facture-electronique?flux=<id> est la fiche du flux (détail seul, sans onglets).
+// 13/12/2026 : onglet Paramètres complété par les signaux, le code BT-3 par type de pièce et la nature par nature d'article
+// (facture-electronique/parametrage-fe.js).
 
 const CLE_ONGLET = 'factureElectroniqueOnglet';
 const ONGLETS = Object.freeze(['encaissements', 'ereporting', 'depot', 'parametres']);
@@ -83,7 +86,7 @@ export class PageFactureElectronique extends PageBase {
       <section data-zone="encaissements" hidden></section>
       <section data-zone="ereporting" hidden></section>
       <section data-zone="depot" hidden></section>
-      <section data-zone="parametres" hidden><div data-zone-parametres-fe></div><div data-zone-options-btp></div></section></div>`;
+      <section data-zone="parametres" hidden><div data-zone-parametres-fe></div><div data-zone-options-btp></div><div data-zone-parametrage-btp></div></section></div>`;
     const zone = (o) => this.conteneur.querySelector(`[data-zone="${o}"]`);
     const zoneDetail = this.conteneur.querySelector('[data-zone-detail]');
     const erreur = (e) => this.app.erreur(e);
@@ -106,6 +109,9 @@ export class PageFactureElectronique extends PageBase {
       api: api.ereportingFe, apiFe, peutModifier: modifier, parametrer, confirmer, erreur, message: (m, niveau) => this.app.message(m, niveau),
       ouvrirFlux, libelleElement: libelleElementFe,
     });
+    this.parametrageBtp = new ParametrageFeBtp(this.conteneur.querySelector('[data-zone-parametrage-btp]'), {
+      api: api.parametrageFe, peutModifier: parametrer, erreur, message: (m, niveau) => this.app.message(m, niveau),
+    });
     this.parametres = new ParametresFe(this.conteneur.querySelector('[data-zone-parametres-fe]'), {
       peut: { modifier: parametrer }, api: apiFe, connexions: () => this.#connexions, erreur,
     });
@@ -120,7 +126,7 @@ export class PageFactureElectronique extends PageBase {
       ONGLETS.forEach((x) => { zone(x).hidden = x !== o; });
       if (charges.has(o)) return;
       charges.add(o);
-      if (o === 'parametres') await Promise.all([this.#chargerConnexions(), this.#afficherOptions(parametrer)]);
+      if (o === 'parametres') await Promise.all([this.#chargerConnexions(), this.#afficherOptions(parametrer), this.parametrageBtp.charger()]);
       await { encaissements: this.encaissements, ereporting: this.ereporting, depot: this.depot, parametres: this.parametres }[o].charger();
     };
     this.conteneur.querySelectorAll('[data-onglet]').forEach((b) => b.addEventListener('click', () => afficher(b.dataset.onglet)));

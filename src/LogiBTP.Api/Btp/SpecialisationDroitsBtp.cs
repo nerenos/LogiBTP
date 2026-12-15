@@ -185,6 +185,7 @@ public sealed class SpecialisationDroitsBtp : SpecialisationDroits
         new("/api/facture-electronique/annuaire/option", ModeRoute.Parametrage),
         new("/api/facture-electronique/emission/option", ModeRoute.Parametrage),
         new("/api/facture-electronique/ereporting/option", ModeRoute.Parametrage),
+        new("/api/facture-electronique/parametrage", ModeRoute.Parametrage),
         // Module Document : définitions et référentiels lus par la page document.
         new("/api/documents", ModeRoute.Module, "documents"),
         new("/api/calcul", ModeRoute.Module, "documents"),

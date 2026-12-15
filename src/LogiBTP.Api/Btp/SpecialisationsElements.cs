@@ -239,6 +239,7 @@ public sealed class SpecialisationListeBtp(AccesPortee scopes) : SpecialisationL
     {
         ["salaries"] = TypesFiche.Salarie, ["materiels"] = TypesFiche.Materiel, ["personnes"] = TypesFiche.Personne, ["individus"] = TypesFiche.Individu, ["elements"] = TypesFiche.Element,
         ["projets"] = TypesFiche.Projet, ["affaires"] = TypesFiche.Affaire, ["chantiers"] = TypesFiche.Chantier, ["marches"] = TypesFiche.Marche, ["marches_st"] = TypesFiche.Marche,
+        ["depots"] = TypesFiche.Chantier,
     };
 
     private sealed record TypeElement(string Code, string? Famille);
@@ -286,12 +287,24 @@ public sealed class SpecialisationListeBtp(AccesPortee scopes) : SpecialisationL
     /// <summary>Source de liste des documents (db/1.4 : colonnes « x_ » des zones d'entête, plan fiches-lignes-documents, lot 12).</summary>
     public const string SourceDocuments = "documents";
 
-    /// <summary>Colonnes « x_ » de la source des documents : libellé de la zone d'entête proposé comme titre de colonne.</summary>
+    /// <summary>Source de liste des ordres (db/1.8 : v_liste_ordres_zones, mêmes zones d'entête que les documents).</summary>
+    public const string SourceOrdres = "ordres";
+
+    /// <summary>
+    /// Colonnes « x_ » proposées avec leur libellé comme titre : zones d'entête pour les documents et les ordres, champs
+    /// supplémentaires de la fiche (registre du module Fiche) pour les sources des fiches (db/1.8 : vues « …_champs »).
+    /// </summary>
     public override async Task<IReadOnlyDictionary<string, string>> LibellesColonnesAsync(string source, CancellationToken ct)
     {
-        if (source != SourceDocuments || SpecialisationBtp.Http?.HttpContext?.RequestServices.GetService<LogiBtpContext>() is not { } db) return await base.LibellesColonnesAsync(source, ct);
-        return (await db.Database.SqlQueryRaw<LibelleZone>("SELECT zed_colonne AS \"Colonne\", zed_libelle AS \"Libelle\" FROM document_zone_entete").ToListAsync(ct))
-            .ToDictionary(z => z.Colonne, z => z.Libelle, StringComparer.Ordinal);
+        var zones = source is SourceDocuments or SourceOrdres;
+        if ((!zones && !FicheRgpd.ContainsKey(source)) || SpecialisationBtp.Http?.HttpContext?.RequestServices.GetService<LogiBtpContext>() is not { } db)
+            return await base.LibellesColonnesAsync(source, ct);
+        var libelles = zones
+            ? db.Database.SqlQueryRaw<LibelleZone>("SELECT zed_colonne AS \"Colonne\", zed_libelle AS \"Libelle\" FROM document_zone_entete")
+            : db.Database.SqlQueryRaw<LibelleZone>(
+                "SELECT c.fcs_colonne AS \"Colonne\", c.fcs_libelle AS \"Libelle\" FROM fiche_champ_supplementaire c JOIN type_fiche t ON t.tyf_table = c.fcs_table WHERE t.tyf_code = {0}",
+                FicheRgpd[source]);
+        return (await libelles.ToListAsync(ct)).ToDictionary(z => z.Colonne, z => z.Libelle, StringComparer.Ordinal);
     }
 
     /// <summary>Début de l'exercice lu dans le paramétrage du module Comptabilité ; sans paramètre, année civile.</summary>

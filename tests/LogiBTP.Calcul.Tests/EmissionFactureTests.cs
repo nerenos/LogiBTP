@@ -170,6 +170,11 @@ public class EmissionFactureTests
         Assert.Equal([NiveauCompletude.Avertissement, NiveauCompletude.Bloquant], sans.Select(x => x.Niveau).ToList());
         var sansSiret = EmissionFactureBtp.Construire(e with { Acheteur = e.Acheteur! with { Siret = null } }).Ecarts;
         Assert.Equal(EcartsEmissionFe.SiretAbsent, Assert.Single(sansSiret).Regle);
+        // Code service obligatoire sur la fiche (db/1.9) : son absence devient bloquante.
+        var sansService = e with { Acheteur = e.Acheteur! with { CodeService = null } };
+        Assert.Equal(NiveauCompletude.Avertissement, Assert.Single(EmissionFactureBtp.Construire(sansService).Ecarts, x => x.Regle == EcartsEmissionFe.CodeServiceAbsent).Niveau);
+        var exige = sansService with { Acheteur = sansService.Acheteur! with { CodeServiceObligatoire = true } };
+        Assert.Equal(NiveauCompletude.Bloquant, Assert.Single(EmissionFactureBtp.Construire(exige).Ecarts, x => x.Regle == EcartsEmissionFe.CodeServiceAbsent).Niveau);
     }
 
     [Fact]

@@ -67,6 +67,7 @@ public static class EcrituresBtp
         new("/api/execution/sav-parametres", Parametrage), new("/api/execution/types", Parametrage),
         new("/api/facture-electronique/parametres", Parametrage), new("/api/facture-electronique/annuaire/option", Parametrage),
         new("/api/facture-electronique/emission/option", Parametrage), new("/api/facture-electronique/ereporting/option", Parametrage),
+        new("/api/facture-electronique/parametrage", Parametrage),
         new("/api/ged/regles", Parametrage), new("/api/ged/repertoires", Parametrage),
         new("/api/mail/comptes", Parametrage), new("/api/mail/modeles", Parametrage), new("/api/mail/parametres", Parametrage),
         new("/api/mail/regles", Parametrage), new("/api/mail/usages", Parametrage),
