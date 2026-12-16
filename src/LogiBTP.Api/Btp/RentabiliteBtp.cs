@@ -50,7 +50,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
     public const string NoeudPrevisions = "rentabilite/previsions";
     public const string NoeudFacturation = "rentabilite/facturation";
 
-    public override int VersionRegles => 8;
+    public override int VersionRegles => 9;
 
     /// <summary>Règles appliquées (afa_regle), affichées dans la page des faits.</summary>
     public static class Regles
@@ -495,8 +495,9 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
             string regle, long? ordre, string? libelle = null, decimal? qte = null, string? unite = null, decimal? heures = null, string source = SourceFait.Document,
             long? sourceId = null, long? ligId = null)
         {
+            // Faits nuls écartés, sauf ceux qui montrent une ligne sans valeur ou rapprochée (facture d'achat au prix de sa réception).
             if (pa == 0 && pr == 0 && pv == 0 && (heures ?? 0) == 0 && regle is not (Regles.PointageNonValorise or Regles.StockNonValorise or Regles.TacheSansTaux or Regles.MaterielLoue
-            or Regles.MaterielSansCout)) return;
+            or Regles.MaterielSansCout or Regles.EcartPrix)) return;
             Faits.Add(new Fait(chantier, ordre, p?.Marche, indicateur, composante, date, nature, qte, unite, pa, pr, pv, heures, source, p?.Type, p?.EntId,
                 ligId ?? l?.LigId, sourceId, regle, libelle ?? l?.Libelle));
         }
