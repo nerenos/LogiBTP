@@ -63,7 +63,8 @@ public sealed record FaitLu(long AfaId, long? AfaOrdreId, int? AfaMarId, string 
 public sealed record FaitsMasques(string Type, int Pieces, int Faits, decimal Pv, decimal? Pa, decimal? Pr);
 
 public sealed record FaitsChantier(ChantierRentabilite Chantier, bool VoirCouts, IReadOnlyList<FaitLu> Faits, IReadOnlyDictionary<long, PieceRentabilite> Pieces,
-    IReadOnlyList<FaitsMasques> Masques, IReadOnlyList<NatureRentabilite> Natures, IReadOnlyList<OrdreRentabilite> Ordres);
+    IReadOnlyList<FaitsMasques> Masques, IReadOnlyList<NatureRentabilite> Natures, IReadOnlyList<OrdreRentabilite> Ordres,
+    IReadOnlyDictionary<long, long[]> Factures);
 
 public sealed record LigneRapprochementLue(string SourceType, long? EntId, PieceRentabilite? Piece, string Indicateur, string Champ, decimal Attendu, decimal Faits,
     decimal Ecart, string Libelle);
@@ -381,10 +382,14 @@ public partial class ServiceRentabilite(RentabiliteDbContext db, SpecialisationR
             .ToList();
         var visibles = faits.Where(x => x.AfaTypePiece is not { } t || !p.TypesMasques.Contains(t))
             .Select(x => p.VoirCouts ? x : x with { AfaMontantPa = null, AfaMontantPr = null }).ToList();
-        var pieces = await spec.PiecesAsync(db, visibles.Where(x => x.AfaEntId is not null).Select(x => x.AfaEntId!.Value).Distinct().ToArray(), ct);
+        // Factures des lignes de réception (affichées à côté du BL, qui garde le coût) ; leurs pièces sont décrites avec les autres.
+        var factures = await spec.FacturesAsync(db, visibles.Where(x => x.AfaLigId is not null).Select(x => x.AfaLigId!.Value).Distinct().ToArray(), ct);
+        var pieces = await spec.PiecesAsync(db, visibles.Where(x => x.AfaEntId is not null).Select(x => x.AfaEntId!.Value)
+            .Concat(factures.Values.SelectMany(x => x)).Distinct().ToArray(), ct);
         var natures = await spec.NaturesAsync(db, ct);
         var utilisees = visibles.Where(x => x.AfaNatId is not null).Select(x => x.AfaNatId!.Value).ToHashSet();
-        return new FaitsChantier(c, p.VoirCouts, visibles, pieces, masques, natures.Where(n => utilisees.Contains(n.Id)).ToList(), await spec.OrdresAsync(db, chantier, ct));
+        return new FaitsChantier(c, p.VoirCouts, visibles, pieces, masques, natures.Where(n => utilisees.Contains(n.Id)).ToList(), await spec.OrdresAsync(db, chantier, ct),
+            factures);
     }
 
     /// <summary>Rapprochement (§ 8) : pour chaque pièce ou source, ce qu'elle montre (total) et la somme de ses faits, avec l'écart.</summary>

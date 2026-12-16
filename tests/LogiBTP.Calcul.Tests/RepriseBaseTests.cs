@@ -338,6 +338,9 @@ public class RepriseBaseTests
             {
                 var faits = await new LogiBTP.Api.Btp.SpecialisationRentabiliteBtp().CalculerAsync(db, ch003, new DateOnly(2026, 12, 16), CancellationToken.None);
                 Assert.Equal(1.00m, faits.Where(f => f.Regle == LogiBTP.Api.Btp.SpecialisationRentabiliteBtp.Regles.SortieStock).Sum(f => f.MontantPa));
+                // Factures des lignes de réception : la requête passe ; une ligne qui n'est pas une réception (sortie de stock) est absente.
+                var lignes = faits.Where(f => f.LigId is not null).Select(f => f.LigId!.Value).Distinct().ToArray();
+                Assert.Empty(await new LogiBTP.Api.Btp.SpecialisationRentabiliteBtp().FacturesAsync(db, lignes, CancellationToken.None));
             }
             Assert.Equal(1L, await b.CompterAsync("SELECT count(*) FROM stk_mouvement WHERE mvt_quantite = 3 AND mvt_prix = 0.2"));
             Assert.Equal(1L, await b.CompterAsync("""

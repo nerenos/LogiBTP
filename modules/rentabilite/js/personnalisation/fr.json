@@ -209,6 +209,8 @@
       },
       "tout_deplier": "Tout déplier",
       "tout_replier": "Tout replier",
+      "facturee_par": "Facturé par",
+      "non_facturee": "non facturé",
       "deplier": "Déplier",
       "replier": "Replier",
       "nombre_un": "{{nombre}} ligne",

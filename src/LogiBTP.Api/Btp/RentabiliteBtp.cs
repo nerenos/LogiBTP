@@ -1016,6 +1016,31 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
             WHERE d.ent_id = ANY({ids})
             """).ToListAsync(ct)).ToDictionary(p => p.EntId);
 
+    private sealed record FacturesLigneSql(long LigId, long[] Factures);
+
+    /// <summary>Lignes de réception d'achat (rôle RECEPTION_ACHAT) et factures ou avoirs d'achat valables, non annulés, qui les reprennent (liens de lignes).</summary>
+    public override async Task<Dictionary<long, long[]>> FacturesAsync(RentabiliteDbContext db, long[] lignes, CancellationToken ct)
+    {
+        if (lignes.Length == 0) return [];
+        string reception = RolesRentabilite.ReceptionAchat;
+        string[] factures = [RolesRentabilite.FactureAchat, RolesRentabilite.AvoirAchat];
+        return (await db.Database.SqlQuery<FacturesLigneSql>($"""
+            SELECT l.lig_id, coalesce(array_agg(DISTINCT dc.ent_id) FILTER (WHERE dc.ent_id IS NOT NULL), ARRAY[]::bigint[]) AS factures
+            FROM document_ligne l
+            JOIN document d ON d.ent_id = l.lig_ent_id
+            JOIN type_document t ON t.tyd_id = d.ent_tyd_id
+            JOIN rentabilite_role_type x ON x.rrt_tyd_code = t.tyd_code AND x.rrt_role = {reception}
+            LEFT JOIN document_ligne_lien k ON k.lil_source_lig_id = l.lig_id
+            LEFT JOIN document_ligne lc ON lc.lig_id = k.lil_cible_lig_id
+            LEFT JOIN (document dc
+                       JOIN type_document tc ON tc.tyd_id = dc.ent_tyd_id
+                       JOIN rentabilite_role_type xc ON xc.rrt_tyd_code = tc.tyd_code AND xc.rrt_role = ANY({factures})
+                       JOIN v_document_valable vc ON vc.ent_id = dc.ent_id AND NOT vc.annule) ON dc.ent_id = lc.lig_ent_id
+            WHERE l.lig_id = ANY({lignes})
+            GROUP BY l.lig_id
+            """).ToListAsync(ct)).ToDictionary(x => x.LigId, x => x.Factures);
+    }
+
     private sealed record TypeRole(string Code, string Famille);
 
     public override async Task<Dictionary<int, string>> TiersAsync(RentabiliteDbContext db, int[] ids, CancellationToken ct) =>
