@@ -6238,6 +6238,7 @@
       "intervenant": "intervenant",
       "choix_titre": "Tiers : {{fonction}}",
       "choisir_contact": "Choisir un contact parmi ceux du tiers",
+      "nouveau_contact": "Nouveau contact du tiers, après contrôle des doublons",
       "retirer_contact": "Retirer le contact",
       "contact_sans_tiers": "Choisissez d'abord le tiers de l'intervenant : son contact se choisit parmi les contacts du tiers"
     },

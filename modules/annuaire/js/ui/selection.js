@@ -5,7 +5,7 @@ import { dialogue } from './coordonnees.js';
 // Sélections de l'annuaire : choix d'une personne ou d'un individu (recherche, création d'un nouvel individu), cases
 // de codes (relations, rôles) en pastilles.
 
-const CIVILITES = ['M.', 'Mme'];
+export const CIVILITES = ['M.', 'Mme'];
 
 // Choix injecté par l'application (ergonomie I1 : vraie liste filtrée selon l'appel, module Liste) ; le module
 // Annuaire n'en dépend pas : sans choix injecté, fenêtre de recherche du module.

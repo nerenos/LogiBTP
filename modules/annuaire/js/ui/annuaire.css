@@ -100,3 +100,5 @@
 .annuaire-fusion td label { display: flex; gap: .4rem; align-items: baseline; }
 .bandeau-provisoire { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .5rem .75rem; margin-bottom: .75rem; border-radius: 6px;
   background: var(--alerte-fond); color: var(--texte); border: 1px solid var(--alerte); }
+.annuaire-contact-saisie { display: grid; grid-template-columns: repeat(2, minmax(12rem, 1fr)); }
+.annuaire-contact-saisie button[type="submit"] { grid-column: 1 / -1; justify-self: end; }

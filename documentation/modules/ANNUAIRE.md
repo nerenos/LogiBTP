@@ -19,10 +19,12 @@ Référence lue à la demande (hors contexte par défaut). Les règles que le co
 - `js/ui/partage.js` : `choixRequis`, `demanderChoix` (MODIFICATION / AUTRE à l'enregistrement).
 - `js/ui/rattachements.js` : `EditeurRattachements` (vu d'une personne : contacts ; d'un individu : ses personnes).
 - `js/ui/liens.js` : `EditeurLiens` (hiérarchie et liens typés, vus des deux côtés).
+- `js/ui/contact.js` : `creerContactRapide` (civilité, prénom, nom, fonction, e-mail, téléphone ; individus de même nom proposés : choisir, rattacher au tiers ou créer quand même).
 - `js/ui/provisoire.js` : `creerTiersProvisoire` (raison sociale, SIRET ; doublons proposés : SIRET connu → fiche existante, noms proches → choisir ou créer quand même), `fusionnerTiers` (fiche conservée, valeurs en conflit au choix, champs repris).
 - `js/ui/selection.js` : `choisirPersonne`, `choisirIndividu` (recherche, création d'individu), `pastilles` (codes en cases) ; `definirChoixAnnuaire({ personne, individu })` : choix injecté par l'application (le cœur : listes filtrées du module Liste, `client/src/app/annuaire/choix.js`), sans dépendance du module ; création d'un individu demandée depuis la liste (`{ creer }`) : formulaire du module.
 - `js/ui/referentiels.js` : `GestionReferentielsAnnuaire` (classe mère du paramétrage) ; `js/ui/graphe.js` : `VueGrapheAnnuaire` ; `js/ui/annuaire.css`.
 - `dotnet/LogiBTP.Annuaire/` (pur, sans EF) : `Identifiants.cs`, `PlanCoordonnees.cs` (`Planifier`, `SaisieCoordonnee`, `PlanEnregistrement`, `ChoixRequis`), `GrapheAnnuaire.cs` (`Construire`, `OptionsGraphe`, `DonneesGraphe`), `PlanFusion.cs` (`Calculer`, `MotsDoublon`).
+- `dotnet/LogiBTP.Annuaire.Web/ServiceAnnuaire.Contacts.cs` : `DoublonsContact`, `CreerContact` (contact du tiers créé à la volée : individu existant ou nouveau, rattachement et coordonnées par `EcrireRattachements`).
 - `dotnet/LogiBTP.Annuaire.Web/ServiceAnnuaire.Provisoires.cs` : `Doublons`, `CreerProvisoire`, `ValiderProvisoire`, `Apercu`, `Fusionner` (une transaction : SIRET du provisoire retiré, valeurs écrites sur la cible, coordonnées sans doublon et un principal par nature, contacts (individu déjà contact : un rattachement, coordonnées reportées), liens, enfants, `ReporterFusionAsync`, journal, suppression du provisoire).
 - `dotnet/LogiBTP.Annuaire.Web/Donnees.cs` : entités EF, `AnnuaireDbContext`, DTO (`ResumePersonne`, `ResumeIndividu`, `UsageDto`, `RattachementDto`, `PageRattachementsDto`, `LienDto`, `SaisieRattachement`, `SaisieLien`…).
 - `dotnet/LogiBTP.Annuaire.Web/ServiceAnnuaire.cs` : `SpecialisationAnnuaire` + `ServiceAnnuaire` ; `Extensions.cs` : DI et routes.
@@ -50,10 +52,11 @@ Référence lue à la demande (hors contexte par défaut). Les règles que le co
 - `GET /personnes?recherche=&casquette=&limite=`, `/personnes/{id}`, `/individus?…`, `/individus/{id}` ; `POST /individus/{id}/particulier`.
 - `GET /societe` (société de la base), `/siret/{siret}` (doublon), `/rattachements?type=&id=&recherche=&page=&taille=`.
 - Tiers provisoires : `GET /doublons?raison_sociale=&siret=&exclure=`, `POST /personnes/provisoire` (409 `DOUBLON_SIRET` / `DOUBLON_NOM` sauf `confirme`), `POST /personnes/{id}/validation`, `GET /personnes/{id}/fusion?cible=` (aperçu), `POST /personnes/{id}/fusion` (`{ cible_id, choix }`, 409 `NON_PROVISOIRE`, `FICHE_UTILISEE`) ; validation et fusion : `PeutValiderTiers` (403 `ACCES_REFUSE`).
+- Contact à la volée : `POST /personnes/{id}/contacts` (`{ ind_id | civilite, prenom, nom ; fonction, email, telephone, confirme }` → rattachement ; 409 `DOUBLON_CONTACT` sauf `confirme`, `details.individus` avec `rattache`).
 - `GET /graphe?type=&id=&profondeur=&contacts=&liens=&max_contacts=` ; `/coordonnees/proposees?type=&id=` ; `/coordonnees/{id}/historique`.
 
 ## Textes, icônes et couleurs (module Personnalisation, lot P3g)
-- Textes `annuaire.*` de `js/personnalisation/fr.json` (zones `natures`, `reseaux`, `coordonnees`, `identifiants`, `fournisseur`, `partage`, `liens`, `provisoire`, `fusion`, `selection`, `rattachements`, `referentiels`, `graphe`) ; icônes `annuaire_*` de `images/icones.json` et communes du socle ; couleurs des relations du graphe `--annuaire-relation-<code>` de `theme.css`.
+- Textes `annuaire.*` de `js/personnalisation/fr.json` (zones `natures`, `reseaux`, `coordonnees`, `identifiants`, `fournisseur`, `partage`, `liens`, `provisoire`, `contact_rapide`, `fusion`, `selection`, `rattachements`, `referentiels`, `graphe`) ; icônes `annuaire_*` de `images/icones.json` et communes du socle ; couleurs des relations du graphe `--annuaire-relation-<code>` de `theme.css`.
 - `NATURES` (libellés, usages par `pairesParCode`), `RESEAUX`, `MESSAGES_COORDONNEES`, `MESSAGES_IDENTIFIANTS` : même forme qu'avant ; utilitaires de texte locaux : `nettoye`.
 - Gardés : civilités (valeurs enregistrées), mots ignorés des doublons ; libellé « + N contacts » et icônes des nœuds identiques au jeu `03_graphe.json` (serveur littéral).
 - Tests : `js/test/preparation.js` compose socle + module (clé manquante = échec) ; clés du code vérifiées par `client/test/personnalisation.test.js`.

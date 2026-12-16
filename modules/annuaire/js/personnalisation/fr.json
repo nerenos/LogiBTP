@@ -218,7 +218,9 @@
       "siret_utilise": "SIRET déjà utilisé",
       "siret_autre": "SIRET déjà enregistré pour une autre personne",
       "hierarchie": "Hiérarchie",
-      "boucle": "Niveau supérieur : la hiérarchie bouclerait"
+      "boucle": "Niveau supérieur : la hiérarchie bouclerait",
+      "contact_nom_obligatoire": "Nom du contact obligatoire",
+      "doublon_contact": "Des individus de même nom existent déjà : vérifiez avant de créer"
     },
     "partage": {
       "titre": "{{icone}} Coordonnées partagées modifiées",
@@ -266,6 +268,18 @@
       "forcer": "Créer quand même un nouveau tiers",
       "doublon_siret": "Ce SIRET est déjà dans l’annuaire : choisissez la fiche existante.",
       "doublon_nom": "Des tiers de nom proche existent : est-ce l’un d’eux ?"
+    },
+    "contact_rapide": {
+      "titre": "Nouveau contact — {{tiers}}",
+      "civilite": "Civilité",
+      "fonction": "Fonction",
+      "email": "E-mail",
+      "telephone": "Téléphone",
+      "aide": "Le contact est rattaché au tiers, avec son e-mail et son téléphone ; le premier contact d'un tiers devient son contact principal.",
+      "doublons": "Des individus de même nom existent : est-ce l’un d’eux ?",
+      "deja_contact": "déjà contact du tiers",
+      "rattacher": "Rattacher au tiers",
+      "forcer": "Créer quand même un nouveau contact"
     },
     "fusion": {
       "choisir": "Fusionner avec la fiche…",
