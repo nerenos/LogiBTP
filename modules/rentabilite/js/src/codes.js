@@ -95,6 +95,7 @@ export const NIVEAU_FAITS = Object.freeze({
   TYPE: 'TYPE',
   TIERS: 'TIERS',
   PIECE: 'PIECE',
+  FACTURE: 'FACTURE',
 });
 
 /** État d'une saisie prévisionnelle : ouverte, échue (échéance passée sans solde), soldée. */

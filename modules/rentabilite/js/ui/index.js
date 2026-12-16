@@ -340,7 +340,10 @@ export class ArbreFaits {
       const p = f.afa_ent_id ? d.pieces?.[f.afa_ent_id] : null;
       if (!p) return echapper(texte(`rentabilite.sources.${f.afa_source_type}`));
       const nom = `${p.type_libelle ?? p.type} ${p.numero ?? ''}${p.indice ? ` (${p.indice})` : ''}`;
-      return `<a href="#" data-piece="${f.afa_ent_id}">${echapper(nom)}</a>${p.annulee ? ` ${iconeHtml('rentabilite_annulee')}` : ''}`;
+      // Part d'une réception reprise par une facture : la facture à la suite (lien).
+      const fac = f.afa_facture_ent_id ? d.pieces?.[f.afa_facture_ent_id] : null;
+      const facture = fac ? ` <small>${echapper(texte('rentabilite.faits.facturee_par'))} <a href="#" data-piece="${f.afa_facture_ent_id}">${echapper(`${fac.type_libelle ?? fac.type} ${fac.numero ?? ''}`)}</a></small>` : '';
+      return `<a href="#" data-piece="${f.afa_ent_id}">${echapper(nom)}</a>${p.annulee ? ` ${iconeHtml('rentabilite_annulee')}` : ''}${facture}`;
     };
     const ligneFait = (f, profondeur) => `<tr class="${f.afa_ent_id && d.pieces?.[f.afa_ent_id]?.annulee ? 'rentabilite-annulee' : ''}" title="${echapper(o.libelleRegle(f.afa_regle))}">
       <td style="--profondeur:${profondeur}" class="rentabilite-retrait">${formatDate(f.afa_date)}</td>

@@ -57,7 +57,7 @@ public sealed record FiltreFaits(string[]? Indicateurs, int[]? Natures, long? Or
 
 public sealed record FaitLu(long AfaId, long? AfaOrdreId, int? AfaMarId, string AfaIndicateur, string AfaComposante, DateOnly AfaDate, int? AfaNatId,
     decimal? AfaQte, string? AfaUnite, decimal? AfaMontantPa, decimal? AfaMontantPr, decimal AfaMontantPv, decimal? AfaHeures, string AfaSourceType,
-    string? AfaTypePiece, long? AfaEntId, long? AfaLigId, long? AfaSourceId, string AfaRegle, string? AfaLibelle, long AfaCalculDebut);
+    string? AfaTypePiece, long? AfaEntId, long? AfaLigId, long? AfaSourceId, string AfaRegle, string? AfaLibelle, long AfaCalculDebut, long? AfaFactureEntId);
 
 /// <summary>Pièces d'un type dont l'utilisateur ne consulte pas le détail : montant global seulement (V65).</summary>
 public sealed record FaitsMasques(string Type, int Pieces, int Faits, decimal Pv, decimal? Pa, decimal? Pr);
@@ -146,12 +146,13 @@ public partial class ServiceRentabilite(RentabiliteDbContext db, SpecialisationR
     private async Task<List<FaitConnu>> LireOuvertsAsync(int chantier, CancellationToken ct) =>
         (await db.Database.SqlQuery<FaitLu>($"""
             SELECT afa_id, afa_ordre_id, afa_mar_id, afa_indicateur, afa_composante, afa_date, afa_nat_id, afa_qte, afa_unite, afa_montant_pa, afa_montant_pr,
-                   afa_montant_pv, afa_heures, afa_source_type, afa_type_piece, afa_ent_id, afa_lig_id, afa_source_id, afa_regle, afa_libelle, afa_calcul_debut
+                   afa_montant_pv, afa_heures, afa_source_type, afa_type_piece, afa_ent_id, afa_lig_id, afa_source_id, afa_regle, afa_libelle, afa_calcul_debut,
+                   afa_facture_ent_id
             FROM rentabilite_fait WHERE afa_cha_id = {chantier} AND afa_calcul_fin IS NULL
             """).ToListAsync(ct))
         .Select(f => new FaitConnu(f.AfaId, new Fait(chantier, f.AfaOrdreId, f.AfaMarId, f.AfaIndicateur, f.AfaComposante, f.AfaDate, f.AfaNatId, f.AfaQte, f.AfaUnite,
             f.AfaMontantPa ?? 0, f.AfaMontantPr ?? 0, f.AfaMontantPv, f.AfaHeures, f.AfaSourceType, f.AfaTypePiece, f.AfaEntId, f.AfaLigId, f.AfaSourceId, f.AfaRegle,
-            f.AfaLibelle))).ToList();
+            f.AfaLibelle, f.AfaFactureEntId))).ToList();
 
     /// <summary>Écriture des faits ajoutés par COPY binaire (dans la transaction en cours).</summary>
     private async Task InsererAsync(IReadOnlyList<Fait> faits, long calcul, CancellationToken ct)
@@ -160,7 +161,7 @@ public partial class ServiceRentabilite(RentabiliteDbContext db, SpecialisationR
         await using var copie = await cnx.BeginBinaryImportAsync("""
             COPY rentabilite_fait (afa_cha_id, afa_ordre_id, afa_mar_id, afa_indicateur, afa_composante, afa_date, afa_nat_id, afa_qte, afa_unite,
                 afa_montant_pa, afa_montant_pr, afa_montant_pv, afa_heures, afa_source_type, afa_type_piece, afa_ent_id, afa_lig_id, afa_source_id,
-                afa_regle, afa_libelle, afa_calcul_debut) FROM STDIN (FORMAT BINARY)
+                afa_regle, afa_libelle, afa_calcul_debut, afa_facture_ent_id) FROM STDIN (FORMAT BINARY)
             """, ct);
         static async Task Ecrire<T>(NpgsqlBinaryImporter c, T? v, NpgsqlDbType t, CancellationToken ct) where T : struct
         {
@@ -194,6 +195,7 @@ public partial class ServiceRentabilite(RentabiliteDbContext db, SpecialisationR
             await copie.WriteAsync(f.Regle, NpgsqlDbType.Varchar, ct);
             await Texte(copie, f.Libelle, ct);
             await copie.WriteAsync(calcul, NpgsqlDbType.Bigint, ct);
+            await Ecrire(copie, f.FactureEntId, NpgsqlDbType.Bigint, ct);
         }
         await copie.CompleteAsync(ct);
     }
@@ -363,7 +365,8 @@ public partial class ServiceRentabilite(RentabiliteDbContext db, SpecialisationR
         var composante = exclue is null ? f.Composante : null;
         var faits = await db.Database.SqlQuery<FaitLu>($"""
             SELECT afa_id, afa_ordre_id, afa_mar_id, afa_indicateur, afa_composante, afa_date, afa_nat_id, afa_qte, afa_unite, afa_montant_pa, afa_montant_pr,
-                   afa_montant_pv, afa_heures, afa_source_type, afa_type_piece, afa_ent_id, afa_lig_id, afa_source_id, afa_regle, afa_libelle, afa_calcul_debut
+                   afa_montant_pv, afa_heures, afa_source_type, afa_type_piece, afa_ent_id, afa_lig_id, afa_source_id, afa_regle, afa_libelle, afa_calcul_debut,
+                   afa_facture_ent_id
             FROM rentabilite_fait
             WHERE afa_cha_id = {chantier} AND afa_calcul_fin IS NULL
               AND ({f.Indicateurs}::text[] IS NULL OR afa_indicateur = ANY({f.Indicateurs}))
@@ -381,11 +384,15 @@ public partial class ServiceRentabilite(RentabiliteDbContext db, SpecialisationR
             .ToList();
         var visibles = faits.Where(x => x.AfaTypePiece is not { } t || !p.TypesMasques.Contains(t))
             .Select(x => p.VoirCouts ? x : x with { AfaMontantPa = null, AfaMontantPr = null }).ToList();
-        var pieces = await spec.PiecesAsync(db, visibles.Where(x => x.AfaEntId is not null).Select(x => x.AfaEntId!.Value).Distinct().ToArray(), ct);
+        var pieces = await spec.PiecesAsync(db, PiecesDesFaits(visibles), ct);
         var natures = await spec.NaturesAsync(db, ct);
         var utilisees = visibles.Where(x => x.AfaNatId is not null).Select(x => x.AfaNatId!.Value).ToHashSet();
         return new FaitsChantier(c, p.VoirCouts, visibles, pieces, masques, natures.Where(n => utilisees.Contains(n.Id)).ToList(), await spec.OrdresAsync(db, chantier, ct));
     }
+
+    /// <summary>Pièces à décrire pour des faits : leur pièce et celle qui les a reprises (facture d'une réception).</summary>
+    internal static long[] PiecesDesFaits(IEnumerable<FaitLu> faits) =>
+        faits.SelectMany(x => new[] { x.AfaEntId, x.AfaFactureEntId }).Where(x => x is not null).Select(x => x!.Value).Distinct().ToArray();
 
     /// <summary>Rapprochement (§ 8) : pour chaque pièce ou source, ce qu'elle montre (total) et la somme de ses faits, avec l'écart.</summary>
     public async Task<List<LigneRapprochementLue>> RapprochementAsync(IServiceProvider services, Utilisateur u, int chantier, CancellationToken ct)

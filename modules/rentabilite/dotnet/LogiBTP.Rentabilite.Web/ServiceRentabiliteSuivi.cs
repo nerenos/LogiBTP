@@ -126,7 +126,8 @@ public partial class ServiceRentabilite
                 WHERE f.afa_cha_id = {chantier}
                   AND (f.afa_calcul_debut > {calcul} AND f.afa_calcul_fin IS NULL OR f.afa_calcul_debut <= {calcul} AND f.afa_calcul_fin > {calcul}))
             SELECT afa_id, afa_ordre_id, afa_mar_id, afa_indicateur, afa_composante, afa_date, afa_nat_id, afa_qte, afa_unite, afa_montant_pa, afa_montant_pr,
-                   afa_montant_pv, afa_heures, afa_source_type, afa_type_piece, afa_ent_id, afa_lig_id, afa_source_id, afa_regle, afa_libelle, afa_calcul_debut
+                   afa_montant_pv, afa_heures, afa_source_type, afa_type_piece, afa_ent_id, afa_lig_id, afa_source_id, afa_regle, afa_libelle, afa_calcul_debut,
+                   afa_facture_ent_id
             FROM c
             -- un fait retiré puis rétabli à l'identique n'est pas un changement (paires de même signature écartées)
             WHERE NOT EXISTS (SELECT 1 FROM c o WHERE o.sig = c.sig AND o.ajoute <> c.ajoute AND o.rang = c.rang)
@@ -136,7 +137,7 @@ public partial class ServiceRentabilite
             .Select(x => p.VoirCouts ? x : x with { AfaMontantPa = null, AfaMontantPr = null }).ToList();
         var ajoutes = visibles.Where(x => x.AfaCalculDebut > calcul).ToList();
         var retires = visibles.Where(x => x.AfaCalculDebut <= calcul).ToList();
-        var pieces = await spec.PiecesAsync(db, visibles.Where(x => x.AfaEntId is not null).Select(x => x.AfaEntId!.Value).Distinct().ToArray(), ct);
+        var pieces = await spec.PiecesAsync(db, PiecesDesFaits(visibles), ct);
         var natures = await spec.NaturesAsync(db, ct);
         var utilisees = visibles.Where(x => x.AfaNatId is not null).Select(x => x.AfaNatId!.Value).ToHashSet();
         return new ChangementsChantier(c, calcul.Value, le, p.VoirCouts, ajoutes, retires, pieces, natures.Where(n => utilisees.Contains(n.Id)).ToList(),

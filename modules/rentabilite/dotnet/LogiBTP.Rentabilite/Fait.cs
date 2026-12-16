@@ -4,6 +4,7 @@ namespace LogiBTP.Rentabilite;
 /// Une donnée élémentaire (ligne de pièce, pointage, tâche, mouvement) : indicateur, date, chantier, ordre, nature,
 /// montants PA / PR / PV et référence de sa source (ANALYSE-MODULE-ANALYSE.md § 3). Les montants sont gardés à six
 /// décimales (échelle de la colonne) : <see cref="Normaliser"/> avant toute comparaison avec des faits relus.
+/// <see cref="FactureEntId"/> : pièce qui a repris ce fait (part d'une réception facturée), pour l'affichage seulement.
 /// </summary>
 public sealed record Fait(
     int ChaId,
@@ -25,7 +26,8 @@ public sealed record Fait(
     long? LigId,
     long? SourceId,
     string Regle,
-    string? Libelle)
+    string? Libelle,
+    long? FactureEntId = null)
 {
     private static decimal R(decimal v) => decimal.Round(v, 6, MidpointRounding.AwayFromZero) + 0.000000m;
     private static decimal? R(decimal? v) => v is { } x ? R(x) : null;
@@ -38,5 +40,5 @@ public sealed record Fait(
     };
 
     /// <summary>Identité d'un fait (source et rôle), sans ses valeurs : sert à reconnaître un fait modifié.</summary>
-    public string Cle => $"{SourceType}|{EntId}|{LigId}|{SourceId}|{Indicateur}|{Composante}|{Regle}";
+    public string Cle => $"{SourceType}|{EntId}|{LigId}|{SourceId}|{Indicateur}|{Composante}|{Regle}|{FactureEntId}";
 }

@@ -19,9 +19,23 @@ const tiers = (f, p) => p?.tiers || (f.afa_source_type === SOURCE_FAIT.POINTAGE 
 describe('Parcours hiérarchique des faits', () => {
   it('niveaux : inconnus retirés, doublons ignorés, manquants ajoutés à la fin', () => {
     const n = niveauxFaits([{ code: 'TIERS', actif: false }, { code: 'XX' }, { code: 'TIERS' }, { code: 'NATURE' }]);
-    expect(n.map((x) => x.code)).toEqual([NIVEAU_FAITS.TIERS, NIVEAU_FAITS.NATURE, NIVEAU_FAITS.TYPE, NIVEAU_FAITS.PIECE]);
+    expect(n.map((x) => x.code)).toEqual([NIVEAU_FAITS.TIERS, NIVEAU_FAITS.NATURE, NIVEAU_FAITS.TYPE, NIVEAU_FAITS.PIECE, NIVEAU_FAITS.FACTURE]);
     expect(n[0].actif).toBe(false);
-    expect(niveauxFaits(null).every((x) => x.actif)).toBe(true);
+    // Par défaut, tout est montré sauf la facture (à cocher).
+    expect(niveauxFaits(null).filter((x) => !x.actif).map((x) => x.code)).toEqual([NIVEAU_FAITS.FACTURE]);
+  });
+
+  it('niveau Facture : parts de réception groupées par facture, « Sans facture » en dernier', () => {
+    const pieces = { 10: { type: 'A_RECEPTION', type_libelle: 'Réception', numero: 'BR1' }, 11: { type: 'A_FACTURE', type_libelle: 'Facture fournisseur', numero: 'FA1' } };
+    const faits = [
+      { ...F(1, { ent: 10, pa: 80 }), afa_facture_ent_id: 11 }, { ...F(2, { ent: 10, pa: 20 }), afa_facture_ent_id: null },
+      { ...F(3, { ent: 11, pa: 3 }), afa_facture_ent_id: null },
+    ];
+    const a = arbreFaits(faits, pieces, { niveaux: [{ code: NIVEAU_FAITS.FACTURE, actif: true }, { code: NIVEAU_FAITS.NATURE, actif: false },
+      { code: NIVEAU_FAITS.TYPE, actif: false }, { code: NIVEAU_FAITS.TIERS, actif: false }, { code: NIVEAU_FAITS.PIECE, actif: false }] });
+    expect(a.niveaux).toEqual([NIVEAU_FAITS.FACTURE]);
+    expect(a.enfants.map((n) => [n.libelle, n.totaux.pa.toString(), n.entId])).toEqual([['Facture fournisseur FA1', '80', 11], ['Sans facture', '23', undefined]]);
+    expect(a.total.pa.toString()).toBe('103');
   });
 
   it('nature › type › tiers › pièce, totaux par étape, pièce annulée masquée', () => {
