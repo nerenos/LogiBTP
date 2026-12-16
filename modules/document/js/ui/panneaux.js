@@ -3,7 +3,7 @@ import { CFG_LIGNES as C, ordreAffichage, echapper, formatNombre, formatLibre, l
 import { TL, TYPE_ZONE_ENTETE, erreursSaisieZones, estChiffree, estPied, estTranche, calculerEcheances, montantRetenue, MODES_REGLEMENT, regle, estFamilleAchat } from '../src/index.js';
 import { LIBELLES_BASE_PIED, LIBELLES_TYPE_PRIX } from './editeur-document.js';
 import { creerEditeurStyle } from './style-ligne.js';
-import { CLASSE_STYLE_LIGNE } from '../src/index.js';
+import { CLASSE_STYLE_LIGNE, fusionnerStylesParDefaut } from '../src/index.js';
 
 const lireEtiquettes = (v) => {
   const x = typeof v === 'string' ? (() => { try { return JSON.parse(v); } catch { return []; } })() : v;
@@ -248,10 +248,12 @@ export class PanneauxDocument {
       </div></fieldset>
       ${this.sectionEtiquettes(d)}
       <fieldset class="styles-document"><legend>${texteHtml('document.styles.document_titre')}</legend>
-        <p class="aide">${texteHtml('document.styles.document_aide')}</p><div data-styles-document></div></fieldset>
+        <p class="aide">${texteHtml('document.styles.document_aide')}</p><div data-styles-document></div>
+        ${this.fournisseurStylesDefaut() ? `<button type="button" data-styles-defaut title="${texteHtml('document.styles.defaut_aide')}">${texteHtml('document.styles.defaut')}</button>` : ''}</fieldset>
       ${this.sectionsOptions()}`;
     const m = editeur.magasin;
     this.lierStylesDocument(zone.querySelector('[data-styles-document]'));
+    zone.querySelector('[data-styles-defaut]')?.addEventListener('click', (e) => { e.currentTarget.blur(); this.enregistrerStylesDefaut(); });
     this.lierEtiquettes(zone);
     lier(zone.querySelector('.formulaire'), '[data-champ]', (champ, v, el) => m.modifier((b) => { b.document[champ] = valeurChamp(el, v); }, texte('document.etapes.entete')));
     const majFormat = () => {
@@ -470,6 +472,33 @@ export class PanneauxDocument {
         }, texte('document.etapes.styles_document')),
       }));
       zone.append(bloc);
+    }
+  }
+
+  /**
+   * Point d'accroche : enregistrement des styles du document comme styles par défaut (paramétrage global), proposé par
+   * l'hôte à qui peut modifier le paramétrage : { styles() → [{ classe, famille, type, valeur }], enregistrer(liste) }.
+   * null (défaut) : action absente.
+   */
+  fournisseurStylesDefaut() { return null; }
+
+  /**
+   * Styles du document (ent_styles_lignes) fusionnés dans les styles paramétrés globaux : les documents sans style
+   * propre les prennent à leur prochaine ouverture ; le document garde ses styles.
+   */
+  async enregistrerStylesDefaut() {
+    const ed = this.editeur;
+    const fournisseur = this.fournisseurStylesDefaut();
+    const propres = lireStyle(ed.saisie.document.ent_styles_lignes);
+    if (!fournisseur) return;
+    if (!Object.keys(propres).length) { ed.surMessage?.(texte('document.styles.defaut_aucun')); return; }
+    if (!await confirmer(texte('document.styles.defaut_confirmer'), { titre: texte('document.styles.defaut') })) return;
+    try {
+      const liste = await fournisseur.enregistrer(fusionnerStylesParDefaut(await fournisseur.styles(), propres));
+      ed.definition.styles_lignes = liste ?? ed.definition.styles_lignes;
+      ed.surMessage?.(texte('document.styles.defaut_enregistres'));
+    } catch (x) {
+      ed.surMessage?.(x?.message ?? String(x));
     }
   }
 

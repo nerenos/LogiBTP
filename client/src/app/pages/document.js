@@ -510,6 +510,8 @@ export class PageDocument extends PageBase {
       // Pièces qui mouvementent le stock (module Stock actif) : lieux d'origine et de destination.
       stock: this.app.moduleActif(MODULE_FACULTATIF.STOCK) ? { lieux: () => api.stock.lieux() } : null,
       emissionFe: this.emissionFe,
+      // Administrateur : « Enregistrer comme styles par défaut » dans les styles du document (paramétrage global).
+      stylesDefaut: this.app.estAdmin() ? { styles: () => api.stylesLignes(), enregistrer: (l) => api.enregistrerStylesLignes(l) } : null,
       // Accusé de réception des commandes (lot 9, A24e) : enregistré à part, fichier rangé dans la GED du document.
       arc: {
         enregistrer: (id, arc) => api.arcDocument(id, arc),
