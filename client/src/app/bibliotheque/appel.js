@@ -213,15 +213,25 @@ export class AppelBibliotheque {
         await this.deployer(ligId, await this.fournisseur.element(memeCode[0].id), { surLigne: true });
         return;
       }
+      // Dialogue fermé sans choix (Échap) : le code est gardé seul sur la ligne (simple information, sans élément).
       if (memeCode.length > 1) {
         this.message(texte('bibliotheque_btp.appel.plusieurs', { code }), 'avertissement');
         const choisi = await this.choisir(code, { memeCode: true });
         if (choisi) await this.deployer(ligId, await this.fournisseur.element(choisi.id), { surLigne: true });
+        else this.garderCode(ligId, code);
         return;
       }
       this.message(texte('bibliotheque_btp.appel.introuvable', { code }), 'avertissement');
-      await this.rechercher(ligId, code, { surLigne: true });
+      if (!(await this.rechercher(ligId, code, { surLigne: true }))) this.garderCode(ligId, code);
     }
+  }
+
+  /** Code saisi conservé tel quel sur la ligne, sans appel de la bibliothèque (ligne libre). */
+  garderCode(ligId, code) {
+    const ed = this.editeur();
+    if (!ed?.saisie.lignes.some((x) => x.lig_id === ligId)) return;
+    ed.modifierLigne(ligId, 'lig_code', code);
+    this.message(texte('bibliotheque_btp.appel.code_libre', { code }), 'info');
   }
 
   /** Éléments de toutes les bibliothèques dont le code est celui saisi (sans préfixe de bibliothèque, casse ignorée). */
@@ -233,10 +243,11 @@ export class AppelBibliotheque {
       .filter((e) => String(e.code ?? '').toLocaleLowerCase('fr') === cle);
   }
 
-  /** F3 : recherche puis déploiement de l'élément choisi (après la ligne courante, ou à sa place si elle est vide). */
+  /** F3 : recherche puis déploiement de l'élément choisi (après la ligne courante, ou à sa place si elle est vide) ; rend le choix (null : aucun). */
   async rechercher(ligId, cherche = '', { surLigne = false } = {}) {
     const choisi = await this.choisir(cherche);
     if (choisi) await this.deployer(ligId, await this.fournisseur.element(choisi.id), { surLigne });
+    return choisi;
   }
 
   /**
