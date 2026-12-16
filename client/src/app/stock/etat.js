@@ -109,6 +109,7 @@ export class PageMouvementStock extends PageBase {
   async ouvrir() {
     this.titre = texte('stock_btp.routes.mouvement');
     const m = await api.stock.mouvement(this.params.id);
-    this.app.naviguer(m.ent_id ? urlDocument(m.ent_id) : urlFiche(TYPE_FICHE.ELEMENT, m.ele_id));
+    // Redirection en remplacement : sinon fermer la pièce revient au mouvement, qui la rouvre aussitôt.
+    this.app.naviguer(m.ent_id ? urlDocument(m.ent_id) : urlFiche(TYPE_FICHE.ELEMENT, m.ele_id), { remplacer: true });
   }
 }
