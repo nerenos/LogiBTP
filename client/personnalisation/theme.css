@@ -125,10 +125,12 @@
 }
 
 /* Écart de PA d'une ligne de document avec la bibliothèque (lot 9 de fiches-lignes-documents) : icône plus cher / moins cher,
-   signe discret d'un ouvrage dont une composante est en écart. */
+   signe discret d'un ouvrage dont une composante est en écart. Rouge quand le PA du document est plus petit que celui de la
+   bibliothèque, vert quand il est plus grand (demande du 16/12/2026) ; refus de la mise à jour en rouge. */
 :root {
-  --ecart-pa-plus-cher: #b42318;
-  --ecart-pa-moins-cher: #067647;
+  --ecart-pa-plus-cher: #067647;
+  --ecart-pa-moins-cher: #b42318;
+  --ecart-pa-refus: #b42318;
   --ecart-pa-ouvrage: #98a2b3;
 }
 
@@ -164,8 +166,9 @@
     --sous-traitance-conforme: #5fd39a;
     --sous-traitance-non-conforme: #ff8a80;
     --sous-traitance-a-echeance: #ffb86b;
-    --ecart-pa-plus-cher: #ff8a80;
-    --ecart-pa-moins-cher: #5fd39a;
+    --ecart-pa-plus-cher: #5fd39a;
+    --ecart-pa-moins-cher: #ff8a80;
+    --ecart-pa-refus: #ff8a80;
   }
 }
 :root[data-theme="dark"] {
@@ -185,6 +188,7 @@
   --sous-traitance-conforme: #5fd39a;
   --sous-traitance-non-conforme: #ff8a80;
   --sous-traitance-a-echeance: #ffb86b;
-  --ecart-pa-plus-cher: #ff8a80;
-  --ecart-pa-moins-cher: #5fd39a;
+  --ecart-pa-plus-cher: #5fd39a;
+  --ecart-pa-moins-cher: #ff8a80;
+  --ecart-pa-refus: #ff8a80;
 }

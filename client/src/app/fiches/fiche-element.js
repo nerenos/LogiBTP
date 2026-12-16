@@ -328,6 +328,8 @@ export class FicheElement extends FicheLogiBTP {
       fermer: (ligId) => { editeur.grille.selectionner(ligId, { colonne: 3 }); editeur.grille.focus(); }, message: (t) => this.message(t), dictionnaire: new DictionnaireBtp(editeur),
     });
     // Natures (colonne et détail) et coefficients par défaut, comme la page document.
+    // Composante : fiche de son élément depuis le bouton de la cellule Code.
+    editeur.surOuvrirElement = (id, e) => this.ouvrirUrl(urlFiche(TYPE_FICHE.ELEMENT, id), e);
     editeur.natures = this.referentiels.natures;
     editeur.coefsDefaut = { fg: this.referentiels.parametres?.coef_fg_defaut ?? 1, benef: this.referentiels.parametres?.coef_benef_defaut ?? 1 };
     panneaux = new PanneauxBtp(editeur, { bibliotheques: this.referentiels.bibliotheques });

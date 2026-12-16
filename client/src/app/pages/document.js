@@ -264,6 +264,7 @@ export class PageDocument extends PageBase {
       consultation: () => this.lotConsultation(),
       'sous-traiter': () => this.sousTraiter(),
       'maj-bibliotheque': () => this.editeur?.mettreAJourBibliothequeSelection().catch((e) => this.app.erreur(e)),
+      ficheElement: () => (this.selection === null ? null : this.editeur?.ouvrirElementLigne(this.selection)),
       'annuler-avoir': () => this.annulerParAvoir(),
       annuler: () => this.editeur?.magasin.annuler(), retablir: () => this.editeur?.magasin.retablir(),
       // Bibliothèque dans une autre fenêtre (liste de tous les éléments) ; l'insertion reste par F3 ou par code.
@@ -530,6 +531,10 @@ export class PageDocument extends PageBase {
     this.editeur.surDepotExterne = (donnees, cibleId, position) => this.appel.deposer(donnees, cibleId, position);
     // Éléments liés aux lignes (unités de l'article, conversion du prix : D2, D3), lus à la demande.
     this.editeur.chargerElement = (id) => this.appel.fournisseur.element(id);
+    // Fiche de l'élément de la ligne (bouton de la cellule Code, menu contextuel, raccourci) : préférence « nouvelle
+    // fenêtre », inversée par Ctrl / Maj.
+    this.editeur.surOuvrirElement = (id, e) => this.app.ouvrirElement({ type: TYPE_FICHE.ELEMENT, id }, { nouvelleFenetre: Boolean(e?.ctrlKey || e?.shiftKey || e?.metaKey) });
+    this.editeur.raccourciOuvrirElement = () => libelleRaccourci('ficheElement', 'document');
     // Écart de PA avec la bibliothèque (lot 9) : droit de modifier la bibliothèque exigé (le serveur le contrôle aussi).
     if (this.app.peut('bibliotheque', ACTION_DROIT.MODIFIER)) {
       this.editeur.chargerPaReferences = (ids, tiers) => api.paReferences(ids, tiers);
@@ -621,7 +626,9 @@ export class PageDocument extends PageBase {
     ed.surSignal = (id) => this.montrerNotifications(id);
     ed.surMenuContextuel = (elements, id) => {
       const n = this.notifications.messagesLigne(id).length;
+      const ligne = this.editeur.saisie.lignes.find((x) => x.lig_id === id);
       return [...elements, { separateur: true },
+        { libelle: texte('document_btp.editeur.ouvrir_element.menu'), raccourci: libelleRaccourci('ficheElement', 'document'), action: () => this.editeur.ouvrirElementLigne(id), actif: this.editeur.idElement(ligne) !== null },
         { libelle: n ? texte('document_btp.page.notifications.ligne_nombre', { nombre: n }) : texte('document_btp.page.notifications.ligne'), raccourci: libelleRaccourci('notifications', 'document'), action: () => this.montrerNotifications(id), actif: n > 0 },
         { libelle: texte('document_btp.page.notifications.suivante'), raccourci: libelleRaccourci('notificationSuivante', 'document'), action: () => this.allerNotification(1) },
         { libelle: texte('document_btp.page.notifications.precedente'), raccourci: libelleRaccourci('notificationPrecedente', 'document'), action: () => this.allerNotification(-1) }];

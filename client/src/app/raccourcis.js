@@ -43,6 +43,7 @@ declarerRaccourcis('document', {
     valider: { libelle: texte('navigation_btp.raccourcis.document.valider'), defaut: [] },
     transformer: { libelle: texte('navigation_btp.raccourcis.document.transformer'), defaut: [] },
     bibliotheque: { libelle: texte('navigation_btp.raccourcis.document.bibliotheque'), defaut: [] },
+    ficheElement: { libelle: texte('navigation_btp.raccourcis.document.ficheElement'), defaut: 'Shift+F3' },
     apercu: { libelle: texte('navigation_btp.raccourcis.document.apercu'), defaut: 'Ctrl+P' },
     notifications: { libelle: texte('navigation_btp.raccourcis.document.notifications'), defaut: 'Alt+7' },
     notificationSuivante: { libelle: texte('navigation_btp.raccourcis.document.notificationSuivante'), defaut: 'F8' },
