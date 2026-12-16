@@ -4,6 +4,7 @@ using LogiBTP.Import;
 using LogiBTP.Import.Reprise;
 using LogiBTP.Installation;
 using LogiBTP.Socle.Testing;
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Xunit;
 
@@ -309,14 +310,35 @@ public class RepriseBaseTests
             Assert.Equal(14.92m, await CoutStock("CH001", "2024-03"));
             async Task<long> Pieces(string type) => await b.CompterAsync($"SELECT count(*) FROM document d JOIN type_document t ON t.tyd_id = d.ent_tyd_id WHERE t.tyd_code = '{type}'");
             // Une sortie du mois et une par bon (BS0001, numéroté comme la source ; sa pièce PMESTOCKSORT n'est pas reprise deux fois).
-            Assert.Equal(2L, await Pieces("S_SORTIE"));
+            Assert.Equal(3L, await Pieces("S_SORTIE"));
             Assert.Equal(1L, await b.CompterAsync("SELECT count(*) FROM document WHERE ent_numero = 'BS0001' AND ent_chantier_id IS NOT NULL"));
             Assert.Contains(r.Anomalies, a => a.Code == CodeAnomalie.ConsommationNonReprise && a.Emplacement == "PMECHTSUIVFO 4");
-            Assert.Equal((6, 4, 2), Volume(r, StockMde.SuiviFournitures));
+            Assert.Equal((7, 5, 2), Volume(r, StockMde.SuiviFournitures));
             // Entrée valorisée au dépôt, transfert DEP1 → CH003 (sortie et entrée), inventaire clos de janvier en comptage daté.
             Assert.Equal(1L, await Pieces("S_ENTREE"));
             Assert.Equal(1L, await Pieces("S_TRANSFERT"));
-            Assert.Equal(7L, await b.CompterAsync("SELECT count(*) FROM stk_mouvement"));
+            Assert.Equal(8L, await b.CompterAsync("SELECT count(*) FROM stk_mouvement"));
+            // Lignes des pièces de stock : TVA à 0 (pièces internes), libellés RTF convertis en HTML.
+            Assert.Equal(0L, await b.CompterAsync("""
+                SELECT count(*) FROM document_ligne l JOIN document d ON d.ent_id = l.lig_ent_id JOIN type_document t ON t.tyd_id = d.ent_tyd_id
+                WHERE t.tyd_code IN ('S_SORTIE', 'S_ENTREE', 'S_TRANSFERT') AND l.lig_art_id IS NOT NULL
+                  AND (l.lig_tva_id IS NULL OR l.lig_libelle_html LIKE '%\rtf%')
+                """));
+            Assert.Equal(1L, await b.CompterAsync("SELECT count(*) FROM document_ligne WHERE lig_libelle_html LIKE '%gris%' AND lig_libelle_html NOT LIKE '%rtf%'"));
+            // Transfert vers le stock du chantier CH003 : rattaché à lui, affaire complétée.
+            Assert.Equal(1L, await b.CompterAsync("""
+                SELECT count(*) FROM document d JOIN chantier c ON c.cha_id = d.ent_chantier_id
+                WHERE d.ent_numero = 'BT0001' AND c.cha_code = 'CH003' AND d.ent_affaire_id IS NOT DISTINCT FROM c.cha_aff_id
+                """));
+            // Rentabilité (V45) : CH003 tient un stock ; la sortie de son propre stock vers lui est un déboursé (4 × 0,25).
+            var ch003 = (int)await b.CompterAsync("SELECT cha_id FROM chantier WHERE cha_code = 'CH003'");
+            var options = new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<LogiBTP.Rentabilite.Web.RentabiliteDbContext>()
+                .UseNpgsql(b.Connexion).UseSnakeCaseNamingConvention().Options;
+            await using (var db = new LogiBTP.Rentabilite.Web.RentabiliteDbContext(options))
+            {
+                var faits = await new LogiBTP.Api.Btp.SpecialisationRentabiliteBtp().CalculerAsync(db, ch003, new DateOnly(2026, 12, 16), CancellationToken.None);
+                Assert.Equal(1.00m, faits.Where(f => f.Regle == LogiBTP.Api.Btp.SpecialisationRentabiliteBtp.Regles.SortieStock).Sum(f => f.MontantPa));
+            }
             Assert.Equal(1L, await b.CompterAsync("SELECT count(*) FROM stk_mouvement WHERE mvt_quantite = 3 AND mvt_prix = 0.2"));
             Assert.Equal(1L, await b.CompterAsync("""
                 SELECT count(*) FROM stk_mouvement m JOIN chantier c ON c.cha_id = m.mvt_lieu_id WHERE c.cha_code = 'CH003' AND m.mvt_quantite = 2

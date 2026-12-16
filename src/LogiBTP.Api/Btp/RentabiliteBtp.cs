@@ -50,7 +50,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
     public const string NoeudPrevisions = "rentabilite/previsions";
     public const string NoeudFacturation = "rentabilite/facturation";
 
-    public override int VersionRegles => 7;
+    public override int VersionRegles => 8;
 
     /// <summary>Règles appliquées (afa_regle), affichées dans la page des faits.</summary>
     public static class Regles
@@ -257,8 +257,10 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
             SELECT t.tac_id AS ent, f_rentabilite_ordre(t.tac_origine_id::bigint) AS oe FROM pla_tache t
             WHERE t.tac_id = ANY({tachesPointees}) AND t.tac_origine_type = 'ordre' AND t.tac_origine_id ~ '^\d+$'
             """).ToListAsync(ct)).ToDictionary(o => o.Ent, o => o.Oe);
-        if (!tientStock)
+        // Mouvements de stock (V45) : chantier sans stock, sorties d'un autre lieu vers lui ; chantier qui tient un stock (ses
+        // réceptions d'articles de stock n'y sont pas un coût), sorties de son propre stock vers lui (S_SORTIE).
         {
+            var sortie = TypesDocument.SSortie;
             var mouvements = await db.Database.SqlQuery<MouvementSql>($"""
                 SELECT m.mvt_id, m.mvt_ent_id AS ent_id, m.mvt_lig_id AS lig_id, m.mvt_date::date AS date, m.mvt_quantite AS qte,
                        coalesce(m.mvt_prix, m.mvt_pmp) AS prix, e.ele_unt_stock AS unite, l.lig_nat_id AS nat_id,
@@ -267,7 +269,9 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
                 JOIN document d ON d.ent_id = m.mvt_ent_id
                 LEFT JOIN document_ligne l ON l.lig_id = m.mvt_lig_id
                 LEFT JOIN element e ON e.ele_id = m.mvt_ele_id
-                WHERE d.ent_chantier_id = {chantier} AND m.mvt_lieu_id <> {chantier} AND d.ent_id = ANY({ents})
+                JOIN type_document t ON t.tyd_id = d.ent_tyd_id
+                WHERE d.ent_chantier_id = {chantier} AND d.ent_id = ANY({ents})
+                  AND (NOT {tientStock} AND m.mvt_lieu_id <> {chantier} OR {tientStock} AND m.mvt_lieu_id = {chantier} AND t.tyd_code = {sortie})
                 """).ToListAsync(ct);
             c.Mouvements(mouvements);
         }
