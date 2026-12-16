@@ -1,0 +1,97 @@
+{
+  "nom": "PV fixe ventilé, résultat recalculé : ventilation stable",
+  "description": "Ouvrage à PV fixe 124,45 dont une composante a un gros PV unitaire (PR 600 × 0,03). Le résultat porte les PV ventilés (PV fixe, coefficient ventilé) et un écart d'arrondi de 0,0029. Recalculé (enregistrement : le serveur recalcule le résultat du client), il doit redonner les mêmes prix : l'écart existant entre dans la somme qui donne k. Sans cela, k ≠ 1 et la composante 2 passait à 794,59, puis 794,60… (document 58936 repris de MDE).",
+  "entree": {
+    "document": {
+      "ent_id": 1,
+      "ent_mode_calcul_ouvrage": "V",
+      "ent_precision_montant": 2
+    },
+    "taux_tva": [
+      {
+        "ttv_id": 1,
+        "ttv_code": "T20",
+        "ttv_libelle": "TVA 20 %",
+        "ttv_taux": 20,
+        "ttv_categorie": "N"
+      }
+    ],
+    "lignes": [
+      {
+        "lig_id": 1,
+        "lig_parent_id": null,
+        "lig_ordre": 1,
+        "lig_tyl_id": 2,
+        "lig_libelle_html": "Ouvrage au forfait",
+        "lig_qte": 31.6,
+        "lig_pv_fixe": true,
+        "lig_pv": 124.45,
+        "lig_tva_id": 1
+      },
+      {
+        "lig_id": 2,
+        "lig_parent_id": 1,
+        "lig_ordre": 1,
+        "lig_tyl_id": 3,
+        "lig_libelle_html": "Panneau",
+        "lig_qte": 0.03,
+        "lig_pa": 400,
+        "lig_coef_fg": 1.5,
+        "lig_coef_benef": 1.4
+      },
+      {
+        "lig_id": 3,
+        "lig_parent_id": 1,
+        "lig_ordre": 2,
+        "lig_tyl_id": 3,
+        "lig_libelle_html": "Main-d'œuvre",
+        "lig_qte": 1,
+        "lig_pa": 30,
+        "lig_coef_fg": 1.5,
+        "lig_coef_benef": 1.4
+      },
+      {
+        "lig_id": 4,
+        "lig_parent_id": 1,
+        "lig_ordre": 3,
+        "lig_tyl_id": 3,
+        "lig_libelle_html": "Fixations",
+        "lig_qte": 0.5,
+        "lig_pa": 41.3,
+        "lig_coef_fg": 1.5,
+        "lig_coef_benef": 1.4
+      }
+    ]
+  },
+  "attendu": {
+    "document": {
+      "ent_total_ht": 3932.62
+    },
+    "lignes": {
+      "1": {
+        "lig_pv": 124.45,
+        "lig_pa": 62.6529
+      },
+      "2": {
+        "lig_pv": 794.57,
+        "lig_coef_benef": 1.324283,
+        "lig_pv_fixe": true
+      },
+      "3": {
+        "lig_pv": 59.59,
+        "lig_coef_benef": 1.324222,
+        "lig_pv_fixe": true
+      },
+      "4": {
+        "lig_pv": 82.04,
+        "lig_coef_benef": 1.324294,
+        "lig_pv_fixe": true
+      },
+      "ecart:1": {
+        "lig_id": -1,
+        "lig_pa": 0.0029,
+        "lig_pv": 0.0029
+      }
+    }
+  }
+}

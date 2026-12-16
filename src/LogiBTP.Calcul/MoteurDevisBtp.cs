@@ -401,7 +401,10 @@ public sealed partial class MoteurDevisBtp : MoteurDocument<DocumentBtp, Documen
 
         if (somme != 0)
         {
-            var k = pvFixe / somme;
+            // Ventilation stable : les composantes d'un résultat déjà ventilé portent leurs PV ventilés (PV fixe, coefficient
+            // ventilé), dont la somme laisse le reste de l'écart d'arrondi. Sans l'écart existant dans la somme, k ≠ 1 et
+            // chaque recalcul (enregistrement : le serveur recalcule le résultat du client) déplaçait les PV et l'écart.
+            var k = pvFixe / (_ecartsExistants.TryGetValue(ouvrage.LigId, out var existant) ? somme + (existant.LigPv ?? 0) : somme);
             var pvs = comps.Select(c => Arrondir(PxBtp(c.LigId).PvNat * k, c.LigPrecisionPv)).ToList();
             var im = 0;
             for (var i = 1; i < contribs.Count; i++) if (contribs[i] > contribs[im]) im = i;
