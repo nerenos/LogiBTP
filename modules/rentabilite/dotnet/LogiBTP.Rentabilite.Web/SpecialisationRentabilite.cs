@@ -77,6 +77,14 @@ public abstract class SpecialisationRentabilite
 
     public abstract Task<Dictionary<long, PieceRentabilite>> PiecesAsync(RentabiliteDbContext db, long[] ids, CancellationToken ct);
 
+    /// <summary>
+    /// Pièces qui facturent des lignes de réception (BL facturé : son coût reste au BL, la facture est montrée à côté) : par
+    /// ligne de réception parmi <paramref name="lignes"/>, les factures valables qui la reprennent (vide : non facturée) ;
+    /// une ligne absente n'est pas une réception.
+    /// </summary>
+    public virtual Task<Dictionary<long, long[]>> FacturesAsync(RentabiliteDbContext db, long[] lignes, CancellationToken ct) =>
+        Task.FromResult(new Dictionary<long, long[]>());
+
     public abstract Task<PorteeRentabilite> PorteeAsync(IServiceProvider services, Utilisateur u, CancellationToken ct);
 
     public abstract Task<List<LigneRapprochement>> RapprochementAsync(RentabiliteDbContext db, int chantier, CancellationToken ct);

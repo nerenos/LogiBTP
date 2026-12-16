@@ -87,6 +87,22 @@ export class TableauDetail {
  * Tableau des faits d'un chiffre, regroupés par pièce (§ 8). options : { annulees, voirCouts, ouvrirPiece(entId,
  * nouvelleFenetre), libelleRegle(code), libelleNature(id), libelleOrdre(id) }.
  */
+/**
+ * Facture d'un fait de réception (BL facturé : son coût reste au BL, découpé par facture, chaque part montrant la
+ * sienne ; part sans facture : non facturée) ; rien pour les autres lignes. donnees : { factures: { [lig_id]: [ent_id] }, pieces } du serveur.
+ */
+function facturesHtml(f, donnees) {
+  // Part d'une réception découpée par facture : sa facture seule ; part restante d'une ligne de réception : non facturée.
+  const ids = f.afa_facture_ent_id ? [f.afa_facture_ent_id] : (f.afa_lig_id ? donnees.factures?.[f.afa_lig_id] : undefined);
+  if (!ids) return '';
+  if (!ids.length || !f.afa_facture_ent_id) return ` <span class="rentabilite-non-facturee">${texteHtml('rentabilite.faits.non_facturee')}</span>`;
+  const liens = ids.map((id) => {
+    const p = donnees.pieces?.[id];
+    return `<a href="#" data-piece="${id}">${echapper(p ? `${p.numero ?? p.type_libelle ?? p.type}${p.indice ? ` (${p.indice})` : ''}` : String(id))}</a>`;
+  }).join(', ');
+  return ` <span class="rentabilite-facturee" title="${texteHtml('rentabilite.faits.facturee_par')}">${iconeHtml('rentabilite_facturee')} ${liens}</span>`;
+}
+
 export class TableauFaits {
   #zone;
   #o;
@@ -117,7 +133,7 @@ export class TableauFaits {
         return `${g.faits.map((f) => `<tr class="${g.piece?.annulee ? 'rentabilite-annulee' : ''}" title="${echapper(this.#o.libelleRegle(f.afa_regle))}">
           <td>${formatDate(f.afa_date)}</td>
           <td>${texteHtml(`rentabilite.indicateurs.${f.afa_indicateur}`)}</td>
-          <td>${g.piece ? `<a href="#" data-piece="${f.afa_ent_id}">${echapper(nomPiece)}</a>${g.piece.annulee ? ` ${iconeHtml('rentabilite_annulee')}` : ''}` : echapper(nomPiece)}</td>
+          <td>${g.piece ? `<a href="#" data-piece="${f.afa_ent_id}">${echapper(nomPiece)}</a>${g.piece.annulee ? ` ${iconeHtml('rentabilite_annulee')}` : ''}` : echapper(nomPiece)}${facturesHtml(f, donnees)}</td>
           <td>${echapper(f.afa_libelle ?? '')}</td>
           <td>${echapper(this.#o.libelleNature(f.afa_nat_id))}</td>
           <td>${echapper(this.#o.libelleOrdre(f.afa_ordre_id))}</td>
@@ -345,7 +361,7 @@ export class ArbreFaits {
     const ligneFait = (f, profondeur) => `<tr class="${f.afa_ent_id && d.pieces?.[f.afa_ent_id]?.annulee ? 'rentabilite-annulee' : ''}" title="${echapper(o.libelleRegle(f.afa_regle))}">
       <td style="--profondeur:${profondeur}" class="rentabilite-retrait">${formatDate(f.afa_date)}</td>
       <td>${texteHtml(`rentabilite.indicateurs.${f.afa_indicateur}`)}</td>
-      <td>${nomPiece(f)}</td>
+      <td>${nomPiece(f)}${facturesHtml(f, d)}</td>
       <td>${echapper(f.afa_libelle ?? '')}</td>
       <td>${echapper(o.libelleNature(f.afa_nat_id))}</td>
       <td>${echapper(o.libelleOrdre(f.afa_ordre_id))}</td>

@@ -25,7 +25,8 @@ namespace LogiBTP.Api.Btp;
 /// sans réception, factures de sous-traitance, sorties (jamais en dessous de zéro, retour = réengagé), solde à sa date ;
 /// main-d'œuvre planifiée après la dernière saisie (par salarié, ou du chantier pour une tâche théorique) au taux du
 /// salarié ou du service, datée du jour.</item>
-/// <item>Déboursé : réceptions au prix de la commande, écart de prix à la facture, factures sans réception, retours et
+/// <item>Déboursé : réceptions au prix de la commande (découpées par facture qui les reprend, à la date de la réception :
+/// <c>afa_facture_ent_id</c>, affichage seulement), écart de prix à la facture, factures sans réception, retours et
 /// avoirs en négatif, pied des achats « Non ventilé » au prorata du chantier ; sous-traitance ; pointages retenus (non
 /// valorisé : taux du service, signalé) ; sorties de stock au prix du mouvement ; carburant. Rien sur un chantier qui
 /// tient un stock pour un article géré en stock (V45).</item>
@@ -50,7 +51,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
     public const string NoeudPrevisions = "rentabilite/previsions";
     public const string NoeudFacturation = "rentabilite/facturation";
 
-    public override int VersionRegles => 10;
+    public override int VersionRegles => 11;
 
     /// <summary>Règles appliquées (afa_regle), affichées dans la page des faits.</summary>
     public static class Regles
@@ -97,6 +98,33 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
         public const string MaterielSansCout = "MATERIEL_SANS_COUT";
         public const string TacheMateriel = "TACHE_MATERIEL";
         public const string ProduitInterne = "PRODUIT_INTERNE";
+    }
+
+    /// <summary>
+    /// Découpe une ligne de réception (HT, quantité) selon les quantités liées de chaque facture (dans l'ordre donné) : part
+    /// = HT × quantité liée ÷ quantité (six décimales), jamais au-delà du reste ; la dernière part prend tout le reste de la
+    /// quantité ; le reste non facturé en dernier (facture nulle). La somme des parts est toujours la ligne entière.
+    /// </summary>
+    public static List<(long? Facture, decimal Ht, decimal Qte)> RepartirParFacture(decimal ht, decimal qte, IEnumerable<(long? Facture, decimal QteLien)> liens)
+    {
+        static decimal R6(decimal v) => decimal.Round(v, 6, MidpointRounding.AwayFromZero);
+        var r = new List<(long? Facture, decimal Ht, decimal Qte)>();
+        decimal resteHt = ht, resteQte = qte;
+        foreach (var (facture, qteLien) in liens)
+        {
+            if (resteHt == 0) break;
+            var part = qte != 0 ? R6(ht * qteLien / qte) : resteHt;
+            // Jamais au-delà du reste de la ligne (liens plus forts que la réception), jamais de signe contraire.
+            if (Math.Sign(part) != Math.Sign(resteHt)) continue;
+            if (Math.Abs(part) > Math.Abs(resteHt)) part = resteHt;
+            // Dernière part de la ligne : tout le reste de la quantité (pas de reliquat d'arrondi).
+            var q = part == resteHt ? resteQte : R6(qte * part / ht);
+            r.Add((facture, part, q));
+            resteHt -= part;
+            resteQte -= q;
+        }
+        if (resteHt != 0 || r.Count == 0) r.Add((null, resteHt, resteQte));
+        return r;
     }
 
     /// <summary>
@@ -495,13 +523,13 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
 
         private void Ajouter(string indicateur, string composante, DateOnly date, PieceSql? p, LigneSql? l, int? nature, decimal pa, decimal pr, decimal pv,
             string regle, long? ordre, string? libelle = null, decimal? qte = null, string? unite = null, decimal? heures = null, string source = SourceFait.Document,
-            long? sourceId = null, long? ligId = null)
+            long? sourceId = null, long? ligId = null, long? facture = null)
         {
             // Faits nuls écartés, sauf ceux qui montrent une ligne sans valeur ou rapprochée (facture d'achat au prix de sa réception).
             if (pa == 0 && pr == 0 && pv == 0 && (heures ?? 0) == 0 && regle is not (Regles.PointageNonValorise or Regles.StockNonValorise or Regles.TacheSansTaux or Regles.MaterielLoue
             or Regles.MaterielSansCout or Regles.EcartPrix)) return;
             Faits.Add(new Fait(chantier, ordre, p?.Marche, indicateur, composante, date, nature, qte, unite, pa, pr, pv, heures, source, p?.Type, p?.EntId,
-                ligId ?? l?.LigId, sourceId, regle, libelle ?? l?.Libelle));
+                ligId ?? l?.LigId, sourceId, regle, libelle ?? l?.Libelle, facture));
         }
 
         private IEnumerable<(PieceSql P, LigneSql L)> VenduesDuChantier(params string[] roles) =>
@@ -737,8 +765,11 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
                 if (EntreeDeStock(l)) continue;
                 var s = p.Role == RolesRentabilite.RetourAchat ? -1 : 1;
                 var d = DatePiece(p);
-                Ajouter(Indicateur.Debourse, Composante.Achat, d, p, l, l.NatId, s * l.Ht, s * l.Ht * Coef(l.NatId, d), 0,
-                    s > 0 ? Regles.Reception : Regles.Retour, p.Ordre, qte: s * l.Qte, unite: l.Unite);
+                var coef = Coef(l.NatId, d);
+                // Réception facturée : un fait par facture qui l'a reprise (même date, mêmes montants au total), le reste non facturé.
+                foreach (var (facture, ht, qte) in s > 0 ? PartsFacturees(l) : [(null, l.Ht, l.Qte)])
+                    Ajouter(Indicateur.Debourse, Composante.Achat, d, p, l, l.NatId, s * ht, s * ht * coef, 0,
+                        s > 0 ? Regles.Reception : Regles.Retour, p.Ordre, qte: s * qte, unite: l.Unite, facture: facture);
             }
             string[] factures = [RolesRentabilite.FactureAchat, RolesRentabilite.AvoirAchat, RolesRentabilite.FactureSt, RolesRentabilite.AvoirSt];
             foreach (var (p, l) in VenduesDuChantier(factures))
@@ -764,6 +795,22 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
                     Ajouter(Indicateur.Debourse, st ? Composante.SousTraitance : Composante.Achat, d, p, x, null, m, m * Coef(null, d), 0, Regles.PiedAchat, p.Ordre);
                 }
             }
+        }
+
+        /// <summary>
+        /// Parts d'une ligne de réception reprises par les factures d'achat (valables, non annulées) : au prorata des
+        /// quantités des liens, comme <see cref="ValeurRecue"/>, par date de facture, jamais au-delà de la ligne ; le reste
+        /// (non facturé) sans facture. La somme des parts est toujours la ligne entière : seul l'affichage change.
+        /// </summary>
+        private List<(long? Facture, decimal Ht, decimal Qte)> PartsFacturees(LigneSql reception)
+        {
+            var liens = liensSource[reception.LigId]
+                .Where(k => Lignes.TryGetValue(k.Cible, out var x) && Pieces[x.EntId] is { Role: RolesRentabilite.FactureAchat, Annule: false })
+                .GroupBy(k => Lignes[k.Cible].EntId)
+                .Select(g => (Ent: g.Key, Qte: g.Sum(k => k.Qte)))
+                .OrderBy(g => DatePiece(Pieces[g.Ent])).ThenBy(g => g.Ent)
+                .Select(g => ((long?)g.Ent, g.Qte)).ToList();
+            return RepartirParFacture(reception.Ht, reception.Qte, liens);
         }
 
         /// <summary>
@@ -1015,6 +1062,31 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
             LEFT JOIN personne p ON p.per_id = d.ent_tiers_id
             WHERE d.ent_id = ANY({ids})
             """).ToListAsync(ct)).ToDictionary(p => p.EntId);
+
+    private sealed record FacturesLigneSql(long LigId, long[] Factures);
+
+    /// <summary>Lignes de réception d'achat (rôle RECEPTION_ACHAT) et factures ou avoirs d'achat valables, non annulés, qui les reprennent (liens de lignes).</summary>
+    public override async Task<Dictionary<long, long[]>> FacturesAsync(RentabiliteDbContext db, long[] lignes, CancellationToken ct)
+    {
+        if (lignes.Length == 0) return [];
+        string reception = RolesRentabilite.ReceptionAchat;
+        string[] factures = [RolesRentabilite.FactureAchat, RolesRentabilite.AvoirAchat];
+        return (await db.Database.SqlQuery<FacturesLigneSql>($"""
+            SELECT l.lig_id, coalesce(array_agg(DISTINCT dc.ent_id) FILTER (WHERE dc.ent_id IS NOT NULL), ARRAY[]::bigint[]) AS factures
+            FROM document_ligne l
+            JOIN document d ON d.ent_id = l.lig_ent_id
+            JOIN type_document t ON t.tyd_id = d.ent_tyd_id
+            JOIN rentabilite_role_type x ON x.rrt_tyd_code = t.tyd_code AND x.rrt_role = {reception}
+            LEFT JOIN document_ligne_lien k ON k.lil_source_lig_id = l.lig_id
+            LEFT JOIN document_ligne lc ON lc.lig_id = k.lil_cible_lig_id
+            LEFT JOIN (document dc
+                       JOIN type_document tc ON tc.tyd_id = dc.ent_tyd_id
+                       JOIN rentabilite_role_type xc ON xc.rrt_tyd_code = tc.tyd_code AND xc.rrt_role = ANY({factures})
+                       JOIN v_document_valable vc ON vc.ent_id = dc.ent_id AND NOT vc.annule) ON dc.ent_id = lc.lig_ent_id
+            WHERE l.lig_id = ANY({lignes})
+            GROUP BY l.lig_id
+            """).ToListAsync(ct)).ToDictionary(x => x.LigId, x => x.Factures);
+    }
 
     private sealed record TypeRole(string Code, string Famille);
 

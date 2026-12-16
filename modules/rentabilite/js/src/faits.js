@@ -1,15 +1,16 @@
 // Module Rentabilité : parcours hiérarchique des faits d'un chiffre (page des faits). Les faits se regroupent selon des
-// niveaux choisis et ordonnés par l'utilisateur (nature, type de pièce, tiers, pièce), puis le détail des lignes ; un
-// niveau peut être passé. Sans métier : l'application dit comment lire la nature, le tiers et le nom d'une pièce.
+// niveaux choisis et ordonnés par l'utilisateur (nature, type de pièce, tiers, pièce, facture qui a repris le fait), puis
+// le détail des lignes ; un niveau peut être passé. Sans métier : l'application dit comment lire la nature, le tiers et le nom d'une pièce.
 import { Dz } from '@logibtp/socle';
 import { texte } from '@logibtp/socle/dictionnaire';
 import { NIVEAU_FAITS } from './codes.js';
 
-/** Niveaux proposés par défaut, dans cet ordre, tous montrés. */
-export const NIVEAUX_FAITS_DEFAUT = Object.freeze(Object.values(NIVEAU_FAITS).map((code) => Object.freeze({ code, actif: true })));
+/** Niveaux proposés par défaut, dans cet ordre, tous montrés sauf la facture (à cocher : reprise des réceptions par les factures). */
+const CACHES_PAR_DEFAUT = new Set([NIVEAU_FAITS.FACTURE]);
+export const NIVEAUX_FAITS_DEFAUT = Object.freeze(Object.values(NIVEAU_FAITS).map((code) => Object.freeze({ code, actif: !CACHES_PAR_DEFAUT.has(code) })));
 
 /**
- * Niveaux enregistrés rendus utilisables : codes inconnus retirés, niveaux absents ajoutés à la fin (montrés), chacun
+ * Niveaux enregistrés rendus utilisables : codes inconnus retirés, niveaux absents ajoutés à la fin (comme par défaut), chacun
  * une seule fois. niveaux : [{ code, actif }] (préférence du navigateur) ou rien.
  */
 export function niveauxFaits(niveaux) {
@@ -30,8 +31,8 @@ const totaux = (l) => ({ pa: somme(l, 'afa_montant_pa'), pr: somme(l, 'afa_monta
 
 /**
  * Arbre des faits. faits : lignes `rentabilite_fait` ; pieces : { [ent_id]: { type, type_libelle, numero, indice, tiers,
- * annulee } } ; options : niveaux ([{ code, actif }] dans l'ordre voulu), annulees (montrer les pièces annulées),
- * libelleNature(id), tiers(fait, piece) → nom ou vide, nomPiece(piece, source). Le niveau Nature est passé quand tous
+ * annulee } } (pièces des faits et factures `afa_facture_ent_id`) ; options : niveaux ([{ code, actif }] dans l'ordre
+ * voulu), annulees (montrer les pièces annulées), libelleNature(id), tiers(fait, piece) → nom ou vide, nomPiece(piece, source). Le niveau Nature est passé quand tous
  * les faits ont la même nature (chiffre déjà filtré sur une nature). Rend { niveaux (codes appliqués), enfants, total,
  * parIndicateur, masques } ; un nœud : { niveau, cle, libelle, totaux, enfants } ; une feuille (dernier niveau) porte
  * aussi ses faits ; sans niveau, les faits sont à la racine (`faits`).
@@ -65,6 +66,14 @@ export function arbreFaits(faits, pieces, { niveaux, annulees = false, libelleNa
       return piece
         ? { cle: `p${f.afa_ent_id}`, libelle: `${nom}${piece.indice ? ` (${piece.indice})` : ''}`, dernier: false, piece, entId: f.afa_ent_id }
         : { cle: `s${f.afa_source_type}`, libelle: nom, dernier: false };
+    },
+    // Facture qui a repris le fait (part d'une réception facturée) ; sans : « Sans facture », en dernier.
+    [NIVEAU_FAITS.FACTURE]: ({ f }) => {
+      const id = f.afa_facture_ent_id ?? null;
+      const facture = id ? pieces[id] ?? null : null;
+      if (!id) return { cle: 'f0', libelle: texte('rentabilite.faits.sans_facture'), dernier: true };
+      const nom = facture ? `${nomPiece(facture)}${facture.indice ? ` (${facture.indice})` : ''}` : `#${id}`;
+      return { cle: `f${id}`, libelle: nom, dernier: false, piece: facture, entId: facture ? id : null };
     },
   };
   const grouper = (l, rang, prefixe) => {

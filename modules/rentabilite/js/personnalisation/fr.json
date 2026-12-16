@@ -196,6 +196,7 @@
       "sans_piece": "—",
       "total_indicateur": "Total {{indicateur}}",
       "sans_tiers": "Sans tiers",
+      "sans_facture": "Sans facture",
       "niveaux_titre": "Regrouper par",
       "niveaux_aide": "Cochez les étapes à montrer et changez leur ordre ; le détail des lignes vient toujours en dernier. La nature est passée quand le chiffre ne porte que sur une nature.",
       "niveau_actif": "Montrer l'étape « {{niveau}} »",
@@ -205,10 +206,13 @@
         "NATURE": "Nature",
         "TYPE": "Type de pièce",
         "TIERS": "Tiers",
-        "PIECE": "Pièce"
+        "PIECE": "Pièce",
+        "FACTURE": "Facture"
       },
       "tout_deplier": "Tout déplier",
       "tout_replier": "Tout replier",
+      "facturee_par": "Facturé par",
+      "non_facturee": "non facturé",
       "deplier": "Déplier",
       "replier": "Replier",
       "nombre_un": "{{nombre}} ligne",
