@@ -22,7 +22,9 @@ const largeursDe = (colonnes) => new Map(colonnes.filter((c) => Number(c.largeur
  * options :
  *  cle                     nom de la colonne identifiant
  *  colonnes                [{ cle, titre, classe, valeur(ligne) → texte|{html}, editable(ligne), editeur, options(ligne), lire(ligne), champ(ligne),
- *                            classeCellule(ligne) et titreCellule(ligne) facultatifs : classe et bulle propres à la cellule }]
+ *                            classeCellule(ligne) et titreCellule(ligne) facultatifs : classe et bulle propres à la cellule ;
+ *                            boutonEdition facultatif : { disponible(item), contenu(item), libelle(item), action(item, evenement) },
+ *                            bouton à droite du champ pendant la saisie de la cellule }]
  *  lignes()                [{ item, calcule, profondeur, aEnfants }] dans l'ordre d'affichage
  *  actions                 { modifier, inserer, deplacer, indenter, desindenter, decaler, supprimer, dupliquer,
  *                            copier, coller, ouvrirMetre, rechercher (F3), annuler, retablir, depotAutorise, classeLigne, styleLigne, titreLigne, selection,
@@ -534,6 +536,7 @@ export class GrilleArbre {
     }
     champ.className = options ? 'editeur combo' : 'editeur';
     td.replaceChildren(champ);
+    this.#boutonEdition(td, c, r);
     champ.focus();
     if (texteInitial === null && champ.select) champ.select();
     this.#fermerListe();
@@ -553,6 +556,27 @@ export class GrilleArbre {
     champ.addEventListener('keydown', (e) => this.#clavierEdition(e, champ));
     champ.addEventListener('blur', () => { if (this.edition?.champ === champ) this.#valider(champ, null); });
     this.edition.champ = champ;
+  }
+
+  /**
+   * Bouton d'action de la cellule en saisie, à droite du champ (colonne.boutonEdition : { disponible(item), contenu(item),
+   * libelle(item), action(item, evenement) }) : il ne prend pas le focus, la saisie reste ouverte.
+   */
+  #boutonEdition(td, c, r) {
+    const be = c.boutonEdition;
+    if (!be || be.disponible?.(r.item) === false) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'bouton-edition';
+    b.tabIndex = -1;
+    b.textContent = be.contenu(r.item);
+    b.title = be.libelle(r.item);
+    b.setAttribute('aria-label', b.title);
+    b.addEventListener('mousedown', (ev) => { ev.stopPropagation(); ev.preventDefault(); });
+    b.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    b.addEventListener('click', (ev) => { ev.stopPropagation(); be.action(r.item, ev); });
+    td.classList.add('avec-bouton-edition');
+    td.append(b);
   }
 
   /** La saisie dans une cellule forme une seule étape, enregistrée à la sortie de la cellule. */
