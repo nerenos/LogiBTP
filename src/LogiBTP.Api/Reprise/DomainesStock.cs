@@ -45,12 +45,17 @@ public sealed class StockReprise
     private readonly List<PieceStockReprise> pieces = [];
     private readonly Dictionary<(long Ele, int Lieu, DateOnly Date, string Commentaire), decimal> comptages = [];
     private readonly HashSet<int> lieux = [];
+    /// <summary>Lieux qui sont des chantiers (ni internes ni dépôts) : rattachement des pièces qui les touchent.</summary>
+    private readonly HashSet<int> chantiers = [];
+    /// <summary>Taux de TVA nul des lignes (pièces internes : exonéré de préférence, comme les écarts d'inventaire).</summary>
+    private readonly int? tva;
 
-    private StockReprise(ContexteReprise ctx, int? depotDefaut, Dictionary<long, (string?, string?, string?, int?)> elements)
+    private StockReprise(ContexteReprise ctx, int? depotDefaut, Dictionary<long, (string?, string?, string?, int?)> elements, int? tva)
     {
         this.ctx = ctx;
         this.depotDefaut = depotDefaut;
         this.elements = elements;
+        this.tva = tva;
     }
 
     public static async Task<StockReprise> OuvrirAsync(ContexteReprise ctx, CancellationToken ct)
@@ -61,7 +66,10 @@ public sealed class StockReprise
                 r => (Id: r.GetInt64(0), Code: r.IsDBNull(1) ? null : r.GetString(1), Libelle: r.IsDBNull(2) ? null : r.GetString(2),
                     Unite: r.IsDBNull(3) ? null : r.GetString(3), Nat: r.IsDBNull(4) ? (int?)null : r.GetInt32(4)), ct))
             .ToDictionary(e => e.Id, e => (e.Code, e.Libelle, e.Unite, e.Nat));
-        return new StockReprise(ctx, depot, elements);
+        var tva = await SqlReprise.ScalaireAsync(ctx.Unite, """
+            SELECT ttv_id FROM taux_tva WHERE ttv_actif AND ttv_taux = 0 ORDER BY (ttv_categorie = 'E') DESC, ttv_ordre, ttv_id LIMIT 1
+            """, ct) is int t ? t : (int?)null;
+        return new StockReprise(ctx, depot, elements, tva);
     }
 
     /// <summary>Dépôt par défaut (premier dépôt géré, INT-DEPOT d'une base neuve).</summary>
@@ -70,8 +78,10 @@ public sealed class StockReprise
     /// <summary>Lieu de stock d'un chantier repris : marqué dépôt géré (chantier interne) ou stock tenu (chantier).</summary>
     public async Task<int> LieuAsync(int chaId, CancellationToken ct)
     {
-        if (lieux.Add(chaId))
-            await SqlReprise.ExecuterAsync(ctx.Unite, """
+        if (!lieux.Add(chaId)) return chaId;
+        if (await SqlReprise.ScalaireAsync(ctx.Unite, "SELECT NOT (cha_interne OR cha_depot) FROM chantier WHERE cha_id = $1", ct, chaId) is true)
+            chantiers.Add(chaId);
+        await SqlReprise.ExecuterAsync(ctx.Unite, """
                 UPDATE chantier SET cha_depot = cha_depot OR cha_interne, cha_stock_tenu = cha_stock_tenu OR NOT cha_interne
                 WHERE cha_id = $1 AND NOT cha_depot
                 """, ct, chaId);
@@ -137,15 +147,16 @@ public sealed class StockReprise
         var mouvements = ctx.Rapport.Volume("stk_mouvement");
         foreach (var p in pieces.OrderBy(p => p.Date))
         {
+            // Pièce qui ne touche qu'un chantier (transfert vers ou depuis son stock, entrée) : rattachée à lui.
+            int? chantier = p.LieuDestination is int de && chantiers.Contains(de) ? de : p.LieuOrigine is int og && chantiers.Contains(og) ? og : null;
             var ent = await ecrivain.EcrireAsync(new PieceSource
             {
                 Origine = p.Origine, TypeDocument = p.TypeDocument, Numero = p.Numero, Date = p.Date, Objet = p.Objet,
-                Statut = PiecesReprise.Statut.Valide, Verrouille = true,
-                Lignes = p.Lignes.Select((l, i) => Ligne(i, l.EleId, l.Qte, l.Prix, l.Libelle, null, null)).ToList(),
+                Statut = PiecesReprise.Statut.Valide, Verrouille = true, ChantierId = chantier,
+                Lignes = p.Lignes.Select((l, i) => Ligne(i, l.EleId, l.Qte, l.Prix, l.Libelle, null, chantier)).ToList(),
             }, ct);
             if (ent is not long entId) continue;
-            await SqlReprise.ExecuterAsync(ctx.Unite, "UPDATE document SET ent_stk_origine_id = $1, ent_stk_destination_id = $2 WHERE ent_id = $3",
-                ct, p.LieuOrigine, p.LieuDestination, entId);
+            await LieuxAsync(entId, p.LieuOrigine, p.LieuDestination, ct);
             var instant = new DateTimeOffset(p.Date.ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero);
             foreach (var (l, lig) in p.Lignes.Zip(await LignesAsync(entId, ct)))
             {
@@ -167,7 +178,7 @@ public sealed class StockReprise
                 Lignes = lignes.Select((c, i) => Ligne(i, c.EleId, c.Qte, c.Prix, c.Libelle, c.NatId, cha)).ToList(),
             }, ct);
             if (ent is not long entId) continue;
-            await SqlReprise.ExecuterAsync(ctx.Unite, "UPDATE document SET ent_stk_origine_id = $1 WHERE ent_id = $2", ct, lieu, entId);
+            await LieuxAsync(entId, lieu, null, ct);
             foreach (var (c, lig) in lignes.Zip(await LignesAsync(entId, ct)))
             {
                 await MouvementAsync(c.EleId, lieu, new DateTimeOffset(c.Date.ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero), -c.Qte, c.Prix, entId, lig, ct);
@@ -183,10 +194,18 @@ public sealed class StockReprise
         return new LignePiece
         {
             Cle = i.ToString(), Type = TL.Element, Code = e.Code, Qte = qte, PrecisionQte = 6, Unite = e.Unite,
-            LibelleHtml = System.Net.WebUtility.HtmlEncode(libelle ?? e.Libelle ?? ""), NatId = natId ?? e.NatId, Pa = prix ?? 0,
+            LibelleHtml = Rtf.HtmlDe(libelle ?? e.Libelle ?? ""), NatId = natId ?? e.NatId, Pa = prix ?? 0, TvaId = tva,
             ChantierId = chaId,
         };
     }
+
+    /// <summary>Lieux de stock de la pièce et rattachement complet : le chantier complète son affaire et son projet.</summary>
+    private Task LieuxAsync(long entId, int? origine, int? destination, CancellationToken ct) => SqlReprise.ExecuterAsync(ctx.Unite, """
+        UPDATE document d SET ent_stk_origine_id = $1, ent_stk_destination_id = $2,
+               ent_affaire_id = coalesce(d.ent_affaire_id, c.cha_aff_id), ent_projet_id = coalesce(d.ent_projet_id, c.cha_prj_id)
+        FROM document x LEFT JOIN chantier c ON c.cha_id = x.ent_chantier_id
+        WHERE d.ent_id = $3 AND x.ent_id = d.ent_id
+        """, ct, origine, destination, entId);
 
     private Task<List<long>> LignesAsync(long entId, CancellationToken ct) => SqlReprise.LireAsync(ctx.Unite,
         "SELECT lig_id FROM document_ligne WHERE lig_ent_id = $1 AND lig_parent_id IS NULL ORDER BY lig_ordre", r => r.GetInt64(0), ct, entId);
