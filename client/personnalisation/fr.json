@@ -8384,7 +8384,8 @@
         "POSTE_PIED": "Poste {{code}}"
       },
       "plusieurs": "{{code}} : présent dans plusieurs bibliothèques, choisissez l'élément",
-      "introuvable": "{{code}} : introuvable dans la bibliothèque, choisissez un élément",
+      "introuvable": "{{code}} : introuvable dans la bibliothèque, choisissez un élément ou fermez (Échap) pour garder le code seul",
+      "code_libre": "{{code}} : code gardé sur la ligne, sans élément de bibliothèque",
       "sans_tranche": "{{code}} : ensemble sans tranche racine",
       "sans_composition": "{{code}} : ouvrage sans composition",
       "poste_hors_pied": "{{code}} : poste de pied, à insérer dans le pied d'un document",

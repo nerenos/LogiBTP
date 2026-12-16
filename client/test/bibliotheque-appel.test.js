@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { valeursArticle, contenuOuvrage, prixArticle, unitesArticle, conversionUnite } from '../src/app/bibliotheque/appel.js';
+import { valeursArticle, contenuOuvrage, prixArticle, unitesArticle, conversionUnite, AppelBibliotheque } from '../src/app/bibliotheque/appel.js';
 import { calculerOuvrage } from '../src/app/bibliotheque/bibliotheque.js';
 import { bibliothequeDemo } from './bibliotheque-demo.js';
 import { valeursDepuisLigne } from '../src/app/bibliotheque/envoi.js';
@@ -74,5 +74,30 @@ describe("unités de l'article", () => {
     expect(conversionUnite(e, { lig_pa: 30, lig_pv: 50, lig_pv_fixe: true, lig_qte: 4 }, 'u', 'm2')).toMatchObject({ pa: 12, pv: 20, qte: 10 });
     expect(conversionUnite(e, { lig_pa: 1 }, 'm2', 'kg')).toBeNull();
     expect(conversionUnite(e, { lig_pa: 1 }, 'm2', 'm2')).toBeNull();
+  });
+});
+
+// Code inconnu saisi dans la colonne Code : le dialogue de recherche fermé sans choix garde le code seul sur la ligne.
+describe('code hors bibliothèque', () => {
+  const biblio = bibliothequeDemo();
+  const preparer = (choix = null) => {
+    const modifs = [];
+    const editeur = { saisie: { lignes: [{ lig_id: 5, lig_code: null }] }, modifierLigne: (id, champ, valeur) => modifs.push([id, champ, valeur]) };
+    const appel = new AppelBibliotheque({ fournisseur: biblio, editeur: () => editeur, bibliotheque: () => 'GEN' });
+    appel.choisir = async () => choix;
+    appel.deployer = async (id, e) => modifs.push([id, 'deploye', e.code]);
+    return { appel, modifs };
+  };
+
+  it('recherche fermée : code gardé tel quel', async () => {
+    const { appel, modifs } = preparer();
+    await appel.appeler(5, 'INFO-CHANTIER');
+    expect(modifs).toEqual([[5, 'lig_code', 'INFO-CHANTIER']]);
+  });
+
+  it('élément choisi : appelé, code saisi non gardé', async () => {
+    const { appel, modifs } = preparer({ id: 1 });
+    await appel.appeler(5, 'INFO-CHANTIER');
+    expect(modifs).toEqual([[5, 'deploye', 'HA10']]);
   });
 });
