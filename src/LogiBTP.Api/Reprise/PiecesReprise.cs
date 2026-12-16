@@ -272,6 +272,14 @@ public sealed class PiecesReprise : IAsyncDisposable
     }
 
     /// <summary>Lignes de document de la pièce : identifiants négatifs, prix selon le mode bordereau.</summary>
+    /// <summary>
+    /// Décimales de la quantité d'une ligne : celles demandées (MDE : 3), relevées à celles de la quantité source quand elle
+    /// en a plus (jusqu'à 6) : sinon la quantité arrondie change le montant et une ligne d'écart de reprise s'ajoute à la
+    /// pièce et à chacune de ses suites (BL et facture d'une même quantité : écart compté deux fois).
+    /// </summary>
+    public static short PrecisionQte(LignePiece l, short? decimalesQte) =>
+        decimalesQte is short d ? Math.Max(d, l.Qte is decimal q ? SourcesPieces.Precision(q) : (short)0) : l.PrecisionQte;
+
     public static List<DocumentLigneBtp> Lignes(PieceSource p, int? natureOuvrage, short? decimalesQte = null, short? decimalesPrix = null)
     {
         var ids = new Dictionary<string, long>(StringComparer.Ordinal);
@@ -300,20 +308,20 @@ public sealed class PiecesReprise : IAsyncDisposable
                 if (l.Qte is decimal qt && qt != 0 && qt != 1)
                 {
                     x.LigQte = qt;
-                    x.LigPrecisionQte = decimalesQte ?? l.PrecisionQte;
+                    x.LigPrecisionQte = PrecisionQte(l, decimalesQte);
                 }
                 if (l.Metre is not null)
                 {
                     x.LigQteSource = "M";
                     x.LigMtrId = prochainMetre--;
-                    x.LigPrecisionQte = decimalesQte ?? l.PrecisionQte;
+                    x.LigPrecisionQte = PrecisionQte(l, decimalesQte);
                 }
             }
             if (type is TL.Element or TL.Ouvrage)
             {
                 x.LigQte = l.Qte ?? 0;
                 x.LigQteType = l.Composante ? (l.QteAbsolue ? "A" : "R") : null;
-                x.LigPrecisionQte = decimalesQte ?? l.PrecisionQte;
+                x.LigPrecisionQte = PrecisionQte(l, decimalesQte);
                 x.LigUntCode = l.Unite;
                 x.LigNatId = l.NatId ?? (type == TL.Ouvrage || l.Type == TL.Ouvrage ? natureOuvrage : null);
                 x.LigTvaId = l.Composante ? null : l.TvaId;

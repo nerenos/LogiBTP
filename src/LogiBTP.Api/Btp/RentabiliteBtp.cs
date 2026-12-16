@@ -50,7 +50,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
     public const string NoeudPrevisions = "rentabilite/previsions";
     public const string NoeudFacturation = "rentabilite/facturation";
 
-    public override int VersionRegles => 8;
+    public override int VersionRegles => 10;
 
     /// <summary>Règles appliquées (afa_regle), affichées dans la page des faits.</summary>
     public static class Regles
@@ -126,7 +126,8 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
         string? NatureAvoir, bool Annule, decimal TotalHt, long? Ordre, bool SansCommande, string? Numero);
 
     private sealed record LigneSql(long LigId, long EntId, long? ParentId, int Ordre, short Tyl, string TypePrix, decimal Ht, decimal Pa, decimal Pr,
-        decimal Qte, string? Unite, int? NatId, int? ChaId, long? ArtId, string? Libelle, long? AvtSource, bool Solde, bool Heures, decimal QteVendue);
+        decimal Qte, string? Unite, int? NatId, int? ChaId, long? ArtId, string? Libelle, long? AvtSource, bool Solde, bool Heures, decimal QteVendue,
+        bool EcartReprise = false);
 
     private sealed record LienSql(long Source, long Cible, decimal Qte);
     private sealed record SoldeSql(long LigId, DateOnly Date);
@@ -191,7 +192,8 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
         List<LigneSql> lignes = ents.Length == 0 ? [] : await db.Database.SqlQuery<LigneSql>($"""
             SELECT l.lig_id, l.lig_ent_id AS ent_id, l.lig_parent_id AS parent_id, l.lig_ordre AS ordre, l.lig_tyl_id AS tyl,
                    coalesce(l.lig_type_prix, 'V') AS type_prix, coalesce(l.lig_montant_ht, 0) AS ht, coalesce(l.lig_montant_pa, 0) AS pa,
-                   coalesce(l.lig_montant_pr, 0) AS pr, coalesce(l.lig_qte_totale, l.lig_qte, 0) AS qte, coalesce(l.lig_qte_vendue, l.lig_qte, 0) AS qte_vendue, l.lig_unt_code AS unite, l.lig_nat_id AS nat_id,
+                   coalesce(l.lig_montant_pr, 0) AS pr, coalesce(l.lig_qte_totale, l.lig_qte, 0) AS qte, coalesce(l.lig_qte_vendue, l.lig_qte, 0) AS qte_vendue, coalesce((l.lig_proprietes ->> 'reprise_ecart')::boolean, FALSE) AS ecart_reprise,
+                   l.lig_unt_code AS unite, l.lig_nat_id AS nat_id,
                    l.lig_cha_id AS cha_id, l.lig_art_id AS art_id, left(coalesce(l.lig_libelle_brut, l.lig_libelle_affiche), 200) AS libelle,
                    l.lig_avt_source_lig_id AS avt_source, coalesce(l.lig_solde, FALSE) AS solde,
                    (lower(coalesce(l.lig_unt_code, '')) IN ('h', 'heure', 'heures')
@@ -495,8 +497,9 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
             string regle, long? ordre, string? libelle = null, decimal? qte = null, string? unite = null, decimal? heures = null, string source = SourceFait.Document,
             long? sourceId = null, long? ligId = null)
         {
+            // Faits nuls écartés, sauf ceux qui montrent une ligne sans valeur ou rapprochée (facture d'achat au prix de sa réception).
             if (pa == 0 && pr == 0 && pv == 0 && (heures ?? 0) == 0 && regle is not (Regles.PointageNonValorise or Regles.StockNonValorise or Regles.TacheSansTaux or Regles.MaterielLoue
-            or Regles.MaterielSansCout)) return;
+            or Regles.MaterielSansCout or Regles.EcartPrix)) return;
             Faits.Add(new Fait(chantier, ordre, p?.Marche, indicateur, composante, date, nature, qte, unite, pa, pr, pv, heures, source, p?.Type, p?.EntId,
                 ligId ?? l?.LigId, sourceId, regle, libelle ?? l?.Libelle));
         }
@@ -744,7 +747,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
                 var st = p.Role is RolesRentabilite.FactureSt or RolesRentabilite.AvoirSt;
                 var d = DatePiece(p);
                 var s = Signe(p);
-                var recu = ValeurRecue(l);
+                var recu = ValeurRecue(l) ?? EcartRepriseRecu(p, l);
                 var montant = recu is { } v ? s * (l.Ht - v) : s * l.Ht;
                 var regle = st ? Regles.FactureSt : recu is null ? Regles.FactureAchat : Regles.EcartPrix;
                 Ajouter(Indicateur.Debourse, st ? Composante.SousTraitance : Composante.Achat, d, p, l, l.NatId, montant, montant * Coef(l.NatId, d), 0, regle, p.Ordre,
@@ -761,6 +764,29 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
                     Ajouter(Indicateur.Debourse, st ? Composante.SousTraitance : Composante.Achat, d, p, x, null, m, m * Coef(null, d), 0, Regles.PiedAchat, p.Ordre);
                 }
             }
+        }
+
+        /// <summary>
+        /// Ligne « Écart de reprise » d'une facture d'achat dont toutes les autres lignes sont rapprochées de réceptions :
+        /// les écarts de reprise de ces réceptions, au prorata de la part facturée, sont déjà comptés par elles (un même
+        /// arrondi de la source donnait un écart au BL et un à la facture) ; null : ligne ordinaire ou facture non rapprochée.
+        /// </summary>
+        private decimal? EcartRepriseRecu(PieceSql facture, LigneSql l)
+        {
+            if (!l.EcartReprise) return null;
+            var autres = vendues[facture.EntId].Where(x => !x.EcartReprise).ToList();
+            if (autres.Count == 0 || autres.Any(x => ValeurRecue(x) is null)) return null;
+            decimal total = 0;
+            foreach (var bl in autres.SelectMany(x => liensCible[x.LigId]).Where(k => Pieces[Lignes[k.Source].EntId] is { Role: RolesRentabilite.ReceptionAchat, Annule: false })
+                         .GroupBy(k => Lignes[k.Source].EntId))
+            {
+                var lignesBl = vendues[bl.Key];
+                var htBl = lignesBl.Where(x => !x.EcartReprise).Sum(x => x.Ht);
+                var facturee = bl.Sum(k => Lignes[k.Source] is var r && r.Qte != 0 ? k.Qte / r.Qte * r.Ht : r.Ht);
+                var part = htBl == 0 ? 1m : Math.Min(1m, Math.Abs(facturee / htBl));
+                total += lignesBl.Where(x => x.EcartReprise).Sum(x => x.Ht) * part;
+            }
+            return R6(total);
         }
 
         /// <summary>Valeur des réceptions facturées par une ligne de facture d'achat (au prix de la réception), null sans réception liée.</summary>
@@ -1071,7 +1097,8 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
         List<LigneSql> lignesSql = ents.Length == 0 ? [] : await db.Database.SqlQuery<LigneSql>($"""
             SELECT l.lig_id, l.lig_ent_id AS ent_id, l.lig_parent_id AS parent_id, l.lig_ordre AS ordre, l.lig_tyl_id AS tyl,
                    coalesce(l.lig_type_prix, 'V') AS type_prix, coalesce(l.lig_montant_ht, 0) AS ht, coalesce(l.lig_montant_pa, 0) AS pa,
-                   coalesce(l.lig_montant_pr, 0) AS pr, coalesce(l.lig_qte_totale, l.lig_qte, 0) AS qte, coalesce(l.lig_qte_vendue, l.lig_qte, 0) AS qte_vendue, l.lig_unt_code AS unite, l.lig_nat_id AS nat_id,
+                   coalesce(l.lig_montant_pr, 0) AS pr, coalesce(l.lig_qte_totale, l.lig_qte, 0) AS qte, coalesce(l.lig_qte_vendue, l.lig_qte, 0) AS qte_vendue, coalesce((l.lig_proprietes ->> 'reprise_ecart')::boolean, FALSE) AS ecart_reprise,
+                   l.lig_unt_code AS unite, l.lig_nat_id AS nat_id,
                    l.lig_cha_id AS cha_id, l.lig_art_id AS art_id, NULL::text AS libelle, l.lig_avt_source_lig_id AS avt_source, FALSE AS solde,
                    (lower(coalesce(l.lig_unt_code, '')) IN ('h', 'heure', 'heures')
                     AND EXISTS (SELECT 1 FROM nature_element n WHERE n.nat_id = l.lig_nat_id AND n.nat_rgn_code = 'MO')) AS heures
