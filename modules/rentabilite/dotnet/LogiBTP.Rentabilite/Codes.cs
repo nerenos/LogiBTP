@@ -108,6 +108,7 @@ public static class NiveauFaits
     public const string Type = "TYPE";
     public const string Tiers = "TIERS";
     public const string Piece = "PIECE";
+    public const string Facture = "FACTURE";
 }
 
 /// <summary>État d'une saisie prévisionnelle : ouverte, échue (échéance passée sans solde), soldée.</summary>
