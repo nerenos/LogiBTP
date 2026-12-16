@@ -6,3 +6,4 @@ export { choisirPersonne, choisirIndividu, definirChoixAnnuaire, pastilles } fro
 export { GestionReferentielsAnnuaire } from './referentiels.js';
 export { VueGrapheAnnuaire } from './graphe.js';
 export { creerTiersProvisoire, fusionnerTiers } from './provisoire.js';
+export { creerContactRapide } from './contact.js';

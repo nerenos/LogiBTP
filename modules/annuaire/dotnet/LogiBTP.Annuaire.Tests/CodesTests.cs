@@ -10,5 +10,6 @@ public class CodesTests
 
     [Theory]
     [InlineData("ERREUR_ANNUAIRE", typeof(ErreursAnnuaire))]
+    [InlineData("USAGE_CONTACT", typeof(UsagesContact))]
     public void Parite_avec_le_js(string nom, Type type) => Assert.Empty(Constantes.Ecarts(Fichier, nom, type));
 }

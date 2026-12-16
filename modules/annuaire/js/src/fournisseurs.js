@@ -1,6 +1,6 @@
 import { texte } from '@logibtp/socle/dictionnaire';
 import { PROFIL, normaliser, ErreurApi, appelApi } from '@logibtp/socle';
-import { ERREUR_ANNUAIRE } from './codes.js';
+import { ERREUR_ANNUAIRE, USAGE_CONTACT } from './codes.js';
 import { planifierCoordonnees, valeursCoordonnee, memesValeurs, texteCoordonnee, principale, estVide, CHAMPS_NATURE, MESSAGES_COORDONNEES, NATURES } from './coordonnees.js';
 import { compacter } from './identifiants.js';
 import { construireGraphe } from './graphe.js';
@@ -21,6 +21,9 @@ import { siretValide, MESSAGES_IDENTIFIANTS } from './identifiants.js';
 //   creerProvisoire({ raison_sociale, siret, casquettes, niveau, confirme })   résumé du tiers provisoire créé (409
 //                                                   DOUBLON_SIRET, 409 DOUBLON_NOM sans confirme ; details : personnes)
 //   validerProvisoire(id)                           résumé : création validée (ADMIN)
+//   creerContact(perId, { ind_id, civilite, prenom, nom, fonction, email, telephone, confirme })   rattachement créé
+//                                                   (individu existant ou nouveau ; 409 DOUBLON_CONTACT sans confirme,
+//                                                   details.individus : [{ id, nom_complet, personnes, email, telephone, rattache }])
 //   apercuFusion(id, cibleId)                       { source, cible, valeurs_source, valeurs_cible, conflits, valeurs }
 //   fusionner(id, { cible_id, choix })              { cible_id, reports } : tiers provisoire fusionné puis supprimé (ADMIN)
 //   coordonneesProposees(type, id)                  coordonnées des fiches liées, à reprendre (même identifiant)
@@ -74,6 +77,7 @@ export class FournisseurAnnuaireApi {
   }
   creerProvisoire(saisie) { return this.appel('POST', '/personnes/provisoire', saisie); }
   validerProvisoire(id) { return this.appel('POST', `/personnes/${id}/validation`); }
+  creerContact(perId, saisie) { return this.appel('POST', `/personnes/${perId}/contacts`, saisie); }
   apercuFusion(id, cibleId) { return this.appel('GET', `/personnes/${id}/fusion?cible=${cibleId}`); }
   fusionner(id, { cible_id, choix = {} }) { return this.appel('POST', `/personnes/${id}/fusion`, { cible_id, choix }); }
   pageRattachements(type, id, { recherche = '', page = 1, taille = TAILLE_PAGE_RATTACHEMENTS } = {}) {
@@ -266,6 +270,46 @@ export class FournisseurAnnuaireMemoire {
     });
     this.deriver();
     return this.personne(id);
+  }
+
+  /** Individus dont le nom et le prénom contiennent ceux saisis (sans accents), ceux du tiers d'abord (DoublonsContact). */
+  #doublonsContact(perId, prenom, nom) {
+    const m = mots(`${prenom ?? ''} ${nom ?? ''}`).slice(0, 8);
+    if (m.length === 0) return [];
+    const rattache = (i) => this.rattachements.some((r) => r.ind_id === i.id && r.per_id === Number(perId));
+    return this.individus.filter((i) => correspond(m, i.nom, i.prenom))
+      .map((i) => ({ ...this.#resumeIndividu(i), rattache: rattache(i) }))
+      .sort((a, b) => Number(b.rattache) - Number(a.rattache) || String(a.nom).localeCompare(String(b.nom), 'fr') || String(a.prenom ?? '').localeCompare(String(b.prenom ?? ''), 'fr') || a.id - b.id)
+      .slice(0, 10).map(({ id, nom_complet, personnes, email, telephone, rattache: r }) => ({ id, nom_complet, personnes, email, telephone, rattache: r }));
+  }
+
+  /** Contact créé à la volée pour un tiers (mêmes règles que ServiceAnnuaire.CreerContact). */
+  async creerContact(perId, { ind_id = null, civilite = null, prenom = null, nom = null, fonction = null, email = null, telephone = null, confirme = false } = {}) {
+    const id = Number(perId);
+    if (!this.personnes.some((p) => p.id === id)) throw new ErreurAnnuaire(404, 'INTROUVABLE', texte('annuaire.fournisseur.personne_introuvable', { id }));
+    const coordonnees = [
+      ...(nettoye(email) ? [{ nature: 'EMAIL', usage: USAGE_CONTACT.EMAIL, principal: true, valeur: nettoye(email) }] : []),
+      ...(nettoye(telephone) ? [{ nature: 'TELEPHONE', usage: USAGE_CONTACT.TELEPHONE, principal: true, valeur: nettoye(telephone) }] : []),
+    ];
+    const saisie = { fonction: nettoye(fonction), principal: !this.rattachements.some((r) => r.per_id === id && r.principal && r.actif !== false), coordonnees };
+    if (ind_id) {
+      const existant = this.rattachements.find((r) => r.per_id === id && r.ind_id === Number(ind_id));
+      if (existant) return this.#ligneRattachement(id, existant.id);
+      saisie.ind_id = Number(ind_id);
+    } else {
+      if (!nettoye(nom)) throw new ErreurAnnuaire(422, 'VALIDATION', texte('annuaire.fournisseur.contact_nom_obligatoire'), [{ champ: 'nom', code: 'OBLIGATOIRE', message: texte('annuaire.fournisseur.contact_nom_obligatoire') }]);
+      const doublons = confirme ? [] : this.#doublonsContact(id, prenom, nom);
+      if (doublons.length) throw new ErreurAnnuaire(409, ERREUR_ANNUAIRE.DOUBLON_CONTACT, texte('annuaire.fournisseur.doublon_contact'), { individus: doublons });
+      saisie.nouvel_individu = { civilite: nettoye(civilite), prenom: nettoye(prenom), nom: nettoye(nom) };
+    }
+    this.#ecrireRattachements('personne', id, this.#planRattachements('personne', id, [saisie]));
+    this.deriver();
+    const cree = Math.max(...this.rattachements.filter((r) => r.per_id === id).map((r) => r.id));
+    return this.#ligneRattachement(id, cree);
+  }
+
+  #ligneRattachement(perId, ratId) {
+    return this.#rattachementsDe('personne', perId, { taille: this.rattachements.length }).lignes.find((l) => l.rat_id === ratId) ?? null;
   }
 
   #validateur() { if (this.profil !== PROFIL.ADMIN) throw new ErreurAnnuaire(403, 'ACCES_REFUSE', texte('annuaire.fournisseur.validation_refusee')); }

@@ -268,6 +268,30 @@ describe('tiers provisoires en mémoire', () => {
     await expect(a.validerProvisoire(p.id)).rejects.toMatchObject({ code: 'NON_PROVISOIRE' });
   });
 
+  it('contact créé à la volée : doublons d’individus proposés, rattachement au tiers avec e-mail et téléphone', async () => {
+    const a = annuaire();
+    await expect(a.creerContact(2, { prenom: 'Paul' })).rejects.toMatchObject({ code: 'VALIDATION' });
+    await expect(a.creerContact(99, { nom: 'Durand' })).rejects.toMatchObject({ code: 'INTROUVABLE' });
+    // Même nom qu'un individu existant : proposé (pas encore contact de ENT Lyon), création sur confirmation seulement.
+    const doublon = await a.creerContact(2, { prenom: 'jean', nom: 'AB' }).catch((e) => e);
+    expect(doublon).toMatchObject({ code: 'DOUBLON_CONTACT', details: { individus: [{ id: 1, nom_complet: 'M. Jean Ab', rattache: false }] } });
+    expect((await a.creerContact(1, { nom: 'Ab' }).catch((e) => e)).details.individus[0].rattache).toBe(true);
+    // Individu existant rattaché : premier contact du tiers, donc principal.
+    const r = await a.creerContact(2, { ind_id: 1, fonction: 'Conducteur de travaux', email: 'jean.ab@ent.fr' });
+    expect(r).toMatchObject({ ind_id: 1, per_id: 2, individu: 'M. Jean Ab', fonction: 'Conducteur de travaux', principal: true });
+    expect(r.coordonnees.map((c) => [c.nature, c.usage, c.valeur])).toEqual([['EMAIL', 'PRO', 'jean.ab@ent.fr']]);
+    // Déjà contact : rattachement rendu tel quel, sans doublon.
+    expect((await a.creerContact(2, { ind_id: 1 })).rat_id).toBe(r.rat_id);
+    expect(a.rattachements.filter((x) => x.per_id === 2)).toHaveLength(1);
+    // Nouvel individu : non principal (le tiers en a déjà un), coordonnées contrôlées.
+    await expect(a.creerContact(2, { nom: 'Durand', email: 'pas-un-courriel' })).rejects.toMatchObject({ code: 'VALIDATION' });
+    const n = await a.creerContact(2, { civilite: 'Mme', prenom: 'Léa', nom: 'Durand', telephone: '06 11 22 33 44' });
+    expect(n).toMatchObject({ individu: 'Mme Léa Durand', principal: false });
+    expect(n.coordonnees.map((c) => [c.nature, c.valeur])).toEqual([['TELEPHONE', '06 11 22 33 44']]);
+    expect(a.individus.find((i) => i.id === n.ind_id)).toMatchObject({ nom: 'Durand', prenom: 'Léa' });
+    expect((await a.creerContact(2, { nom: 'Durand', confirme: true })).ind_id).not.toBe(n.ind_id);
+  });
+
   it('fusion : valeurs choisies, contacts et coordonnées reportés, références de l’hôte, provisoire supprimé', async () => {
     const a = annuaire();
     const p = await a.creerProvisoire({ raison_sociale: 'Ent provisoire', casquettes: ['CLIENT'], confirme: true });

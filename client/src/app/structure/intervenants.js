@@ -1,7 +1,7 @@
 import { texte, texteHtml, pluriel, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { urlFiche, TYPE_FICHE } from '../codes.js';
 import { echapper, alerter, actionDe } from '@logibtp/socle/ui';
-import { creerTiersProvisoire } from '@logibtp/annuaire/ui';
+import { creerTiersProvisoire, creerContactRapide } from '@logibtp/annuaire/ui';
 import { intervenantPropre } from './structure.js';
 import { choisirTiers, choisirContactTiers, relationsFonction } from '../annuaire/choix.js';
 
@@ -96,6 +96,7 @@ export class TableIntervenants {
         ${fixe && this.tiersFige && x.per_id ? '' : `<button type="button" data-nouveau-tiers title="${texteHtml('structure_btp.intervenants.nouveau_tiers')}">${iconeHtml('ajouter')}</button>`}</td>
       <td class="contact"><input data-contact-nom readonly value="${echapper(x.ind_id ? (x.contact ?? '') : '')}" placeholder="—">
         <button type="button" class="bouton-icone" data-liste-contact title="${texteHtml('structure_btp.intervenants.choisir_contact')}">${iconeHtml('rechercher')}</button>
+        <button type="button" class="bouton-icone" data-nouveau-contact title="${texteHtml('structure_btp.intervenants.nouveau_contact')}">${iconeHtml('ajouter')}</button>
         ${x.ind_id ? `<button type="button" class="bouton-icone" data-retirer-contact title="${texteHtml('structure_btp.intervenants.retirer_contact')}">${iconeHtml('retirer')}</button>` : ''}</td>
       <td class="coordonnees"></td>
       <td><input type="checkbox" data-champ="principal" ${x.principal ? 'checked' : ''}></td>
@@ -166,6 +167,17 @@ export class TableIntervenants {
       });
       if (!choisi) return;
       Object.assign(x, { ind_id: choisi.id, contact: choisi.nom_complet ?? contacts.find((c) => c.ind_id === choisi.id)?.individu ?? null });
+      this.#dessiner();
+      this.#changer();
+    }));
+    // Contact absent des contacts du tiers : créé à la volée et rattaché au tiers (individus de même nom proposés d'abord).
+    this.el.querySelectorAll('[data-nouveau-contact]').forEach((bouton) => bouton.addEventListener('click', async () => {
+      const x = ligne(bouton);
+      if (!x.per_id) { await alerter(texte('structure_btp.intervenants.contact_sans_tiers')); return; }
+      const r = await creerContactRapide({ annuaire: this.annuaire, perId: Number(x.per_id), tiers: x.tiers ?? '' }).catch(() => null);
+      if (!r) return;
+      Object.assign(x, { ind_id: r.ind_id, contact: r.individu });
+      this.contacts.delete(Number(x.per_id));
       this.#dessiner();
       this.#changer();
     }));

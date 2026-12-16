@@ -44,6 +44,8 @@ public static class Extensions
         // Tiers provisoires : doublons, création, validation, aperçu et fusion (validation et fusion : PeutValiderTiers).
         g.MapGet("/doublons", (string? raison_sociale, string? siret, long? exclure, ServiceAnnuaire s, CancellationToken ct) => s.Doublons(raison_sociale, siret, exclure, ct));
         g.MapPost("/personnes/provisoire", (SaisieProvisoire d, HttpContext http, ServiceAnnuaire s, CancellationToken ct) => s.CreerProvisoire(d, Utilisateur.Depuis(http), ct));
+        // Contact créé à la volée et rattaché au tiers (doublons d'individus proposés d'abord) : écran d'un document.
+        g.MapPost("/personnes/{id:long}/contacts", (long id, SaisieContact d, HttpContext http, ServiceAnnuaire s, CancellationToken ct) => s.CreerContact(id, d, Utilisateur.Depuis(http), ct));
         g.MapPost("/personnes/{id:long}/validation", (long id, HttpContext http, ServiceAnnuaire s, CancellationToken ct) => s.ValiderProvisoire(id, Utilisateur.Depuis(http), ct));
         g.MapGet("/personnes/{id:long}/fusion", (long id, long cible, ServiceAnnuaire s, CancellationToken ct) => s.Apercu(id, cible, ct));
         g.MapPost("/personnes/{id:long}/fusion", (long id, DemandeFusion d, HttpContext http, ServiceAnnuaire s, CancellationToken ct) => s.Fusionner(id, d, Utilisateur.Depuis(http), ct));
