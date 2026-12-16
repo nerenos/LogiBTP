@@ -669,6 +669,13 @@
         "sans": "Sans chantier : choisir le chantier de la ligne",
         "herite": "— chantier de l'entête : choisir un chantier pour l'imposer à la ligne"
       },
+      "ouvrir_element": {
+        "bouton": "Ouvrir la fiche de l'élément de la bibliothèque",
+        "titre": "Bouton : ouvrir la fiche de l'élément de la bibliothèque (Ctrl ou Maj : autre fenêtre)",
+        "titre_raccourci": "Bouton ou {{raccourci}} : ouvrir la fiche de l'élément de la bibliothèque (Ctrl ou Maj : autre fenêtre)",
+        "aucun": "Cette ligne ne fait référence à aucun élément de la bibliothèque",
+        "menu": "Ouvrir la fiche de l'élément"
+      },
       "ecart_pa": {
         "plus_cher": "PA plus cher que la bibliothèque : {{pa}} / {{unite}} dans la bibliothèque ({{source}}), écart {{ecart}}. Cliquer pour mettre à jour la bibliothèque.",
         "moins_cher": "PA moins cher que la bibliothèque : {{pa}} / {{unite}} dans la bibliothèque ({{source}}), écart {{ecart}}. Cliquer pour mettre à jour la bibliothèque.",
@@ -5484,6 +5491,7 @@
         "valider": "Valider le document",
         "transformer": "Transformer le document",
         "bibliotheque": "Ouvrir la bibliothèque",
+        "ficheElement": "Ouvrir la fiche de l'élément de la ligne (bibliothèque)",
         "apercu": "Aperçu et impression",
         "notifications": "Afficher ou masquer les notifications",
         "notificationSuivante": "Notification suivante (ligne)",

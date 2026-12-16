@@ -203,7 +203,14 @@ export class EditeurDevisBtp extends EditeurDocument {
     super(conteneur, options);
     this.ouvrirMetreExterne = ouvrirMetre;
     // Icône d'écart de PA de la cellule PA : clic = mise à jour de la bibliothèque de la ligne.
+    // Bouton de la cellule Code : ouverture de la fiche de l'élément de la bibliothèque (Ctrl / Maj : autre fenêtre).
     this.grille.tbody.addEventListener('click', (e) => {
+      const fiche = e.target.closest?.('[data-ouvrir-element]');
+      if (fiche) {
+        e.stopPropagation();
+        this.ouvrirElementLigne(Number(fiche.dataset.ouvrirElement), e);
+        return;
+      }
       const b = e.target.closest?.('[data-ecart-pa]');
       if (!b) return;
       e.stopPropagation();
@@ -290,6 +297,20 @@ export class EditeurDevisBtp extends EditeurDocument {
     const chiffree = (l) => this.saisissable(l) && estChiffree(l);
     const colonnes = super.colonnes();
     const qte = colonnes.find((c) => c.cle === 'qte');
+    // Code : bouton d'ouverture de la fiche de l'élément de la bibliothèque référencé par la ligne (hôte : surOuvrirElement).
+    const code = colonnes.find((c) => c.cle === 'code');
+    if (code) {
+      modifierColonne(colonnes, 'code', {
+        valeur: (r) => {
+          const v = code.valeur(r);
+          if (!this.surOuvrirElement || r.virtuelle || this.idElement(r.item) === null) return v;
+          return { html: `${echapper(v ?? '')}<button type="button" class="ouvrir-element" data-ouvrir-element="${r.item.lig_id}" tabindex="-1" aria-label="${echapper(texte('document_btp.editeur.ouvrir_element.bouton'))}">${echapper(icone('document_btp_ouvrir_element'))}</button>` };
+        },
+        titreCellule: (r) => (this.surOuvrirElement && !r.virtuelle && this.idElement(r.item) !== null
+          ? (this.raccourciOuvrirElement?.() ? texte('document_btp.editeur.ouvrir_element.titre_raccourci', { raccourci: this.raccourciOuvrirElement() }) : texte('document_btp.editeur.ouvrir_element.titre'))
+          : code.titreCellule?.(r) ?? ''),
+      });
+    }
     const metreQte = (r) => (estChiffree(r.calcule) || (r.calcule.lig_tyl_id === TL.TITRE && this.qteTrancheAffichee(r.calcule)))
       && r.calcule.lig_qte_source === 'M';
     modifierColonne(colonnes, 'qte', {
@@ -427,7 +448,7 @@ export class EditeurDevisBtp extends EditeurDocument {
    */
   ecartLigne(l) {
     if (!this.chargerPaReferences || !l || l.virtuelle || !estChiffree(l)) return null;
-    const id = this.idElement(l);
+    const id = this.idElementLie(l);
     if (id === null) return null;
     const refs = this.#referencesPa();
     if (!refs.refs.has(id)) {
@@ -502,7 +523,7 @@ export class EditeurDevisBtp extends EditeurDocument {
     const items = [];
     for (const l of this.saisie.lignes.filter((x) => dans.has(x.lig_id))) {
       const ecart = this.ecartLigne(l);
-      const id = this.idElement(l);
+      const id = this.idElementLie(l);
       if (!ecart || vus.has(id)) continue;
       vus.add(id);
       items.push({ l, id, ecart });
@@ -540,10 +561,32 @@ export class EditeurDevisBtp extends EditeurDocument {
 
   // ------------------------------------------------------------ unités de l'article (D2, D3)
 
-  /** Identifiant de l'élément de la bibliothèque lié à la ligne, ou null. */
+  /** Identifiant de l'élément de la bibliothèque lié à la ligne (lien, sinon référence de provenance), ou null. */
   idElement(l) {
     const id = l?.lig_art_id ?? l?.lig_proprietes?.element?.id;
-    return id === null || id === undefined ? null : Number(id);
+    return id === null || id === undefined || id === '' ? null : Number(id);
+  }
+
+  /**
+   * Élément réellement lié à la ligne (lig_art_id, champ « ID article » du détail), ou null : seul ce lien porte l'écart
+   * de PA et la mise à jour de la bibliothèque. La seule référence de provenance (lig_proprietes.element, composantes
+   * d'ouvrages reprises avant le lien lig_art_id, lien effacé dans le détail) n'en donne pas.
+   */
+  idElementLie(l) {
+    const id = l?.lig_art_id;
+    return id === null || id === undefined || id === '' ? null : Number(id);
+  }
+
+  /**
+   * Ouverture de la fiche de l'élément de la bibliothèque de la ligne (bouton de la cellule Code, menu contextuel,
+   * raccourci) par l'hôte (surOuvrirElement(id, evenement)) ; ligne sans élément : message.
+   */
+  ouvrirElementLigne(ligId, evenement = null) {
+    const l = this.saisie?.lignes.find((x) => x.lig_id === ligId);
+    const id = this.idElement(l);
+    if (id === null) { this.surMessage?.(texte('document_btp.editeur.ouvrir_element.aucun')); return false; }
+    this.surOuvrirElement?.(id, evenement);
+    return true;
   }
 
   /**
