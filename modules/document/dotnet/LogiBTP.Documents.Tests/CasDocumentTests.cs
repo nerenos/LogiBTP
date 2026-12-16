@@ -110,6 +110,17 @@ public class CasDocumentTests
         Assert.Equal(js.Erreurs.Select(e => (e.LigId, e.Code)), cs.Erreurs.Select(e => (e.LigId, e.Code)));
     }
 
+    /// <summary>Le client calcule sur le HTML saisi (apostrophe en &amp;#39;), le serveur sur le HTML nettoyé (en clair).</summary>
+    [Theory]
+    [InlineData("Réparation d&#39;une couv et d&#39;un bardage &quot;neuf&quot;&nbsp;!", "Réparation d'une couv et d'un bardage \"neuf\"\u00a0!", 0)]
+    [InlineData("d&#39;une couv", "d'un bardage", 1)]
+    public void Libelle_echappe_ou_en_clair_sans_ecart(string client, string serveur, int ecarts)
+    {
+        var d = new Document();
+        Assert.Equal(ecarts, new ComparateurCalcul().Comparer(d, [new DocumentLigne { LigId = 1, LigLibelleAffiche = client }],
+            d, [new DocumentLigne { LigId = 1, LigLibelleAffiche = serveur }]).Count);
+    }
+
     [Fact]
     public void Colonnes_generiques_alignees_avec_le_module_js()
     {

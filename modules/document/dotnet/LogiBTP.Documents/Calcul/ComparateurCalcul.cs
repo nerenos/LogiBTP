@@ -38,8 +38,20 @@ public class ComparateurCalcul
         (null, null) => true,
         (null, _) or (_, null) => false,
         (decimal x, decimal y) => x == y,
+        (string x, string y) => x == y || NormaliserHtml(x) == NormaliserHtml(y),
         _ => Equals(a, b),
     };
+
+    /// <summary>
+    /// Libellé HTML ramené à une écriture unique (normaliserHtml côté JS) : le client calcule sur le HTML saisi
+    /// (apostrophe échappée en &amp;#39; par echapper, &amp;quot; des libellés repris) et le serveur sur le HTML nettoyé
+    /// (HtmlSanitizer écrit ces caractères en clair) : même texte, écritures différentes, pas un écart de calcul.
+    /// </summary>
+    public static string NormaliserHtml(string s) => s
+        .Replace("&#39;", "'", StringComparison.Ordinal).Replace("&#x27;", "'", StringComparison.OrdinalIgnoreCase)
+        .Replace("&apos;", "'", StringComparison.Ordinal).Replace("&quot;", "\"", StringComparison.Ordinal)
+        .Replace("&#34;", "\"", StringComparison.Ordinal).Replace("&nbsp;", "\u00a0", StringComparison.Ordinal)
+        .Replace("&#160;", "\u00a0", StringComparison.Ordinal);
 
     public List<EcartCalcul> Comparer(Document client, IEnumerable<DocumentLigne> lignesClient, Document serveur, IEnumerable<DocumentLigne> lignesServeur)
     {

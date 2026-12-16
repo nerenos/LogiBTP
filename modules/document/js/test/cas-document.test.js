@@ -48,3 +48,18 @@ describe('Module Document : jeux de test partagés du moteur générique', () =>
     });
   }
 });
+
+describe('Module Document : comparaison client / serveur', () => {
+  const resultat = (libelle) => ({ document: {}, lignes: [{ lig_id: 1, lig_libelle_affiche: libelle }] });
+
+  it('libellé échappé par le client, en clair après le nettoyage du serveur : pas d\'écart', () => {
+    expect(comparerResultats(
+      resultat('Réparation d&#39;une couv et d&#39;un bardage &quot;neuf&quot;&nbsp;!'),
+      resultat('Réparation d\'une couv et d\'un bardage "neuf"\u00a0!'),
+    )).toEqual([]);
+  });
+
+  it('libellés de texte différent : écart', () => {
+    expect(comparerResultats(resultat('d&#39;une couv'), resultat('d\'un bardage'))).toHaveLength(1);
+  });
+});

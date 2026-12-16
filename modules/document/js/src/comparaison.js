@@ -8,11 +8,23 @@ export const CHAMPS_LIGNE = [
   'lig_base_calcul', 'lig_montant_tva', 'lig_taux_tva', 'lig_numerotation', 'lig_libelle_affiche',
 ];
 
+/**
+ * Libellé HTML ramené à une écriture unique (ComparateurCalcul.NormaliserHtml côté C#) : le client calcule sur le HTML
+ * saisi (apostrophe échappée en &#39; par echapper, &quot; des libellés repris) et le serveur sur le HTML nettoyé
+ * (HtmlSanitizer écrit ces caractères en clair) : même texte, écritures différentes, pas un écart de calcul.
+ */
+export const normaliserHtml = (s) => s
+  .replace(/&#39;/g, "'").replace(/&#x27;/gi, "'").replace(/&apos;/g, "'")
+  .replace(/&quot;/g, '"').replace(/&#34;/g, '"')
+  .replace(/&nbsp;/g, '\u00a0').replace(/&#160;/g, '\u00a0');
+
 function egales(a, b) {
   if ((a === null || a === undefined) && (b === null || b === undefined)) return true;
   if (a === null || a === undefined || b === null || b === undefined) return false;
   if (typeof a === 'boolean' || typeof b === 'boolean') return a === b;
-  try { return D(a).eq(D(b)); } catch { return String(a) === String(b); }
+  try { return D(a).eq(D(b)); } catch {
+    return String(a) === String(b) || normaliserHtml(String(a)) === normaliserHtml(String(b));
+  }
 }
 
 const cleParId = (l) => String(l.lig_id);

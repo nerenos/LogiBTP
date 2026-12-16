@@ -358,7 +358,11 @@ export class MoteurDevisBtp extends MoteurDocument {
     let principale = null;
 
     if (!somme.isZero()) {
-      const k = pvFixe.div(somme);
+      // Ventilation stable : les composantes d'un résultat déjà ventilé portent leurs PV ventilés (PV fixe, coefficient
+      // ventilé), dont la somme laisse le reste de l'écart d'arrondi. Sans l'écart existant dans la somme, k ≠ 1 et
+      // chaque recalcul (enregistrement : le serveur recalcule le résultat du client) déplaçait les PV et l'écart.
+      const existant = this.ecartsExistants.get(ouvrage.lig_id);
+      const k = pvFixe.div(existant ? somme.plus(Dz(existant.lig_pv)) : somme);
       const pvs = comps.map((c) => arrondir(this.px.get(c.lig_id).pvNat.times(k), c.lig_precision_pv ?? 2));
       let im = 0;
       for (let i = 1; i < contribs.length; i++) if (contribs[i].gt(contribs[im])) im = i;
