@@ -197,7 +197,6 @@
       "total_indicateur": "Total {{indicateur}}",
       "sans_tiers": "Sans tiers",
       "sans_facture": "Sans facture",
-      "facturee_par": "facturé par",
       "niveaux_titre": "Regrouper par",
       "niveaux_aide": "Cochez les étapes à montrer et changez leur ordre ; le détail des lignes vient toujours en dernier. La nature est passée quand le chiffre ne porte que sur une nature.",
       "niveau_actif": "Montrer l'étape « {{niveau}} »",

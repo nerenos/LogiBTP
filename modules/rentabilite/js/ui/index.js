@@ -88,13 +88,14 @@ export class TableauDetail {
  * nouvelleFenetre), libelleRegle(code), libelleNature(id), libelleOrdre(id) }.
  */
 /**
- * Factures d'une ligne de réception (BL facturé : son coût reste au BL, ses factures sont montrées à côté ; liste vide :
- * non facturée) ; rien pour les autres lignes. donnees : { factures: { [lig_id]: [ent_id] }, pieces } du serveur.
+ * Facture d'un fait de réception (BL facturé : son coût reste au BL, découpé par facture, chaque part montrant la
+ * sienne ; part sans facture : non facturée) ; rien pour les autres lignes. donnees : { factures: { [lig_id]: [ent_id] }, pieces } du serveur.
  */
 function facturesHtml(f, donnees) {
-  const ids = f.afa_lig_id ? donnees.factures?.[f.afa_lig_id] : undefined;
+  // Part d'une réception découpée par facture : sa facture seule ; part restante d'une ligne de réception : non facturée.
+  const ids = f.afa_facture_ent_id ? [f.afa_facture_ent_id] : (f.afa_lig_id ? donnees.factures?.[f.afa_lig_id] : undefined);
   if (!ids) return '';
-  if (!ids.length) return ` <span class="rentabilite-non-facturee">${texteHtml('rentabilite.faits.non_facturee')}</span>`;
+  if (!ids.length || !f.afa_facture_ent_id) return ` <span class="rentabilite-non-facturee">${texteHtml('rentabilite.faits.non_facturee')}</span>`;
   const liens = ids.map((id) => {
     const p = donnees.pieces?.[id];
     return `<a href="#" data-piece="${id}">${echapper(p ? `${p.numero ?? p.type_libelle ?? p.type}${p.indice ? ` (${p.indice})` : ''}` : String(id))}</a>`;
@@ -355,10 +356,7 @@ export class ArbreFaits {
       const p = f.afa_ent_id ? d.pieces?.[f.afa_ent_id] : null;
       if (!p) return echapper(texte(`rentabilite.sources.${f.afa_source_type}`));
       const nom = `${p.type_libelle ?? p.type} ${p.numero ?? ''}${p.indice ? ` (${p.indice})` : ''}`;
-      // Part d'une réception reprise par une facture : la facture à la suite (lien).
-      const fac = f.afa_facture_ent_id ? d.pieces?.[f.afa_facture_ent_id] : null;
-      const facture = fac ? ` <small>${echapper(texte('rentabilite.faits.facturee_par'))} <a href="#" data-piece="${f.afa_facture_ent_id}">${echapper(`${fac.type_libelle ?? fac.type} ${fac.numero ?? ''}`)}</a></small>` : '';
-      return `<a href="#" data-piece="${f.afa_ent_id}">${echapper(nom)}</a>${p.annulee ? ` ${iconeHtml('rentabilite_annulee')}` : ''}${facture}`;
+      return `<a href="#" data-piece="${f.afa_ent_id}">${echapper(nom)}</a>${p.annulee ? ` ${iconeHtml('rentabilite_annulee')}` : ''}`;
     };
     const ligneFait = (f, profondeur) => `<tr class="${f.afa_ent_id && d.pieces?.[f.afa_ent_id]?.annulee ? 'rentabilite-annulee' : ''}" title="${echapper(o.libelleRegle(f.afa_regle))}">
       <td style="--profondeur:${profondeur}" class="rentabilite-retrait">${formatDate(f.afa_date)}</td>
