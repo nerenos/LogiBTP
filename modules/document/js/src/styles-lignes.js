@@ -122,3 +122,23 @@ export function stylesLignes(lignes, contexte = {}) {
   }
   return res;
 }
+
+/**
+ * Styles paramétrés après enregistrement des styles d'un document comme styles par défaut d'un niveau (global par
+ * défaut ; famille ou type) : pour chaque classe stylée du document, ses propriétés remplacent celles du niveau, les
+ * autres propriétés et classes du niveau sont gardées ; les autres niveaux ne changent pas. Retourne une nouvelle liste
+ * [{ classe, famille, type, valeur }] (celle de PUT /styles-lignes).
+ */
+export function fusionnerStylesParDefaut(styles, stylesDocument, { famille = null, type = null } = {}) {
+  const liste = (styles ?? []).map((s) => ({ ...s }));
+  const auNiveau = (s, classe) => s.classe === classe && (s.famille ?? null) === famille && (s.type ?? null) === type;
+  for (const [classe, style] of Object.entries(stylesDocument ?? {})) {
+    if (!CLASSES.has(classe)) continue;
+    const propre = normaliserStyle(style);
+    if (!Object.keys(propre).length) continue;
+    const existant = liste.find((s) => auNiveau(s, classe));
+    if (existant) existant.valeur = { ...normaliserStyle(existant.valeur), ...propre };
+    else liste.push({ classe, famille, type, valeur: propre });
+  }
+  return liste;
+}

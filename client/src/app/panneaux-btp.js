@@ -88,8 +88,10 @@ function suivreChoix(champ) {
  */
 export class PanneauxBtp extends PanneauxDocument {
   /** options.bibliotheques : bibliothèques proposées pour l'appel des éléments (bibliothèque du document). */
-  constructor(editeur, { bibliotheques = [], structure = null, rattacher = null, annuaire = null, intervenants = null, actualiserPrix = null, versBibliotheque = null, execution = null, stock = null, choisirTexte = null, arc = null, emissionFe = null } = {}) {
+  constructor(editeur, { bibliotheques = [], structure = null, rattacher = null, annuaire = null, intervenants = null, actualiserPrix = null, versBibliotheque = null, execution = null, stock = null, choisirTexte = null, arc = null, emissionFe = null, stylesDefaut = null } = {}) {
     super(editeur);
+    // Administrateur : styles du document enregistrables comme styles par défaut (GET / PUT /styles-lignes).
+    this.stylesDefaut = stylesDefaut;
     // Facturation électronique active (lot 21) : référentiel d'émission { types (BT-3 par code de type), natures (nat_id → B / S) } ;
     // onglet Options des types émis : nature de la pièce calculée (emission-fe.js ↔ EmissionFeBtp.cs) ou imposée.
     this.emissionFe = emissionFe;
@@ -111,6 +113,8 @@ export class PanneauxBtp extends PanneauxDocument {
     this.actualiserPrix = actualiserPrix;
     this.versBibliotheque = versBibliotheque;
   }
+
+  fournisseurStylesDefaut() { return this.stylesDefaut; }
 
   /** Tiers saisi dans l'annuaire du document (première ligne : client ou fournisseur). */
   champTiers(d) { return this.annuaire ? '' : super.champTiers(d); }
