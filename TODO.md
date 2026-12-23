@@ -291,6 +291,9 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
 ### Retest T1223c ([audit](documentation/audits/usage-2026-12-23-T1223c.md), [plan](documentation/conception/plans/usage-t1223c.md), lots 1 à 19 faits le 23/12/2026) : restes
 
 À rejouer sur la base demo ou à l'écran :
+- [ ] Vus à l'écran le 23/12/2026 (captures), non corrigés : totaux d'une facture d'avancement sans ligne de retenue
+  (seul le net la déduit) ; infobulle « avant remise de pied » posée sur la colonne « Déjà facturé », absente de la
+  présentation « Avancement » ; dates en AAAA-MM-JJ (aperçu d'échéance, « relevé le »).
 - [ ] Marge nette : DV2026-00198 (cause retenue d'après le code : le collage pose `lig_origine_id`).
 - [ ] Réception : M6 (« À recevoir » illisible) et N5 (commande « Soldée » à tort, CF2026-00105) non rejoués ; le statut
   SOLDE (`f_document_statut`) ne compte que les pièces validées et les soldes. Résumé de l'entête et fenêtre Transformer.

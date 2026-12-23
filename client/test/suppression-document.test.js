@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ACTION_DROIT } from '@logibtp/socle';
 import { texte } from '@logibtp/socle/dictionnaire';
@@ -54,5 +55,24 @@ describe('suppression d\'un brouillon', () => {
     expect(peutSupprimerDocuments(app(['documents/A/A_DA']))).toBe(true);
     expect(peutSupprimerDocuments(app(['documents']))).toBe(true);
     expect(peutSupprimerDocuments(app(['crm']))).toBe(false);
+  });
+});
+
+const lire = (chemin) => readFileSync(new URL(chemin, import.meta.url), 'utf8');
+
+describe('fenêtre « Lignes à transformer »', () => {
+  it('fait passer l’alerte d’excédent à la ligne', () => {
+    expect(lire('../src/styles.css')).toMatch(/small\[data-excedent\] \{[^}]*white-space: normal;/);
+  });
+});
+
+describe('menu des actions du document', () => {
+
+  it('garde l’icône et le libellé de « Supprimer » ensemble (la ligne du menu écarte ses enfants)', () => {
+    expect(lire('../src/app/pages/document.js')).toMatch(/data-action="supprimer"[^\n]*<span>\$\{iconeHtml\('supprimer'\)\}[^\n]*<\/span><\/button>/);
+  });
+
+  it('reste calé à droite malgré la règle générale des menus déroulants', () => {
+    expect(lire('../src/styles.css')).toContain('.menu-deroulant-contenu.menu-actions-document { left: auto; right: 0;');
   });
 });

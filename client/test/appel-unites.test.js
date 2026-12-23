@@ -42,6 +42,13 @@ describe('changement d\'unité d\'une ligne liée à un article', () => {
     expect(messages).toEqual([]);
   });
 
+  it('saisie dans la grille, m2 → u : un seul message', () => {
+    const { ed, ligne, messages } = editeur();
+    expect(ed.modifierCellule(1, 'lig_unt_code', ' u ')).toBe(true);
+    expect(ligne.lig_unt_code).toBe('u');
+    expect(messages).toHaveLength(1);
+  });
+
   it('BA13 m2 → u : message avec accès à la fiche, prix inchangé', () => {
     const { ed, ligne, messages } = editeur();
     ed.modifierLigne(1, 'lig_unt_code', 'u');

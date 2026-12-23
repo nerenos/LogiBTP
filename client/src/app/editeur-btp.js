@@ -815,8 +815,7 @@ export class EditeurDevisBtp extends EditeurDocument {
   }
 
   modifierCellule(id, champ, brut, colonne) {
-    if (champ === 'lig_unt_code' && this.changerUnite(id, String(brut ?? '').trim().slice(0, 10) || null)) return true;
-    if (champ === 'lig_cpt_code') {
+    if (champ === 'lig_unt_code' || champ === 'lig_cpt_code') {
       this.modifierLigne(id, champ, brut);
       return true;
     }

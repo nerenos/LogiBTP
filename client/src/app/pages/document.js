@@ -116,7 +116,7 @@ const gabarit = () => `
         <button role="menuitem" class="mo-ligne" data-action="precharger" title="${texteHtml('document_btp.page.actions.precharger_aide')}" hidden>${texteHtml('document_btp.page.actions.precharger', { icone: icone('document_btp_precharger') })}</button>
         <button role="menuitem" class="mo-ligne" data-action="maj-bibliotheque" title="${texteHtml('document_btp.page.actions.maj_bibliotheque_aide')}" hidden>${texteHtml('document_btp.page.actions.maj_bibliotheque', { icone: icone('document_btp_maj_bibliotheque') })}</button>
         <button role="menuitem" class="mo-ligne" data-action="sources" title="${texteHtml('document_btp.page.actions.sources_aide')}" hidden>${texteHtml('document_btp.page.actions.sources', { icone: icone('ajouter') })}</button>
-        <button role="menuitem" class="mo-ligne danger" data-action="supprimer" title="${texteHtml('document_btp.page.actions.supprimer_aide')}" hidden>${iconeHtml('supprimer')} ${texteHtml('document_btp.page.actions.supprimer')}</button>
+        <button role="menuitem" class="mo-ligne danger" data-action="supprimer" title="${texteHtml('document_btp.page.actions.supprimer_aide')}" hidden><span>${iconeHtml('supprimer')} ${texteHtml('document_btp.page.actions.supprimer')}</span></button>
         </div>
       </span>
       <button data-action="agent" class="bouton-icone" hidden title="${texteHtml('mcp.demande.bouton_aide')}" aria-label="${texteHtml('mcp.demande.bouton')}">${iconeHtml('mcp_agent')}</button>
