@@ -1,5 +1,6 @@
-import { estChiffree } from '@logibtp/document';
+import { estChiffree, FAMILLE_DOCUMENT } from '@logibtp/document';
 import { Dz, coef } from '@logibtp/socle';
+import { AVERTISSEMENT_GESTION, SENS_MARCHE, TYPE_FICHE } from '../app/codes.js';
 
 // Contrôles de saisie du cœur BTP vérifiés à la validation du document (hors moteur de calcul : un brouillon incomplet
 // s'enregistre). Répliqués dans SpecialisationBtp.ControlerValidation (src/LogiBTP.Api/Btp/SpecialisationBtp.cs).
@@ -22,6 +23,24 @@ export function controlesValidation(lignes, regles = {}) {
     }
   }
   return erreurs;
+}
+
+/**
+ * Client d'une pièce de vente différent de celui du marché de vente rattaché, sinon du chantier (avertissement, jamais
+ * bloquant). Répliqué dans ControlesEntete.ClientDifferent (src/LogiBTP.Domaine/ControlesEntete.cs), jeu
+ * tests/controles/01_client_chantier.json. Marché de sous-traitance ou sans tiers : client du chantier.
+ * marche : { code, libelle, sens, tiers_id } ; chantier : { code, libelle, tiers_id }, ou null.
+ * Retour : null, ou { code, origine (type de la fiche comparée), fiche (son code), libelle }.
+ */
+export function controleClientEntete({ famille, tiers = null, marche = null, chantier = null }) {
+  if (famille !== FAMILLE_DOCUMENT.VENTE || !tiers) return null;
+  const parMarche = marche?.sens === SENS_MARCHE.VENTE && Boolean(marche.tiers_id);
+  const reference = parMarche ? marche : chantier;
+  if (!reference?.tiers_id || Number(reference.tiers_id) === Number(tiers)) return null;
+  return {
+    code: AVERTISSEMENT_GESTION.CLIENT_CHANTIER, origine: parMarche ? TYPE_FICHE.MARCHE : TYPE_FICHE.CHANTIER,
+    fiche: reference.code, libelle: reference.libelle,
+  };
 }
 
 /** Contrôles de saisie (avertissements du panneau des notifications, jamais bloquants) : code → libellé du filtre. */

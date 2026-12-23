@@ -14,7 +14,7 @@
 | 4 | Accueil et page document sans 403, widget « À prendre » | cœur (client) | — | FAIT (23/12/2026) |
 | 5 | Salarié sans agence rattaché à la société de base | cœur (serveur, SQL) | — | FAIT (23/12/2026) |
 | 6 | Individus de la structure dans tous les choix | cœur (client) | — | FAIT (23/12/2026) |
-| 7 | Client du document différent de celui du marché ou du chantier | cœur (règle répliquée) | — | À FAIRE |
+| 7 | Client du document différent de celui du marché ou du chantier | cœur (règle répliquée) | — | FAIT (23/12/2026) |
 | 8 | Entête : coordonnées du nouveau tiers, champ Tiers en combo | cœur (client) | 1 | À FAIRE |
 | 9 | Marge nette du document : règle répliquée | cœur (règle répliquée) | — | À FAIRE |
 | 10 | Marge nette : totaux de l'entête et confirmation de validation | cœur (client) | 9 | À FAIRE |
@@ -161,7 +161,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
 - **Critère de fin** : `npm test --workspace client` vert. Cas : salarié d'agence présent, repli si la route refuse, cache
   vidé après l'enregistrement d'un salarié. Contrôle manuel : Noël André est proposé comme Responsable et Destinataire.
 
-## Lot 7 : client du document différent de celui du marché ou du chantier (cœur, règle répliquée) : À FAIRE
+## Lot 7 : client du document différent de celui du marché ou du chantier (cœur, règle répliquée) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus. Puis `revue-parite`.
 - **Fichiers** : `client/src/calcul/controles-btp.js` ↔ `src/LogiBTP.Domaine/ControlesEntete.cs` (nouveau),

@@ -277,7 +277,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     /// <summary>
     /// Avertissements de gestion à la validation (CONCEPTION-REGLES-DOCUMENTS.md, lot 6) : remise au-delà du seuil (R13),
     /// marge nette sous le minimum (R14, devis et factures directes), encours client dépassé (R15), prix d'achat facturé
-    /// différent de la commande (R16).
+    /// différent de la commande (R16) ; client différent de celui du marché ou du chantier (ControlesEntete).
     /// </summary>
     public override async Task AvertissementsAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentCompletBtp document, TypeDocument type,
         IReadOnlyDictionary<string, System.Text.Json.Nodes.JsonNode?> regles, string action, List<MessageCalcul> avertissements, CancellationToken ct)
@@ -291,6 +291,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         await MouvementsStockBtp.AvertirLotsAsync(db, document.Lignes, type, avertissements, ct);
         var d = document.Document;
         await AvertirTvaAutoliqueeAsync(db, document, type, avertissements, ct);
+        await AvertirClientAsync(db, d, type, avertissements, ct);
         var parId = document.Lignes.ToDictionary(l => l.LigId);
         // Lignes vendues : lignes de prix hors composantes d'ouvrage, options et frais annexes.
         var vendues = document.Lignes.Where(l => TL.EstChiffree(l) && !(l.LigParentId is long p && parId.TryGetValue(p, out var parent) && parent.LigTylId == TL.Ouvrage)
@@ -374,6 +375,21 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
                     }
                 }
             }
+        }
+    }
+
+    /// <summary>Client d'une pièce de vente différent de celui de son marché de vente, sinon de son chantier (réplique : controleClientEntete).</summary>
+    private static async Task AvertirClientAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp d, TypeDocument type,
+        List<MessageCalcul> avertissements, CancellationToken ct)
+    {
+        if (type.TydFamille != FamillesDocument.Vente || d.EntTiersId is null) return;
+        var marche = d.EntMarcheId is int m ? (await db.Database.SqlQuery<MarcheEntete>(
+            $"SELECT mar_code AS code, mar_libelle AS libelle, mar_sens AS sens, mar_tiers_id AS tiers_id FROM marche WHERE mar_id = {m}").ToListAsync(ct)).FirstOrDefault() : null;
+        var chantier = d.EntChantierId is int c ? (await db.Database.SqlQuery<ChantierEntete>(
+            $"SELECT cha_code AS code, cha_libelle AS libelle, cha_tiers_id AS tiers_id FROM chantier WHERE cha_id = {c}").ToListAsync(ct)).FirstOrDefault() : null;
+        if (ControlesEntete.ClientDifferent(type.TydFamille, d.EntTiersId, marche, chantier) is { } ecart)
+        {
+            avertissements.Add(new MessageCalcul(null, ecart.Code, ecart.Message));
         }
     }
 

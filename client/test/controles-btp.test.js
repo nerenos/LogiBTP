@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { TL, controlesValidation, controlesSaisie, CONTROLE_SAISIE } from '../src/calcul/index.js';
+import fs from 'node:fs';
+import { TL, controlesValidation, controleClientEntete, controlesSaisie, CONTROLE_SAISIE } from '../src/calcul/index.js';
 
 // Nature obligatoire sur les lignes de prix pour valider (réplique de SpecialisationBtp.ControlerValidation).
 describe('Contrôles de validation BTP', () => {
@@ -65,5 +66,20 @@ describe('Contrôles de saisie BTP', () => {
     const l = { lig_id: 1, lig_tyl_id: TL.ELEMENT, lig_qte: 0, lig_pa: 0, lig_pv: 0, lig_coef_fg: 1, lig_coef_benef: 1 };
     expect(controlesSaisie([l]).map((m) => [m.code, m.colonnes])).toEqual([
       [CONTROLE_SAISIE.UNITE_MANQUANTE, ['unite']], [CONTROLE_SAISIE.PRIX_NUL, ['pa', 'pv']], [CONTROLE_SAISIE.QTE_NULLE, ['qte']]]);
+  });
+});
+
+// Jeu partagé avec ControlesEnteteTests.cs ; messages : mêmes textes du dictionnaire que ceux du serveur.
+describe('Client du document (jeu 01_client_chantier.json)', () => {
+  const lire = (chemin) => JSON.parse(fs.readFileSync(new URL(chemin, import.meta.url), 'utf8'));
+  const { cas } = lire('../../tests/controles/01_client_chantier.json');
+  const textes = lire('../personnalisation/fr.json').document_btp.page.notifications;
+
+  it.each(cas.map((c) => [c.nom, c]))('%s', (_, c) => {
+    const r = controleClientEntete(c);
+    if (c.attendu === null) { expect(r).toBeNull(); return; }
+    const { message, ...attendu } = c.attendu;
+    expect(r).toEqual(attendu);
+    expect(textes[`client_${r.origine}`].replace('{{code}}', r.fiche).replace('{{libelle}}', r.libelle)).toBe(message);
   });
 });

@@ -1,5 +1,5 @@
 import { texte, texteHtml, icone, iconeHtml, pluriel } from '@logibtp/socle/dictionnaire';
-import { urlDocument, TYPE_FICHE, TYPE_DOCUMENT, TYPES_SOUS_TRAITABLES, MODULE_FACULTATIF, SUJET_FENETRE, CHAMPS_ERREUR_DOCUMENT, MODELE_EDITION } from '../codes.js';
+import { urlDocument, TYPE_FICHE, TYPE_DOCUMENT, TYPES_SOUS_TRAITABLES, MODULE_FACULTATIF, SUJET_FENETRE, CHAMPS_ERREUR_DOCUMENT, MODELE_EDITION, AVERTISSEMENT_GESTION } from '../codes.js';
 import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat } from '@logibtp/document';
 import { PageBase } from '@logibtp/navigation';
 import { ExplorateurGed } from '@logibtp/ged/ui';
@@ -9,7 +9,7 @@ import { D, aujourdhui, texteDate, ACTION_DROIT } from '@logibtp/socle';
 import { ONGLETS_DOCUMENT } from '../raccourcis.js';
 import { Disposition, GestionVuesDocument, PlanDocument, RechercheLignes, NotificationsDocument } from '@logibtp/document/ui';
 import { PanneauMetre, messagesMetres } from '@logibtp/metre/ui';
-import { VERSION_MOTEUR, controlesSaisie, controlesValidation, LIBELLES_CONTROLE_SAISIE } from '../../calcul/index.js';
+import { VERSION_MOTEUR, controleClientEntete, controlesSaisie, controlesValidation, LIBELLES_CONTROLE_SAISIE } from '../../calcul/index.js';
 import { api } from '../api.js';
 import { lireAttente, ecrireAttente, retirerAttente, marquerAttente, estHorsLigne, ETATS_ATTENTE, urlAttente, ETAT_ATTENTE } from '../hors-ligne/attente.js';
 import { envoyerDocument, SUJET_ATTENTE } from '../hors-ligne/synchro.js';
@@ -593,11 +593,11 @@ export class PageDocument extends PageBase {
       sources: [
         {
           cle: 'saisie', libelle: texte('document_btp.page.notifications.saisie'),
-          messages: () => controlesSaisie(lignes(), {
+          messages: () => [...this.controlesEntete(), ...controlesSaisie(lignes(), {
             famille: ed.definition.type?.tyd_famille ?? 'V', modeOuvrage: ed.saisie.document.ent_mode_calcul_ouvrage ?? 'V',
             typePrix: (l) => ed.typePrixEffectif(l), qteNulle: !ed.transforme,
             achat: estFamilleAchat(ed.definition.type?.tyd_famille), chantier: ed.saisie.document.ent_chantier_id ?? null,
-          }),
+          })],
         },
         {
           cle: 'validation', libelle: texte('document_btp.page.notifications.validation'),
@@ -605,7 +605,7 @@ export class PageDocument extends PageBase {
         },
         { cle: 'metres', libelle: texte('document_btp.page.notifications.metres'), messages: () => messagesMetres(ed.resultat) },
       ],
-      libelles: { ...LIBELLES_CONTROLE_SAISIE, NATURE_OBLIGATOIRE: texte('document_btp.page.notifications.nature_manquante') },
+      libelles: { ...LIBELLES_CONTROLE_SAISIE, NATURE_OBLIGATOIRE: texte('document_btp.page.notifications.nature_manquante'), [AVERTISSEMENT_GESTION.CLIENT_CHANTIER]: texte('document_btp.page.notifications.client_different') },
       // Métré : ouvert à la position de l'erreur ; sinon la ligne (tranches dépliées, filtre retiré au besoin).
       aller: (m) => {
         this.disposition.onglet('lignes');
@@ -634,6 +634,20 @@ export class PageDocument extends PageBase {
         { libelle: texte('document_btp.page.notifications.precedente'), raccourci: libelleRaccourci('notificationPrecedente', 'document'), action: () => this.allerNotification(-1) }];
     };
     ed.grille.rendre();
+  }
+
+  /** Avertissements de l'entête, sans ligne : client du document différent de celui du marché ou du chantier. */
+  controlesEntete() {
+    const ed = this.editeur;
+    const d = ed.saisie.document;
+    const fiche = (liste, id) => (id ? liste?.find((x) => x.id === Number(id)) : null) ?? null;
+    const ecart = controleClientEntete({
+      famille: ed.definition.type?.tyd_famille, tiers: d.ent_tiers_id,
+      marche: fiche(this.structure?.marches, d.ent_marche_id), chantier: fiche(this.structure?.chantiers, d.ent_chantier_id),
+    });
+    if (!ecart) return [];
+    const cle = ecart.origine === TYPE_FICHE.MARCHE ? 'client_marche' : 'client_chantier';
+    return [{ lig_id: null, code: ecart.code, gravite: 'avertissement', message: texte(`document_btp.page.notifications.${cle}`, { code: ecart.fiche, libelle: ecart.libelle }) }];
   }
 
   /** Contrôles du détail : notifications de la ligne courante (le panneau des notifications montre tout le document). */
@@ -1079,6 +1093,8 @@ export class PageDocument extends PageBase {
     const doc = ed.saisie.document;
     Object.assign(doc, await this.servicesStructure.rattacher(doc.ent_id, complet));
     this.app.publier(SUJET_FENETRE.ENREGISTRE, { ids: [doc.ent_id] });
+    // Sans nouveau calcul, les notifications gardées en cache compareraient encore l'ancien chantier.
+    if (this.notifications) { this.notifications.cache = null; this.notifications.rendre(); }
     this.app.message(texte('document_btp.page.rattachement_enregistre'), 'succes');
     this.rafraichir();
   }
