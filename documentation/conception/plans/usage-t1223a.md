@@ -13,7 +13,7 @@
 | 1 | Touche Suppr : vider la cellule ; Ctrl+Suppr supprime la ligne | socle | — | FAIT (23/12/2026) |
 | 2 | Soldes : excédent au lieu d'un reste négatif « soldé » | `modules/document` (règle répliquée) | — | FAIT (23/12/2026) |
 | 3 | Avancement : libellés d'une situation (déjà facturé, reste à facturer) | `modules/document` | — | FAIT (23/12/2026) |
-| 4 | GED : référentiel lisible sans droit de paramétrage | `modules/ged` | — | À FAIRE |
+| 4 | GED : référentiel lisible sans droit de paramétrage | `modules/ged` | — | FAIT (23/12/2026) |
 | 5 | Stock : refus de gestion expliqué | `modules/stock` | — | À FAIRE |
 | 6 | Situations : numéro à la validation, bouton renommé, retenue, brouillon existant | cœur | 3 | À FAIRE |
 | 7 | Notifications « tâche confiée » et clôture des demandes de validation | cœur (serveur, SQL) | — | À FAIRE |
@@ -106,7 +106,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
   - Aucune règle de calcul ne change.
 - **Critère de fin** : tests du module verts ; cas : titres selon la présentation C ou P.
 
-## Lot 4 : référentiel GED lisible sans droit de paramétrage (module GED)
+## Lot 4 : référentiel GED lisible sans droit de paramétrage (module GED) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `modules/ged/dotnet/LogiBTP.Ged.Web/Extensions.cs` (`:57`), `ServiceGed.cs` (`Parametres`, `:41`),

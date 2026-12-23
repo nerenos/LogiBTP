@@ -182,4 +182,12 @@ describe('limite de dépôt exposée au client (plan terrain-suites, lot 11)', (
     await expect(g.deposer({ fichier: new Blob(['12345']), nom_fichier: 'a.txt', meta: { titre: 'A' } })).rejects.toMatchObject({ code: 'TAILLE' });
     expect((await g.deposer({ fichier: new Blob(['1234']), nom_fichier: 'b.txt', meta: { titre: 'B' } })).titre).toBe('B');
   });
+
+  it('référentiel : paramètres sans les réglages réservés au paramétrage (T1223a, lot 4)', async () => {
+    const g = new FournisseurGedMemoire({ parametres: { adresse_copie_cachee: 'archives@exemple.fr', editions_conservees: 3 } });
+    const r = await g.referentiel();
+    expect(r.adresse_copie_cachee).toBe('');
+    expect(r.editions_conservees).toBe(3);
+    expect(Array.isArray(r.regles_classification)).toBe(true);
+  });
 });
