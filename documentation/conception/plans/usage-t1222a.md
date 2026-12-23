@@ -9,7 +9,7 @@
 | Lot | Titre | Module | Dépend de | Statut |
 |---|---|---|---|---|
 | 1 | `creerCombo` : options cherchées à la demande | socle | — | FAIT (23/12/2026) |
-| 2 | Titre : la dernière cellule crée un Élément enfant | `modules/document` | — | À FAIRE |
+| 2 | Titre : la dernière cellule crée un Élément enfant | `modules/document` | — | FAIT (23/12/2026) |
 | 3 | Notification des notes à prendre | cœur (serveur) | — | À FAIRE |
 | 4 | Accueil et page document sans 403, widget « À prendre » | cœur (client) | — | À FAIRE |
 | 5 | Salarié sans agence rattaché à la société de base | cœur (serveur, SQL) | — | À FAIRE |
@@ -58,7 +58,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
 - **Critère de fin** : `npm test --workspace socle/js` vert, avec les cas : filtre après recherche, réponse périmée
   ignorée, F4 transmet le texte tapé, combo à options fixes inchangé.
 
-## Lot 2 : la dernière cellule d'un Titre crée un Élément enfant (module Document) : À FAIRE
+## Lot 2 : la dernière cellule d'un Titre crée un Élément enfant (module Document) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `modules/document/js/ui/editeur-document.js` (`inserer`, `:1653-1676`), une fonction pure du type et de la
