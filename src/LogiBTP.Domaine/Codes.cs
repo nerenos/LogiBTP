@@ -114,6 +114,8 @@ public static class AvertissementsGestion
     public const string ClientChantier = "CLIENT_CHANTIER";
     /// <summary>Réception (ou facture sans réception) au-delà de la commande, plus que le seuil de solde (T1223a, lot 11).</summary>
     public const string ReceptionDepassee = "RECEPTION_DEPASSEE";
+    /// <summary>Autre devis en brouillon du même tiers et du même projet, de montant voisin (T1223a, lot 14).</summary>
+    public const string CopieEnBrouillon = "COPIE_EN_BROUILLON";
 }
 
 /// <summary>Modules facultatifs d'une société (module_societe) : <c>EstActifAsync</c>, <c>ExigeModule</c>.</summary>
@@ -286,6 +288,8 @@ public static class EcartsEmissionFe
     public const string SiretAbsent = "SIRET_ABSENT";
     /// <summary>Cotraitance (cadre S6) : aucun récapitulatif de cotraitance en GED de la pièce ni du marché (avertissement).</summary>
     public const string RecapitulatifAbsent = "RECAPITULATIF_ABSENT";
+    /// <summary>Données de la pièce illisibles pour le contrôle (pièce incomplète, T1223a lot 14) : bloquant, sans erreur 500.</summary>
+    public const string ControleImpossible = "CONTROLE_IMPOSSIBLE";
 }
 
 /// <summary>

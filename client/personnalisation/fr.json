@@ -1136,7 +1136,8 @@
           "ENGAGEMENT_ABSENT": "Numéro d'engagement exigé par la structure publique : à saisir dans la référence externe de la pièce",
           "CODE_SERVICE_ABSENT": "Code service de la structure publique absent de sa fiche (exigé par certaines structures)",
           "SIRET_ABSENT": "SIRET de la structure publique absent de sa fiche",
-          "RECAPITULATIF_ABSENT": "Récapitulatif de cotraitance absent de la GED de la pièce et du marché"
+          "RECAPITULATIF_ABSENT": "Récapitulatif de cotraitance absent de la GED de la pièce et du marché",
+          "CONTROLE_IMPOSSIBLE": "Pièce incomplète : contrôle impossible (client, numéro ou lignes à compléter)"
         }
       },
       "envoi_fe": {
@@ -6642,6 +6643,7 @@
     },
     "messages": {
       "montant": "Montant du règlement à saisir",
+      "autres_pieces": "Le montant dépasse les échéances de cette pièce : d'autres pièces du tiers sont servies, la plus ancienne d'abord",
       "trop_percu": "Non pointé : {{montant}} (trop-perçu)",
       "enregistre": "Règlement enregistré",
       "supprimer": "Supprimer ce règlement et ses pointages ?",
@@ -9177,6 +9179,7 @@
         "materiel": "Matériel"
       },
       "copie": "Copie créée : {{numero}}",
+      "copie_brouillon": "Copie créée en brouillon : {{numero}}. Supprimez-la si elle ne sert pas ; la validation de l'original signalera une copie restée en brouillon.",
       "transformer": "Transformer",
       "transformer_aide": "Transformer le document validé (commande, livraison, situation, facture…)",
       "marquer": "Marquer",

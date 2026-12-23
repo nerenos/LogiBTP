@@ -128,6 +128,7 @@ export const AVERTISSEMENT_GESTION = Object.freeze({
   TVA_NON_AUTOLIQUEE: 'TVA_NON_AUTOLIQUEE',
   CLIENT_CHANTIER: 'CLIENT_CHANTIER',
   RECEPTION_DEPASSEE: 'RECEPTION_DEPASSEE',
+  COPIE_EN_BROUILLON: 'COPIE_EN_BROUILLON',
 });
 
 /** Modèles d'édition connus du code (editions/modeles.js) ; FRAIS_ANNEXES (interne) n'est jamais le dernier imprimé du document. */
@@ -219,6 +220,7 @@ export const ECART_EMISSION_FE = Object.freeze({
   CODE_SERVICE_ABSENT: 'CODE_SERVICE_ABSENT',
   SIRET_ABSENT: 'SIRET_ABSENT',
   RECAPITULATIF_ABSENT: 'RECAPITULATIF_ABSENT',
+  CONTROLE_IMPOSSIBLE: 'CONTROLE_IMPOSSIBLE',
 });
 
 /**

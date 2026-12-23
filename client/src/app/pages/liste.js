@@ -104,7 +104,9 @@ function actionsDepuisVue(vue, app, services, themes = []) {
         const rep = await api.copier(l._id);
         const id = rep.document?.ent_id ?? rep.ent_id;
         app.publier(SUJET_FENETRE.ENREGISTRE, { ids: [id], cree: true });
-        app.message(texte('pages_btp.liste.copie', { numero: rep.document?.ent_numero ?? '' }), 'succes');
+        // Copie d'un devis (T1223a, lot 14, Q20) : elle reste en brouillon, à supprimer si elle ne sert pas.
+        const cle = rep.document?.ent_verrouille === false || rep.ent_verrouille === false ? 'pages_btp.liste.copie_brouillon' : 'pages_btp.liste.copie';
+        app.message(texte(cle, { numero: rep.document?.ent_numero ?? rep.ent_numero ?? '' }), 'succes');
         await app.naviguer(urlDocument(id));
       },
       supprimer: app.estAdmin() ? (l) => api.supprimerDocument(l._id) : null,

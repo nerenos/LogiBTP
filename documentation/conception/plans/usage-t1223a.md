@@ -23,7 +23,7 @@
 | 11 | Commande d'achat : reçu, reste, dépassement, confirmation de validation | cœur | 2 | FAIT (23/12/2026) |
 | 12 | Marge nette : postes de pied et « non calculable » | cœur (règle répliquée) | — | FAIT (23/12/2026) |
 | 13 | Conflit de saisie : rechargement au verrou, fusion en ligne | cœur (client) | — | FAIT (23/12/2026) |
-| 14 | Facturation : pièce créée au bon moment, contrôle FE sans 500, Répartir, devis copié | cœur | — | À FAIRE |
+| 14 | Facturation : pièce créée au bon moment, contrôle FE sans 500, Répartir, devis copié | cœur | — | FAIT (23/12/2026) |
 | 15 | Terrain, préparateur des testeurs, e2e et documentation | cœur, scripts | 1 à 14 | À FAIRE |
 
 Les lots 6, 8, 9, 11, 13 et 14 touchent `client/src/app/pages/document.js` ou `client/personnalisation/fr.json` : les
@@ -288,7 +288,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
 - Réalisé : décision du rechargement testée (`verrouARecharger`, `client/test/verrou-conflit.test.js`) ; le 409 en
   ligne (`garderEnConflit`) passe par les méthodes privées de la page : pas de test unitaire, à couvrir en e2e.
 
-## Lot 14 : facturation, règlements et devis copié (cœur)
+## Lot 14 : facturation, règlements et devis copié (cœur) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `src/LogiBTP.Api/Btp/EmissionFactureBtp.cs` (`ControleAsync` `:766-770`, `EntreeAsync`),
@@ -306,6 +306,12 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
     du même tiers et du même projet, au montant HT à ± 5 % ; infobulle de « Copier » sur un brouillon.
 - **Critère de fin** : `npm test` et `dotnet test LogiBTP.slnx` verts ; cas : contrôle FE d'une pièce vide, répartition
   depuis une pièce, avertissement de copie.
+- **Réalisé** : le 500 du contrôle FE ne s'est pas reproduit (pièce vide, marché, ligne sans TVA ou sans prix :
+  `ControleFePieceVideTests`) ; toute panne non métier du contrôle rend désormais l'anomalie bloquante
+  `CONTROLE_IMPOSSIBLE` (journalisée), jamais un 500. (Q26 1) non reproduit : « Nouveau » crée la pièce aussitôt,
+  pour tous les types, par conception (`PageDocument.nouveau`) ; reporté au TODO. Copie d'un devis : message
+  « copie créée en brouillon » à la place d'une infobulle (le bouton Copier de la liste ne connaît pas l'état de la
+  ligne).
 
 ## Lot 15 : terrain, préparateur des testeurs, e2e et documentation (cœur, scripts)
 

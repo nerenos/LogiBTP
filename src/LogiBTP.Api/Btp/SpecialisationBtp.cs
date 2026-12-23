@@ -313,6 +313,39 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         avertissements.AddRange(ReceptionDepassee(restes, document.Lignes, commandes));
     }
 
+    /// <summary>Écart de montant HT, en part du devis validé, sous lequel un autre devis en brouillon est réputé sa copie.</summary>
+    public const decimal EcartCopie = 0.05m;
+
+    /// <summary>
+    /// Copie restée en brouillon (campagne T1223a, lot 14, Q20) : à la validation d'un devis, un autre devis en brouillon
+    /// (non verrouillé, ni annulé ni remplacé) du même tiers et du même projet, d'un autre groupe d'indices, au montant HT
+    /// à ± 5 % : sans doute une copie à supprimer ou à valider à la place. Non bloquant.
+    /// </summary>
+    private static async Task AvertirCopieEnBrouillonAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp d, TypeDocument type,
+        List<MessageCalcul> avertissements, CancellationToken ct)
+    {
+        var copies = await CopiesEnBrouillonAsync(db, d, type, ct);
+        if (copies.Count > 0)
+            avertissements.Add(new MessageCalcul(null, AvertissementsGestion.CopieEnBrouillon,
+                $"Autre devis en brouillon pour ce client et ce projet, de montant voisin : {string.Join(", ", copies)} (copie à supprimer ?)"));
+    }
+
+    /// <summary>Numéros des autres devis en brouillon réputés copies de <paramref name="d"/> (voir AvertirCopieEnBrouillonAsync).</summary>
+    public static async Task<List<string>> CopiesEnBrouillonAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp d, TypeDocument type, CancellationToken ct)
+    {
+        if (type.TydCode != TypesDocument.VDevis || d.EntTiersId is null) return [];
+        var total = d.EntTotalHt;
+        return await db.Database.SqlQuery<string>($"""
+            SELECT coalesce(x.ent_numero, '#' || x.ent_id) AS "Value"
+            FROM document x JOIN statut_document s ON s.std_id = x.ent_std_id
+            WHERE x.ent_tyd_id = {type.TydId} AND x.ent_id <> {d.EntId} AND coalesce(x.ent_groupe_id, x.ent_id) <> {d.EntGroupeId ?? d.EntId}
+              AND NOT x.ent_verrouille AND s.std_code NOT IN ('ANNULE', 'REMPLACE')
+              AND x.ent_tiers_id = {d.EntTiersId} AND x.ent_projet_id IS NOT DISTINCT FROM {d.EntProjetId}::int
+              AND abs(coalesce(x.ent_total_ht, 0) - {total}) <= abs({total}) * {EcartCopie}
+            ORDER BY x.ent_id
+            """).ToListAsync(ct);
+    }
+
     /// <summary>Lignes reçues au-delà de leur ligne de commande (<paramref name="commandes"/>), au-delà du seuil de solde.</summary>
     public static IEnumerable<MessageCalcul> ReceptionDepassee(RestesDocument restes, IEnumerable<DocumentLigneBtp> lignes, IReadOnlySet<long> commandes)
     {
@@ -351,6 +384,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         await AvertirTvaAutoliqueeAsync(db, document, type, avertissements, ct);
         await AvertirClientAsync(db, d, type, avertissements, ct);
         await AvertirReceptionDepasseeAsync(db, document, type, avertissements, ct);
+        await AvertirCopieEnBrouillonAsync(db, d, type, avertissements, ct);
         var parId = document.Lignes.ToDictionary(l => l.LigId);
         // Lignes vendues : lignes de prix hors composantes d'ouvrage, options et frais annexes.
         var vendues = document.Lignes.Where(l => TL.EstChiffree(l) && !(l.LigParentId is long p && parId.TryGetValue(p, out var parent) && parent.LigTylId == TL.Ouvrage)
