@@ -16,7 +16,7 @@
 | 4 | Libellés du cycle par famille (« Validé par le tiers ») | `modules/document` | 3 | FAIT (23/12/2026) |
 | 5 | Notifications d'un élément marquées traitées | `modules/notification` | — | FAIT (23/12/2026) |
 | 6 | Magasinier : pièces de stock et bon de réception | cœur (serveur) | 2 | FAIT (23/12/2026) |
-| 7 | Retenue de garantie : TTC net, visible en brouillon | cœur (serveur) | — | À FAIRE |
+| 7 | Retenue de garantie : TTC net, visible en brouillon | cœur (serveur) | — | FAIT (23/12/2026) |
 | 8 | Validation des pièces d'avancement : fenêtre de contrôle ; statut annoncé | cœur (client) | 3, 7 | À FAIRE |
 | 9 | Règlements : retenue non exigible, libellés, dates | cœur (client) | — | À FAIRE |
 | 10 | Demande de validation : service et valideur du demandeur | cœur (client) | — | À FAIRE |
@@ -173,7 +173,8 @@ n'expose pas le reste dû.
   1 329,93 → retenue 398,98) ; facture avec ligne TVA → inchangée ; poste HT (remise) toujours avant la TVA ; brouillon
   transformé → retenue présente.
 - **Critère de fin** : `dotnet test LogiBTP.slnx` vert.
-- **Statut** : À FAIRE.
+- **Statut** : FAIT (23/12/2026). Point d'accroche `CompleterBrouillonAsync` ajouté au module Document ; SI2026-00027
+  reproduit par les tests (base demo absente de l'environnement).
 
 ## Lot 8 : validation des pièces d'avancement, fenêtre de contrôle et statut annoncé (cœur, client)
 

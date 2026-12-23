@@ -302,6 +302,9 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
 - Magasinier (lot 6) : un profil sans écriture sur les documents n'a que la création, la saisie et la validation des
   pièces de stock, la validation des réceptions et le comptoir ; transformer une commande en réception, supprimer ou
   dévalider restent soumis au profil. À contrôler à l'écran (boutons, refus de réception en excédent) au lot 19.
+- Retenue (lot 7) : SI2026-00027 reproduit par les tests (base demo absente), l'absence de ligne TVA à la racine n'y a pas
+  été vérifiée. SI2026-00026 et SI2026-00027, validées, gardent leur retenue sur le HT (avoir si besoin). Un brouillon
+  antérieur la retrouve à son prochain enregistrement. À contrôler à l'écran au lot 19.
 
 ## Interface
 

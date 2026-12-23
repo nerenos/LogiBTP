@@ -447,6 +447,7 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         saisie.Document = e;
         // Avancement : précédents relus (un autre document d'avancement a pu être validé entre-temps).
         if (RelirePrecedents(e)) await AppliquerPrecedents(saisie.Lignes, id, ct);
+        await specialisation.CompleterBrouillonAsync(db, saisie, type, ct);
         var entree = await Entree(saisie, ct);
         var handler = handlers.Pour(type);
         var controles = new List<MessageCalcul>();
@@ -1267,6 +1268,7 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         }
         contenu.Document = doc;
         var type = await Type(doc.EntTydId, ct);
+        await specialisation.CompleterBrouillonAsync(db, contenu, type, ct);
         var r = handlers.Pour(type).Calculer(await Entree(contenu, ct));
         // Zones d'entête reprises si elles existent dans le type de la copie (copie, indice, transformation, avoir).
         var reprises = ZonesEntete.Reprises(await ZonesEnteteDocument<TDoc, TLigne>.LireRegistre(db, ct), source.Zones, type.TydFamille, type.TydCode);

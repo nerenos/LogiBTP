@@ -710,6 +710,15 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     }
 
     /// <summary>
+    /// Brouillon de facture d'un marché : retenue de garantie et postes du pied global visibles avant la validation
+    /// (campagne T1223c, lot 7). Le modèle de pied des commandes n'est posé qu'à la validation.
+    /// </summary>
+    public override async Task CompleterBrouillonAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentCompletBtp brouillon, TypeDocument type, CancellationToken ct)
+    {
+        if (await PostesMarche.Portee(db, type, brouillon.Document, ct) is "G") await PostesMarche.Appliquer(db, brouillon, "G", ct);
+    }
+
+    /// <summary>
     /// Pièce d'un marché : postes de pied du marché synchronisés avant le calcul de la validation (retenue de garantie et
     /// postes TTC des factures, modèle de pied des commandes ; CONCEPTION-MARCHES-REGLEMENTS.md, Q5 à Q9, 11.3).
     /// </summary>

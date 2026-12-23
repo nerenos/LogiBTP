@@ -22,7 +22,7 @@ public sealed record PosteMarche(int? Id, string Portee, string Type, string Lib
 /// application aux pièces. Pied global des factures du marché : retenue de garantie (mar_retenue_pct, % du cumul TTC,
 /// échéance RETENUE de l'échéancier) puis postes de portée G ; commandes : postes de portée C (modèle de pied). Lignes
 /// système repérées par lig_proprietes.poste_marche ('R' ou l'identifiant du poste), synchronisées à la création depuis le
-/// marché et à la validation ; un paiement direct garde la valeur saisie sur la facture.
+/// marché, à la création d'un brouillon (transformation, copie), à son enregistrement et à la validation ; un paiement direct garde la valeur saisie sur la facture.
 /// </summary>
 public static class PostesMarche
 {
@@ -140,6 +140,12 @@ public static class PostesMarche
             change = true;
         }
         var prochainId = Math.Min(0, d.Lignes.Count == 0 ? 0 : d.Lignes.Min(l => l.LigId)) - 1;
+        // Poste après TVA : sans ligne de ventilation, le moteur le calculerait avant la TVA (retenue sur le HT).
+        if (voulus.Any(v => v.Poste.Niveau == "TTC") && PoserTva(d, prochainId))
+        {
+            prochainId--;
+            change = true;
+        }
         foreach (var (cle, p, estRetenue) in voulus)
         {
             var l = systeme.FirstOrDefault(x => Cle(x) == cle && d.Lignes.Contains(x));
@@ -171,6 +177,33 @@ public static class PostesMarche
     private static string? Cle(DocumentLigneBtp l) =>
         l.LigProprietes is { } p && p.RootElement.ValueKind == JsonValueKind.Object && p.RootElement.TryGetProperty(Marqueur, out var v) && v.ValueKind == JsonValueKind.String
             ? v.GetString() : null;
+
+    /// <summary>
+    /// Ligne de ventilation TVA ajoutée à la racine si elle manque, avant le premier poste TTC (les postes HT restent avant
+    /// elle) ; rien quand des sections portent leur pied : leur TVA précède déjà les postes de la racine. Vrai si ajoutée.
+    /// </summary>
+    private static bool PoserTva(DocumentCompletBtp d, long id)
+    {
+        var racine = d.Lignes.Where(x => x.LigParentId is null).OrderBy(x => x.LigOrdre).ToList();
+        if (racine.Any(x => x.LigTylId == TL.Tva)
+            || racine.Any(s => s.LigTylId == TL.Section && d.Lignes.Any(x => x.LigParentId == s.LigId && TL.EstPied(x)))) return false;
+        var tva = new DocumentLigneBtp { LigId = id, LigEntId = d.Document.EntId, LigTylId = TL.Tva, LigLibelleHtml = "TVA", LigTypePrix = "V" };
+        var rang = racine.FindIndex(x => x.LigTylId == TL.PiedTtc);
+        if (rang < 0)
+        {
+            tva.LigOrdre = racine.Count == 0 ? 1 : racine[^1].LigOrdre + 1;
+        }
+        else
+        {
+            var htApres = racine.Skip(rang).Where(x => x.LigTylId == TL.PiedHt).ToList();
+            var ordre = racine[rang].LigOrdre;
+            foreach (var x in htApres) x.LigOrdre = ordre++;
+            tva.LigOrdre = ordre++;
+            foreach (var x in racine.Skip(rang).Except(htApres)) x.LigOrdre = ordre++;
+        }
+        d.Lignes.Add(tva);
+        return true;
+    }
 
     /// <summary>Nouvelle ligne à la racine : HT avant la première ligne de TVA de la racine, TTC à la fin.</summary>
     private static void Placer(DocumentCompletBtp d, DocumentLigneBtp l, bool avantTva)
