@@ -18,6 +18,14 @@ public class SpecialisationDocument<TDoc, TLigne, TComplet>
     /// <summary>Déverrouillage manuel d'un document resté verrouillé par un autre utilisateur : par défaut administrateur.</summary>
     public virtual bool PeutDeverrouiller(LogiBTP.Socle.Web.Utilisateur u) => u.EstAdmin;
 
+    /// <summary>
+    /// Actions données en plus du profil sur un type de document (règle de la spécialisation tenant à la personne,
+    /// pas un droit enregistré) : codes <see cref="ActionsDroits"/> ; par défaut aucune. Le service ignore FORCER,
+    /// SUPPRIMER et les actions étrangères aux documents, et n'en accorde aucune à un agent IA.
+    /// </summary>
+    public virtual Task<IReadOnlyCollection<string>> ActionsAccordeesAsync(Utilisateur u, TypeDocument type, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyCollection<string>>([]);
+
     public virtual ComparateurCalcul Comparateur { get; } = new();
 
     /// <summary>Catalogue des règles des documents : celles du module, plus celles de la spécialisation.</summary>
@@ -66,6 +74,14 @@ public class SpecialisationDocument<TDoc, TLigne, TComplet>
         Task.CompletedTask;
 
     /// <summary>
+    /// Brouillon complété avant son calcul, à la création d'une copie ou d'une transformation et à chaque enregistrement
+    /// (lignes système à montrer avant la validation) ; nouvelles lignes en identifiants négatifs. La méthode doit
+    /// pouvoir être rejouée sans rien changer.
+    /// </summary>
+    public virtual Task CompleterBrouillonAsync(DocumentDbContext<TDoc, TLigne> db, TComplet brouillon, TypeDocument type, CancellationToken ct) =>
+        Task.CompletedTask;
+
+    /// <summary>
     /// Saisie complétée avant le calcul de la validation (lignes système : postes de pied d'un marché…) ; nouvelles
     /// lignes en identifiants négatifs.
     /// </summary>
@@ -105,6 +121,13 @@ public class SpecialisationDocument<TDoc, TLigne, TComplet>
     /// refuser en levant une <see cref="ExceptionMetier"/> (403 ou 409), sans suppression ni historique. Par défaut : rien.
     /// </summary>
     public virtual Task AvantSuppressionAsync(DocumentDbContext<TDoc, TLigne> db, TDoc document, Utilisateur u, CancellationToken ct) =>
+        Task.CompletedTask;
+
+    /// <summary>
+    /// Après la suppression d'un document, dans sa transaction (les contrôles sont passés) : le cœur clôt ce qui n'a plus
+    /// d'objet. <paramref name="document"/> est l'entité supprimée. Par défaut : rien.
+    /// </summary>
+    public virtual Task ApresSuppressionAsync(DocumentDbContext<TDoc, TLigne> db, TDoc document, Utilisateur u, CancellationToken ct) =>
         Task.CompletedTask;
 
     /// <summary>Après l'enregistrement de la validation, dans sa transaction (suivi d'un marché…).</summary>

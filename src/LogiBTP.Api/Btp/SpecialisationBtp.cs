@@ -3,6 +3,7 @@ using LogiBTP.Documents;
 using LogiBTP.Documents.Web;
 using LogiBTP.Domaine;
 using LogiBTP.Metres;
+using LogiBTP.Notifications.Web;
 using LogiBTP.Socle;
 using LogiBTP.Socle.Web;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,8 @@ public sealed class DocumentCompletBtp : DocumentComplet<DocumentBtp, DocumentLi
     /// <summary>Frais annexes : clés de ventilation saisies et détail calculé (db/167).</summary>
     public List<VentilationFrais> Ventilations { get; set; } = [];
     public List<VentilationFraisLigne> VentilationsLignes { get; set; } = [];
+    /// <summary>Pièce issue d'une autre (lien de document autre qu'une copie) : lue au chargement, ignorée à l'écriture.</summary>
+    public bool Transformee { get; set; }
 }
 
 /// <summary>
@@ -121,6 +124,43 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         return res;
     }
 
+    /// <summary>Actions du magasinier sur les pièces de stock.</summary>
+    private static readonly string[] MagasinierStock = [ActionsDroits.Consulter, ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Valider];
+
+    /// <summary>
+    /// Magasinier, membre d'un service LOGISTIQUE (campagne T1223c, lot 6, Q1 a et Q2 a) : quel que soit son profil,
+    /// consulte, crée, modifie et valide les pièces de stock et valide les bons de réception (sans dépassement de la
+    /// commande, <see cref="RefuserReceptionDepasseeAsync"/>).
+    /// </summary>
+    public override async Task<IReadOnlyCollection<string>> ActionsAccordeesAsync(Utilisateur u, TypeDocument type, CancellationToken ct)
+    {
+        string[] actions = type.TydFamille == FamillesDocument.Stock ? MagasinierStock
+            : type.TydCode == TypesDocument.AReception ? [ActionsDroits.Valider] : [];
+        if (actions.Length == 0 || Http?.HttpContext?.RequestServices.GetService<LogiBtpContext>() is not { } db) return [];
+        return await SpecialisationStockBtp.MagasinierAsync(db.Database, u.Code, ct) ? actions : [];
+    }
+
+    /// <summary>
+    /// Bon de réception validé au seul titre de magasinier (Q2 a) et dépassant la commande, même calcul que
+    /// l'avertissement <see cref="AvertissementsGestion.ReceptionDepassee"/> : 403, la validation se demande. Un profil
+    /// qui valide les réceptions n'est pas concerné.
+    /// </summary>
+    private static async Task RefuserReceptionDepasseeAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentCompletBtp document, TypeDocument type,
+        CancellationToken ct)
+    {
+        if (type.TydCode != TypesDocument.AReception || Http?.HttpContext is not { } http) return;
+        var u = Utilisateur.Depuis(http);
+        var parProfil = http.RequestServices.GetService<IDroits>() is { } droits
+            ? await droits.AutoriseAsync(u, FamillesDocument.NoeudDroits(type.TydFamille, type.TydCode), ActionsDroits.Valider, ct)
+            : await db.DroitsDocument.AnyAsync(d => d.DrtProfil == u.Profil && d.DrtTydId == type.TydId && d.DrtAction == ActionsDroits.Valider, ct);
+        if (parProfil) return;
+        var depassements = new List<MessageCalcul>();
+        await AvertirReceptionDepasseeAsync(db, document, type, depassements, ct);
+        if (depassements.Count > 0)
+            throw new ExceptionMetier(StatusCodes.Status403Forbidden, ErreursReception.DepasseeMagasinier,
+                "Réception au-delà de la commande : demandez la validation", depassements);
+    }
+
     /// <summary>
     /// Nature obligatoire sur les lignes de prix (éléments, ouvrages et composantes), hors écart d'arrondi : exigée à la
     /// validation. Réplique de controlesValidation (client/src/calcul/controles-btp.js).
@@ -140,6 +180,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     {
         // Unités des lignes transformées et des articles gérés en stock (garde-fou, lot 0 du module Rentabilité).
         await UnitesLignesBtp.ControlerAsync(db, document, type, erreurs, ct);
+        await RefuserReceptionDepasseeAsync(db, document, type, ct);
         if (type.TydFamille == "E")
         {
             await ControlerOrdreAsync(db, document, erreurs, ct);
@@ -542,17 +583,59 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     /// Clôture des demandes de validation (campagne T1223a, lot 7, Q14) : les notes du CRM de type
     /// <see cref="TypesNote.Validation"/> encore ouvertes et liées au groupe d'indices de la pièce passent à
     /// <see cref="LogiBTP.Crm.EtatNote.Termine"/> ; le déclencheur de la note écrit l'état dans son historique, au nom du
-    /// valideur. Dans la transaction de la validation ; module CRM inactif : rien.
+    /// valideur, et leurs notifications à traiter sont marquées traitées (campagne T1223c, lot 14). Dans la transaction de
+    /// la validation ; module CRM inactif : rien.
     /// </summary>
-    public static async Task<int> CloreDemandesValidationAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, string par, CancellationToken ct) =>
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
+    public static async Task<int> CloreDemandesValidationAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, string par, CancellationToken ct,
+        ServiceNotification? notifications = null) =>
+        await NotificationsTraiteesAsync(await db.Database.SqlQuery<long>($"""
             UPDATE crm_note n SET not_etat = {LogiBTP.Crm.EtatNote.Termine}, not_maj_par = {par}, not_maj_le = now()
             FROM crm_type_note t
             WHERE f_module_actif('crm') AND t.tno_id = n.not_tno_id AND t.tno_code = {TypesNote.Validation}
               AND n.not_etat <> ALL({LogiBTP.Crm.ReglesNote.EtatsClos})
               AND EXISTS (SELECT 1 FROM crm_note_lien l JOIN document d ON l.nli_id_element = COALESCE(d.ent_groupe_id, d.ent_id)::text
                           WHERE l.nli_not_id = n.not_id AND l.nli_type_element = 'document' AND d.ent_id = {entId})
-            """, ct);
+            RETURNING n.not_id AS "Value"
+            """).ToListAsync(ct), notifications, ct);
+
+    /// <summary>
+    /// Demandes de validation d'une pièce supprimée (campagne T1223c, lot 11, Q11) : closes comme à la validation, avec une
+    /// ligne d'historique « pièce supprimée par … ». Les liens visent le groupe d'indices : la demande reste ouverte tant
+    /// qu'un autre indice du groupe, encore en vigueur, attend sa validation. Dans la transaction de la suppression.
+    /// </summary>
+    public static async Task<int> CloreDemandesPieceSupprimeeAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long groupe, string piece, string par, CancellationToken ct,
+        ServiceNotification? notifications = null) =>
+        await NotificationsTraiteesAsync(await db.Database.SqlQuery<long>($"""
+            WITH closes AS (
+                UPDATE crm_note n SET not_etat = {LogiBTP.Crm.EtatNote.Termine}, not_maj_par = {par}, not_maj_le = now()
+                FROM crm_type_note t
+                WHERE f_module_actif('crm') AND t.tno_id = n.not_tno_id AND t.tno_code = {TypesNote.Validation}
+                  AND n.not_etat <> ALL({LogiBTP.Crm.ReglesNote.EtatsClos})
+                  AND EXISTS (SELECT 1 FROM crm_note_lien l WHERE l.nli_not_id = n.not_id AND l.nli_type_element = 'document' AND l.nli_id_element = {groupe.ToString()})
+                  AND NOT EXISTS (SELECT 1 FROM document d JOIN statut_document s ON s.std_id = d.ent_std_id
+                                  WHERE COALESCE(d.ent_groupe_id, d.ent_id) = {groupe} AND NOT d.ent_verrouille AND s.std_code NOT IN ('ANNULE', 'REMPLACE'))
+                RETURNING n.not_id)
+            INSERT INTO crm_note_historique (nhi_not_id, nhi_quoi, nhi_avant, nhi_par)
+            SELECT not_id, {HistoriqueNote.Suppression}, {piece}, {par} FROM closes
+            RETURNING nhi_not_id AS "Value"
+            """).ToListAsync(ct), notifications, ct);
+
+    /// <summary>Notifications des notes closes marquées traitées pour tous leurs destinataires ; renvoie le nombre de notes.</summary>
+    private static async Task<int> NotificationsTraiteesAsync(List<long> notes, ServiceNotification? notifications, CancellationToken ct)
+    {
+        if (notifications is not null)
+            foreach (var note in notes) await notifications.MarquerElementTraiteAsync("crm", "crm_note", note.ToString(), ct);
+        return notes.Count;
+    }
+
+    private static ServiceNotification? Notifications => Http?.HttpContext?.RequestServices.GetService<ServiceNotification>();
+
+
+    public override async Task ApresSuppressionAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp document, Utilisateur u, CancellationToken ct)
+    {
+        var type = await db.TypesDocument.AsNoTracking().FirstOrDefaultAsync(t => t.TydId == document.EntTydId, ct);
+        await CloreDemandesPieceSupprimeeAsync(db, document.EntGroupeId ?? document.EntId, $"{type?.TydLibelle} {document.EntNumero ?? document.EntId.ToString()}".Trim(), u.Code, ct, Notifications);
+    }
 
     /// <summary>Longueur des colonnes d'origine de l'historique (db/309).</summary>
     private const int LongueurOrigine = 100;
@@ -596,7 +679,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     public override async Task ApresValidationAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, TypeDocument type, CancellationToken ct)
     {
         // Demandes de validation (CRM, campagne T1223a, lot 7) : terminées avec la validation de la pièce.
-        await CloreDemandesValidationAsync(db, entId, Http?.HttpContext is { } hu ? Utilisateur.Depuis(hu).Code : "validation", ct);
+        await CloreDemandesValidationAsync(db, entId, Http?.HttpContext is { } hu ? Utilisateur.Depuis(hu).Code : "validation", ct, Notifications);
         // Ordre (module Exécution) : « à faire » dès sa transmission ; ordre d'exécution : budget planifié figé (E16).
         if (type.TydFamille == "E")
         {
@@ -669,6 +752,15 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
                            ELSE x.ent_avt_presentation = 'P' OR tx.tyd_avancement = 'R' END), 0)
             WHERE d.ent_id = {entId} AND d.ent_rang_avancement IS NULL AND d.ent_avt_presentation IS NOT NULL AND d.ent_marche_id IS NOT NULL
             """, ct);
+    }
+
+    /// <summary>
+    /// Brouillon de facture d'un marché : retenue de garantie et postes du pied global visibles avant la validation
+    /// (campagne T1223c, lot 7). Le modèle de pied des commandes n'est posé qu'à la validation.
+    /// </summary>
+    public override async Task CompleterBrouillonAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentCompletBtp brouillon, TypeDocument type, CancellationToken ct)
+    {
+        if (await PostesMarche.Portee(db, type, brouillon.Document, ct) is "G") await PostesMarche.Appliquer(db, brouillon, "G", ct);
     }
 
     /// <summary>
@@ -799,6 +891,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
             .OrderBy(v => v.VarOrdre).ThenBy(v => v.VarId).ToListAsync(ct);
         complet.Ventilations = await db.VentilationsFrais.AsNoTracking().Where(v => v.VfrEntId == entId).OrderBy(v => v.VfrId).ToListAsync(ct);
         complet.VentilationsLignes = await db.VentilationsFraisLignes.AsNoTracking().Where(v => v.VflEntId == entId).OrderBy(v => v.VflId).ToListAsync(ct);
+        complet.Transformee = await db.DocumentsLien.AnyAsync(l => l.LieCibleEntId == entId && l.LieType != "COPIE", ct);
     }
 
     // ------------------------------------------------------------------ écriture

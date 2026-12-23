@@ -1,26 +1,31 @@
 import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { urlFiche, urlDocument, TYPE_FICHE } from '../codes.js';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, formatNombre, lireNombre, creerCombo, confirmer } from '@logibtp/socle/ui';
+import { echapper, formatNombre, formatDate, lireNombre, creerCombo, confirmer } from '@logibtp/socle/ui';
 import { Dz, aujourdhui } from '@logibtp/socle';
 import { MODES_REGLEMENT } from '@logibtp/document';
 import { proposerPointage, nonPointe, MODE_REGLEMENT_SYSTEME } from '@logibtp/reglement';
 import { api } from '../api.js';
-
-/** Date du jour (locale) au format ISO. */
+import { aRepartir, retenueNonExigible } from '../documents/exigibilite.js';
 
 /**
- * Répartition d'un montant (T1223a, lot 14, Q26) : d'abord les échéances de la pièce d'où la page est ouverte, retenue
- * comprise (son reste, même sans date), puis les autres, la plus ancienne d'abord. aRepartir : échéance → { id, date,
- * reste } proposée, ou null. Renvoie { pointages, autresPieces } (autresPieces : une autre pièce est servie).
+ * Répartition d'un montant (T1223a, lot 14, Q26) : d'abord les échéances de la pièce d'où la page est ouverte, puis les
+ * autres, la plus ancienne d'abord. aRepartir : échéance → { id, date, reste } proposée, ou null (retenue non exigible,
+ * jamais proposée : T1223c, Q8). Renvoie { pointages, autresPieces, retenueEcartee } (autresPieces : une autre pièce est
+ * servie ; retenueEcartee : le montant dépasse les échéances proposées et une retenue non exigible reste à pointer à la
+ * main, celle de la pièce, ou de tout le tiers sans pièce d'origine).
  */
 export function repartirDepuisPiece(montant, echeances, piece, aRepartir) {
-  const dePiece = (e) => piece !== null && piece !== undefined && Number(e.piece_id) === Number(piece);
-  const propres = echeances.filter(dePiece).map((e) => aRepartir(e) ?? { id: e.id, date: e.date ?? e.date_piece, reste: e.reste });
+  const connue = piece !== null && piece !== undefined;
+  const dePiece = (e) => connue && Number(e.piece_id) === Number(piece);
+  const propres = echeances.filter(dePiece).map(aRepartir).filter(Boolean);
   const premiers = propres.length ? proposerPointage(montant, propres) : [];
   const reste = nonPointe(montant, premiers);
   const autres = Dz(reste).isZero() ? [] : proposerPointage(reste, echeances.filter((e) => !dePiece(e)).map(aRepartir).filter(Boolean));
-  return { pointages: [...premiers, ...autres], autresPieces: propres.length > 0 && autres.length > 0 };
+  const pointages = [...premiers, ...autres];
+  const surplus = connue ? reste : nonPointe(montant, pointages);
+  const retenueEcartee = !Dz(surplus).isZero() && echeances.some((e) => (!connue || dePiece(e)) && !aRepartir(e));
+  return { pointages, autresPieces: propres.length > 0 && autres.length > 0, retenueEcartee };
 }
 
 /**
@@ -79,6 +84,10 @@ export class PageReglements extends PageBase {
     try { l = await api.echeancesStructure(this.perimetre.type, this.perimetre.id, false); } catch (e) { corps.innerHTML = `<p class="erreur">${echapper(e.message)}</p>`; return; }
     const f = (v) => formatNombre(v ?? 0, 2);
     const visibles = this.toutes ? l : l.filter((e) => !e.reglee);
+    const mentionNonExigible = (lignes) => {
+      const montant = retenueNonExigible(lignes);
+      return Dz(montant).isZero() ? '' : `<p class="aide">${texteHtml('reglements_btp.dont_non_exigible', { montant: f(montant) })}</p>`;
+    };
     const bloc = (sens, titre) => {
       const lignes = visibles.filter((e) => e.sens === sens);
       if (!lignes.length) return `<h2>${titre}</h2><p class="aide">${texteHtml(this.toutes ? 'reglements_btp.aucune_echeance' : 'reglements_btp.aucune_echeance_ouverte')}</p>`;
@@ -87,9 +96,9 @@ export class PageReglements extends PageBase {
         <th class="nombre">${texteHtml('reglements_btp.colonnes.montant')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.pointe')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.reste')}</th></tr></thead><tbody>
         ${lignes.map((e) => `<tr${e.reglee ? ' class="discret"' : ''}><td><a href="/reglements?sens=${sens}&tiers=${Number(e.tiers_id)}" title="${texteHtml('reglements_btp.pointer_tiers')}">${echapper(e.tiers ?? '')}</a></td>
           <td><a href="${urlDocument(Number(e.piece_id))}">${echapper(e.piece ?? `#${e.piece_id}`)}</a></td><td>${echapper(e.type)}</td>
-          <td>${e.nature === 'RETENUE' ? `${texteHtml('reglements_btp.retenue')}${e.date ? ` · ${echapper(e.date)}` : ''}` : echapper(e.date ?? '')}</td>
+          <td>${e.nature === 'RETENUE' ? `${texteHtml('reglements_btp.retenue')}${e.date ? ` · ${formatDate(e.date)}` : ''}` : formatDate(e.date)}</td>
           <td class="nombre">${f(e.montant)}</td><td class="nombre">${f(e.pointe)}</td><td class="nombre">${f(e.reste)}</td></tr>`).join('')}</tbody>
-        <tfoot><tr><th colspan="4">${texteHtml('commun.total')}</th><th class="nombre">${f(total('montant'))}</th><th class="nombre">${f(total('pointe'))}</th><th class="nombre">${f(total('reste'))}</th></tr></tfoot></table>`;
+        <tfoot><tr><th colspan="4">${texteHtml('commun.total')}</th><th class="nombre">${f(total('montant'))}</th><th class="nombre">${f(total('pointe'))}</th><th class="nombre">${f(total('reste'))}</th></tr></tfoot></table>${mentionNonExigible(lignes)}`;
     };
     corps.innerHTML = bloc('E', texteHtml('reglements_btp.blocs.E')) + bloc('D', texteHtml('reglements_btp.blocs.D'));
   }
@@ -121,17 +130,12 @@ export class PageReglements extends PageBase {
       return [id, m ? `${m.code}${m.libelle ? ` – ${m.libelle}` : ''}` : texte('reglements_btp.marche_id', { id })];
     }));
     const echeances = this.toutes ? toutes : toutes.filter((e) => !e.reglee);
-    const NATURE_RETENUE = 'RETENUE';
-    // Échéance proposée à la répartition : normale (son reste), ou part cautionnée d'une retenue (datée de la pièce).
-    const aRepartir = (e) => (e.nature !== NATURE_RETENUE ? { id: e.id, date: e.date, reste: e.reste }
-      : !Dz(e.exigible_caution ?? 0).isZero() ? { id: e.id, date: e.date ?? e.date_piece, reste: e.exigible_caution }
-        : e.date ? { id: e.id, date: e.date, reste: e.reste } : null);
     const lien = (e) => `<a href="${urlDocument(Number(e.piece_id))}">${echapper(e.piece ?? `#${e.piece_id}`)}</a>`;
     corps.innerHTML = `
       <h2>${texteHtml('reglements_btp.echeances')}</h2>
       ${echeances.length ? `<table><thead><tr><th>${texteHtml('reglements_btp.colonnes.piece')}</th><th>${texteHtml('reglements_btp.colonnes.type')}</th><th>${texteHtml('reglements_btp.colonnes.echeance')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.montant')}</th><th class="nombre" title="${texteHtml('reglements_btp.colonnes.cautionne_aide')}">${texteHtml('reglements_btp.colonnes.cautionne')}</th>
         <th class="nombre">${texteHtml('reglements_btp.colonnes.pointe')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.reste')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.a_pointer')}</th></tr></thead><tbody>${echeances.map((e) => `<tr${e.reglee ? ' class="discret"' : ''}>
-        <td>${lien(e)}</td><td>${echapper(e.type)}</td><td>${e.nature === 'RETENUE' ? `${texteHtml('reglements_btp.retenue')}${e.date ? ` · ${echapper(e.date)}` : ''}` : echapper(e.date ?? '')}</td>
+        <td>${lien(e)}</td><td>${echapper(e.type)}</td><td>${e.nature === 'RETENUE' ? `${texteHtml('reglements_btp.retenue')}${e.date ? ` · ${formatDate(e.date)}` : ''}` : formatDate(e.date)}</td>
         <td class="nombre">${f(e.montant)}</td><td class="nombre">${Dz(e.cautionne ?? 0).isZero() ? '' : f(e.cautionne)}</td>
         <td class="nombre">${f(e.pointe)}</td><td class="nombre">${f(e.reste)}</td>
         <td class="nombre"><input data-pointer="${e.id}" size="10" inputmode="decimal" ${e.reglee ? 'disabled' : ''}></td></tr>`).join('')}</tbody></table>`
@@ -147,7 +151,7 @@ export class PageReglements extends PageBase {
       </div>
       <h2>${texteHtml('reglements_btp.reglements')}</h2>
       ${reglements.length ? `<table><thead><tr><th>${texteHtml('reglements_btp.colonnes.date')}</th><th>${texteHtml('reglements_btp.colonnes.mode')}</th><th>${texteHtml('reglements_btp.colonnes.reference')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.montant')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.non_pointe')}</th><th>${texteHtml('reglements_btp.colonnes.pieces')}</th><th></th></tr></thead>
-        <tbody>${reglements.map((r) => `<tr><td>${echapper(r.date)}</td><td>${r.mode === MODE_REGLEMENT_SYSTEME.IMPUTATION ? texteHtml('reglements_btp.imputation') : echapper(this.modes.find(([c]) => c === r.mode)?.[1] ?? r.mode)}</td>
+        <tbody>${reglements.map((r) => `<tr><td>${formatDate(r.date)}</td><td>${r.mode === MODE_REGLEMENT_SYSTEME.IMPUTATION ? texteHtml('reglements_btp.imputation') : echapper(this.modes.find(([c]) => c === r.mode)?.[1] ?? r.mode)}</td>
         <td>${echapper(r.reference ?? '')}</td><td class="nombre">${f(r.montant)}</td><td class="nombre">${f(r.non_pointe)}</td>
         <td>${r.pointages.map((p) => echapper(parId.get(p.echeance_id)?.piece ?? texte('reglements_btp.echeance_id', { id: p.echeance_id }))).join(', ')}</td>
         <td><button type="button" data-supprimer="${r.id}" title="${texteHtml('reglements_btp.supprimer_aide')}">${iconeHtml('retirer')}</button></td></tr>`).join('')}</tbody></table>`
@@ -155,7 +159,7 @@ export class PageReglements extends PageBase {
       <h2>${texteHtml('reglements_btp.cautions.titre')}</h2>
       ${cautions.length ? `<table><thead><tr><th>${texteHtml('reglements_btp.colonnes.organisme')}</th><th>${texteHtml('reglements_btp.colonnes.reference')}</th><th>${texteHtml('reglements_btp.colonnes.date')}</th><th>${texteHtml('reglements_btp.colonnes.fin')}</th><th>${texteHtml('reglements_btp.colonnes.mainlevee')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.montant')}</th>
         <th class="nombre">${texteHtml('reglements_btp.colonnes.consomme')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.disponible')}</th><th>${texteHtml('reglements_btp.colonnes.portee')}</th><th>${texteHtml('reglements_btp.colonnes.couvertes')}</th><th></th></tr></thead><tbody>${cautions.map((c) => `<tr><td>${echapper(c.organisme)}</td><td>${echapper(c.reference ?? '')}</td>
-        <td>${echapper(c.date)}</td><td>${echapper(c.date_fin ?? '')}</td><td>${echapper(c.mainlevee ?? '')}</td><td class="nombre">${f(c.montant)}</td>
+        <td>${formatDate(c.date)}</td><td>${formatDate(c.date_fin)}</td><td>${formatDate(c.mainlevee)}</td><td class="nombre">${f(c.montant)}</td>
         <td class="nombre">${f(c.consomme)}</td><td class="nombre">${f(c.non_pointe)}</td><td>${c.objet_id ? echapper(marches.get(c.objet_id) ?? texte('reglements_btp.marche_id', { id: c.objet_id })) : texteHtml('reglements_btp.cautions.toutes')}</td>
         <td>${c.pointages.map((p) => `${echapper(parId.get(p.echeance_id)?.piece ?? texte('reglements_btp.echeance_id', { id: p.echeance_id }))} (${f(p.montant)})`).join(', ')}</td>
         <td><button type="button" data-supprimer-caution="${c.id}" title="${texteHtml('reglements_btp.cautions.supprimer_aide')}">${iconeHtml('retirer')}</button></td></tr>`).join('')}</tbody></table>`
@@ -183,9 +187,10 @@ export class PageReglements extends PageBase {
       const montant = lireNombre(champ('montant').value);
       if (montant === null || montant === undefined) { this.app.message(texte('reglements_btp.messages.montant'), 'avertissement'); return; }
       const ouvertes = echeances.filter((e) => !e.reglee);
-      const { pointages: proposition, autresPieces } = repartirDepuisPiece(montant, ouvertes, this.piece, aRepartir);
+      const { pointages: proposition, autresPieces, retenueEcartee } = repartirDepuisPiece(montant, ouvertes, this.piece, aRepartir);
       const proposes = new Map(proposition.map((p) => [p.id, p.montant]));
       if (autresPieces) this.app.message(texte('reglements_btp.messages.autres_pieces'), 'info');
+      if (retenueEcartee) this.app.message(texte(`reglements_btp.messages.retenue_non_exigible.${this.sens}`), 'avertissement');
       corps.querySelectorAll('[data-pointer]').forEach((el) => { el.value = proposes.has(Number(el.dataset.pointer)) ? formatNombre(proposes.get(Number(el.dataset.pointer)), 2) : ''; });
       const reste = nonPointe(montant, [...proposes.values()].map((m) => ({ montant: m })));
       if (!Dz(reste).isZero()) this.app.message(texte('reglements_btp.messages.trop_percu', { montant: formatNombre(reste, 2) }), 'avertissement');

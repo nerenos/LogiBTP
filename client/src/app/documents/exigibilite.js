@@ -1,0 +1,20 @@
+import { Dz } from '@logibtp/socle';
+
+/**
+ * Exigibilité d'une échéance ouverte (module Règlements) : une retenue de garantie n'est due qu'à sa date de libération,
+ * ou pour sa part cautionnée (exigible avec la pièce).
+ */
+const NATURE_RETENUE = 'RETENUE';
+
+/** Échéance proposée à la répartition ({ id, date, reste }) ; null pour une retenue non exigible. */
+export function aRepartir(e) {
+  if (e.nature !== NATURE_RETENUE) return { id: e.id, date: e.date, reste: e.reste };
+  if (!Dz(e.exigible_caution ?? 0).isZero()) return { id: e.id, date: e.date ?? e.date_piece, reste: e.exigible_caution };
+  return e.date ? { id: e.id, date: e.date, reste: e.reste } : null;
+}
+
+/** Part du reste des retenues qui n'est pas exigible (retenue sans date de libération, hors part cautionnée). */
+export const retenueNonExigible = (echeances) => echeances
+  .filter((e) => e.nature === NATURE_RETENUE && !e.date)
+  .reduce((t, e) => t.plus(Dz(e.reste ?? 0).minus(Dz(e.exigible_caution ?? 0))), Dz(0))
+  .toString();

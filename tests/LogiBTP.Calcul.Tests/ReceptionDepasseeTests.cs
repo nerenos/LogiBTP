@@ -36,4 +36,14 @@ public sealed class ReceptionDepasseeTests
         // Facture reprise d'une réception (source hors commande) : rien.
         Assert.Empty(SpecialisationBtp.ReceptionDepassee(new(0, 0, [Reste(1, 11, 40)]), [Ligne(1, 120)], commandes));
     }
+
+    /// <summary>Mêmes cas que la fenêtre Transformer (client/test/reception-achat.test.js, excedentReception).</summary>
+    [Fact]
+    public void Excedent_identique_a_la_fenetre_Transformer()
+    {
+        var commandes = new HashSet<long> { 10 };
+        var m = Assert.Single(SpecialisationBtp.ReceptionDepassee(new(0, 0, [Reste(1, 10, 10, 40, 30)]), [Ligne(1, 120)], commandes));
+        Assert.Contains("120 de plus", m.Message);
+        Assert.Single(SpecialisationBtp.ReceptionDepassee(new(0, 0, [Reste(1, 10, 10, 40, 30)]), [Ligne(1, 10)], commandes));
+    }
 }

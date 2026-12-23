@@ -1,3 +1,4 @@
+import { texteBrut } from '@logibtp/socle';
 import { texte, texteHtml, iconeHtml, couleurTheme } from '@logibtp/socle/dictionnaire';
 import { CFG_LIGNES as C, ordreAffichage, echapper, formatNombre, formatLibre, lireNombre, creerCombo, editerLibelle, htmlSur, confirmer } from '@logibtp/socle/ui';
 import { TL, TYPE_ZONE_ENTETE, erreursSaisieZones, estChiffree, estPied, estTranche, calculerEcheances, montantRetenue, MODES_REGLEMENT, regle, estFamilleAchat } from '../src/index.js';
@@ -668,6 +669,16 @@ export class PanneauxDocument {
   /** Lignes ajoutées aux totaux : [libellé, valeur formatée], affichées sous le net à payer ; compact : barre sous la grille. */
   lignesTotaux(_document, { compact: _compact = false } = {}) { return []; }
 
+  /**
+   * Postes du pied posés après la TVA (retenue de garantie, paiement direct…) : [{ libelle, montant }], dans l'ordre du
+   * calcul, pour expliquer l'écart entre le total TTC et le net à payer ; un poste hors cumul (caution…) n'y entre pas.
+   */
+  postesApresTva(r) {
+    const ids = (r.pied ?? []).filter((e) => e.genre === 'groupe' && e.cle === 'TTC').flatMap((e) => e.lignes ?? []);
+    return ids.map((id) => r.lignes.find((x) => x.lig_id === id)).filter((l) => l && (l.lig_type_prix ?? 'V') === 'V' && Number(l.lig_montant_ht ?? 0) !== 0)
+      .map((l) => ({ libelle: texteBrut(l.lig_libelle_html ?? '') || texte('document.panneaux.poste_pied'), montant: l.lig_montant_ht }));
+  }
+
   rendreTotaux(zone, { compact = false } = {}) {
     const editeur = this.editeur;
     const r = editeur.resultat;
@@ -688,6 +699,7 @@ export class PanneauxDocument {
         <span><small>${texteHtml('document.panneaux.total_ht')}</small> ${formatNombre(d.ent_total_ht, pm)}</span>
         <span title="${echapper(detailTva)}"><small>${texteHtml('document.panneaux.tva')}</small> ${formatNombre(d.ent_total_tva, pm)}</span>
         <span><small>${texteHtml('document.panneaux.ttc')}</small> ${formatNombre(d.ent_total_ttc, pm)}</span>
+        ${this.postesApresTva(r).map((p) => `<span><small>${echapper(p.libelle)}</small> ${formatNombre(p.montant, pm)}</span>`).join('')}
         <span class="net"><small>${texteHtml('document.panneaux.net')}</small> ${formatNombre(d.ent_net_a_payer, pm)}</span>
         ${extra.map(([t, v]) => `<span><small>${echapper(t)}</small> ${v}</span>`).join('')}`;
       return;
@@ -701,6 +713,7 @@ export class PanneauxDocument {
           ${t.tva_mention ? `<tr class="mention"><td colspan="2">${echapper(t.tva_mention)}</td></tr>` : ''}`).join('')}
         <tr><th>${texteHtml('document.panneaux.total_tva')}</th><td>${formatNombre(d.ent_total_tva, pm)}</td></tr>
         <tr><th>${texteHtml('document.panneaux.total_ttc')}</th><td>${formatNombre(d.ent_total_ttc, pm)}</td></tr>
+        ${this.postesApresTva(r).map((p) => `<tr class="poste-pied"><th>${echapper(p.libelle)}</th><td>${formatNombre(p.montant, pm)}</td></tr>`).join('')}
         <tr class="net"><th>${texteHtml('document.panneaux.net')}</th><td>${formatNombre(d.ent_net_a_payer, pm)}</td></tr>
         ${extra.map(([t, v]) => `<tr class="mention"><th>${echapper(t)}</th><td>${v}</td></tr>`).join('')}
       </table>`;

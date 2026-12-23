@@ -1,0 +1,74 @@
+{
+  "nom": "Situation : précédent et période au net HT (remise de pied de 3 %)",
+  "description": "Situation (présentation C) : cumul des lignes 15 995,70, précédent 12 568,05 ; remise de pied 479,87, HT net 15 515,83. Précédent net : 12 568,05 × 15 515,83 ÷ 15 995,70 = 12 191,01 ; période : 15 515,83 − 12 191,01 = 3 324,82. La retenue TTC n'entre pas dans le rapport.",
+  "entree": {
+    "document": {
+      "ent_id": 1,
+      "ent_precision_montant": 2,
+      "ent_avt_presentation": "C"
+    },
+    "taux_tva": [
+      {
+        "ttv_id": 1,
+        "ttv_code": "T20",
+        "ttv_libelle": "TVA 20 %",
+        "ttv_taux": 20,
+        "ttv_categorie": "N"
+      }
+    ],
+    "lignes": [
+      {
+        "lig_id": 1,
+        "lig_parent_id": null,
+        "lig_ordre": 1,
+        "lig_tyl_id": 3,
+        "lig_libelle_html": "Ligne 1",
+        "lig_qte": 1,
+        "lig_pv": 18818.47,
+        "lig_tva_id": 1,
+        "lig_avt_mode": "M",
+        "lig_avt_valeur": 15995.7,
+        "lig_avt_montant_marche": 18818.47,
+        "lig_avt_qte_marche": 1,
+        "lig_avt_montant_precedent": 12568.05
+      },
+      {
+        "lig_id": 11,
+        "lig_parent_id": null,
+        "lig_ordre": 2,
+        "lig_tyl_id": 8,
+        "lig_libelle_html": "Remise",
+        "lig_pied_mode": "P",
+        "lig_pied_valeur": 3,
+        "lig_pied_sens": -1
+      },
+      {
+        "lig_id": 12,
+        "lig_parent_id": null,
+        "lig_ordre": 3,
+        "lig_tyl_id": 10,
+        "lig_libelle_html": "TVA"
+      },
+      {
+        "lig_id": 13,
+        "lig_parent_id": null,
+        "lig_ordre": 4,
+        "lig_tyl_id": 9,
+        "lig_libelle_html": "Retenue de garantie",
+        "lig_pied_mode": "P",
+        "lig_pied_valeur": 5,
+        "lig_pied_sens": -1
+      }
+    ]
+  },
+  "attendu": {
+    "erreurs": [],
+    "document": {
+      "ent_total_ht": 15515.83
+    },
+    "situation": {
+      "precedent": 12191.01,
+      "periode": 3324.82
+    }
+  }
+}

@@ -70,7 +70,7 @@ test.describe.serial('Cycle achats : commande, facture fournisseur et règlement
     await onglet(page, 'Règlements');
     const reglements = page.locator('#vue-reglements');
     await expect(reglements).toContainText('Aucun règlement pointé.');
-    await expect(reglements).toContainText('Reste à payer : 3 840,00');
+    await expect(reglements).toContainText('Reste à payer (retenue comprise) : 3 840,00');
 
     // Règlements du fournisseur (décaissements) : 1 000,00 pointés sur l'échéance de la facture
     await reglements.getByRole('link', { name: /Règlements du tiers/ }).click();
@@ -82,7 +82,7 @@ test.describe.serial('Cycle achats : commande, facture fournisseur et règlement
     await attendreDocument(page);
     await attendreStatut(page, 'Payé partiellement');
     await onglet(page, 'Règlements');
-    await expect(page.locator('#vue-reglements')).toContainText('Reste à payer : 2 840,00');
+    await expect(page.locator('#vue-reglements')).toContainText('Reste à payer (retenue comprise) : 2 840,00');
   });
 
   test('Second règlement soldant la facture', async () => {
@@ -96,6 +96,6 @@ test.describe.serial('Cycle achats : commande, facture fournisseur et règlement
     await attendreDocument(page);
     await attendreStatut(page, 'Payé');
     await onglet(page, 'Règlements');
-    await expect(page.locator('#vue-reglements')).toContainText('Reste à payer : 0,00');
+    await expect(page.locator('#vue-reglements')).toContainText('Reste à payer (retenue comprise) : 0,00');
   });
 });

@@ -8,7 +8,8 @@
 
 import { texte, texteHtml, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { echapper } from '@logibtp/socle/ui';
-import { PASTILLES_EMISSION_FE_LISTE, PASTILLE_EMISSION_FE, TRANSMISSION_AVOIR_INTERNE_FE } from '../codes.js';
+import { NIVEAU_COMPLETUDE } from '@logibtp/facture-electronique';
+import { PASTILLES_EMISSION_FE_LISTE, PASTILLE_EMISSION_FE, MOTIF_EMISSION_FE, TRANSMISSION_AVOIR_INTERNE_FE } from '../codes.js';
 
 const ETATS_PASTILLE = new Set(Object.values(PASTILLE_EMISSION_FE));
 
@@ -80,7 +81,7 @@ export function demanderAnnulationFe(ouvrirDialogue, statut) {
 }
 
 /** Contenu de la zone (vide : rien à afficher). */
-export function envoiFeHtml(etat, { peutModifier = false } = {}) {
+export function envoiFeHtml(etat, { peutModifier = false, bloquants = 0 } = {}) {
   if (!etat?.applicable) return '';
   const pastille = etat.pastille
     ? `<span class="liste-pastille teinte-${echapper(teintePastilleFe(etat.pastille))}" data-pastille-fe="${echapper(etat.pastille)}">${echapper(libellePastilleFe(etat.pastille))}</span>`
@@ -88,11 +89,15 @@ export function envoiFeHtml(etat, { peutModifier = false } = {}) {
   const motif = etat.motif ? ` <span class="aide">${texteHtml(`document_btp.page.envoi_fe.motifs.${etat.motif}`)}</span>` : '';
   const syntaxe = etat.syntaxe ? ` <span class="aide">${texteHtml('document_btp.page.envoi_fe.syntaxe', { syntaxe: etat.syntaxe })}</span>` : '';
   const erreur = etat.erreur ? ` <span class="aide" data-erreur-fe>${texteHtml('document_btp.page.envoi_fe.erreur', { erreur: etat.erreur })}</span>` : '';
+  // Échec pour écarts bloquants : leur nombre et l'accès au détail du contrôle (T1223c, lot 18).
+  const controle = bloquants > 0
+    ? ` <span class="aide" data-bloquants-fe>${texteHtml('document_btp.page.completude_fe.bloquants', { nombre: bloquants })}</span> <button type="button" class="lien" data-action-fe="detail">${texteHtml('document_btp.page.envoi_fe.voir_detail')}</button>`
+    : '';
   const bouton = etat.emettable && peutModifier
     ? ` <button type="button" data-action-fe="emettre" title="${texteHtml('document_btp.page.envoi_fe.emettre_aide')}">${iconeHtml('facture_electronique_btp_emettre')} ${texteHtml('document_btp.page.envoi_fe.emettre')}</button>`
     : '';
   return `<div class="envoi-fe" title="${texteHtml('document_btp.page.envoi_fe.aide')}">${iconeHtml('facture_electronique_btp_page')}
-    <b>${texteHtml('document_btp.page.envoi_fe.titre')}</b> ${pastille}${motif}${syntaxe}${erreur}${bouton}${annulationFeHtml(etat.annulation, { peutModifier })}</div>`;
+    <b>${texteHtml('document_btp.page.envoi_fe.titre')}</b> ${pastille}${motif}${syntaxe}${erreur}${controle}${bouton}${annulationFeHtml(etat.annulation, { peutModifier })}</div>`;
 }
 
 /**
@@ -100,7 +105,7 @@ export function envoiFeHtml(etat, { peutModifier = false } = {}) {
  * demande confirmation (fenêtre du socle fournie par l'appelant) puis relit l'état.
  */
 export async function rendreEnvoiFe(page, options) {
-  const { zone, moduleActif, peutConsulter, peutModifier, types, lire, emettre, confirmer, erreur, annuler, dialogue, ouvrir, apresAnnulation } = options;
+  const { zone, moduleActif, peutConsulter, peutModifier, types, lire, emettre, confirmer, erreur, annuler, dialogue, ouvrir, apresAnnulation, controler, voirControle } = options;
   if (!zone) return;
   const d = page.editeur?.saisie.document;
   const code = page.editeur?.definition.type?.tyd_code;
@@ -122,9 +127,16 @@ export async function rendreEnvoiFe(page, options) {
     return;
   }
   if (page.envoiFeCle !== cle) return;
-  const html = envoiFeHtml(etat, { peutModifier });
+  let bloquants = 0;
+  if (controler && etat?.pastille === PASTILLE_EMISSION_FE.ERREUR && etat.motif === MOTIF_EMISSION_FE.INCOMPLETE) {
+    const c = await controler(d.ent_id).catch(() => null);
+    if (page.envoiFeCle !== cle) return;
+    bloquants = [...(c?.completude ?? []), ...(c?.emission ?? [])].filter((e) => e.niveau === NIVEAU_COMPLETUDE.BLOQUANT).length;
+  }
+  const html = envoiFeHtml(etat, { peutModifier, bloquants });
   zone.innerHTML = html;
   zone.hidden = html === '';
+  zone.querySelector('[data-action-fe="detail"]')?.addEventListener('click', () => voirControle?.());
   zone.querySelector('[data-action-fe="emettre"]')?.addEventListener('click', async () => {
     if (!await confirmer(texte('document_btp.page.envoi_fe.confirmer'))) return;
     try {

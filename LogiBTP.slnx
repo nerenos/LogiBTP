@@ -110,6 +110,7 @@
   </Folder>
   <Folder Name="/modules/notification/">
     <Project Path="modules/notification/dotnet/LogiBTP.Notifications.Web/LogiBTP.Notifications.Web.csproj" />
+    <Project Path="modules/notification/dotnet/LogiBTP.Notifications.Tests/LogiBTP.Notifications.Tests.csproj" />
   </Folder>
   <Folder Name="/modules/rentabilite/">
     <Project Path="modules/rentabilite/dotnet/LogiBTP.Rentabilite/LogiBTP.Rentabilite.csproj" />

@@ -215,10 +215,18 @@ describe('plans cochés préchargés (plan terrain-suites, lot 4)', () => {
   });
 });
 
-describe('minutes planifiées du jour (T1223a, lot 15)', () => {
-  it('somme des heures des tâches, seulement si elle diffère de l\'horaire', () => {
-    expect(minutesPlanifiees([{ poids: 4 }, { poids: 3 }], 480)).toBe(420);
-    expect(minutesPlanifiees([{ poids: 5 }, { poids: 3 }], 480)).toBeNull();
+describe('minutes planifiées du jour (T1223a, lot 15 ; poids en minutes)', () => {
+  it('tâche qui remplit l\'horaire : rien à signaler', () => {
+    expect(minutesPlanifiees([{ poids: 480 }], 480)).toBeNull();
+    expect(minutesPlanifiees([{ poids: 300 }, { poids: 180 }], 480)).toBeNull();
+  });
+
+  it('somme différente de l\'horaire : minutes planifiées, arrondies à la minute', () => {
+    expect(minutesPlanifiees([{ poids: 420 }], 480)).toBe(420);
+    expect(minutesPlanifiees([{ poids: 239.6 }, { poids: 180 }], 480)).toBe(420);
+  });
+
+  it('sans tâche ou sans durée : horaire seul', () => {
     expect(minutesPlanifiees([{ poids: 0 }], 480)).toBeNull();
     expect(minutesPlanifiees([], 480)).toBeNull();
   });

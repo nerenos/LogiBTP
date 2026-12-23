@@ -30,7 +30,7 @@ public class MoteurDocument<TDoc, TLigne>
     where TDoc : Document, new()
     where TLigne : DocumentLigne, new()
 {
-    public const string Version = "0.1.0";
+    public const string Version = "0.2.0";
     private const long Racine = long.MinValue;
 
     /// <summary>Prix unitaire d'une ligne pendant le calcul ; une spécialisation l'étend (PA, PR…).</summary>
@@ -708,7 +708,7 @@ public class MoteurDocument<TDoc, TLigne>
     }
 
     /// <summary>Poste affiché mais hors du net à payer (pour mémoire ; frais annexes ventilés en spécialisation).</summary>
-    protected virtual bool HorsCumulPied(TLigne p) => p.LigTypePrix != "V";
+    protected virtual bool HorsCumulPied(TLigne p) => (p.LigTypePrix ?? "V") != "V";
 
     /// <summary>
     /// Pied du document. Sans pied de section : un seul pied, à la racine. Avec des sections qui portent leur pied
@@ -1179,17 +1179,41 @@ public class MoteurDocument<TDoc, TLigne>
 
     // ------------------------------------------------------------------ résultat
 
-    /// <summary>Information d'une situation (présentation C ; infoSituation() de moteur-document.js) : précédent et période = cumul − précédent. Null hors situation.</summary>
+    /// <summary>
+    /// Information d'une situation (présentation C ; infoSituation() de moteur-document.js) : précédent et montant de la
+    /// période (cumul − précédent) au net HT ; le total du document reste le cumul. Les montants des lignes d'avancement
+    /// sont multipliés par le rapport HT net / HT des lignes (postes de pied HT en % ou coefficient) ; les postes en
+    /// montant suivant l'avancement, déjà au prorata, s'ajoutent tels quels. Sans poste HT, le rapport vaut 1.
+    /// Null hors situation.
+    /// </summary>
     private InfoSituation? InfoSituation()
     {
         if (Doc.EntAvtPresentation != "C") return null;
-        decimal cumul = 0, precedent = 0;
-        foreach (var i in infosSituation.Values)
+        decimal cumulLignes = 0, precedentLignes = 0, cumulPostes = 0, precedentPostes = 0, htLignes = 0, postesHt = 0;
+        foreach (var l in Ordre)
         {
-            cumul += i.Cumul;
-            precedent += i.Precedent;
+            var avancee = infosSituation.TryGetValue(l.LigId, out var i);
+            if (TL.EstPied(l))
+            {
+                if (avancee)
+                {
+                    cumulPostes += i.Cumul;
+                    precedentPostes += i.Precedent;
+                }
+                if (l.LigTylId == TL.PiedHt && l.LigPiedMode is "P" or "C" && !HorsCumulPied(l)) postesHt += l.LigMontantHt ?? 0;
+                continue;
+            }
+            if (avancee)
+            {
+                cumulLignes += i.Cumul;
+                precedentLignes += i.Precedent;
+            }
+            if (EstLigneDePrix(l) && !HorsTotal(l) && !EnErreur.Contains(l.LigId)) htLignes += l.LigMontantHt ?? 0;
         }
-        return new InfoSituation(Arrondir(precedent, PrecMontant), Arrondir(cumul - precedent, PrecMontant));
+        decimal Net(decimal montant) => postesHt == 0 || htLignes == 0 ? montant : montant * (htLignes + postesHt) / htLignes;
+        var precedent = Arrondir(Net(precedentLignes) + precedentPostes, PrecMontant);
+        var cumul = Arrondir(Net(cumulLignes) + cumulPostes, PrecMontant);
+        return new InfoSituation(precedent, Arrondir(cumul - precedent, PrecMontant));
     }
 
     /// <summary>Résultat du calcul ; une spécialisation renvoie son propre type (métrés, variables…).</summary>

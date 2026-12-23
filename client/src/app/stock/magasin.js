@@ -13,10 +13,30 @@ import { api } from '../api.js';
 const DOTATIONS = textesParCode('stock_btp.magasin.dotations', ['EPI', 'OUTILLAGE']);
 const nomSalarie = (s) => `${s.nom} ${s.prenom}${s.code ? ` (${s.code})` : ''}`;
 
+/** Dépôts du comptoir, triés par code. */
+export function depotsTries(lieux) {
+  return lieux.filter((l) => l.depot).sort((a, b) => String(a.code).localeCompare(String(b.code), 'fr', { numeric: true }));
+}
+
+/** Stock présent d'un dépôt (état de v_stk_stock) par article ; un article absent de l'état n'a pas de stock. */
+export function disponiblesParArticle(etat) {
+  return new Map((etat?.lignes ?? []).map((l) => [l.ele_id, l]));
+}
+
+/** Cellule « Disponible » d'une ligne de sortie ; état non lu (refus, hors ligne) : tiret ; signalée si insuffisant. */
+export function disponibleLigne(dispos, ligne) {
+  if (!dispos) return { texte: '—', insuffisant: false };
+  const d = dispos.get(ligne.ele);
+  const quantite = d?.quantite ?? 0;
+  return { texte: formatNombre(quantite, d?.precision ?? 0), insuffisant: Number(ligne.quantite) > Number(quantite) };
+}
+
 /** Comptoir du magasin : /stock/magasin?lieu=&mode=sortie|retour&salarie=. */
 export class PageMagasin extends PageBase {
   icone = icone('stock_btp_magasin');
   #panier = [];
+  /** Stock présent du dépôt choisi (null : pas encore lu ou lecture refusée). */
+  #dispos = null;
 
   get modifiee() { return this.#panier.length > 0; }
 
@@ -40,10 +60,10 @@ export class PageMagasin extends PageBase {
     this.peutGerer = acces?.peut_gerer !== false;
     this.articles = articles;
     this.salaries = salaries;
-    const depots = lieux.filter((l) => l.depot);
+    const depots = depotsTries(lieux);
     this.lieu = Number(p.get('lieu')) || depots[0]?.id || null;
     const lieu = creerCombo({ options: depots.map((l) => ({ valeur: l.id, libelle: `${l.code} – ${l.libelle}` })), valeur: this.lieu ?? '', vide: false });
-    lieu.addEventListener('change', () => { this.lieu = Number(lieu.valeurCombo); });
+    lieu.addEventListener('change', () => { this.lieu = Number(lieu.valeurCombo); this.#chargerDisponibles(); });
     this.conteneur.querySelector('[data-lieu]').append(lieu);
     this.comboSalarie = creerCombo({ options: salaries.map((s) => ({ valeur: s.id, libelle: nomSalarie(s) })), valeur: Number(p.get('salarie')) || '', titre: texte('stock_btp.magasin.salarie') });
     this.comboSalarie.placeholder = texte('stock_btp.magasin.salarie_placeholder');
@@ -69,6 +89,19 @@ export class PageMagasin extends PageBase {
     this.conteneur.querySelector('[data-ajouter]').addEventListener('click', () => this.#ajouter());
     this.conteneur.querySelector('[data-quantite]').addEventListener('keydown', (e) => { if (e.key === 'Enter') this.#ajouter(); });
     this.conteneur.querySelector('[data-valider]').addEventListener('click', () => this.#valider());
+    this.#rendre();
+    await this.#chargerDisponibles();
+  }
+
+  async #chargerDisponibles() {
+    const lieu = this.lieu;
+    this.#dispos = null;
+    this.#rendre();
+    if (!lieu) return;
+    const etat = await api.stock.etat(lieu).catch(() => null);
+    // Réponse d'un dépôt quitté entre-temps : ignorée.
+    if (lieu !== this.lieu || !etat) return;
+    this.#dispos = disponiblesParArticle(etat);
     this.#rendre();
   }
 
@@ -103,17 +136,25 @@ export class PageMagasin extends PageBase {
     valider.title = this.peutGerer ? '' : texte('stock_btp.magasin.reserve');
     const zone = this.conteneur.querySelector('[data-panier]');
     zone.innerHTML = this.#panier.length ? `<table class="tableau-compact"><thead><tr><th>${texteHtml('stock_btp.colonnes.article')}</th><th>${texteHtml('commun.libelle')}</th><th>${texteHtml('stock_btp.colonnes.quantite')}</th><th>${texteHtml('stock_btp.colonnes.unite_court')}</th>
-      ${retour ? `<th title="${texteHtml('stock_btp.magasin.rebut_titre')}">${texteHtml('stock_btp.magasin.rebut')}</th>` : ''}<th class="cellule-boutons"></th></tr></thead><tbody>
+      ${retour ? `<th title="${texteHtml('stock_btp.magasin.rebut_titre')}">${texteHtml('stock_btp.magasin.rebut')}</th>` : `<th title="${texteHtml('stock_btp.magasin.disponible_titre')}">${texteHtml('stock_btp.magasin.disponible')}</th>`}<th class="cellule-boutons"></th></tr></thead><tbody>
       ${this.#panier.map((l, i) => `<tr data-i="${i}"><td>${echapper(l.code)}</td><td>${echapper(l.libelle)}</td><td><input data-q size="6" value="${echapper(String(l.quantite))}"></td>
-        <td>${echapper(l.unite)}</td>${retour ? `<td><input type="checkbox" data-rebut ${l.rebut ? 'checked' : ''}></td>` : ''}
+        <td>${echapper(l.unite)}</td>${retour ? `<td><input type="checkbox" data-rebut ${l.rebut ? 'checked' : ''}></td>` : this.#celluleDisponible(l)}
         <td class="cellule-boutons"><button type="button" data-retirer title="${texteHtml('commun.retirer')}">${iconeHtml('retirer')}</button></td></tr>`).join('')}</tbody></table>`
       : `<p class="aide">${retour ? texteHtml('stock_btp.magasin.aide_retour') : texteHtml('stock_btp.magasin.aide_sortie')}</p>`;
     zone.querySelectorAll('tr[data-i]').forEach((tr) => {
       const l = this.#panier[Number(tr.dataset.i)];
-      tr.querySelector('[data-q]').addEventListener('change', (e) => { l.quantite = nombreSaisi(e.target.value); });
+      tr.querySelector('[data-q]').addEventListener('change', (e) => {
+        l.quantite = nombreSaisi(e.target.value);
+        tr.querySelector('[data-dispo]')?.classList.toggle('avertissement', disponibleLigne(this.#dispos, l).insuffisant);
+      });
       tr.querySelector('[data-rebut]')?.addEventListener('change', (e) => { l.rebut = e.target.checked; });
       tr.querySelector('[data-retirer]').addEventListener('click', () => { this.#panier.splice(this.#panier.indexOf(l), 1); this.#rendre(); });
     });
+  }
+
+  #celluleDisponible(ligne) {
+    const d = disponibleLigne(this.#dispos, ligne);
+    return `<td data-dispo class="nombre${d.insuffisant ? ' avertissement' : ''}">${echapper(d.texte)}</td>`;
   }
 
   async #valider() {
@@ -130,6 +171,7 @@ export class PageMagasin extends PageBase {
       this.conteneur.querySelector('[data-resultat]').innerHTML = `<p class="succes">${iconeHtml('stock_btp_valider')} ${pieces.map((p) => `<a href="${urlDocument(p.ent_id)}" data-doc>${echapper(p.numero ?? '')}</a> (${echapper(pluriel('stock_btp.magasin.lignes', p.lignes))})`).join(', ')}</p>`;
       this.conteneur.querySelectorAll('[data-doc]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); this.app.naviguer(a.getAttribute('href'), { nouvelleFenetre: true }); }));
       this.app.message(this.mode === 'retour' ? texte('stock_btp.magasin.retour_ok') : texte('stock_btp.magasin.sortie_ok'), 'succes');
+      await this.#chargerDisponibles();
     } catch (e) { this.app.erreur(e); }
   }
 }

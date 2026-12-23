@@ -455,6 +455,10 @@ Développement lancé le 17/10/2026 : pour les questions sans décision, la prop
 - Retenue de garantie : `mar_retenue_pct` du marché, poste TTC en % du cumul (TTC net) en tête du pied global des
   factures, marqué `lig_pied_retenue` (échéance RETENUE du lot 2). La base TOTAL_TTC du moteur (TTC du corps avant
   remises) ne convient pas. Ne pas saisir aussi une retenue dans le pied des commandes (elle serait comptée deux fois).
+  La règle du TTC net est maintenue (T1223c, lot 7) : avant de placer un poste TTC, une ligne TVA est ajoutée à la racine
+  du pied si elle manque (les postes HT restent avant elle), sans quoi le moteur calculerait la retenue sur le HT ; la
+  retenue est posée dès le brouillon (transformation, copie, enregistrement), pas seulement à la validation. Les factures
+  déjà validées gardent leur retenue d'origine.
 - `PostesMarche` (cœur) : lignes système repérées par `lig_proprietes.poste_marche` ('R' : retenue, sinon `mpo_id`),
   ajoutées, mises à jour ou retirées ; HT avant la TVA de la racine, TTC à la fin ; un paiement direct garde la valeur
   saisie sur la facture. Application : à la création d'une facture depuis le marché (pied visible tout de suite) et à

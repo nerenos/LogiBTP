@@ -18,10 +18,11 @@ const { cas } = JSON.parse(fs.readFileSync(new URL('../../tests/controles/02_mar
 const entree = (nom) => structuredClone(cas.find((c) => c.nom === nom).entree);
 
 /** Éditeur réduit à ce que lit la marge ; avancement et transformation par les règles de l'éditeur du module. */
-function editeur({ nom = 'lignes simples', droits = [ACTION_DROIT.VALIDER], type = {}, document = {}, origine = null } = {}) {
+function editeur({ nom = 'lignes simples', droits = [ACTION_DROIT.VALIDER], type = {}, document = {}, origine = null, transformee = false } = {}) {
   const saisie = entree(nom);
   Object.assign(saisie.document, document);
   for (const l of saisie.lignes) l.lig_origine_id = origine;
+  saisie.transformee = transformee;
   const ed = { definition: { type: { tyd_famille: 'V', ...type }, droits }, saisie, resultat: calculerDocument(saisie), transforme: EditeurDocument.estTransforme(saisie) };
   Object.defineProperty(ed, 'estAvancement', Object.getOwnPropertyDescriptor(EditeurDocument.prototype, 'estAvancement'));
   return ed;
@@ -37,15 +38,16 @@ describe('marge nette dans les totaux de l\'entête', () => {
     expect(lignes[0][0]).toBe(texte('document_btp.panneaux.marge_nette'));
     expect(texteSeul(lignes[0][1])).toBe('270,00 (18,37 %)');
   });
-  it('absente de la barre sous la grille', () => {
-    expect(totaux(editeur(), { compact: true })).toEqual([]);
+  it('aussi dans la barre sous la grille, avec la même visibilité', () => {
+    expect(texteSeul(totaux(editeur(), { compact: true })[0][1])).toBe('270,00 (18,37 %)');
+    expect(totaux(editeur({ droits: [] }), { compact: true })).toEqual([]);
   });
   it.each([
     ['sans le droit de valider', { droits: [ACTION_DROIT.MODIFIER] }],
     ['définition sans droits', { droits: undefined, sansDroits: true }],
     ['achat', { type: { tyd_famille: 'A' } }],
     ['sous-traitance', { type: { tyd_famille: 'T' } }],
-    ['pièce transformée', { origine: 12 }],
+    ['pièce transformée', { origine: 12, transformee: true }],
     ['situation', { type: { tyd_avancement: 'S' } }],
     ['document avec présentation d\'avancement', { document: { ent_avt_presentation: 'C' } }],
   ])('%s : aucune', (_, { sansDroits, ...options }) => {
@@ -54,8 +56,15 @@ describe('marge nette dans les totaux de l\'entête', () => {
     expect(margeAffichee(ed)).toBeNull();
     expect(totaux(ed)).toEqual([]);
   });
-  it('copie : pièce directe malgré l\'origine de ses lignes', () => {
+  it('lignes collées ou copie : pièce directe malgré l\'origine de ses lignes', () => {
+    expect(margeAffichee(editeur({ origine: 12 }))).not.toBeNull();
     expect(margeAffichee(editeur({ origine: 12, document: { ent_copie_de_id: 5 } }))).not.toBeNull();
+  });
+  it('détail de ligne : marge calculée en décimal', () => {
+    const ed = editeur();
+    const c = { ...ed.resultat.lignes.find((l) => l.lig_montant_ht), lig_montant_ht: '10000000000000000.11', lig_montant_pr: '10000000000000000' };
+    const lignes = PanneauxBtp.prototype.calculDetail.call({ editeur: ed, regles: { estLigneDePrix: () => false } }, c);
+    expect(texteSeul(lignes.at(-1)[1])).toBe('0,11');
   });
   it('taux inconnu : montant seul ; marge négative signalée', () => {
     expect(texteSeul(margeHtml({ marge: D('-50'), taux: null }))).toBe('-50,00');
@@ -94,7 +103,7 @@ describe('marge nette à la confirmation', () => {
   });
   it('sans marge : pas de fenêtre sans avertissement, avertissements seuls sinon', async () => {
     api.avertissements.mockResolvedValue([]);
-    expect(await demander({ marge: margeAffichee(editeur({ origine: 12 })) })).toBe(true);
+    expect(await demander({ marge: margeAffichee(editeur({ origine: 12, transformee: true })) })).toBe(true);
     expect(await confirmerAvertissements(1, 'TRANSFORMER', 'Transformer')).toBe(true);
     expect(confirmer).not.toHaveBeenCalled();
     api.avertissements.mockResolvedValue([{ message: 'Validité dépassée' }]);

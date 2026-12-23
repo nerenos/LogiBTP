@@ -61,7 +61,9 @@ export class PageCrm extends PageBase {
     let minuterie;
     $('[data-recherche]').addEventListener('input', (e) => { clearTimeout(minuterie); minuterie = setTimeout(() => { this.filtre.recherche = e.target.value; this.filtre.page = 1; this.charger(); }, 300); });
     $('[data-nouvelle]').addEventListener('click', (e) => app.naviguer('/crm/note/nouveau', { nouvelleFenetre: e.ctrlKey || e.shiftKey }));
-    this.desabonner = app.abonner(SUJET_FENETRE.CRM, () => this.charger());
+    // Pièce enregistrée ou validée : ses demandes de validation peuvent être closes par le serveur.
+    const desabonnements = [SUJET_FENETRE.CRM, SUJET_FENETRE.ENREGISTRE].map((s) => app.abonner(s, () => this.charger()));
+    this.desabonner = () => desabonnements.forEach((d) => d());
     await this.charger();
   }
 

@@ -9,13 +9,14 @@ import { margeNette } from '../../calcul/index.js';
 
 /**
  * Marge nette à montrer ({ marge, taux }, voir margeNette), null si elle ne l'est pas : droit VALIDER sur le type, et
- * portée de MARGE_MIN — vente non issue d'une transformation, hors documents d'avancement. Les lignes d'une copie
- * gardent leur origine comme celles d'une transformation, mais la copie reste une pièce directe.
+ * portée de MARGE_MIN — vente non issue d'une transformation, hors documents d'avancement. La transformation se lit au
+ * lien de la pièce (« transformee » du document complet), pas à l'origine de ses lignes : des lignes collées ou copiées
+ * en gardent une et la pièce reste directe.
  */
 export function margeAffichee(editeur) {
   const { type, droits } = editeur.definition;
   if (!(droits ?? []).includes(ACTION_DROIT.VALIDER) || type?.tyd_famille !== FAMILLE_DOCUMENT.VENTE) return null;
-  if (editeur.estAvancement || (editeur.transforme && !editeur.saisie.document.ent_copie_de_id)) return null;
+  if (editeur.estAvancement || editeur.saisie.transformee) return null;
   const { marge, taux, sansPa } = margeNette(editeur.resultat.lignes);
   return { marge, taux, sansPa };
 }

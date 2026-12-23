@@ -59,6 +59,7 @@
       "mise_en_forme": "Mise en forme (double-clic)",
       "mise_en_forme_consultation": "Mise en forme (consultation)",
       "depot_impossible": "Dépôt impossible ici",
+      "saisie_perdue": "Saisie non prise en compte : la ligne a changé",
       "menu": {
         "insererApres": "Insérer après",
         "insererAvant": "Insérer avant",

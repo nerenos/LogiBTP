@@ -92,7 +92,7 @@ test.describe.serial('Sous-traitance : paiement direct dans un marché public', 
 
   test('Notre facture d’avancement au client (brouillon)', async () => {
     await page.goto(`/fiche/marche/${vente.id}`);
-    await page.getByRole('navigation').getByRole('button', { name: 'Gestion', exact: true }).click();
+    await page.getByRole('tab', { name: 'Gestion', exact: true }).click();
     await page.getByRole('button', { name: /Nouvelle situation$/ }).click();
     await attendreMessage(page, /Situation ST\d{4}-\d+ créé/);
     await attendreDocument(page);
@@ -108,7 +108,7 @@ test.describe.serial('Sous-traitance : paiement direct dans un marché public', 
 
   test('Demande de paiement direct reçue, acceptée, transmise avec notre facture puis payée', async () => {
     await page.goto(`/fiche/marche/${marcheSt.id}`);
-    await page.getByRole('navigation').getByRole('button', { name: 'Paiements', exact: true }).click();
+    await page.getByRole('tab', { name: 'Paiements', exact: true }).click();
     const zone = page.locator('.paiements-st');
     await expect(zone.getByRole('heading', { name: 'Paiement direct (marché public)' })).toBeVisible({ timeout: 15000 });
     const ligneFacture = zone.locator('tbody tr').filter({ hasText: factureSt.numero });
@@ -130,10 +130,10 @@ test.describe.serial('Sous-traitance : paiement direct dans un marché public', 
     await expect(zone).toContainText(/Payé par le maître d'ouvrage\s*7\s200,00/);
 
     // Notre facture porte la déduction du paiement direct (poste de pied) : net à payer du client = 12 000,00 TTC
-    // − 500,00 de retenue de garantie (5 % du HT) − 7 200,00 payés directement au sous-traitant
+    // − 600,00 de retenue de garantie (5 % du TTC net : T1223c, lot 7) − 7 200,00 payés directement au sous-traitant
     await page.goto(`/document/${factureClient.id}`);
     await attendreDocument(page);
-    await expect(page.locator('#vue-entete table.totaux tr').filter({ hasText: 'Net à payer' })).toContainText('4 300,00');
+    await expect(page.locator('#vue-entete table.totaux tr').filter({ hasText: 'Net à payer' })).toContainText('4 200,00');
     await onglet(page, 'Lignes');
     await expect(ligneGrille(page, 'Paiement direct')).toContainText(SOUS_TRAITANCE.SOUS_TRAITANT);
   });

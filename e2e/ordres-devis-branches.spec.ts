@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { seConnecter, TAG_API, identifiantCompte } from './outils/connexion';
 import { suffixe, patienterSurLimiteDebit, attendreStatut, attendreTotalHt, enregistrer, valider, onglet, saisirCellule, ligneGrille } from './outils/documents';
 import { validerCommandeDansMarche, SOUS_TRAITANCE } from './outils/sous-traitance';
-import { creerDepot, pieceStockValidee, quantiteEnStock, choisirLieu, STOCK, type Lieu } from './outils/stock';
+import { depotE2e, quantiteDepot, motifQuantite, pieceStockValidee, quantiteEnStock, choisirLieu, STOCK, type Lieu } from './outils/stock';
 import {
   vendre, lancerOrdreExecution, transformerVers, garderLignes, libellesLignes, ouvrir, validerEtape, controlerEtape, celluleEtape,
   attendreEtatExecution, choisirTiers, validerEtAccepterPiece, accepterSiEnvoyee, type Vente, type Piece,
@@ -33,6 +33,7 @@ test.describe.serial('Ordres : devis, ordre d’exécution et ses branches', { t
 
   let page: Page;
   let depot: Lieu;
+  let depart = 0;
   let vente: Vente;
   let oe: Piece;
   let dac: Piece;
@@ -49,9 +50,10 @@ test.describe.serial('Ordres : devis, ordre d’exécution et ses branches', { t
   test.afterAll(async () => { await page.close(); });
 
   test('Préparation : dépôt approvisionné en parpaings', async () => {
-    depot = await creerDepot(page, `Dépôt ordres e2e ${s}`);
-    await pieceStockValidee(page, 'S_ENTREE', { objet: `Entrée ordres e2e ${s}`, lieux: { Destination: depot.code }, lignes: [{ ...STOCK.PARPAING, qte: '100' }] });
-    await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(/1\s000\s*u/);
+    depot = await depotE2e(page, 'Dépôt e2e ordres');
+    depart = await quantiteDepot(page, depot, STOCK.PARPAING.code);
+    await pieceStockValidee(page, 'S_ENTREE', { objet: `Entrée ordres e2e ${s}`, lieux: { Destination: depot.code }, lignes: [{ ...STOCK.PARPAING, qte: '1000' }] });
+    await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(motifQuantite(depart + 1000, 'u'));
   });
 
   test('Devis accepté, commande validée dans un nouveau marché', async () => {
@@ -138,7 +140,7 @@ test.describe.serial('Ordres : devis, ordre d’exécution et ses branches', { t
     await enregistrer(page);
     await validerEtAccepterPiece(page);
     // 20 m² de parpaings = 200 unités sorties du dépôt
-    await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(/800\s*u/);
+    await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(motifQuantite(depart + 800, 'u'));
 
     await ouvrir(page, dap.id);
     await validerEtape(page, 'Commande passée');

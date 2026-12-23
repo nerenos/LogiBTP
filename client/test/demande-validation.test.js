@@ -10,7 +10,8 @@ const { confirmer } = await import('@logibtp/socle/ui');
 const { api } = await import('../src/app/api.js');
 const { PageDocument } = await import('../src/app/pages/document.js');
 const { saisieDepuisAdresse } = await import('../src/app/crm/crm.js');
-const { urlDemandeValidation } = await import('../src/app/documents/demande-validation.js');
+const { urlDemandeValidation, proposerDemandeApresRefus } = await import('../src/app/documents/demande-validation.js');
+const { ERREUR_RECEPTION } = await import('../src/app/codes.js');
 
 const TYPE = { tyd_code: 'V_DEVIS', tyd_famille: 'V', tyd_libelle: 'Devis' };
 const DOCUMENT = { ent_id: 12, ent_groupe_id: 10, ent_numero: 'DV2026-00012', ent_srv_id: 3, ent_precision_montant: 2 };
@@ -166,6 +167,38 @@ describe('note préremplie', () => {
   });
 });
 
+describe('pièce sans service : service du demandeur (T1223c, lot 10)', () => {
+  const services = [{ id: 1, responsable_id: 30 }, { id: 8, parent_id: 1, responsable_id: 7 }];
+  const logistique = { id: 8, libelle: 'Logistique', responsable_id: 21 };
+  const ctx = (mes, plus = {}) => ({ individu_id: 7, services: mes, tous_services: [{ id: 3, responsable_id: 40 }, ...mes], types: [], ...plus });
+  const saisie = (c, document = { ent_srv_id: null }, refs = services) => {
+    const { requete } = analyser(urlDemandeValidation({ document: { ...DOCUMENT, ...document }, type: TYPE, totalHt: '10' }));
+    return saisieDepuisAdresse(requete, c, refs);
+  };
+  const proposes = (...a) => { const s = saisie(...a); return [s.srv_id, s.responsable_id]; };
+
+  it('réception d’une magasinière : son service et le responsable de celui-ci', () => {
+    expect(proposes(ctx([logistique]))).toEqual([8, 21]);
+  });
+  it('plusieurs services : le premier par libellé', () => {
+    expect(proposes(ctx([logistique, { id: 9, libelle: 'Études', responsable_id: 22 }]))).toEqual([9, 22]);
+  });
+  it('demandeur responsable de son service : responsable du service parent', () => {
+    expect(proposes(ctx([{ ...logistique, responsable_id: 7 }]))).toEqual([8, 30]);
+  });
+  it('sans parent connu, ou parent au même responsable : à prendre par le service', () => {
+    const mien = ctx([{ ...logistique, responsable_id: 7 }]);
+    expect(proposes(mien, undefined, [])).toEqual([8, null]);
+    expect(proposes(mien, undefined, [{ id: 1, responsable_id: 7 }, services[1]])).toEqual([8, null]);
+  });
+  it('demandeur sans service : note à compléter', () => {
+    expect(proposes(ctx([]))).toEqual([null, null]);
+  });
+  it('pièce d’exécution : son service est gardé', () => {
+    expect(proposes(ctx([logistique]), { ent_srv_id: 3 })).toEqual([3, 40]);
+  });
+});
+
 describe('transformer un brouillon (T1223a, lot 8)', () => {
   const brouillon = (options) => {
     const p = page(options);
@@ -192,6 +225,25 @@ describe('transformer un brouillon (T1223a, lot 8)', () => {
     const q = brouillon({ crm: false });
     await q.transformer();
     expect(q.app.message).toHaveBeenCalledWith(texte('document_btp.page.transformer_brouillon.sans_droit', { type: 'Devis' }), 'avertissement');
+    expect(confirmer).not.toHaveBeenCalled();
+  });
+});
+
+describe('réception au-delà de la commande (T1223c, lot 6)', () => {
+  const refus = { code: ERREUR_RECEPTION.DEPASSEE_MAGASINIER, message: 'Réception au-delà de la commande' };
+  const piece = { document: DOCUMENT, type: TYPE, totalHt: '10' };
+  beforeEach(() => confirmer.mockClear());
+
+  it('propose la demande préremplie', async () => {
+    const { app } = page();
+    expect(await proposerDemandeApresRefus(app, refus, piece)).toBe(true);
+    expect(confirmer).toHaveBeenCalledOnce();
+    expect(app.naviguer).toHaveBeenCalledWith(expect.stringContaining('/crm/note/nouveau'), { nouvelleFenetre: true });
+  });
+
+  it('laisse un autre refus, ou un compte sans CRM, à l’affichage de l’erreur', async () => {
+    expect(await proposerDemandeApresRefus(page().app, { code: 'ACCES_REFUSE' }, piece)).toBe(false);
+    expect(await proposerDemandeApresRefus(page({ crm: false }).app, refus, piece)).toBe(false);
     expect(confirmer).not.toHaveBeenCalled();
   });
 });

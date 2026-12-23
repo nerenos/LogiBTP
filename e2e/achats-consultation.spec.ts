@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seConnecter, TAG_API } from './outils/connexion';
 import {
-  suffixe, patienterSurLimiteDebit, attendreDocument, attendreMessage, actionDocument, dialogue, attendreStatut, attendreTotalHt, onglet,
-  enregistrer, ligneGrille, saisirCelluleVerifiee,
+  suffixe, patienterSurLimiteDebit, attendreDocument, attendreMessage, dialogue, attendreStatut, attendreTotalHt, onglet,
+  enregistrer, ligneGrille, saisirCelluleVerifiee, valider,
 } from './outils/documents';
 import { ACHATS, creerPieceAchat, pieceOuverte, type PieceAchat } from './outils/achats';
 
@@ -46,7 +46,8 @@ test.describe.serial('Achats : lot de consultation multi-fournisseurs', { tag: T
       await saisirCelluleVerifiee(page, ligneGrille(page, aciers.libelle), 'PV', pv);
       await enregistrer(page);
     }
-    await actionDocument(page, 'Valider');
+    // Fenêtre de validation d'un achat (fournisseur, montant : T1223a, lot 11) acceptée par `valider`.
+    await valider(page);
     await attendreStatut(page, 'Envoyé');
   }
 

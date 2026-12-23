@@ -139,7 +139,14 @@ public sealed class TachesConfieesBaseTests : IAsyncLifetime
         foreach (var x in new[] { demande, autre })
             await ExecuterAsync("INSERT INTO crm_note_lien (nli_not_id, nli_type_element, nli_id_element, nli_principal) VALUES (@n, 'document', @d, TRUE)", ("n", x), ("d", doc.ToString()));
 
-        Assert.Equal(1, await SpecialisationBtp.CloreDemandesValidationAsync(_db, doc, Bruno, default));
+        // Demandes notifiées à deux comptes, la tâche ordinaire à un : seules les premières sont marquées traitées.
+        var service = new ServiceNotification(_notifications, [], [], NullLogger<ServiceNotification>.Instance);
+        NouvelleNotification Pour(string u, long n) => new(u, "crm", "A_PRENDRE", "Essai", TypeElement: "crm_note", IdElement: n.ToString());
+        await service.PublierAsync([Pour(Alice, demande), Pour(Chloe, demande), Pour(Chloe, autre)], default);
+
+        Assert.Equal(1, await SpecialisationBtp.CloreDemandesValidationAsync(_db, doc, Bruno, default, service));
+        Assert.Equal(0L, await ScalaireAsync<long>("SELECT count(*) FROM notification WHERE ntf_id_element = @n AND ntf_traitee_le IS NULL", ("n", demande.ToString())));
+        Assert.Equal(1L, await ScalaireAsync<long>("SELECT count(*) FROM notification WHERE ntf_id_element = @n AND ntf_traitee_le IS NULL", ("n", autre.ToString())));
         Assert.Equal(EtatNote.Termine, await ScalaireAsync<string>("SELECT not_etat FROM crm_note WHERE not_id = @n", ("n", demande)));
         Assert.Equal(EtatNote.AFaire, await ScalaireAsync<string>("SELECT not_etat FROM crm_note WHERE not_id = @n", ("n", autre)));
         Assert.Equal(Bruno, await ScalaireAsync<string>("SELECT nhi_par FROM crm_note_historique WHERE nhi_not_id = @n AND nhi_quoi = 'ETAT' ORDER BY nhi_id DESC LIMIT 1", ("n", demande)));

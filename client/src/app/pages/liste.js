@@ -1,3 +1,4 @@
+import { ACTION_DROIT } from '@logibtp/socle';
 import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { echapper } from '@logibtp/socle/ui';
 import { urlDocument, urlFiche, TYPE_FICHE, TYPE_DOCUMENT, MODULE_FACULTATIF, SUJET_FENETRE } from '../codes.js';
@@ -89,9 +90,16 @@ const FICHE_PAR_SOURCE = {
   projets: 'projet', affaires: 'affaire', chantiers: 'chantier', marches: 'marche', marches_st: 'marche',
 };
 
+/** SUPPRIMER sur les documents, une famille ou un type au moins (droits inconnus : oui, le serveur juge). */
+export function peutSupprimerDocuments(app) {
+  return app.peut('documents', ACTION_DROIT.SUPPRIMER)
+    || Object.keys(app.droits?.lignes ?? {}).some((n) => n.startsWith('documents/') && app.peut(n, ACTION_DROIT.SUPPRIMER));
+}
+
 /**
  * Consulter, copier, supprimer les éléments sélectionnés : thème d'un seul type de fiche, ou documents (en ligne).
- * Suppression proposée au profil ADMIN (droit SUPPRIMER des fiches ; documents : droit du type, contrôlé par le serveur).
+ * Suppression : fiches au profil ADMIN (droit SUPPRIMER) ; documents à qui a SUPPRIMER sur au moins un type (T1223c, Q11),
+ * le droit du type de chaque ligne et les autres refus étant contrôlés par le serveur.
  */
 function actionsDepuisVue(vue, app, services, themes = []) {
   const source = vue?.definition?.source?.vue;
@@ -109,7 +117,7 @@ function actionsDepuisVue(vue, app, services, themes = []) {
         app.message(texte(cle, { numero: rep.document?.ent_numero ?? rep.ent_numero ?? '' }), 'succes');
         await app.naviguer(urlDocument(id));
       },
-      supprimer: app.estAdmin() ? (l) => api.supprimerDocument(l._id) : null,
+      supprimer: peutSupprimerDocuments(app) ? (l) => api.supprimerDocument(l._id) : null,
       // Transformation d'un document validé (même fenêtre de choix que la page document) ; le document créé s'ouvre.
       autres: [{
         code: 'transformer', icone: icone('pages_btp_transformer'), libelle: texte('pages_btp.liste.transformer'), titre: texte('pages_btp.liste.transformer_aide'),
@@ -168,12 +176,22 @@ export function refusExplique(fournisseur) {
   });
 }
 
+/** Nœud de droits des pages de liste. */
+const NOEUD_LISTES = 'listes';
+
 export class PageListe extends PageBase {
   static conserver = true;
   icone = icone('pages_btp_liste');
 
   async ouvrir() {
     const app = this.app;
+    // Sans le droit « listes » (T1223c, M15) : message seul, aucune lecture (le serveur répondrait 403).
+    if (app.acces?.(NOEUD_LISTES) === false) {
+      this.titre = texte('pages_btp.liste.titre');
+      this.conteneur.innerHTML = `<div class="page-liste"><p class="aide">${texteHtml('pages_btp.liste.acces_refuse')}</p></div>`;
+      app.majPage();
+      return;
+    }
     this.conteneur.innerHTML = `<div class="page-liste"><div class="page-liste-ressource filtre-rattachement" hidden></div><div class="page-liste-filtre" hidden></div><div class="page-liste-zone"></div></div>`;
     const s = await app.services();
     // Rattachement demandé par l'adresse (raccourcis des fiches projet, affaire, chantier, marché).
@@ -280,7 +298,7 @@ export class PageListe extends PageBase {
     });
   }
 
-  async reprendre() { this.liste.verifier().catch(() => {}); }
+  async reprendre() { this.liste?.verifier().catch(() => {}); }
 
   fermer() {
     this.retirerDepot?.();
