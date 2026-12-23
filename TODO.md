@@ -296,6 +296,9 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
   « Alt+Entrée ne crée pas d'enfant ») ; à décider : valider la saisie puis insérer.
 - Grille : Tab après la dernière cellule éditable crée une ligne (voulu) ; la gêne « Tab sort de la ligne » sur
   Nature / quantité reste à rejouer sur un devis de l'application (cellules non éditables sautées).
+- Situation (lot 3) : « Déjà facturé / Reste à facturer » ne répartit que les postes de pied HT en % ou coefficient ; un
+  poste HT en montant sans avancement (révision de prix…) n'entre pas dans le rapport. L'infobulle « avant remise de
+  pied » reste à contrôler à l'écran (e2e du lot 19).
 
 ## Interface
 

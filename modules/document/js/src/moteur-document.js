@@ -9,7 +9,7 @@ import {
   COLONNES_DOCUMENT, COLONNES_LIGNE, COLONNES_DECIMALES, COLONNES_DATES, COLONNES_PRIX_CALCULES, COLONNES_QTE_CALCULEES,
 } from './types.js';
 
-export const VERSION_MOTEUR = '0.1.0';
+export const VERSION_MOTEUR = '0.2.0';
 
 const comparerCodes = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -1043,18 +1043,41 @@ export class MoteurDocument {
   }
 
   /**
-   * Information d'une situation (présentation C) : précédent et montant de la période (cumul − précédent) des lignes
-   * d'avancement et des postes du pied ; le total du document reste le cumul. Null hors situation.
+   * Information d'une situation (présentation C) : précédent et montant de la période (cumul − précédent) au net HT ;
+   * le total du document reste le cumul. Les montants des lignes d'avancement sont multipliés par le rapport HT net /
+   * HT des lignes (postes de pied HT en % ou coefficient) ; les postes en montant suivant l'avancement, déjà au
+   * prorata, s'ajoutent tels quels. Sans poste HT, le rapport vaut 1. Null hors situation.
    */
   infoSituation() {
     if (this.doc.ent_avt_presentation !== 'C') return null;
-    let cumul = ZERO;
-    let precedent = ZERO;
-    for (const i of this.infosSituation.values()) {
-      cumul = cumul.plus(i.cumul);
-      precedent = precedent.plus(i.precedent);
+    let cumulLignes = ZERO;
+    let precedentLignes = ZERO;
+    let cumulPostes = ZERO;
+    let precedentPostes = ZERO;
+    let htLignes = ZERO;
+    let postesHT = ZERO;
+    for (const l of this.ordre) {
+      const i = this.infosSituation.get(l.lig_id);
+      if (estPied(l)) {
+        if (i) {
+          cumulPostes = cumulPostes.plus(i.cumul);
+          precedentPostes = precedentPostes.plus(i.precedent);
+        }
+        if (l.lig_tyl_id === TL.PIED_HT && (l.lig_pied_mode === 'P' || l.lig_pied_mode === 'C') && !this.horsCumulPied(l)) {
+          postesHT = postesHT.plus(Dz(l.lig_montant_ht));
+        }
+        continue;
+      }
+      if (i) {
+        cumulLignes = cumulLignes.plus(i.cumul);
+        precedentLignes = precedentLignes.plus(i.precedent);
+      }
+      if (this.estLigneDePrix(l) && !this.horsTotal(l) && !this.enErreur.has(l.lig_id)) htLignes = htLignes.plus(Dz(l.lig_montant_ht));
     }
-    return { precedent: S(arrondir(precedent, this.precMontant)), periode: S(arrondir(cumul.minus(precedent), this.precMontant)) };
+    const net = (montant) => (postesHT.isZero() || htLignes.isZero() ? montant : montant.times(htLignes.plus(postesHT)).div(htLignes));
+    const precedent = arrondir(net(precedentLignes).plus(precedentPostes), this.precMontant);
+    const cumul = arrondir(net(cumulLignes).plus(cumulPostes), this.precMontant);
+    return { precedent: S(precedent), periode: S(arrondir(cumul.minus(precedent), this.precMontant)) };
   }
 
   /** Ajout des données propres à une spécialisation (métrés, variables…). */

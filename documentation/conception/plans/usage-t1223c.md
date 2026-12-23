@@ -12,7 +12,7 @@
 |---|---|---|---|---|
 | 1 | Grille : saisie perdue signalée, double rendu au `blur` | socle | — | FAIT (23/12/2026) |
 | 2 | Actions accordées hors profil (point d'accroche des droits d'un type) | `modules/document` | — | FAIT (23/12/2026) |
-| 3 | Situation : déjà facturé et reste au net HT (règle répliquée) | `modules/document` | — | À FAIRE |
+| 3 | Situation : déjà facturé et reste au net HT (règle répliquée) | `modules/document` | — | FAIT (23/12/2026) |
 | 4 | Libellés du cycle par famille (« Validé par le tiers ») | `modules/document` | 3 | À FAIRE |
 | 5 | Notifications d'un élément marquées traitées | `modules/notification` | — | À FAIRE |
 | 6 | Magasinier : pièces de stock et bon de réception | cœur (serveur) | 2 | À FAIRE |
@@ -104,7 +104,7 @@ n'expose pas le reste dû.
   déjà facturé 12 191,01, reste 3 325,00 à la place de 12 568,05 et 3 427,65) ; majoration de pied ; situation sans
   poste HT (inchangée).
 - **Critère de fin** : `npm test`, `npm run exporter-resultats`, `dotnet test LogiBTP.slnx` verts ; `revue-parite` sans écart.
-- **Statut** : À FAIRE.
+- **Statut** : FAIT (23/12/2026).
 
 ## Lot 4 : libellés du cycle par famille (module Document)
 

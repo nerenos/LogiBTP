@@ -399,6 +399,7 @@
       "aide_avt_periode_situation": "% restant à facturer : % cumulé − % déjà facturé",
       "aide_avt_qte_prec_situation": "Quantité déjà facturée : dernière facture d'avancement validée du marché",
       "aide_avt_montant_prec_situation": "Montant déjà facturé : dernière facture d'avancement validée du marché (une situation n'est pas une facture)",
+      "aide_avt_avant_pied": "Montants des lignes, avant remise de pied",
       "aide_avt_autre_pct": "% cumulé de la {{autre}} de la même période (pour information)",
       "aide_avt_autre_qte": "Quantité cumulée de la {{autre}} de la même période (pour information)",
       "aide_avt_autre_montant": "Montant cumulé de la {{autre}} de la même période (pour information)",
