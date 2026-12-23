@@ -53,6 +53,60 @@ public sealed class SourceRappelsCrm(LogiBtpContext db, ModulesSociete modules) 
 }
 
 /// <summary>
+/// Notes « à prendre » d'un service (mêmes conditions que la vue « a_prendre » de <see cref="LogiBTP.Crm.Web.ServiceCrm"/> :
+/// sans responsable, avec un service, ni close, ni archivée, ni réponse) : à la création, au changement de service et au
+/// rendu au service, une notification par membre du service actuel, sauf l'auteur de l'événement. L'événement est le
+/// dernier de crm_note_historique et fait partie de la clé : jamais notifié deux fois, notifié de nouveau au suivant.
+/// Seuls les événements récents comptent (<see cref="Anciennete"/>, sous la purge des notifications qui efface les clés) ;
+/// une note reprise garde sa date de création d'origine. Module CRM actif seulement.
+/// </summary>
+public sealed class SourceNotesAPrendre(LogiBtpContext db, ModulesSociete modules) : ISourceNotifications
+{
+    /// <summary>Âge maximal d'un événement notifié.</summary>
+    public static readonly TimeSpan Anciennete = TimeSpan.FromDays(7);
+
+    public string Code => "crm-a-prendre";
+    public TimeSpan Periode => TimeSpan.FromMinutes(1);
+    public IReadOnlyList<TypeNotification> Types { get; } = [new("crm", "A_PRENDRE", "Notes à prendre par mes services")];
+
+    private sealed record Ligne(long NotId, int SrvId, string? Service, string Objet, bool Prive, bool Rgpd, DateTimeOffset? Echeance, long NhiId, string? Auteur);
+
+    public async Task<IEnumerable<NouvelleNotification>> ProduireAsync(IServiceProvider portee, DateTimeOffset maintenant, CancellationToken ct)
+    {
+        if (!await modules.EstActifAsync(ModulesFacultatifs.Crm, ct)) return [];
+        var lignes = await db.Database.SqlQueryRaw<Ligne>("""
+            SELECT n.not_id, n.not_srv_id AS srv_id, s.srv_libelle AS service, n.not_objet AS objet, n.not_prive AS prive, n.not_rgpd AS rgpd,
+                   n.not_echeance AS echeance, h.nhi_id, h.nhi_par AS auteur
+            FROM crm_note n LEFT JOIN service s ON s.srv_id = n.not_srv_id
+            JOIN LATERAL (
+                SELECT x.nhi_id, x.nhi_par, CASE WHEN x.nhi_quoi = 'CREATION' THEN least(x.nhi_le, n.not_cree_le) ELSE x.nhi_le END AS le
+                FROM crm_note_historique x
+                WHERE x.nhi_not_id = n.not_id
+                  AND (x.nhi_quoi = 'CREATION' OR (x.nhi_quoi = 'SERVICE' AND x.nhi_apres IS NOT NULL) OR (x.nhi_quoi = 'RESPONSABLE' AND x.nhi_apres IS NULL))
+                ORDER BY x.nhi_id DESC LIMIT 1) h ON TRUE
+            WHERE n.not_responsable_id IS NULL AND n.not_srv_id IS NOT NULL AND n.not_parent_id IS NULL AND n.not_archivee_le IS NULL
+              AND n.not_etat <> ALL(@clos) AND h.le >= @depuis
+            ORDER BY h.nhi_id
+            """, new NpgsqlParameter("clos", ReglesNote.EtatsClos), new NpgsqlParameter("depuis", (maintenant - Anciennete).ToUniversalTime())).ToListAsync(ct);
+        var res = new List<NouvelleNotification>();
+        foreach (var service in lignes.GroupBy(l => l.SrvId))
+        {
+            var membres = await DestinatairesBtp.MembresAsync(db, service.Key, ct);
+            foreach (var l in service)
+            {
+                // Note protégée : l'objet n'est pas écrit dans la notification (même masquage que la liste des notes).
+                var objet = l.Prive ? "Note privée" : l.Rgpd ? "Données personnelles" : l.Objet;
+                var texte = $"Service {l.Service ?? l.SrvId.ToString()}" + (l.Echeance is { } e ? $", échéance le {e.ToLocalTime():dd/MM/yyyy HH:mm}" : "");
+                res.AddRange(membres.Where(m => !string.Equals(m, l.Auteur, StringComparison.OrdinalIgnoreCase)).Select(m =>
+                    new NouvelleNotification(m, "crm", "A_PRENDRE", $"À prendre : {objet}", texte, NiveauNotification.Info, $"/crm/note/{l.NotId}", "crm_note",
+                        l.NotId.ToString(), $"crm-a-prendre:{l.NotId}:{l.SrvId}:{l.NhiId}")));
+            }
+        }
+        return res;
+    }
+}
+
+/// <summary>
 /// Habilitations des salariés actifs et des matériels expirées ou à renouveler dans les 30 jours (la dernière par type et
 /// élément) : une synthèse par jour au responsable du service de la ressource (service principal du salarié, service du
 /// matériel), et aux administrateurs pour les ressources sans responsable.

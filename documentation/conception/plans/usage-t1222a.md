@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 1 | `creerCombo` : options cherchées à la demande | socle | — | FAIT (23/12/2026) |
 | 2 | Titre : la dernière cellule crée un Élément enfant | `modules/document` | — | FAIT (23/12/2026) |
-| 3 | Notification des notes à prendre | cœur (serveur) | — | À FAIRE |
+| 3 | Notification des notes à prendre | cœur (serveur) | — | FAIT (23/12/2026) |
 | 4 | Accueil et page document sans 403, widget « À prendre » | cœur (client) | — | À FAIRE |
 | 5 | Salarié sans agence rattaché à la société de base | cœur (serveur, SQL) | — | À FAIRE |
 | 6 | Individus de la structure dans tous les choix | cœur (client) | — | À FAIRE |
@@ -71,7 +71,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
 - **Critère de fin** : `npm test --workspace modules/document/js` vert, avec les cas : Titre → Élément enfant, Élément →
   Élément, Sous-total et pied inchangés, lignes limitées → Texte.
 
-## Lot 3 : notification des notes à prendre (cœur, serveur) : À FAIRE
+## Lot 3 : notification des notes à prendre (cœur, serveur) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `src/LogiBTP.Api/Btp/NotificationsBtp.cs` (`SourceNotesAPrendre`), `src/LogiBTP.Api/Program.cs` (`:192`,
