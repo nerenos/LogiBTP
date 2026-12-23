@@ -293,6 +293,42 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
 
     private static string Nombre(decimal n) => n.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',');
 
+    /// <summary>
+    /// Réception au-delà de la commande (campagne T1223a, lot 11, Q18) : réception fournisseur, ou facture fournisseur
+    /// reprise directement d'une commande, dont une ligne porte le reçu (pièces validées + cette ligne) au-delà de la
+    /// quantité commandée, plus que le seuil de solde de la famille. Non bloquant.
+    /// </summary>
+    private static async Task AvertirReceptionDepasseeAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentCompletBtp document, TypeDocument type,
+        List<MessageCalcul> avertissements, CancellationToken ct)
+    {
+        if (type.TydCode is not (TypesDocument.AReception or TypesDocument.AFacture)) return;
+        if (Http?.HttpContext?.RequestServices.GetService<TransformationService<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp>>() is not { } transformations) return;
+        var restes = await transformations.Restes(document.Document.EntId, ct);
+        if (restes.Lignes.Count == 0) return;
+        var sources = restes.Lignes.Select(r => r.SourceLigId).Distinct().ToArray();
+        var commandes = (await db.Database.SqlQuery<long>($"""
+            SELECT l.lig_id AS "Value" FROM document_ligne l JOIN document d ON d.ent_id = l.lig_ent_id JOIN type_document t ON t.tyd_id = d.ent_tyd_id
+            WHERE l.lig_id = ANY({sources}) AND t.tyd_code = ANY({TypesDocument.Arc})
+            """).ToListAsync(ct)).ToHashSet();
+        avertissements.AddRange(ReceptionDepassee(restes, document.Lignes, commandes));
+    }
+
+    /// <summary>Lignes reçues au-delà de leur ligne de commande (<paramref name="commandes"/>), au-delà du seuil de solde.</summary>
+    public static IEnumerable<MessageCalcul> ReceptionDepassee(RestesDocument restes, IEnumerable<DocumentLigneBtp> lignes, IReadOnlySet<long> commandes)
+    {
+        var parId = lignes.ToDictionary(l => l.LigId);
+        foreach (var r in restes.Lignes.Where(r => commandes.Contains(r.SourceLigId)))
+        {
+            if (!parId.TryGetValue(r.LigId, out var l)) continue;
+            var recu = r.Autres - r.AutresBrouillons + (l.LigQteVendue ?? 0);
+            var e = Soldes.Etat(r.QteParent, recu, r.Solde, restes.SeuilPct, restes.SeuilQte, false);
+            var tolerance = Math.Max(restes.SeuilQte, Math.Abs(r.QteParent) * restes.SeuilPct / 100);
+            if (e.Excedent > tolerance)
+                yield return new MessageCalcul(l.LigId, AvertissementsGestion.ReceptionDepassee,
+                    $"Ligne {l.LigNumerotation} : {Nombre(recu)} reçu(s) pour {Nombre(r.QteParent)} commandé(s), soit {Nombre(e.Excedent)} de plus que la commande");
+        }
+    }
+
     private static decimal? Seuil(IReadOnlyDictionary<string, System.Text.Json.Nodes.JsonNode?> regles, string code) =>
         regles.TryGetValue(code, out var v) && v is System.Text.Json.Nodes.JsonValue j && j.TryGetValue<decimal>(out var n) && n >= 0 ? n : null;
 
@@ -314,6 +350,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         var d = document.Document;
         await AvertirTvaAutoliqueeAsync(db, document, type, avertissements, ct);
         await AvertirClientAsync(db, d, type, avertissements, ct);
+        await AvertirReceptionDepasseeAsync(db, document, type, avertissements, ct);
         var parId = document.Lignes.ToDictionary(l => l.LigId);
         // Lignes vendues : lignes de prix hors composantes d'ouvrage, options et frais annexes.
         var vendues = document.Lignes.Where(l => TL.EstChiffree(l) && !(l.LigParentId is long p && parId.TryGetValue(p, out var parent) && parent.LigTylId == TL.Ouvrage)

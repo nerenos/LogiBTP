@@ -23,6 +23,7 @@ public class CodesTests
     [InlineData("AVERTISSEMENT_GESTION", typeof(AvertissementsGestion))]
     [InlineData("ERREUR_AVANCEMENT", typeof(ErreursAvancement))]
     [InlineData("TYPE_NOTE", typeof(TypesNote))]
+    [InlineData("ETAPE_TRANSFORMATION", typeof(EtapesTransformation))]
     [InlineData("INDICATEUR_FICHE", typeof(IndicateursFiche))]
     [InlineData("STATUT_DOCUMENT_BTP", typeof(StatutsDocumentBtp))]
     [InlineData("ERREUR_TERRAIN", typeof(ErreursTerrain))]

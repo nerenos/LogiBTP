@@ -20,7 +20,7 @@
 | 8 | « Demander la validation » : valideur proposé, depuis Transformer | cœur (client) | 7 | FAIT (23/12/2026) |
 | 9 | Droits visibles : magasin, liste sans droit, planning sans 403 | cœur | 5 | FAIT (23/12/2026) |
 | 10 | Unité et prix des lignes d'achat et de stock | cœur (client) | — | FAIT (23/12/2026) |
-| 11 | Commande d'achat : reçu, reste, dépassement, confirmation de validation | cœur | 2 | À FAIRE |
+| 11 | Commande d'achat : reçu, reste, dépassement, confirmation de validation | cœur | 2 | FAIT (23/12/2026) |
 | 12 | Marge nette : postes de pied et « non calculable » | cœur (règle répliquée) | — | À FAIRE |
 | 13 | Conflit de saisie : rechargement au verrou, fusion en ligne | cœur (client) | — | À FAIRE |
 | 14 | Facturation : pièce créée au bon moment, contrôle FE sans 500, Répartir, devis copié | cœur | — | À FAIRE |
@@ -231,7 +231,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
 - **Critère de fin** : `npm test --workspace client` vert ; cas : PARP20 en devis (m2), en commande fournisseur (pal,
   PA d'une palette de 60 u), en sortie de stock (u) ; BA13 en commande fournisseur (pl).
 
-## Lot 11 : commande d'achat, reçu, reste, dépassement et confirmation (cœur)
+## Lot 11 : commande d'achat, reçu, reste, dépassement et confirmation (cœur) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `src/LogiBTP.Api/Btp/SpecialisationBtp.cs` (`AvertissementsAsync` `:282`), route des restes d'une

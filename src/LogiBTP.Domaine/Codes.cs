@@ -92,6 +92,12 @@ public static class ErreursAvancement
     public const string NumeroSituationPris = "NUMERO_SITUATION_PRIS";
 }
 
+/// <summary>Étapes de transformation lues par le cœur (suivi des lignes d'une pièce, T1223a, lot 11).</summary>
+public static class EtapesTransformation
+{
+    public const string Reception = "RECEPTION";
+}
+
 /// <summary>Types de notes du CRM utilisés par le cœur (campagne T1223a, lot 7, db/1.11).</summary>
 public static class TypesNote
 {
@@ -106,6 +112,8 @@ public static class AvertissementsGestion
     public const string TvaNonAutoliquee = "TVA_NON_AUTOLIQUEE";
     /// <summary>Client du document différent de celui du marché ou du chantier (ControlesEntete).</summary>
     public const string ClientChantier = "CLIENT_CHANTIER";
+    /// <summary>Réception (ou facture sans réception) au-delà de la commande, plus que le seuil de solde (T1223a, lot 11).</summary>
+    public const string ReceptionDepassee = "RECEPTION_DEPASSEE";
 }
 
 /// <summary>Modules facultatifs d'une société (module_societe) : <c>EstActifAsync</c>, <c>ExigeModule</c>.</summary>

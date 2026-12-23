@@ -4,6 +4,7 @@ import {
   EditeurDocument, ReglesDocument, PressePapiers, correspondance, modifierColonne, insererColonnes,
 } from '@logibtp/document/ui';
 import { estFamilleAchat } from '@logibtp/document';
+import { ETAPE_TRANSFORMATION } from './codes.js';
 import { DictionnaireMetre } from '@logibtp/metre/ui';
 import { scriptDepuisDefinitions } from '@logibtp/metre';
 import { calculerDocument, TL, estChiffree, natureObligatoire } from '../calcul/index.js';
@@ -197,6 +198,10 @@ export class DictionnaireBtp extends DictionnaireMetre {
   }
 }
 
+/** Colonnes du reçu d'une commande fournisseur (T1223a, lot 11). */
+const COLONNE_RECU = 'recu';
+const COLONNE_A_RECEVOIR = 'a_recevoir';
+
 /** Éditeur de devis BTP : spécialise EditeurDocument et sert d'hôte au panneau de métré. */
 export class EditeurDevisBtp extends EditeurDocument {
   constructor(conteneur, { ouvrirMetre, ...options }) {
@@ -287,6 +292,32 @@ export class EditeurDevisBtp extends EditeurDocument {
     return d.ent_arc_livraison ?? d.ent_date_livraison ?? d.ent_date_besoin ?? null;
   }
 
+  /**
+   * Reçu et reste à recevoir d'une commande fournisseur validée (T1223a, lot 11, Q19), d'après le suivi des
+   * transformations (GET /documents/{id}/suivi, étape RECEPTION) : lecture seule, rien n'est écrit. Renvoie le nombre
+   * de lignes qui restent à recevoir.
+   */
+  definirReceptions(suivi) {
+    this.receptions = new Map();
+    for (const l of suivi ?? []) {
+      const e = (l.etapes ?? []).find((x) => x.etape === ETAPE_TRANSFORMATION.RECEPTION);
+      if (e) this.receptions.set(l.lig_id, { recu: e.transforme, reste: e.reste });
+    }
+    this.grille?.definirColonnes(this.colonnesAffichees());
+    return [...this.receptions.values()].filter((q) => Number(q.reste) > 0).length;
+  }
+
+  /** Colonnes Reçu et À recevoir ajoutées après la quantité quand la vue n'en a pas (comme le reste à solder). */
+  colonnesAffichees() {
+    const res = super.colonnesAffichees();
+    const cles = [COLONNE_RECU, COLONNE_A_RECEVOIR];
+    if (!this.receptions?.size || !this.vue?.colonnes?.length || res.some((c) => cles.includes(c.cle))) return res;
+    const ajout = this.colonnes().filter((c) => cles.includes(c.cle)).map((c) => ({ ...c, largeur: null, arbre: false }));
+    const i = res.findIndex((c) => c.cle === 'qte');
+    res.splice(i < 0 ? res.length : i + 1, 0, ...ajout);
+    return res;
+  }
+
   colonnes() {
     const chiffree = (l) => this.saisissable(l) && estChiffree(l);
     const colonnes = super.colonnes();
@@ -306,6 +337,29 @@ export class EditeurDevisBtp extends EditeurDocument {
     }
     // Quantité d'un Titre : elle n'est pas une quantité vendue, l'infobulle dit à quoi elle sert.
     modifierColonne(colonnes, 'qte', { titreCellule: (r) => aideQuantiteTitre(this, r) });
+    // Commande fournisseur validée : reçu et reste à recevoir par ligne (T1223a, lot 11), posés par definirReceptions.
+    if (this.receptions?.size) {
+      const qtes = (r) => (r.virtuelle ? null : this.receptions.get(r.item.lig_id) ?? null);
+      const precision = (r) => r.calcule?.lig_precision_qte ?? 2;
+      insererColonnes(colonnes, 'qte', [
+        {
+          cle: COLONNE_RECU, titre: texte('document_btp.colonnes.recu'), classe: 'col-nombre',
+          valeur: (r) => { const q = qtes(r); return q ? formatNombre(q.recu, precision(r)) : ''; },
+          titreCellule: (r) => (qtes(r) ? texte('document_btp.editeur.aide_recu') : ''),
+        },
+        {
+          cle: COLONNE_A_RECEVOIR, titre: texte('document_btp.colonnes.a_recevoir'), classe: 'col-nombre',
+          valeur: (r) => {
+            const q = qtes(r);
+            if (!q) return '';
+            return Number(q.reste) < 0
+              ? { html: `<span class="solde-excedent">${texteHtml('document_btp.editeur.excedent_recu', { quantite: formatNombre(-Number(q.reste), precision(r)) })}</span>` }
+              : formatNombre(q.reste, precision(r));
+          },
+          titreCellule: (r) => (qtes(r) ? texte('document_btp.editeur.aide_a_recevoir') : ''),
+        },
+      ]);
+    }
     // Nature (comme les articles de la bibliothèque) : obligatoire sur les lignes de prix pour valider.
     const nature = (id) => (this.natures ?? []).find((n) => n.id === Number(id));
     const manquante = (r) => !r.virtuelle && natureObligatoire(r.item) && (r.item.lig_nat_id === null || r.item.lig_nat_id === undefined);

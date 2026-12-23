@@ -647,6 +647,9 @@
       "variable": "Variable {{variable}}"
     },
     "editeur": {
+      "aide_recu": "Quantité déjà reçue (réceptions validées et en brouillon)",
+      "aide_a_recevoir": "Quantité commandée qui reste à recevoir",
+      "excedent_recu": "Reçu en trop : {{quantite}}",
       "ventile": "ventilé {{pct}} %",
       "ecart": "Écart",
       "qte_metre": "{{icone}} Quantité calculée par le métré de la ligne (F4 : ouvrir le métré)",
@@ -726,6 +729,8 @@
       }
     },
     "colonnes": {
+      "recu": "Reçu",
+      "a_recevoir": "À recevoir",
       "pa": "PA",
       "fg": "FG",
       "benef": "Bénéf.",
@@ -1240,6 +1245,11 @@
         "attribue": "Numéro {{numero}} attribué"
       },
       "restes_indisponibles": "Restes à solder indisponibles : {{message}}",
+      "receptions": {
+        "a_recevoir_un": "{{nombre}} ligne à recevoir",
+        "a_recevoir_autre": "{{nombre}} lignes à recevoir",
+        "tout_recu": "Tout est reçu"
+      },
       "annulation": {
         "rien": "Rien à annuler",
         "confirmer_plusieurs": "Les {{nombre}} pièces suivantes seront annulées par avoir (pièces comptables : un avoir chacune) :\n\n{{liste}}\n\nAnnuler ?",
@@ -6393,6 +6403,16 @@
   },
   "documents_btp": {
     "avertissements": {
+      "achat": {
+        "tiers": "Fournisseur : {{tiers}}",
+        "sans_tiers": "non renseigné",
+        "montant": "Montant HT : {{montant}}",
+        "effet": "La pièce sera figée : elle ne se modifiera plus.",
+        "effet_A_COMMANDE": "Envoyé : la commande sera marquée comme transmise au fournisseur.",
+        "effet_T_COMMANDE": "Envoyé : la commande sera marquée comme transmise au sous-traitant.",
+        "effet_A_RECEPTION": "Reçu : les quantités entrent en stock (articles gérés en stock).",
+        "effet_A_FACTURE": "Approuvée : la facture est prête pour la comptabilité et le règlement."
+      },
       "points_un": "{{nombre}} point à vérifier",
       "points_autre": "{{nombre}} points à vérifier",
       "question": "{{verbe}} quand même ?",

@@ -113,6 +113,11 @@ export const ERREUR_AVANCEMENT = Object.freeze({
   NUMERO_SITUATION_PRIS: 'NUMERO_SITUATION_PRIS',
 });
 
+/** Étapes de transformation lues par le cœur (suivi des lignes d'une pièce, T1223a, lot 11). */
+export const ETAPE_TRANSFORMATION = Object.freeze({
+  RECEPTION: 'RECEPTION',
+});
+
 /** Types de notes du CRM utilisés par le cœur (campagne T1223a, lot 7, db/1.11). */
 export const TYPE_NOTE = Object.freeze({
   VALIDATION: 'VALIDATION',
@@ -122,6 +127,7 @@ export const TYPE_NOTE = Object.freeze({
 export const AVERTISSEMENT_GESTION = Object.freeze({
   TVA_NON_AUTOLIQUEE: 'TVA_NON_AUTOLIQUEE',
   CLIENT_CHANTIER: 'CLIENT_CHANTIER',
+  RECEPTION_DEPASSEE: 'RECEPTION_DEPASSEE',
 });
 
 /** Modèles d'édition connus du code (editions/modeles.js) ; FRAIS_ANNEXES (interne) n'est jamais le dernier imprimé du document. */

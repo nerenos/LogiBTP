@@ -24,7 +24,7 @@ import { AppelBibliotheque } from '../bibliotheque/appel.js';
 import { completerRattachement, creerFicheCodeLibre, codePrevisionnel } from '../structure/structure.js';
 import { proposerMarche } from '../structure/marche-commande.js';
 import { transformerDocument } from '../documents/transformation.js';
-import { confirmerAvertissements } from '../documents/avertissements.js';
+import { confirmerAvertissements, resumeValidationAchat } from '../documents/avertissements.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
 import { etatValidation, peutValider, urlDemandeValidation } from '../documents/demande-validation.js';
 import { proposerMarcheSousTraitance } from '../structure/marche-sous-traitance.js';
@@ -571,6 +571,7 @@ export class PageDocument extends PageBase {
     this.modeleAffiche = this.editeur.saisie.document.ent_modele ?? null;
     await this.vues.charger();
     await this.chargerRestes();
+    await this.chargerReceptions();
     await this.chargerAvancement();
     await this.chargerCroisees();
     this.metre = new PanneauMetre(this.$('#metre'), this.editeur, {
@@ -718,6 +719,7 @@ export class PageDocument extends PageBase {
     p.rendreTotaux(this.$('#totaux'), { compact: true });
     p.rendreTotaux(this.$('#totaux-entete'));
     this.rendreAvancement(this.$('#totaux-entete'));
+    this.rendreReceptions(this.$('#totaux-entete'));
     const doc = ed.saisie.document;
     const d = ed.resultat.document;
     this.titre = `${ed.definition.type?.tyd_libelle ?? texte('document_btp.page.document')} ${doc.ent_numero ?? ''}`.trim();
@@ -1400,7 +1402,12 @@ export class PageDocument extends PageBase {
     if (this.modifiee) await this.enregistrer();
     // Contrôles de gestion (lot 6 des règles) : avertissements non bloquants, l'utilisateur choisit ; marge nette
     // rappelée sur une vente directe.
-    const rappel = { marge: margeAffichee(ed), precision: ed.saisie.document.ent_precision_montant ?? 2 };
+    const precision = ed.saisie.document.ent_precision_montant ?? 2;
+    const resume = resumeValidationAchat({
+      famille: ed.definition.type?.tyd_famille, code: ed.definition.type?.tyd_code, precision, totalHt: ed.resultat.document.ent_total_ht,
+      tiers: (d.ent_intervenants ?? []).find((i) => i.per_id === d.ent_tiers_id)?.tiers ?? '',
+    });
+    const rappel = { marge: margeAffichee(ed), precision, resume };
     if (!(await confirmerAvertissements(ed.saisie.document.ent_id, ACTION_DROIT.VALIDER, texte('document_btp.page.actions.valider'), rappel))) return;
     const rep = await api.valider(ed.saisie.document.ent_id, ed.saisie.document.ent_version);
     await this.chargerDocument(rep.document.document.ent_id);
@@ -1440,6 +1447,30 @@ export class PageDocument extends PageBase {
       this.app.publier(SUJET_FENETRE.ENREGISTRE, { ids: [rep.document.document.ent_id] });
       this.app.message(message, 'succes');
     } catch (e) { this.app.erreur(e); }
+  }
+
+  /**
+   * Commande fournisseur validée (T1223a, lot 11, Q19) : reçu et reste à recevoir par ligne (colonnes de la grille) et
+   * nombre de lignes à recevoir sous les totaux de l'entête. Suivi indisponible : rien.
+   */
+  async chargerReceptions() {
+    const ed = this.editeur;
+    const d = ed.saisie.document;
+    this.aRecevoir = null;
+    if (ed.definition.type?.tyd_code !== TYPE_DOCUMENT.A_COMMANDE || !d.ent_verrouille) return;
+    try { this.aRecevoir = ed.definirReceptions(await api.suivi(d.ent_id)); } catch { return; }
+    this.rendreReceptions(this.$('#totaux-entete'));
+  }
+
+  /** Résumé du reçu d'une commande fournisseur sous les totaux de l'entête. */
+  rendreReceptions(zone) {
+    if (!zone) return;
+    zone.querySelector('.bloc-receptions')?.remove();
+    if (this.aRecevoir === null || this.aRecevoir === undefined) return;
+    const bloc = document.createElement('p');
+    bloc.className = 'bloc-receptions aide';
+    bloc.textContent = this.aRecevoir ? pluriel('document_btp.page.receptions.a_recevoir', this.aRecevoir, { nombre: this.aRecevoir }) : texte('document_btp.page.receptions.tout_recu');
+    zone.append(bloc);
   }
 
   /**
