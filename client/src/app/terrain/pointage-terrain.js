@@ -109,7 +109,9 @@ export class PointageTerrain {
     if (!d.personne) { this.zone.innerHTML = `<p class="carte avertissement">${texteHtml('terrain_btp.pointage.sans_salarie')}</p>`; return; }
     const lecture = d.valide;
     const sansLigne = d.taches.filter((t) => !this.lignes.some((l) => l.tac_id === t.id));
-    this.zone.innerHTML = `<div class="terrain-pointage">
+    // Défilement gardé d'un rendu à l'autre : seul le corps défile, la barre « Enregistrer » reste dessous.
+    const defilement = this.zone.querySelector('.terrain-pointage-corps')?.scrollTop ?? 0;
+    this.zone.innerHTML = `<div class="terrain-pointage"><div class="terrain-pointage-corps">
       ${this.#bandeauOperation()}
       ${d.sansReseau ? `<p class="carte avertissement">${iconeHtml('terrain_btp_hors_ligne')} ${texteHtml('terrain_btp.pointage.sans_reseau')}</p>` : ''}
       <p class="terrain-bilan" data-bilan></p>
@@ -123,6 +125,7 @@ export class PointageTerrain {
         <button type="button" class="terrain-bouton" data-completer title="${texteHtml('terrain_btp.pointage.completer_aide')}">${iconeHtml('pointage_completer')} ${texteHtml('terrain_btp.pointage.completer')}</button>
       </div>`}
       <p class="terrain-ligne"><span data-repas>${iconeHtml('pointage_repas')} …</span>${lecture ? '' : `<button type="button" class="terrain-bouton" data-choisir-repas>${iconeHtml('pointage_repas')} ${texteHtml('terrain_btp.pointage.repas.bouton')}</button>`}</p>
+      </div>
       ${lecture ? '' : `<div class="terrain-enregistrer"><button type="button" class="principal" data-enregistrer>${iconeHtml('enregistrer')} ${texteHtml('terrain_btp.pointage.enregistrer')}</button></div>`}
     </div>`;
     const $ = (s) => this.zone.querySelector(s);
@@ -162,6 +165,7 @@ export class PointageTerrain {
     this.#rendreLignes(lecture);
     this.#rendreBilan();
     this.#rendreRepas();
+    this.zone.querySelector('.terrain-pointage-corps').scrollTop = defilement;
   }
 
   /** Bandeau d'une journée gardée sur l'appareil : en attente d'envoi, ou refusée avec la raison. */
@@ -181,7 +185,7 @@ export class PointageTerrain {
     const b = this.zone.querySelector('[data-bilan]');
     if (!b) return;
     const prevu = ecrireDuree(this.d.minutes_prevues) || '0:00';
-    // Planning du jour différent de l'horaire (T1223a, lot 15) : les deux sont affichés.
+    // Horaire du calendrier toujours ; planning du jour affiché en plus seulement s'il en diffère (T1223a, lot 15).
     const planifie = minutesPlanifiees(this.d.taches, this.d.minutes_prevues);
     b.textContent = planifie === null ? texte('terrain_btp.pointage.bilan', { prevu, saisi: ecrireDuree(saisi) || '0:00' })
       : texte('terrain_btp.pointage.bilan_planifie', { planifie: ecrireDuree(planifie), prevu, saisi: ecrireDuree(saisi) || '0:00' });

@@ -7826,7 +7826,7 @@
       "reessayer": "Réessayer",
       "abandonner": "Abandonner ma saisie",
       "gardee": "Journée enregistrée sur cet appareil le {{date}} : elle sera envoyée au retour du réseau.",
-      "bilan": "Prévu {{prevu}} h · saisi {{saisi}} h",
+      "bilan": "Horaire {{prevu}} h · saisi {{saisi}} h",
       "bilan_planifie": "Planifié {{planifie}} h · horaire {{prevu}} h · saisi {{saisi}} h",
       "aucun": "Aucun pointage ce jour.",
       "libre_enregistree": "Saisie libre (enregistrée)",

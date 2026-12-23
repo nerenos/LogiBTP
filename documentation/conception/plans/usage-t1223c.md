@@ -24,7 +24,7 @@
 | 12 | Marge nette : pièces collées, barre sous la grille, décimal | cœur (client) | — | FAIT (23/12/2026) |
 | 13 | Unités : conversion absente signalée, libellé en infobulle | cœur (client) | — | FAIT (23/12/2026) |
 | 14 | Tâches closes hors de « À traiter » ; widget « Mes tâches » | cœur | 5, 11 | FAIT (23/12/2026) |
-| 15 | Terrain : planifié en minutes, horaire, largeur, bouton fixé | cœur (client) | — | À FAIRE |
+| 15 | Terrain : planifié en minutes, horaire, largeur, bouton fixé | cœur (client) | — | FAIT (23/12/2026) |
 | 16 | Magasin : disponible au comptoir, dépôts e2e | cœur | 6 | À FAIRE |
 | 17 | Réception : reste lisible, unités et excédent avant la création | cœur (client) | — | À FAIRE |
 | 18 | Divers interface : liste sans droit, FE en erreur, copie, erreur brute | cœur (client) | 1 | À FAIRE |
@@ -316,7 +316,7 @@ n'expose pas le reste dû.
 - **Jeux de tests** : tâche de 480 min sur 8 h d'horaire → rien ; 420 min → « Planifié 7:00 h » ; sans tâche → horaire
   seul.
 - **Critère de fin** : `npm test --workspace client` vert ; contrôle à 390 px sur le poste (e2e du lot 19).
-- **Statut** : À FAIRE.
+- **Statut** : FAIT (23/12/2026).
 
 ## Lot 16 : magasin, disponible au comptoir et dépôts e2e (cœur)
 

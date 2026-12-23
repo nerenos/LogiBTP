@@ -1095,7 +1095,11 @@ button.lien { background: none; border: none; padding: 0; color: var(--accent); 
 .terrain-saisie input:not([type="checkbox"]), .terrain-saisie .combo input { min-height: var(--cible-tactile, 44px); font-size: 1rem; }
 .terrain-membres { border: 1px solid var(--bord); border-radius: 8px; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
 .terrain-membres label { min-height: var(--cible-tactile, 44px); display: inline-flex; align-items: center; gap: 0.35rem; }
-.terrain-enregistrer { position: sticky; bottom: 0; padding: 0.5rem 0; background: var(--fond, var(--surface)); }
+/* Pointage : le corps défile, la barre « Enregistrer » a sa place réservée dessous et ne recouvre aucune action. */
+.terrain-liste:has(> .terrain-pointage) { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+.terrain-pointage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.terrain-pointage-corps { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 0.5rem; }
+.terrain-enregistrer { padding: 0.5rem 0; background: var(--fond, var(--surface)); }
 .terrain-enregistrer button { width: 100%; min-height: 48px; font-size: 1.05rem; }
 .terrain-champs > label > span, .terrain-champs input.combo, .terrain-champs input { width: 100%; min-width: 0; box-sizing: border-box; }
 .terrain-champs > label { min-width: 0; }

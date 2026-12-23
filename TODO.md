@@ -286,7 +286,7 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
   commun seulement).
 - [ ] Gênes non traitées de l'audit (§ 4) : objet par défaut non sélectionné, doublon « Matériaux Rhône-Alpes »,
   annuaire de la commande fournisseur, F4 dans la grille, quantité « 1 » du magasin, échéance au format ISO, verrou
-  sans expiration, pastille illisible du planning, page /terrain de 420 px.
+  sans expiration, pastille illisible du planning.
 
 ### Campagne d'usage T1223c ([plan](documentation/conception/plans/usage-t1223c.md)) : restes
 
