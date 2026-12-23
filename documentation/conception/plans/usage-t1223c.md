@@ -10,7 +10,7 @@
 
 | Lot | Titre | Module | Dépend de | Statut |
 |---|---|---|---|---|
-| 1 | Grille : saisie perdue signalée, double rendu au `blur` | socle | — | À FAIRE |
+| 1 | Grille : saisie perdue signalée, double rendu au `blur` | socle | — | FAIT (23/12/2026) |
 | 2 | Actions accordées hors profil (point d'accroche des droits d'un type) | `modules/document` | — | À FAIRE |
 | 3 | Situation : déjà facturé et reste au net HT (règle répliquée) | `modules/document` | — | À FAIRE |
 | 4 | Libellés du cycle par famille (« Validé par le tiers ») | `modules/document` | 3 | À FAIRE |
@@ -64,7 +64,7 @@ n'expose pas le reste dû.
 - **Jeux de tests** : saisie d'un libellé de Titre puis Tab ; ligne renumérotée pendant l'édition ; Tab, Échap,
   Ctrl+Entrée enchaînés sans exception.
 - **Critère de fin** : `npm test --workspace socle/js` vert avec les trois cas.
-- **Statut** : À FAIRE.
+- **Statut** : FAIT (23/12/2026).
 
 ## Lot 2 : actions accordées hors profil (module Document)
 

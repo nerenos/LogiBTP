@@ -288,6 +288,15 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
   annuaire de la commande fournisseur, F4 dans la grille, quantité « 1 » du magasin, échéance au format ISO, verrou
   sans expiration, pastille illisible du planning, page /terrain de 420 px.
 
+### Campagne d'usage T1223c ([plan](documentation/conception/plans/usage-t1223c.md)) : restes
+
+- Grille (lot 1, rejoué dans Chromium sur la grille seule, pas dans l'application) : la perte d'un libellé de Titre par
+  Tab seul (C-N1) ne se reproduit pas, ni l'absence d'enfant par Alt+Entrée en mode ligne.
+- Grille : Alt+Entrée et Ctrl+Entrée pendant la saisie d'une cellule sont sans effet (cause probable de la gêne
+  « Alt+Entrée ne crée pas d'enfant ») ; à décider : valider la saisie puis insérer.
+- Grille : Tab après la dernière cellule éditable crée une ligne (voulu) ; la gêne « Tab sort de la ligne » sur
+  Nature / quantité reste à rejouer sur un devis de l'application (cellules non éditables sautées).
+
 ## Interface
 
 ### Ergonomie ([analyse du 31/10/2026](documentation/conception/ANALYSE-ERGONOMIE.md), décisions Q1–Q16 prises)
