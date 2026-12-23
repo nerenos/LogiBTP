@@ -8,7 +8,7 @@
 
 | Lot | Titre | Module | Dépend de | Statut |
 |---|---|---|---|---|
-| 1 | `creerCombo` : options cherchées à la demande | socle | — | À FAIRE |
+| 1 | `creerCombo` : options cherchées à la demande | socle | — | FAIT (23/12/2026) |
 | 2 | Titre : la dernière cellule crée un Élément enfant | `modules/document` | — | À FAIRE |
 | 3 | Notification des notes à prendre | cœur (serveur) | — | À FAIRE |
 | 4 | Accueil et page document sans 403, widget « À prendre » | cœur (client) | — | À FAIRE |
@@ -45,7 +45,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
 
 ---
 
-## Lot 1 : options cherchées à la demande dans `creerCombo` (socle) : À FAIRE
+## Lot 1 : options cherchées à la demande dans `creerCombo` (socle) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `socle/js/src/ui/combo.js`, `socle/js/src/ui/liste-deroulante.js`, `socle/js/test/combo.test.js`
