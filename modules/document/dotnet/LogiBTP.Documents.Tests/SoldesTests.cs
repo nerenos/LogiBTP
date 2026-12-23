@@ -29,5 +29,6 @@ public class SoldesTests
         Assert.Equal(Dec(a["reste"]), e.Reste);
         Assert.Equal(a["soldee"]!.GetValue<bool>(), e.Soldee);
         Assert.Equal(Dec(a["a_solder"]), e.ASolder);
+        Assert.Equal(Dec(a["excedent"]), e.Excedent);
     }
 }

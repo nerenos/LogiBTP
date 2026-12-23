@@ -1371,12 +1371,18 @@ export class EditeurDocument {
       },
       {
         cle: 'reste', titre: texte('document.colonnes.reste'), classe: 'col-nombre col-reste', editable: () => false,
-        valeur: (r) => { const s = this.soldeLigne(r); return s ? formatNombre(s.etat.reste, precision(r)) : ''; },
-        classeCellule: (r) => { const s = this.soldeLigne(r); return s && Dz(s.etat.reste).isNegative() ? 'reste-negatif' : ''; },
+        // Transformé au-delà du parent : « Excédent n » plutôt qu'un reste négatif (T1223a, lot 2).
+        valeur: (r) => {
+          const s = this.soldeLigne(r);
+          if (!s) return '';
+          return Dz(s.etat.excedent).isZero() ? formatNombre(s.etat.reste, precision(r)) : texte('document.editeur.excedent', { quantite: formatNombre(s.etat.excedent, precision(r)) });
+        },
+        classeCellule: (r) => { const s = this.soldeLigne(r); return s && !Dz(s.etat.excedent).isZero() ? 'reste-negatif' : ''; },
         titreCellule: (r) => {
           const s = this.soldeLigne(r);
           if (!s) return '';
           const f = (v) => formatNombre(v, precision(r));
+          if (!Dz(s.etat.excedent).isZero()) return texte('document.editeur.aide_excedent', { parent: f(s.info.qte_parent), excedent: f(s.etat.excedent) });
           return texte('document.editeur.aide_reste', { parent: f(s.info.qte_parent), autres: f(s.info.autres) })
             + (Dz(s.info.autres_brouillons).isZero() ? '' : ` ${texte('document.editeur.aide_reste_brouillons', { brouillons: f(s.info.autres_brouillons) })}`)
             + ` ${texte('document.editeur.aide_reste_document', { quantite: f(r.calcule.lig_qte_vendue) })}` + (Dz(s.info.solde).isZero() ? '' : ` ${texte('document.editeur.aide_reste_solde', { solde: f(s.info.solde) })}`);
@@ -1390,12 +1396,15 @@ export class EditeurDocument {
         valeur: (r) => {
           const s = this.soldeLigne(r);
           if (!s) return '';
-          return r.item.lig_solde ? icone('document_solde') : s.etat.soldee ? { html: `<span class="solde-seuil">${iconeHtml('document_solde')} ${texteHtml('document.editeur.seuil')}</span>` } : '';
+          if (r.item.lig_solde) return icone('document_solde');
+          if (!Dz(s.etat.excedent).isZero()) return { html: `<span class="solde-excedent">${iconeHtml('document_excedent')} ${texteHtml('document.editeur.excedent_court')}</span>` };
+          return s.etat.soldee ? { html: `<span class="solde-seuil">${iconeHtml('document_solde')} ${texteHtml('document.editeur.seuil')}</span>` } : '';
         },
         titreCellule: (r) => {
           const s = this.soldeLigne(r);
           if (!s) return '';
           if (r.item.lig_solde) return texte('document.editeur.aide_soldee');
+          if (!Dz(s.etat.excedent).isZero()) return texte('document.editeur.aide_excedent', { parent: formatNombre(s.info.qte_parent, precision(r)), excedent: formatNombre(s.etat.excedent, precision(r)) });
           return s.etat.soldee ? texte('document.editeur.aide_seuil') : texte('document.editeur.aide_solder');
         },
       },

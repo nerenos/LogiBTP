@@ -11,7 +11,7 @@
 | Lot | Titre | Module | Dépend de | Statut |
 |---|---|---|---|---|
 | 1 | Touche Suppr : vider la cellule ; Ctrl+Suppr supprime la ligne | socle | — | FAIT (23/12/2026) |
-| 2 | Soldes : excédent au lieu d'un reste négatif « soldé » | `modules/document` (règle répliquée) | — | À FAIRE |
+| 2 | Soldes : excédent au lieu d'un reste négatif « soldé » | `modules/document` (règle répliquée) | — | FAIT (23/12/2026) |
 | 3 | Avancement : libellés d'une situation (déjà facturé, reste à facturer) | `modules/document` | — | À FAIRE |
 | 4 | GED : référentiel lisible sans droit de paramétrage | `modules/ged` | — | À FAIRE |
 | 5 | Stock : refus de gestion expliqué | `modules/stock` | — | À FAIRE |
@@ -77,7 +77,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
 - **Critère de fin** : `npm test --workspace socle/js` vert ; cas : Suppr vide une cellule, Ctrl+Suppr supprime la
   ligne, Ctrl+Z restitue dans les deux cas, cellule non éditable inchangée.
 
-## Lot 2 : soldes, excédent au lieu d'un reste négatif (module Document, règle répliquée)
+## Lot 2 : soldes, excédent au lieu d'un reste négatif (module Document, règle répliquée) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev` puis `revue-parite`. **Modèle** : sonnet.
 - **Fichiers** : `modules/document/js/src/soldes.js`, `modules/document/dotnet/LogiBTP.Documents/Calcul/Soldes.cs`,
