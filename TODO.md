@@ -299,14 +299,13 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
 - [ ] À contrôler à l'écran : infobulle « avant remise de pied » ; boutons du magasinier sans écriture et refus d'une
   réception en excédent ; widget « Mes tâches » ; entête « Copie de », liste sans droit, erreur technique.
 
-Scénarios e2e :
-- [ ] Non joués : `achats-*`, `sous-traitance-*`, `stock-*`, `ordres-*`, `commercial-devis`, `commercial-facture-reglement`,
-  nettoyage des anciens dépôts (`E2E_NETTOYER_DEPOTS=1 npx playwright test e2e/nettoyage-depots.spec.ts`).
-- [ ] `commercial-situations` (premier parcours) : échoue à la transformation en commande (combo « le tiers ne change
-  plus » introuvable) ; la suite n'est pas jouée.
-- [ ] `crm-notes`, « Note à prendre » : pas de message « Note enregistrée » ; « Salarié d'une agence » non joué.
-- [ ] Après la validation d'une situation, « Transformer… » n'ouvre pas de fenêtre sans rechargement de la page (vu une
-  fois par le parcours e2e, à reproduire à la main).
+Scénarios e2e (rejoués le 23/12/2026 : commercial, achats, stock, ordres, sous-traitance, terrain et `crm-notes`, 102 sur 103) :
+- [ ] `crm-notes`, « Salarié d'une agence » : un salarié créé par sa fiche sans le champ « Individu (annuaire) » n'a pas
+  d'individu (`sal_ind_id` vide) et n'est proposé ni comme Responsable ni comme Destinataire. À décider : créer
+  l'individu à l'enregistrement du salarié, ou faire choisir l'individu par le scénario.
+- [ ] `ordres-demandes`, « Nacelle » : fenêtre « Document modifié entre-temps » par-dessus la validation, vue une fois
+  sur quatre passages (à reproduire).
+- [ ] Non joué : nettoyage des anciens dépôts (`E2E_NETTOYER_DEPOTS=1 npx playwright test e2e/nettoyage-depots.spec.ts`).
 - [ ] Demande de validation : la démonstration ne désigne aucun responsable de service (responsable proposé non vérifié).
 - [ ] Outillage : Playwright attend Chromium 1254, l'environnement distant fournit le 1243.
 

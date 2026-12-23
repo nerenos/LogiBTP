@@ -60,6 +60,8 @@ export async function validerCommandeDansMarche(page: Page, { venteLiee, venteAt
   if (agree) await d.getByRole('textbox', { name: 'Montant agréé (DC4)', exact: true }).fill(agree);
   await d.getByRole('checkbox', { name: 'Autoliquidation de la TVA' }).setChecked(autoliquidation);
   await d.getByRole('button', { name: 'Valider la commande', exact: true }).click();
+  // Fenêtre de validation d'une pièce de sous-traitance (fournisseur, montant : T1223a, lot 11)
+  await page.getByRole('dialog', { name: 'Valider le document ?' }).getByRole('button', { name: 'Valider', exact: true }).click();
   await attendreMessage(page, /Document validé/);
 }
 
@@ -103,6 +105,8 @@ export async function saisirAvancement(page: Page, avancements: Record<string, s
  */
 export async function approuver(page: Page) {
   await actionDocument(page, 'Approuver');
+  // Fenêtre de validation d'une pièce de sous-traitance (T1223a, lot 11)
+  await page.getByRole('dialog', { name: 'Valider le document ?' }).getByRole('button', { name: 'Valider', exact: true }).click();
   await attendreMessage(page, /Document validé/);
 }
 

@@ -5,7 +5,7 @@ import { depotE2e, quantiteDepot, motifQuantite, pieceStockValidee, quantiteEnSt
 
 /**
  * Stock, partie 2 : inventaire d'un dépôt réemployé d'un passage à l'autre (quantités relatives au stock au départ).
- * Entrée de 100 m² de parpaings (1 000 u) → lot d'inventaire (articles du lieu) → comptage de 980 u → bordereau
+ * Entrée de 1 000 u de parpaings (pièce de stock : unité de stock) → lot d'inventaire (articles du lieu) → comptage de 980 u → bordereau
  * enregistré, écart de −20 u → lot validé : pièce d'inventaire, stock ramené à 980 u.
  */
 test.describe.serial('Stock : inventaire d’un dépôt et écart de comptage', { tag: TAG_API }, () => {
@@ -28,7 +28,7 @@ test.describe.serial('Stock : inventaire d’un dépôt et écart de comptage', 
     depot = await depotE2e(page, 'Dépôt e2e inventaire');
     depart = await quantiteDepot(page, depot, STOCK.PARPAING.code);
     await pieceStockValidee(page, 'S_ENTREE', {
-      objet: `Entrée inventaire e2e ${s}`, lieux: { Destination: depot.code }, lignes: [{ ...STOCK.PARPAING, qte: '100' }],
+      objet: `Entrée inventaire e2e ${s}`, lieux: { Destination: depot.code }, lignes: [{ ...STOCK.PARPAING, qte: '1000' }],
     });
     await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(motifQuantite(depart + 1000, 'u'));
   });

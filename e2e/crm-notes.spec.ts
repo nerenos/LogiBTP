@@ -230,7 +230,7 @@ test.describe.serial('CRM : notes à prendre et salariés des agences', { tag: T
     const deLAdministrateur = await enregistrerNote(page);
     // Auteur membre du service : pas de notification pour lui
     await nouvelleNote(salarieePage, 'ACTION');
-    await saisirNote(salarieePage, { nature: 'Tâche', objet: `À prendre par son auteur e2e ${s}`, service: salariee.service });
+    await saisirNote(salarieePage, { nature: 'Tâche', objet: `À prendre par son auteur e2e ${s}`, service: salariee.service, echeance: echeanceDans(2) });
     const deLaSalariee = await enregistrerNote(salarieePage);
 
     await expect(async () => {

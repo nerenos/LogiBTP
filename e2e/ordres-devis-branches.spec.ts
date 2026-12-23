@@ -52,7 +52,7 @@ test.describe.serial('Ordres : devis, ordre d’exécution et ses branches', { t
   test('Préparation : dépôt approvisionné en parpaings', async () => {
     depot = await depotE2e(page, 'Dépôt e2e ordres');
     depart = await quantiteDepot(page, depot, STOCK.PARPAING.code);
-    await pieceStockValidee(page, 'S_ENTREE', { objet: `Entrée ordres e2e ${s}`, lieux: { Destination: depot.code }, lignes: [{ ...STOCK.PARPAING, qte: '100' }] });
+    await pieceStockValidee(page, 'S_ENTREE', { objet: `Entrée ordres e2e ${s}`, lieux: { Destination: depot.code }, lignes: [{ ...STOCK.PARPAING, qte: '1000' }] });
     await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(motifQuantite(depart + 1000, 'u'));
   });
 

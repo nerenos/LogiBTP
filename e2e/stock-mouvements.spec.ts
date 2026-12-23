@@ -5,8 +5,8 @@ import { depotE2e, quantiteDepot, motifQuantite, pieceStockValidee, quantiteEnSt
 
 /**
  * Stock, partie 1 : mouvements d'un dépôt réemployé d'un passage à l'autre (quantités relatives au stock au départ).
- * Entrée de 100 parpaings et 40 plaques → transfert de 30 parpaings vers un chantier (consommés) → sortie de 10
- * parpaings → état du stock : 60 parpaings, 40 plaques.
+ * Entrée de 1 000 parpaings et 40 plaques → transfert de 300 parpaings vers un chantier (consommés) → sortie de 100
+ * parpaings et 15 plaques → état du stock : 600 parpaings, 25 plaques.
  */
 test.describe.serial('Stock : entrée, transfert et sortie d’un dépôt', { tag: TAG_API }, () => {
   test.describe.configure({ timeout: 90000 });
@@ -34,9 +34,9 @@ test.describe.serial('Stock : entrée, transfert et sortie d’un dépôt', { ta
   test('Entrée de stock dans le dépôt', async () => {
     await pieceStockValidee(page, 'S_ENTREE', {
       objet: `Entrée e2e ${s}`, lieux: { Destination: depot.code },
-      lignes: [{ ...STOCK.PARPAING, qte: '100' }, { ...STOCK.PLAQUE, qte: '40' }],
+      lignes: [{ ...STOCK.PARPAING, qte: '1000' }, { ...STOCK.PLAQUE, qte: '40' }],
     });
-    // Lignes en unité de vente (m²) : le parpaing est tenu à l'unité (10 au m²), la plaque au m²
+    // Pièce de stock : lignes en unité de stock (T1223a, lot 10) : parpaing à l'unité, plaque au m²
     await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(motifQuantite(depart.parpaing + 1000, 'u'));
     await expect(await quantiteEnStock(page, depot, STOCK.PLAQUE.libelle)).toContainText(motifQuantite(depart.plaque + 40, 'm2', 2));
   });
@@ -44,7 +44,7 @@ test.describe.serial('Stock : entrée, transfert et sortie d’un dépôt', { ta
   test('Transfert du dépôt vers un chantier qui consomme', async () => {
     await pieceStockValidee(page, 'S_TRANSFERT', {
       objet: `Transfert e2e ${s}`, lieux: { 'Origine (vide : entrée)': depot.code, 'Destination (vide : sortie)': STOCK.CHANTIER },
-      lignes: [{ ...STOCK.PARPAING, qte: '30' }],
+      lignes: [{ ...STOCK.PARPAING, qte: '300' }],
     });
     await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(motifQuantite(depart.parpaing + 700, 'u'));
   });
@@ -52,7 +52,7 @@ test.describe.serial('Stock : entrée, transfert et sortie d’un dépôt', { ta
   test('Sortie de stock du dépôt', async () => {
     await pieceStockValidee(page, 'S_SORTIE', {
       objet: `Sortie e2e ${s}`, lieux: { Origine: depot.code },
-      lignes: [{ ...STOCK.PARPAING, qte: '10' }, { ...STOCK.PLAQUE, qte: '15' }],
+      lignes: [{ ...STOCK.PARPAING, qte: '100' }, { ...STOCK.PLAQUE, qte: '15' }],
     });
     await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(motifQuantite(depart.parpaing + 600, 'u'));
     await expect(await quantiteEnStock(page, depot, STOCK.PLAQUE.libelle)).toContainText(motifQuantite(depart.plaque + 25, 'm2', 2));

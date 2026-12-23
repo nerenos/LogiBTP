@@ -67,7 +67,8 @@ export const dateFr = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)
 export async function choisirDansCombo(page: Page, combo: Locator, option: string | RegExp, saisie?: string) {
   await combo.click();
   if (saisie !== undefined) await combo.fill(saisie);
-  await page.getByRole('option', { name: option, exact: typeof option === 'string' ? true : undefined }).first().click();
+  // Option cherchée dans la liste déroulante du combo : les barres du planning sont aussi des « option ».
+  await page.locator('.liste-deroulante').getByRole('option', { name: option, exact: typeof option === 'string' ? true : undefined }).first().click();
 }
 
 // ------------------------------------------------------------------ page du planning

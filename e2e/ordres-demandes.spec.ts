@@ -46,7 +46,7 @@ test.describe.serial('Ordres : demandes sans devis', { tag: TAG_API }, () => {
   test('Préparation : dépôt approvisionné en parpaings', async () => {
     depot = await depotE2e(page, 'Dépôt e2e demandes');
     depart = await quantiteDepot(page, depot, STOCK.PARPAING.code);
-    await pieceStockValidee(page, 'S_ENTREE', { objet: `Entrée demandes e2e ${s}`, lieux: { Destination: depot.code }, lignes: [{ ...STOCK.PARPAING, qte: '100' }] });
+    await pieceStockValidee(page, 'S_ENTREE', { objet: `Entrée demandes e2e ${s}`, lieux: { Destination: depot.code }, lignes: [{ ...STOCK.PARPAING, qte: '1000' }] });
   });
 
   test('Demande d’approvisionnement saisie sur le chantier, prise en charge', async () => {

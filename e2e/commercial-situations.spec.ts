@@ -43,9 +43,10 @@ test.describe.serial('Cycle commercial : commande, situations et factures d’av
     await page.getByRole('button', { name: /Nouvelle situation$/ }).click();
     await attendreMessage(page, /Situation ST\d{4}-\d+ créé/);
     await attendreDocument(page);
-    await onglet(page, 'Lignes');
     // N° de situation donné à la validation seulement (T1223a, lot 6) : provisoire en brouillon, suivant ensuite.
+    // Bloc d'avancement sous les totaux : onglet Entête.
     await expect(page.getByText(/situation n° provisoire/)).toBeVisible();
+    await onglet(page, 'Lignes');
     await saisirCellule(page, ligneGrille(page, ligne.libelle), '% cumul', pourcent);
     await enregistrer(page);
     await valider(page);
@@ -78,7 +79,10 @@ test.describe.serial('Cycle commercial : commande, situations et factures d’av
     await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeEnabled();
     await attendreTotalHt(page, '400,00');
     // Le tiers d'un document transformé ne change plus
-    await expect(page.getByRole('combobox', { name: /le tiers ne change plus/ })).toHaveValue(TIERS.CLIENT);
+    const tiers = page.getByRole('group', { name: 'Annuaire du document' }).getByRole('combobox', { name: /Rechercher un tiers/ });
+    await expect(tiers).toHaveValue(TIERS.CLIENT);
+    await expect(tiers).toBeDisabled();
+    await expect(tiers).toHaveAttribute('title', /le tiers ne change plus/);
   });
 
   test('Complétion des informations de la commande', async () => {
@@ -238,9 +242,6 @@ test.describe.serial('Cycle commercial : remise de pied, retenue de garantie et 
 
   /** Facture de la situation ouverte : retenue visible en brouillon, rappelée par la fenêtre de validation. */
   async function facturer(totalHt: string, retenue: string, net: string) {
-    // Situation validée rechargée : le menu d'actions repart d'une page neuve.
-    await page.reload();
-    await attendreDocument(page);
     await transformer(page, /Facture d'avancement/);
     await attendreMessage(page, 'Facture d\'avancement créé');
     await attendreTotalHt(page, totalHt);

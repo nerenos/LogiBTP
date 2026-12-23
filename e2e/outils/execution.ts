@@ -69,7 +69,7 @@ export async function vendre(page: Page, { objet, chantier, lignes, articles = [
 /** Ordre d'exécution lancé depuis l'onglet Gestion de la fiche du marché (commandes du marché reprises). */
 export async function lancerOrdreExecution(page: Page, marcheId: number) {
   await page.goto(`/fiche/marche/${marcheId}`);
-  await page.getByRole('navigation').getByRole('button', { name: 'Gestion', exact: true }).click();
+  await page.getByRole('tab', { name: 'Gestion', exact: true }).click();
   await page.getByRole('button', { name: /Ordre d'exécution$/ }).click();
   await attendreMessage(page, /Ordre d'exécution OE\d{4}-\d+ créé/);
   await attendreDocument(page);
