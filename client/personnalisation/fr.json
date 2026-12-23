@@ -1090,6 +1090,7 @@
         "forcer": "Déverrouiller",
         "confirmer": "Déverrouiller le document ? Les modifications non enregistrées de {{utilisateur}} seront perdues.",
         "deverrouille": "Document déverrouillé",
+        "recharge": "Document modifié par {{utilisateur}} pendant la lecture seule : rechargé",
         "ouvert_html": "Document ouvert en modification par <b>{{utilisateur}}</b> depuis le {{depuis}}"
       },
       "arc_titre": "ARC {{numero}}",
@@ -1247,6 +1248,11 @@
         "attribue": "Numéro {{numero}} attribué"
       },
       "restes_indisponibles": "Restes à solder indisponibles : {{message}}",
+      "conflit": {
+        "titre": "Document modifié entre-temps",
+        "message": "{{message}}\n\nVotre saisie est gardée sur ce poste. Comparer votre saisie avec la version du serveur et les fusionner ?",
+        "fusionner": "Comparer et fusionner"
+      },
       "receptions": {
         "a_recevoir_un": "{{nombre}} ligne à recevoir",
         "a_recevoir_autre": "{{nombre}} lignes à recevoir",

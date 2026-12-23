@@ -22,7 +22,7 @@
 | 10 | Unité et prix des lignes d'achat et de stock | cœur (client) | — | FAIT (23/12/2026) |
 | 11 | Commande d'achat : reçu, reste, dépassement, confirmation de validation | cœur | 2 | FAIT (23/12/2026) |
 | 12 | Marge nette : postes de pied et « non calculable » | cœur (règle répliquée) | — | FAIT (23/12/2026) |
-| 13 | Conflit de saisie : rechargement au verrou, fusion en ligne | cœur (client) | — | À FAIRE |
+| 13 | Conflit de saisie : rechargement au verrou, fusion en ligne | cœur (client) | — | FAIT (23/12/2026) |
 | 14 | Facturation : pièce créée au bon moment, contrôle FE sans 500, Répartir, devis copié | cœur | — | À FAIRE |
 | 15 | Terrain, préparateur des testeurs, e2e et documentation | cœur, scripts | 1 à 14 | À FAIRE |
 
@@ -272,7 +272,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
 - **Critère de fin** : `npm test`, `npm run exporter-resultats`, `dotnet test LogiBTP.slnx` verts ; `revue-parite` sans
   écart.
 
-## Lot 13 : conflit de saisie (cœur, client)
+## Lot 13 : conflit de saisie (cœur, client) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `client/src/app/pages/document.js` (`prendreVerrou` `:423-449`, enregistrement `:985-1000`),
@@ -285,6 +285,8 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
     ligne, et le message propose « Comparer et fusionner » (`/fusion/document/:id`).
 - **Critère de fin** : `npm test --workspace client` vert ; cas : verrou repris sur une version plus récente →
   rechargement ; 409 en ligne → attente en conflit et lien de fusion.
+- Réalisé : décision du rechargement testée (`verrouARecharger`, `client/test/verrou-conflit.test.js`) ; le 409 en
+  ligne (`garderEnConflit`) passe par les méthodes privées de la page : pas de test unitaire, à couvrir en e2e.
 
 ## Lot 14 : facturation, règlements et devis copié (cœur)
 

@@ -209,6 +209,20 @@ const versSaisie = (d) => ({
   zones: d.zones ?? {},
 });
 
+
+/**
+ * Verrou repris après une lecture seule (« Réessayer », battement) : faut-il recharger la pièce ? Oui si le verrou est
+ * obtenu, qu'un autre le tenait juste avant, que la saisie n'est pas gardée sur ce poste et que la version du serveur
+ * a changé (T1223a, lot 13, Q25). Version illisible : non (la saisie reste protégée par le contrôle de version).
+ */
+export async function verrouARecharger({ avant, reponse, attente, versionLocale, lireVersion }) {
+  if (!avant || !reponse?.ok || attente) return false;
+  try {
+    return (await lireVersion()) !== versionLocale;
+  } catch {
+    return false;
+  }
+}
 export class PageDocument extends PageBase {
   icone = icone('document_btp_page');
 
@@ -426,6 +440,7 @@ export class PageDocument extends PageBase {
     this.jeton ??= crypto.randomUUID();
     const id = this.editeur.saisie.document.ent_id;
     clearInterval(this.battement);
+    const bloqueAvant = this.bloque;
     // Serveur injoignable : saisie permise (enregistrée sur ce poste), verrou repris au retour de l'API.
     let r;
     try {
@@ -436,6 +451,17 @@ export class PageDocument extends PageBase {
     }
     this.verrouAReprendre = r === null;
     this.verrouDetenu = r?.ok ? id : null;
+    // Verrou obtenu après une lecture seule : la pièce a pu changer entre-temps ; rechargée avant la saisie (T1223a, lot 13).
+    const recharge = await verrouARecharger({
+      avant: bloqueAvant, reponse: r, attente: this.attente, versionLocale: this.editeur.saisie.document.ent_version,
+      lireVersion: async () => (await api.document(id)).document.ent_version,
+    });
+    if (recharge) {
+      this.bloque = null;
+      await this.chargerDocument(id);
+      this.app.message(texte('document_btp.page.verrou.recharge', { utilisateur: bloqueAvant.utilisateur }), 'info');
+      return;
+    }
     this.#etatVerrou(r && !r.ok ? r.verrou : null);
     // Battement : dernière activité (information pour l'administrateur) ; détecte un déverrouillage forcé.
     this.battement = setInterval(() => {
@@ -1004,6 +1030,8 @@ export class PageDocument extends PageBase {
       if (estHorsLigne(e)) { await this.#enregistrerSurPoste(envoi); return; }
       // Saisie hors ligne refusée (version du serveur changée) : gardée sur ce poste, à fusionner (/fusion/document/:id).
       if (this.attente && e.statut === 409) { this.attente = await marquerAttente(compte, id, { etat: ETAT_ATTENTE.CONFLIT, erreur: e.message }); this.rafraichir(); }
+      // Même refus en ligne (T1223a, lot 13) : la saisie est gardée sur ce poste, en conflit, et la fusion proposée.
+      else if (e.statut === 409) { await this.garderEnConflit(envoi, e); return; }
       throw e;
     }
     // Saisie hors ligne de ce document : remplacée par cet enregistrement.
@@ -1020,6 +1048,24 @@ export class PageDocument extends PageBase {
     this.app.publier(SUJET_FENETRE.ENREGISTRE, { type: rep.document.document.ent_tyd_id, ids: [rep.document.document.ent_id] });
     this.app.message(rep.ecarts.length ? texte('document_btp.page.enregistre_ecarts', { nombre: rep.ecarts.length }) : texte('document_btp.page.enregistre', { version: rep.document.document.ent_version }),
       rep.ecarts.length ? 'avertissement' : 'succes');
+  }
+
+  /**
+   * Enregistrement refusé en ligne (409 : document modifié entre-temps, T1223a lot 13, Q25) : la saisie est gardée sur
+   * ce poste en conflit (comme une saisie hors ligne refusée) ; « Comparer et fusionner » ouvre la fusion.
+   */
+  async garderEnConflit(envoi, erreur) {
+    const compte = this.app.utilisateur();
+    const id = this.editeur.saisie.document.ent_id;
+    await ecrireAttente(this.#entreeAttente(envoi));
+    this.attente = await marquerAttente(compte, id, { etat: ETAT_ATTENTE.CONFLIT, erreur: erreur.message });
+    this.marque = this.editeur.magasin.pile.at(-1);
+    this.rafraichir();
+    this.app.publier(SUJET_ATTENTE, {});
+    if (await confirmer(texte('document_btp.page.conflit.message', { message: erreur.message }),
+      { titre: texte('document_btp.page.conflit.titre'), ok: texte('document_btp.page.conflit.fusionner') })) {
+      this.app.naviguer(urlAttente({ etat: ETAT_ATTENTE.CONFLIT, id_local: id }));
+    }
   }
 
   /** Réponse de l'enregistrement appliquée à l'éditeur ; `identiteSeule` : l'entête saisi depuis l'envoi est gardé. */
