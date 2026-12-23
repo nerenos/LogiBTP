@@ -10,7 +10,8 @@ const { confirmer } = await import('@logibtp/socle/ui');
 const { api } = await import('../src/app/api.js');
 const { PageDocument } = await import('../src/app/pages/document.js');
 const { saisieDepuisAdresse } = await import('../src/app/crm/crm.js');
-const { urlDemandeValidation } = await import('../src/app/documents/demande-validation.js');
+const { urlDemandeValidation, proposerDemandeApresRefus } = await import('../src/app/documents/demande-validation.js');
+const { ERREUR_RECEPTION } = await import('../src/app/codes.js');
 
 const TYPE = { tyd_code: 'V_DEVIS', tyd_famille: 'V', tyd_libelle: 'Devis' };
 const DOCUMENT = { ent_id: 12, ent_groupe_id: 10, ent_numero: 'DV2026-00012', ent_srv_id: 3, ent_precision_montant: 2 };
@@ -192,6 +193,25 @@ describe('transformer un brouillon (T1223a, lot 8)', () => {
     const q = brouillon({ crm: false });
     await q.transformer();
     expect(q.app.message).toHaveBeenCalledWith(texte('document_btp.page.transformer_brouillon.sans_droit', { type: 'Devis' }), 'avertissement');
+    expect(confirmer).not.toHaveBeenCalled();
+  });
+});
+
+describe('réception au-delà de la commande (T1223c, lot 6)', () => {
+  const refus = { code: ERREUR_RECEPTION.DEPASSEE_MAGASINIER, message: 'Réception au-delà de la commande' };
+  const piece = { document: DOCUMENT, type: TYPE, totalHt: '10' };
+  beforeEach(() => confirmer.mockClear());
+
+  it('propose la demande préremplie', async () => {
+    const { app } = page();
+    expect(await proposerDemandeApresRefus(app, refus, piece)).toBe(true);
+    expect(confirmer).toHaveBeenCalledOnce();
+    expect(app.naviguer).toHaveBeenCalledWith(expect.stringContaining('/crm/note/nouveau'), { nouvelleFenetre: true });
+  });
+
+  it('laisse un autre refus, ou un compte sans CRM, à l’affichage de l’erreur', async () => {
+    expect(await proposerDemandeApresRefus(page().app, { code: 'ACCES_REFUSE' }, piece)).toBe(false);
+    expect(await proposerDemandeApresRefus(page({ crm: false }).app, refus, piece)).toBe(false);
     expect(confirmer).not.toHaveBeenCalled();
   });
 });

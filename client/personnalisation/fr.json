@@ -1233,7 +1233,9 @@
         "objet": "Validation demandée : {{type}} {{numero}}, {{montant}} € HT",
         "enregistrer": "Le document doit d'abord être enregistré. Enregistrer puis demander la validation ?",
         "hors_ligne": "Serveur injoignable : la validation pourra être demandée à son retour",
-        "sans_droit": "Vous n'avez pas le droit de valider ce type de document"
+        "sans_droit": "Vous n'avez pas le droit de valider ce type de document",
+        "apres_refus": "{{refus}}. Préparer la demande de validation ?",
+        "demander": "Demander la validation"
       },
       "transformer_brouillon": {
         "valider": "Seul un document validé peut être transformé : validez-le d'abord",
@@ -9724,6 +9726,7 @@
     "PREFERENCE_CLE": "Clé de préférence invalide (minuscules, chiffres, « _ . - », 60 caractères au plus).",
     "PREFERENCE_VALEUR": "La préférence doit être un objet JSON.",
     "PV_AFFICHE_FIXE": "Le PV affiché fixe est réservé aux lignes de prix",
+    "RECEPTION_DEPASSEE_MAGASINIER": "Réception au-delà de la commande : demandez la validation",
     "REL_LIE": "Relevé introuvable ou lié à un événement ou à un ordre",
     "REL_MATERIEL": "Matériel obligatoire",
     "RENTABILITE_COEF": "Un coefficient de frais généraux est strictement positif",

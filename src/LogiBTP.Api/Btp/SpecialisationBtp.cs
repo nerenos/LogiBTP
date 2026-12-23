@@ -121,6 +121,43 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         return res;
     }
 
+    /// <summary>Actions du magasinier sur les pièces de stock.</summary>
+    private static readonly string[] MagasinierStock = [ActionsDroits.Consulter, ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Valider];
+
+    /// <summary>
+    /// Magasinier, membre d'un service LOGISTIQUE (campagne T1223c, lot 6, Q1 a et Q2 a) : quel que soit son profil,
+    /// consulte, crée, modifie et valide les pièces de stock et valide les bons de réception (sans dépassement de la
+    /// commande, <see cref="RefuserReceptionDepasseeAsync"/>).
+    /// </summary>
+    public override async Task<IReadOnlyCollection<string>> ActionsAccordeesAsync(Utilisateur u, TypeDocument type, CancellationToken ct)
+    {
+        string[] actions = type.TydFamille == FamillesDocument.Stock ? MagasinierStock
+            : type.TydCode == TypesDocument.AReception ? [ActionsDroits.Valider] : [];
+        if (actions.Length == 0 || Http?.HttpContext?.RequestServices.GetService<LogiBtpContext>() is not { } db) return [];
+        return await SpecialisationStockBtp.MagasinierAsync(db.Database, u.Code, ct) ? actions : [];
+    }
+
+    /// <summary>
+    /// Bon de réception validé au seul titre de magasinier (Q2 a) et dépassant la commande, même calcul que
+    /// l'avertissement <see cref="AvertissementsGestion.ReceptionDepassee"/> : 403, la validation se demande. Un profil
+    /// qui valide les réceptions n'est pas concerné.
+    /// </summary>
+    private static async Task RefuserReceptionDepasseeAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentCompletBtp document, TypeDocument type,
+        CancellationToken ct)
+    {
+        if (type.TydCode != TypesDocument.AReception || Http?.HttpContext is not { } http) return;
+        var u = Utilisateur.Depuis(http);
+        var parProfil = http.RequestServices.GetService<IDroits>() is { } droits
+            ? await droits.AutoriseAsync(u, FamillesDocument.NoeudDroits(type.TydFamille, type.TydCode), ActionsDroits.Valider, ct)
+            : await db.DroitsDocument.AnyAsync(d => d.DrtProfil == u.Profil && d.DrtTydId == type.TydId && d.DrtAction == ActionsDroits.Valider, ct);
+        if (parProfil) return;
+        var depassements = new List<MessageCalcul>();
+        await AvertirReceptionDepasseeAsync(db, document, type, depassements, ct);
+        if (depassements.Count > 0)
+            throw new ExceptionMetier(StatusCodes.Status403Forbidden, ErreursReception.DepasseeMagasinier,
+                "Réception au-delà de la commande : demandez la validation", depassements);
+    }
+
     /// <summary>
     /// Nature obligatoire sur les lignes de prix (éléments, ouvrages et composantes), hors écart d'arrondi : exigée à la
     /// validation. Réplique de controlesValidation (client/src/calcul/controles-btp.js).
@@ -140,6 +177,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     {
         // Unités des lignes transformées et des articles gérés en stock (garde-fou, lot 0 du module Rentabilité).
         await UnitesLignesBtp.ControlerAsync(db, document, type, erreurs, ct);
+        await RefuserReceptionDepasseeAsync(db, document, type, ct);
         if (type.TydFamille == "E")
         {
             await ControlerOrdreAsync(db, document, erreurs, ct);

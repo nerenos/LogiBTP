@@ -15,7 +15,7 @@
 | 3 | Situation : déjà facturé et reste au net HT (règle répliquée) | `modules/document` | — | FAIT (23/12/2026) |
 | 4 | Libellés du cycle par famille (« Validé par le tiers ») | `modules/document` | 3 | FAIT (23/12/2026) |
 | 5 | Notifications d'un élément marquées traitées | `modules/notification` | — | FAIT (23/12/2026) |
-| 6 | Magasinier : pièces de stock et bon de réception | cœur (serveur) | 2 | À FAIRE |
+| 6 | Magasinier : pièces de stock et bon de réception | cœur (serveur) | 2 | FAIT (23/12/2026) |
 | 7 | Retenue de garantie : TTC net, visible en brouillon | cœur (serveur) | — | À FAIRE |
 | 8 | Validation des pièces d'avancement : fenêtre de contrôle ; statut annoncé | cœur (client) | 3, 7 | À FAIRE |
 | 9 | Règlements : retenue non exigible, libellés, dates | cœur (client) | — | À FAIRE |
@@ -151,7 +151,7 @@ n'expose pas le reste dû.
   magasinier → refusé comme avant ; réception sans dépassement validée par la magasinière ; avec dépassement → code de
   refus ; parité des codes.
 - **Critère de fin** : `npm test` et `dotnet test LogiBTP.slnx` verts.
-- **Statut** : À FAIRE.
+- **Statut** : FAIT (23/12/2026).
 
 ## Lot 7 : retenue de garantie, TTC net et visible en brouillon (cœur, serveur)
 

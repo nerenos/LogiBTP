@@ -276,7 +276,7 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
   tiers ou du marché demanderait de revoir la création (non reproduit tel quel : facture 1838).
 - [ ] Q26 (3) : solde client (dû, échu, retenues) dans l'entête de la fiche client et du marché.
 - [ ] Q3 a : partir d'une situation en brouillon (non retenu ; avertissement seulement).
-- [ ] Q8 : validation seule du bon de réception par le magasinier quand il ne dépasse pas la commande.
+- [x] Q8 : validation seule du bon de réception par le magasinier quand il ne dépasse pas la commande (fait, T1223c lot 6).
 - [ ] Q11 : marges visibles des profils SAISIE (décision de paramétrage).
 - [ ] Q13 : lister les comptes ayant VALIDER sur un type pour proposer un valideur sans responsable de service.
 - [ ] Q15 : notifier le salarié planifié.
@@ -299,6 +299,9 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
 - Situation (lot 3) : « Déjà facturé / Reste à facturer » ne répartit que les postes de pied HT en % ou coefficient ; un
   poste HT en montant sans avancement (révision de prix…) n'entre pas dans le rapport. L'infobulle « avant remise de
   pied » reste à contrôler à l'écran (e2e du lot 19).
+- Magasinier (lot 6) : un profil sans écriture sur les documents n'a que la création, la saisie et la validation des
+  pièces de stock, la validation des réceptions et le comptoir ; transformer une commande en réception, supprimer ou
+  dévalider restent soumis au profil. À contrôler à l'écran (boutons, refus de réception en excédent) au lot 19.
 
 ## Interface
 

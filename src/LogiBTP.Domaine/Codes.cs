@@ -105,6 +105,13 @@ public static class TypesNote
     public const string Validation = "VALIDATION";
 }
 
+/// <summary>Refus de la réception fournisseur (campagne T1223c, lot 6).</summary>
+public static class ErreursReception
+{
+    /// <summary>Magasinier sans le droit de profil : réception au-delà de la commande, validation à demander.</summary>
+    public const string DepasseeMagasinier = "RECEPTION_DEPASSEE_MAGASINIER";
+}
+
 /// <summary>Codes des avertissements de gestion du cœur à la validation d'une pièce (non bloquants).</summary>
 
 public static class AvertissementsGestion

@@ -1,0 +1,232 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using LogiBTP.Api.Btp;
+using LogiBTP.Documents;
+using LogiBTP.Documents.Web;
+using LogiBTP.Domaine;
+using LogiBTP.Droits.Web;
+using LogiBTP.Socle;
+using LogiBTP.Socle.Donnees;
+using LogiBTP.Socle.Web;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Npgsql;
+using Xunit;
+
+namespace LogiBTP.Calcul.Tests;
+
+/// <summary>
+/// Droits du magasinier (campagne T1223c, lot 6) contre la base LOGIBTP_TEST_PG, avec les vraies routes et le contrôle des
+/// droits : profil SAISIE et profil sans aucune écriture, magasiniers ou non. Données d'essai préfixées ZZMAG, supprimées à
+/// la fin ; sans variable d'environnement, les cas ne font rien.
+/// </summary>
+public sealed class MagasinierBaseTests : IAsyncLifetime
+{
+    private static readonly string? Connexion = Environment.GetEnvironmentVariable("LOGIBTP_TEST_PG");
+    private const string Magasiniere = "zzmag_saisie", Lectrice = "zzmag_lecture", Comptable = "zzmag_autre";
+    private const string Saisie = "SAISIE", Lecture = "ZZMAGLECT";
+    private const string Profil = "X-Essai-Profil", Compte = "X-Essai-Compte";
+
+    private WebApplication? _app;
+    private readonly HttpClient _http = new();
+    private readonly List<long> _crees = [];
+    private int _depot, _chantier;
+    private long _article;
+
+    public async Task InitializeAsync()
+    {
+        if (Connexion is null) return;
+        await NettoyerAsync();
+        await ExecuterAsync($"""
+            INSERT INTO profil (pro_code, pro_libelle) VALUES ('{Lecture}', 'Essai lecture');
+            INSERT INTO droit_profil (dpr_pro_id, dpr_noeud, dpr_actions)
+              SELECT pro_id, n, '{LectureSeule}'::jsonb FROM profil, unnest(ARRAY['documents','stock']) n WHERE pro_code = '{Lecture}';
+            INSERT INTO service (srv_code, srv_libelle, srv_nature) VALUES ('ZZMAG', 'Essai magasin', 'LOGISTIQUE');
+            INSERT INTO individu (ind_nom, ind_utilisateur) VALUES ('{Magasiniere}', '{Magasiniere}'), ('{Lectrice}', '{Lectrice}'), ('{Comptable}', '{Comptable}');
+            INSERT INTO service_membre (sme_srv_id, sme_ind_id)
+              SELECT s.srv_id, i.ind_id FROM service s, individu i WHERE s.srv_code = 'ZZMAG' AND i.ind_utilisateur IN ('{Magasiniere}', '{Lectrice}')
+            """);
+        _depot = await ScalaireAsync<int>("SELECT cha_id FROM chantier WHERE cha_depot ORDER BY cha_id LIMIT 1");
+        _chantier = await ScalaireAsync<int>("SELECT cha_id FROM chantier WHERE cha_id <> @d AND cha_statut = 'OUVERT' ORDER BY cha_id LIMIT 1", ("d", _depot));
+        _article = await ScalaireAsync<long>("SELECT ele_id FROM element WHERE ele_gestion = 'STOCK' AND ele_unt_stock IS NOT NULL ORDER BY ele_id LIMIT 1");
+
+        var b = WebApplication.CreateSlimBuilder();
+        b.WebHost.UseUrls("http://127.0.0.1:0");
+        b.Logging.ClearProviders();
+        b.Services.AddSingleton(new SocieteCourante(null, "Essai", Connexion));
+        b.Services.AddUniteEcriture();
+        void Base(IServiceProvider sp, DbContextOptionsBuilder o) => o.ConfigurerBase(sp).UseSnakeCaseNamingConvention();
+        b.Services.AddDbContext<LogiBtpContext>(Base);
+        b.Services.ConfigureHttpJsonOptions(o =>
+        {
+            o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
+            o.SerializerOptions.NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString;
+        });
+        b.Services.AddModuleDocument<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp, LogiBtpContext, SpecialisationBtp>();
+        b.Services.AddScoped<ModulesSociete>();
+        b.Services.AddModuleDroits<SpecialisationDroitsBtp>(Base);
+        var app = b.Build();
+        SpecialisationBtp.Http = app.Services.GetRequiredService<IHttpContextAccessor>();
+        app.UseErreursMetier();
+        app.UseRouting();
+        app.Use(async (http, suite) =>
+        {
+            Utilisateur.Poser(http, new Utilisateur(http.Request.Headers[Compte].ToString(), http.Request.Headers[Profil].ToString()));
+            await suite(http);
+        });
+        app.UseDroits();
+        var api = app.MapGroup("/api");
+        api.MapModuleDocument<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp>();
+        api.MapMagasinStock();
+        await app.StartAsync();
+        _app = app;
+        _http.BaseAddress = new Uri(app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First());
+    }
+
+    private const string LectureSeule = """{"CONSULTER":"TOUT"}""";
+
+    public async Task DisposeAsync()
+    {
+        _http.Dispose();
+        if (_app is null) return;
+        await _app.StopAsync();
+        await _app.DisposeAsync();
+        await NettoyerAsync();
+    }
+
+    private async Task NettoyerAsync()
+    {
+        foreach (var id in _crees.AsEnumerable().Reverse())
+        {
+            try
+            {
+                await ExecuterAsync($"DELETE FROM stk_mouvement WHERE mvt_ent_id = {id}; DELETE FROM document_lien WHERE lie_source_ent_id = {id} OR lie_cible_ent_id = {id}; DELETE FROM document WHERE ent_id = {id}");
+            }
+            catch (PostgresException) { /* pièce liée à un compteur ou un suivi : laissée */ }
+        }
+        await ExecuterAsync($"""
+            DELETE FROM service_membre WHERE sme_srv_id IN (SELECT srv_id FROM service WHERE srv_code = 'ZZMAG');
+            DELETE FROM service WHERE srv_code = 'ZZMAG';
+            DELETE FROM individu WHERE ind_utilisateur IN ('{Magasiniere}', '{Lectrice}', '{Comptable}');
+            DELETE FROM droit_profil WHERE dpr_pro_id IN (SELECT pro_id FROM profil WHERE pro_code = '{Lecture}');
+            DELETE FROM profil WHERE pro_code = '{Lecture}'
+            """);
+    }
+
+    private static async Task ExecuterAsync(string sql)
+    {
+        await using var c = new NpgsqlConnection(Connexion);
+        await c.OpenAsync();
+        await using var k = new NpgsqlCommand(sql, c);
+        await k.ExecuteNonQueryAsync();
+    }
+
+    private static async Task<T> ScalaireAsync<T>(string sql, params (string Nom, object Valeur)[] p)
+    {
+        await using var c = new NpgsqlConnection(Connexion);
+        await c.OpenAsync();
+        await using var k = new NpgsqlCommand(sql, c);
+        foreach (var (n, v) in p) k.Parameters.AddWithValue(n, v);
+        return (T)(await k.ExecuteScalarAsync())!;
+    }
+
+    private async Task<(int Statut, JsonNode? Corps)> EnvoyerAsync(string compte, string profil, HttpMethod methode, string chemin, object? corps = null)
+    {
+        using var m = new HttpRequestMessage(methode, chemin);
+        m.Headers.Add(Compte, compte);
+        m.Headers.Add(Profil, profil);
+        if (corps is not null) m.Content = JsonContent.Create(corps);
+        using var r = await _http.SendAsync(m);
+        var t = await r.Content.ReadAsStringAsync();
+        return ((int)r.StatusCode, t.Length > 0 ? JsonNode.Parse(t) : null);
+    }
+
+    private Task<int> TypeAsync(string code) => ScalaireAsync<int>("SELECT tyd_id FROM type_document WHERE tyd_code = @c", ("c", code));
+
+    private object Sortie() => new { lieu = _depot, chantier = _chantier, lignes = new[] { new { ele = _article, quantite = 1m } } };
+
+    private async Task<long> CreerAsync(string compte, string profil, string type, int attendu = 201)
+    {
+        var (statut, corps) = await EnvoyerAsync(compte, profil, HttpMethod.Post, "/api/documents", new { ent_tyd_id = await TypeAsync(type) });
+        Assert.True(statut == attendu, $"{compte} {type} : HTTP {statut} {corps}");
+        if (statut != 201) return 0;
+        var id = corps!["document"]!["ent_id"]!.GetValue<long>();
+        _crees.Add(id);
+        return id;
+    }
+
+    [Theory]
+    [InlineData(Magasiniere, Saisie)]
+    [InlineData(Lectrice, Lecture)]
+    public async Task Magasinier_cree_et_valide_les_pieces_de_stock(string compte, string profil)
+    {
+        if (Connexion is null) return;
+        await CreerAsync(compte, profil, TypesDocument.SSortie);
+        var (statut, corps) = await EnvoyerAsync(compte, profil, HttpMethod.Post, "/api/stock/magasin/sorties", Sortie());
+        Assert.True(statut == 200, $"HTTP {statut} {corps}");
+        _crees.Add(corps!.AsArray()[0]!["ent_id"]!.GetValue<long>());
+    }
+
+    [Fact]
+    public async Task Hors_magasin_les_droits_du_profil_sont_inchanges()
+    {
+        if (Connexion is null) return;
+        await CreerAsync(Comptable, Saisie, TypesDocument.SSortie, 403);
+        var (statut, _) = await EnvoyerAsync(Comptable, Saisie, HttpMethod.Post, "/api/stock/magasin/sorties", Sortie());
+        Assert.Equal(403, statut);
+        await CreerAsync(Comptable, Lecture, TypesDocument.SSortie, 403);
+        // Magasinier sans écriture : rien sur les ventes.
+        await CreerAsync(Lectrice, Lecture, TypesDocument.VDevis, 403);
+    }
+
+    /// <summary>Commande fournisseur de 10 validée par l'administrateur, puis réception transformée de la quantité donnée.</summary>
+    private async Task<(long Id, long Version)> ReceptionAsync(decimal quantite)
+    {
+        const string admin = "zzmag_admin";
+        var commande = await CreerAsync(admin, Profils.Admin, TypesDocument.ACommande);
+        await ExecuterAsync($"""
+            UPDATE document SET ent_tiers_id = (SELECT per_id FROM personne ORDER BY per_id LIMIT 1), ent_chantier_id = {_chantier} WHERE ent_id = {commande};
+            INSERT INTO document_ligne (lig_ent_id, lig_ordre, lig_tyl_id, lig_code, lig_libelle_html, lig_qte, lig_qte_vendue, lig_unt_code, lig_pa, lig_nat_id, lig_tva_id, lig_type_prix)
+              SELECT {commande}, 1, {TL.Element}, 'ZZMAG', 'Essai', 10, 10, ele_unt_stock, 5, ele_nat_id, (SELECT ttv_id FROM taux_tva WHERE ttv_actif AND ttv_categorie = 'N' ORDER BY ttv_defaut DESC, ttv_id LIMIT 1), 'V' FROM element WHERE ele_id = {_article}
+            """);
+        var (_, c) = await EnvoyerAsync(admin, Profils.Admin, HttpMethod.Get, $"/api/documents/{commande}");
+        var (s, v) = await EnvoyerAsync(admin, Profils.Admin, HttpMethod.Post, $"/api/documents/{commande}/valider", new { ent_version = c!["document"]!["ent_version"]!.GetValue<long>() });
+        Assert.True(s == 200, $"commande : HTTP {s} {v}");
+        var ligne = await ScalaireAsync<long>("SELECT lig_id FROM document_ligne WHERE lig_ent_id = @e AND lig_code = 'ZZMAG'", ("e", commande));
+        var (st, r) = await EnvoyerAsync(Magasiniere, Saisie, HttpMethod.Post, $"/api/documents/{commande}/transformer",
+            new { cible_tyd_id = await TypeAsync(TypesDocument.AReception), lignes = new[] { new { lig_id = ligne, qte = quantite } } });
+        Assert.True(st is 200 or 201, $"transformation : HTTP {st} {r}");
+        var id = await ScalaireAsync<long>("SELECT max(lie_cible_ent_id) FROM document_lien WHERE lie_source_ent_id = @e", ("e", commande));
+        _crees.Add(id);
+        return (id, await ScalaireAsync<long>("SELECT ent_version::bigint FROM document WHERE ent_id = @e", ("e", id)));
+    }
+
+    [Fact]
+    public async Task Reception_sans_depassement_validee_par_la_magasiniere()
+    {
+        if (Connexion is null) return;
+        var (id, version) = await ReceptionAsync(10);
+        var (statut, corps) = await EnvoyerAsync(Magasiniere, Saisie, HttpMethod.Post, $"/api/documents/{id}/valider", new { ent_version = version });
+        Assert.True(statut == 200, $"HTTP {statut} {corps}");
+    }
+
+    [Fact]
+    public async Task Reception_au_dela_de_la_commande_refusee_au_magasinier_seul()
+    {
+        if (Connexion is null) return;
+        var (id, version) = await ReceptionAsync(14);
+        var (statut, corps) = await EnvoyerAsync(Magasiniere, Saisie, HttpMethod.Post, $"/api/documents/{id}/valider", new { ent_version = version });
+        Assert.True(statut == 403, $"HTTP {statut} {corps}");
+        Assert.Equal(ErreursReception.DepasseeMagasinier, corps!["code"]!.GetValue<string>());
+        // Profil qui valide les réceptions : non concerné.
+        (statut, corps) = await EnvoyerAsync("zzmag_admin", Profils.Admin, HttpMethod.Post, $"/api/documents/{id}/valider", new { ent_version = version });
+        Assert.True(statut == 200, $"HTTP {statut} {corps}");
+    }
+}

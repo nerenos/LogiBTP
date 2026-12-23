@@ -123,6 +123,11 @@ export const TYPE_NOTE = Object.freeze({
   VALIDATION: 'VALIDATION',
 });
 
+/** Refus de la réception fournisseur (campagne T1223c, lot 6). */
+export const ERREUR_RECEPTION = Object.freeze({
+  DEPASSEE_MAGASINIER: 'RECEPTION_DEPASSEE_MAGASINIER',
+});
+
 /** Avertissements de gestion du cœur à la validation d'une pièce (non bloquants). */
 export const AVERTISSEMENT_GESTION = Object.freeze({
   TVA_NON_AUTOLIQUEE: 'TVA_NON_AUTOLIQUEE',

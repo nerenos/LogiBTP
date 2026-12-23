@@ -26,7 +26,7 @@ import { proposerMarche } from '../structure/marche-commande.js';
 import { transformerDocument } from '../documents/transformation.js';
 import { confirmerAvertissements, resumeValidationAchat } from '../documents/avertissements.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
-import { etatValidation, peutValider, urlDemandeValidation } from '../documents/demande-validation.js';
+import { etatValidation, peutValider, proposerDemandeApresRefus, urlDemandeValidation } from '../documents/demande-validation.js';
 import { proposerMarcheSousTraitance } from '../structure/marche-sous-traitance.js';
 import { choisirSources } from '../documents/sources.js';
 import { choisirTiersMultiples, relationsFonction } from '../annuaire/choix.js';
@@ -1456,7 +1456,14 @@ export class PageDocument extends PageBase {
     });
     const rappel = { marge: margeAffichee(ed), precision, resume };
     if (!(await confirmerAvertissements(ed.saisie.document.ent_id, ACTION_DROIT.VALIDER, texte('document_btp.page.actions.valider'), rappel))) return;
-    const rep = await api.valider(ed.saisie.document.ent_id, ed.saisie.document.ent_version);
+    let rep;
+    try {
+      rep = await api.valider(ed.saisie.document.ent_id, ed.saisie.document.ent_version);
+    } catch (e) {
+      const piece = { document: ed.saisie.document, type: ed.definition.type, totalHt: ed.resultat.document.ent_total_ht };
+      if (await proposerDemandeApresRefus(this.app, e, piece)) return;
+      throw e;
+    }
     await this.chargerDocument(rep.document.document.ent_id);
     this.app.publier(SUJET_FENETRE.ENREGISTRE, { ids: [rep.document.document.ent_id] });
     this.app.message(texte('document_btp.page.valide', { numero: rep.document.document.ent_numero }), 'succes');
