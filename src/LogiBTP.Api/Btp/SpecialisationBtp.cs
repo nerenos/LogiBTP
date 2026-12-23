@@ -164,6 +164,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         await MouvementsStockBtp.ControlerLotsAsync(db, document.Lignes, type, erreurs, ct);
         await ControlerAvancementNumerote(db, document, type, erreurs, ct);
         await ControlerProductionMois(db, document, type, erreurs, ct);
+        await ControlerNumeroSituation(db, document, type, erreurs, ct);
         // Facturation électronique (lot 24, Q5) : complétude bloquante pour un tiers B2B / B2G, sauf droit FORCER.
         var requete = Http?.HttpContext;
         await EnvoiFactureBtp.ControlerAsync((LogiBtpContext)db, document.Document.EntId, type, requete is null ? null : Utilisateur.Depuis(requete),
@@ -197,6 +198,27 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     /// <summary>Quantités des liens de transformation converties dans l'unité de la ligne d'origine (UnitesLignesBtp).</summary>
     public override Task ApresRecalculLiensAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, CancellationToken ct) =>
         UnitesLignesBtp.ConvertirLiensAsync(db, entId, ct);
+
+    /// <summary>
+    /// Situation (S, D) validée avec un numéro saisi (reprise d'un autre logiciel) : refusée si une autre pièce valable du
+    /// même type sur le marché le porte déjà (campagne T1223a, lot 6 ; le numéro d'un brouillon est donné à la validation).
+    /// </summary>
+    public static async Task ControlerNumeroSituation(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentCompletBtp document, TypeDocument type,
+        List<MessageCalcul> erreurs, CancellationToken ct)
+    {
+        var d = document.Document;
+        if (d.EntRangAvancement is not int rang || d.EntMarcheId is not int marche || !TypesAvancement.EstSituation(type.TydAvancement)) return;
+        var groupe = d.EntGroupeId ?? -d.EntId;
+        var avancement = type.TydAvancement!;
+        var pris = await db.Database.SqlQuery<bool>($"""
+            SELECT EXISTS (SELECT 1 FROM document x JOIN type_document tx ON tx.tyd_id = x.ent_tyd_id
+                           WHERE x.ent_marche_id = {marche} AND x.ent_id <> {d.EntId} AND coalesce(x.ent_groupe_id, -x.ent_id) <> {groupe}
+                             AND tx.tyd_avancement = {avancement} AND x.ent_rang_avancement = {rang}
+                             AND f_document_valable(x.ent_id, FALSE)) AS "Value"
+            """).FirstAsync(ct);
+        if (pris) erreurs.Add(new MessageCalcul(null, ErreursAvancement.NumeroSituationPris,
+            $"Le numéro de situation {rang} est déjà pris sur ce marché : videz-le pour prendre le suivant à la validation"));
+    }
 
     /// <summary>
     /// Facture d'avancement d'un marché : refusée tant qu'une facture d'avancement créée avant elle dans le même marché

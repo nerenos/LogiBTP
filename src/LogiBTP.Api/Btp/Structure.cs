@@ -193,11 +193,15 @@ public static class Structure
             var entId = cree.Document.EntId;
             await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE document SET ent_avt_depassement = (SELECT mar_depassement_autorise FROM marche WHERE mar_id = {id}) WHERE ent_id = {entId} AND ent_avt_presentation IS NOT NULL", ct);
             cree.Document.EntAvtDepassement = await db.Database.SqlQuery<bool>($"SELECT ent_avt_depassement AS \"Value\" FROM document WHERE ent_id = {entId}").FirstAsync(ct);
-            // Situation, facture d'avancement : numéro suivant dès la création (Q29).
-            await SpecialisationBtp.NumeroterAvancement(db, entId, ct);
-            cree.Document.EntRangAvancement = await db.Database.SqlQuery<int?>($"SELECT ent_rang_avancement AS \"Value\" FROM document WHERE ent_id = {entId}").FirstAsync(ct);
-            // Facture : retenue de garantie et postes TTC du marché posés dans le pied global (Q5, 11.4), visibles dès la saisie.
             var type = await db.TypesDocument.AsNoTracking().FirstAsync(t => t.TydId == tyd, ct);
+            // Facture d'avancement : numéro suivant dès la création (Q29). Situation (S, D) : numéro donné à la validation
+            // seulement, deux brouillons ne prennent plus le même numéro (campagne T1223a, lot 6).
+            if (!TypesAvancement.EstSituation(type.TydAvancement))
+            {
+                await SpecialisationBtp.NumeroterAvancement(db, entId, ct);
+                cree.Document.EntRangAvancement = await db.Database.SqlQuery<int?>($"SELECT ent_rang_avancement AS \"Value\" FROM document WHERE ent_id = {entId}").FirstAsync(ct);
+            }
+            // Facture : retenue de garantie et postes TTC du marché posés dans le pied global (Q5, 11.4), visibles dès la saisie.
             var complet = await documents.Charger(entId, ct);
             var postes = await PostesMarche.Portee(db, type, complet.Document, ct) is string portee && await PostesMarche.Appliquer(db, complet, portee, ct);
             // Révision des prix du marché (lot G1) : poste de la période et régularisation, visibles dès la saisie.
@@ -289,6 +293,15 @@ public static class Structure
                             AND (x.ent_avt_presentation = 'P' OR tx.tyd_avancement = 'R')
                             AND (x.ent_rang_avancement IS NULL OR d.ent_rang_avancement IS NULL OR x.ent_rang_avancement < d.ent_rang_avancement))
                   END,
+                  -- Situation : retenue de garantie du marché (appliquée à la facture) et autres situations du même type
+                  -- encore en brouillon (la saisie part de la dernière validée ; campagne T1223a, lot 6).
+                  'retenue_pct', (SELECT m.mar_retenue_pct FROM marche m WHERE m.mar_id = d.ent_marche_id),
+                  'brouillons', (SELECT coalesce(json_agg(json_build_object('ent_id', x.ent_id, 'numero', x.ent_numero) ORDER BY x.ent_id), '[]')
+                      FROM document x JOIN type_document tx ON tx.tyd_id = x.ent_tyd_id JOIN statut_document s ON s.std_id = x.ent_std_id
+                      JOIN type_document td ON td.tyd_id = d.ent_tyd_id
+                      WHERE x.ent_marche_id = d.ent_marche_id AND x.ent_id <> d.ent_id AND x.ent_is_reference AND NOT x.ent_verrouille
+                        AND x.ent_groupe_id IS DISTINCT FROM d.ent_groupe_id
+                        AND td.tyd_avancement IN ('S', 'D') AND tx.tyd_avancement = td.tyd_avancement AND s.std_code <> {StatutsDocument.Annule}),
                   -- Pièces d'avancement annulées du marché (masquées de l'avancement, réaffichables pour contrôle).
                   'annules', (SELECT coalesce(json_agg(json_build_object('ent_id', x.ent_id, 'numero', x.ent_numero, 'type', tx.tyd_libelle,
                         'rang', x.ent_rang_avancement, 'total_ht', x.ent_total_ht, 'nature', x.ent_nature_avoir) ORDER BY x.ent_rang_avancement NULLS FIRST, x.ent_id), '[]')

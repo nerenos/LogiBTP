@@ -753,7 +753,11 @@ export class PageDocument extends PageBase {
     this.$('[data-action="maj-bibliotheque"]').hidden = !ed.chargerPaReferences;
     this.$('[data-action="sources"]').hidden = !modifiable || !TYPES_SOURCES.test(ed.definition.type?.tyd_code ?? '');
     // Situation de travaux ou de production d'un marché en brouillon : reprise de l'avancement de l'autre situation (R8).
-    this.$('[data-action="precharger"]').hidden = !modifiable || !doc.ent_marche_id || !TYPES_CROISES.includes(ed.definition.type?.tyd_avancement);
+    const avancement = ed.definition.type?.tyd_avancement;
+    const precharger = this.$('[data-action="precharger"]');
+    precharger.hidden = !modifiable || !doc.ent_marche_id || !TYPES_CROISES.includes(avancement);
+    // Libellé selon le type : la situation reprise est celle de l'autre type (travaux ↔ production ; T1223a, lot 6).
+    if (!precharger.hidden) precharger.textContent = texte(`document_btp.page.actions.precharger_${avancement}`, { icone: icone('document_btp_precharger') });
     rendreBandeauImport(this);
     this.#rendreAttente();
     document.body.classList.toggle('lecture-seule', !modifiable);
@@ -1493,7 +1497,7 @@ export class PageDocument extends PageBase {
     if (!d.ent_id || d.ent_id < 0) { this.app.message(texte('document_btp.page.precharger.enregistrer_avant'), 'avertissement'); return; }
     try {
       const c = await api.croiseesDocument(d.ent_id, { repli: true });
-      if (!c.document) { this.app.message(texte('document_btp.page.precharger.aucune'), 'avertissement'); return; }
+      if (!c.document) { this.app.message(texte(`document_btp.page.precharger.aucune_${this.editeur.definition.type?.tyd_avancement}`), 'avertissement'); return; }
       const source = texte(c.document.meme_mois ? 'document_btp.page.precharger.meme_mois' : 'document_btp.page.precharger.derniere', {
         type: c.document.libelle_type, numero: c.document.numero ?? '', date: texteDate(c.document.date),
       });
@@ -1530,11 +1534,21 @@ export class PageDocument extends PageBase {
     const bloc = document.createElement('section');
     bloc.className = 'bloc-avancement';
     const rang = (x) => (x.rang ? `${texteHtml('document_btp.page.rang', { rang: x.rang })} · ` : '');
-    bloc.innerHTML = `<h4>${a.rang ? texteHtml('document_btp.page.avancement.titre_rang', { rang: a.rang }) : texteHtml('document_btp.page.avancement.titre')}</h4>
+    // Situation en brouillon : numéro donné à la validation ; retenue de garantie appliquée à la facture ; autres
+    // situations du même type en brouillon (la saisie part de la dernière validée) (T1223a, lot 6).
+    const situation = !periode;
+    const titre = a.rang ? texteHtml('document_btp.page.avancement.titre_rang', { rang: a.rang })
+      : situation && !this.editeur.saisie.document.ent_verrouille ? texteHtml('document_btp.page.avancement.titre_provisoire') : texteHtml('document_btp.page.avancement.titre');
+    const retenue = situation && Number(a.retenue_pct) > 0
+      ? `<tr><td colspan="2"><small>${texteHtml('document_btp.page.avancement.retenue_situation', { taux: formatNombre(a.retenue_pct, 2) })}</small></td></tr>` : '';
+    const brouillons = situation && (a.brouillons ?? []).length
+      ? `<p class="avertissement">${texteHtml('document_btp.page.avancement.brouillons', { pieces: a.brouillons.map((x) => x.numero ?? x.ent_id).join(', ') })}</p>` : '';
+    bloc.innerHTML = `<h4>${titre}</h4>${brouillons}
       <table><tbody>
         <tr><th>${texteHtml('document_btp.page.avancement.cumul')}</th><td class="nombre">${f(cumul)}</td></tr>
         ${periode ? `${precedents.map((x) => `<tr><td>${texteHtml('document_btp.page.avancement.a_deduire')} ${rang(x)}${echapper(x.type ?? '')} ${echapper(x.numero ?? '')}</td><td class="nombre">−${f(x.total_ht)}</td></tr>`).join('')}
         <tr><th>${texteHtml('document_btp.page.avancement.periode')}</th><td class="nombre">${f(d.ent_total_ht)}</td></tr>` : `<tr><td colspan="2"><small>${precedents.length ? texteHtml('document_btp.page.avancement.situation_deduit', { montant: f(deduit) }) : texteHtml('document_btp.page.avancement.situation')}</small></td></tr>`}
+        ${retenue}
       </tbody></table>
       ${(a.annules ?? []).length ? `<label class="coche"><input type="checkbox" data-annules ${this.voirAnnules ? 'checked' : ''}> ${texteHtml('document_btp.page.avancement.annules', { nombre: a.annules.length })}</label>
         ${this.voirAnnules ? `<table class="annules"><tbody>${a.annules.map((x) => `<tr><td>${rang(x)}${echapper(x.type ?? '')} ${echapper(x.numero ?? '')}${x.nature === 'ANNULATION' ? ` ${texteHtml('document_btp.page.avancement.avoir_annulation')}` : ''}</td><td class="nombre">${f(x.total_ht)}</td></tr>`).join('')}</tbody></table>` : ''}` : ''}`;

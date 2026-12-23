@@ -86,6 +86,13 @@ public static class IndicateursFiche
 }
 
 /// <summary>Codes des avertissements de gestion du cœur à la validation d'une pièce (non bloquants).</summary>
+/// <summary>Erreurs de l'avancement d'un marché (campagne T1223a, lot 6).</summary>
+public static class ErreursAvancement
+{
+    /// <summary>Numéro de situation saisi déjà pris par une pièce valable du même type sur le marché.</summary>
+    public const string NumeroSituationPris = "NUMERO_SITUATION_PRIS";
+}
+
 public static class AvertissementsGestion
 {
     public const string TvaNonAutoliquee = "TVA_NON_AUTOLIQUEE";

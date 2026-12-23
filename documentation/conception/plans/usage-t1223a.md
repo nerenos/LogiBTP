@@ -15,7 +15,7 @@
 | 3 | Avancement : libellés d'une situation (déjà facturé, reste à facturer) | `modules/document` | — | FAIT (23/12/2026) |
 | 4 | GED : référentiel lisible sans droit de paramétrage | `modules/ged` | — | FAIT (23/12/2026) |
 | 5 | Stock : refus de gestion expliqué | `modules/stock` | — | FAIT (23/12/2026) |
-| 6 | Situations : numéro à la validation, bouton renommé, retenue, brouillon existant | cœur | 3 | À FAIRE |
+| 6 | Situations : numéro à la validation, bouton renommé, retenue, brouillon existant | cœur | 3 | FAIT (23/12/2026) |
 | 7 | Notifications « tâche confiée » et clôture des demandes de validation | cœur (serveur, SQL) | — | À FAIRE |
 | 8 | « Demander la validation » : valideur proposé, depuis Transformer | cœur (client) | 7 | À FAIRE |
 | 9 | Droits visibles : magasin, liste sans droit, planning sans 403 | cœur | 5 | À FAIRE |
@@ -132,7 +132,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
   libellé de la règle vient de la spécialisation (`PeutGererAsync`) pour que le cœur puisse le préciser.
 - **Critère de fin** : tests du module verts, parité des codes vérifiée.
 
-## Lot 6 : situations (cœur)
+## Lot 6 : situations (cœur) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `src/LogiBTP.Api/Btp/SpecialisationBtp.cs` (`NumeroterAvancement` `:548-560`, validation `:528`),
@@ -153,7 +153,8 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
   - **Retenue** (Q5 a) : bloc sous les totaux d'une situation : « Retenue de garantie 5 % : appliquée à la facture
     d'avancement » (taux lu sur le marché, `mar_retenue_pct`).
   - Modèle d'édition : colonne « Précédent HT » libellée « Déjà facturé HT » sur une situation (condition de la
-    présentation).
+    présentation). **Non fait** : le titre d'une colonne de modèle est un texte fixe, sans condition ; reporté au TODO.
+  - Test : `NumeroSituationBaseTests` (base `LOGIBTP_TEST_PG`).
 - **Critère de fin** : `npm test` et `dotnet test LogiBTP.slnx` verts ; cas : deux situations en brouillon puis
   validées dans l'ordre → n° 1 et 2 ; numéro saisi en double refusé ; facture d'avancement numérotée dès la création.
 

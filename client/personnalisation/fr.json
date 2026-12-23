@@ -1022,6 +1022,8 @@
         "sources": "{{icone}} Documents",
         "approuver": "Approuver",
         "precharger": "{{icone}} Reprendre l'autre situation",
+        "precharger_S": "{{icone}} Reprendre la situation de production du mois",
+        "precharger_D": "{{icone}} Reprendre la situation de travaux du mois",
         "precharger_aide": "Reprend l'avancement saisi de la situation de travaux (ou de production) du même mois, sinon de la dernière validée, sur les lignes de ce brouillon"
       },
       "dock": {
@@ -1245,6 +1247,9 @@
       "avancement": {
         "titre_rang": "Avancement — situation n° {{rang}}",
         "titre": "Avancement",
+        "titre_provisoire": "Avancement — situation n° provisoire (donné à la validation)",
+        "retenue_situation": "Retenue de garantie de {{taux}} % : appliquée à la facture d'avancement, pas à la situation",
+        "brouillons": "Autre situation en brouillon sur ce marché ({{pieces}}) : validez-la d'abord, la saisie part de la dernière situation validée",
         "cumul": "Cumul HT",
         "a_deduire": "À déduire :",
         "periode": "Période HT (ce document)",
@@ -1352,6 +1357,8 @@
       "precharger": {
         "enregistrer_avant": "Enregistrez le document avant de reprendre l'avancement d'une autre situation",
         "aucune": "Aucune autre situation de ce marché à reprendre",
+        "aucune_S": "Aucune situation de production de ce marché à reprendre (ce bouton ne reprend pas la situation de travaux précédente)",
+        "aucune_D": "Aucune situation de travaux de ce marché à reprendre",
         "meme_mois": "{{type}} {{numero}} du {{date}} (même mois)",
         "derniere": "{{type}} {{numero}} du {{date}} (dernière validée, aucune du même mois)",
         "confirmer": "Reprendre l'avancement saisi de : {{source}} ?\nLes saisies de ce brouillon sont remplacées ligne par ligne (Ctrl+Z pour annuler).",

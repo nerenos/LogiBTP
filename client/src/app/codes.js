@@ -108,6 +108,11 @@ export const INDICATEUR_FICHE = Object.freeze({
   POINTAGES_30J: 'pointages_30j',
 });
 
+/** Erreurs de l'avancement d'un marché (campagne T1223a, lot 6). */
+export const ERREUR_AVANCEMENT = Object.freeze({
+  NUMERO_SITUATION_PRIS: 'NUMERO_SITUATION_PRIS',
+});
+
 /** Avertissements de gestion du cœur à la validation d'une pièce (non bloquants). */
 export const AVERTISSEMENT_GESTION = Object.freeze({
   TVA_NON_AUTOLIQUEE: 'TVA_NON_AUTOLIQUEE',
