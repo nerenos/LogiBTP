@@ -604,7 +604,7 @@ export class EditeurDevisBtp extends EditeurDocument {
   suggestionsUnites(ligne) {
     const autres = super.suggestionsUnites(ligne);
     const e = ligne ? this.elementLigne(ligne) : null;
-    const unites = unitesArticle(e);
+    const unites = unitesArticle(e, this.definition.type?.tyd_famille ?? null);
     if (!unites.length) return autres;
     const libelles = new Map((this.definition.unites ?? []).map((u) => [u.unt_code, u.unt_libelle]));
     const article = texte('document_btp.editeur.unites.article');

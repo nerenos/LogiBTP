@@ -19,7 +19,7 @@
 | 7 | Notifications « tâche confiée » et clôture des demandes de validation | cœur (serveur, SQL) | — | FAIT (23/12/2026) |
 | 8 | « Demander la validation » : valideur proposé, depuis Transformer | cœur (client) | 7 | FAIT (23/12/2026) |
 | 9 | Droits visibles : magasin, liste sans droit, planning sans 403 | cœur | 5 | FAIT (23/12/2026) |
-| 10 | Unité et prix des lignes d'achat et de stock | cœur (client) | — | À FAIRE |
+| 10 | Unité et prix des lignes d'achat et de stock | cœur (client) | — | FAIT (23/12/2026) |
 | 11 | Commande d'achat : reçu, reste, dépassement, confirmation de validation | cœur | 2 | À FAIRE |
 | 12 | Marge nette : postes de pied et « non calculable » | cœur (règle répliquée) | — | À FAIRE |
 | 13 | Conflit de saisie : rechargement au verrou, fusion en ligne | cœur (client) | — | À FAIRE |
@@ -211,7 +211,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
 - **Critère de fin** : `npm test` et `dotnet test LogiBTP.slnx` verts ; cas : widget sans lien sans `listes`, planning
   sans appel en 403 pour un profil SAISIE, magasin grisé pour un non-magasinier.
 
-## Lot 10 : unité et prix des lignes d'achat et de stock (cœur, client)
+## Lot 10 : unité et prix des lignes d'achat et de stock (cœur, client) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `client/src/app/bibliotheque/appel.js` (`uniteLigne`, `prixArticle`, `prixUnite`, `unitesArticle`,
@@ -226,6 +226,8 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
     non le PV) : la démo montrait 17,45 € le m2, soit le PV de PARP20. Si le PU d'achat part du PV, corriger dans le
     même lot.
   - « Actualiser depuis la bibliothèque » garde l'unité de la ligne (déjà le cas pour `prixUnite`).
+  - Réalisé : le PU d'achat partait bien du PV (coefficients de l'article appliqués au PA). Hors vente, la ligne prend le
+    PA sans coefficient, sans PV fixe ni remise de l'article ; rôle d'unité `ACHAT` ajouté aux suggestions.
 - **Critère de fin** : `npm test --workspace client` vert ; cas : PARP20 en devis (m2), en commande fournisseur (pal,
   PA d'une palette de 60 u), en sortie de stock (u) ; BA13 en commande fournisseur (pl).
 

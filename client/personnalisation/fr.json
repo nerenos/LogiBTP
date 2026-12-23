@@ -711,6 +711,7 @@
         "equivalence": "1 {{unite}} = {{ratio}} {{stock}}",
         "role_vente": "Unité de vente",
         "role_stock": "Unité de stock",
+        "role_achat": "Unité d'achat",
         "role_autre": "Unité de l’article",
         "titre": "Convertir le prix ?",
         "equivalence_titre": "1 {{apres}} = {{facteur}} {{avant}}",
