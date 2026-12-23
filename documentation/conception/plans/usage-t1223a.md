@@ -10,7 +10,7 @@
 
 | Lot | Titre | Module | Dépend de | Statut |
 |---|---|---|---|---|
-| 1 | Touche Suppr : vider la cellule ; Ctrl+Suppr supprime la ligne | socle | — | À FAIRE |
+| 1 | Touche Suppr : vider la cellule ; Ctrl+Suppr supprime la ligne | socle | — | FAIT (23/12/2026) |
 | 2 | Soldes : excédent au lieu d'un reste négatif « soldé » | `modules/document` (règle répliquée) | — | À FAIRE |
 | 3 | Avancement : libellés d'une situation (déjà facturé, reste à facturer) | `modules/document` | — | À FAIRE |
 | 4 | GED : référentiel lisible sans droit de paramétrage | `modules/ged` | — | À FAIRE |
@@ -61,7 +61,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
 
 ---
 
-## Lot 1 : touche Suppr de la grille (socle)
+## Lot 1 : touche Suppr de la grille (socle) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `socle/js/src/ui/raccourcis.json` (`:16`), `socle/js/src/ui/grille.js` (actions de ligne, menu

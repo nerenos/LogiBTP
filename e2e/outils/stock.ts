@@ -70,7 +70,7 @@ export async function ajouterArticle(page: Page, a: LigneArticle) {
     const n = await vides.count();
     await vides.first().locator('td.col-libelle').click();
     await page.keyboard.press('Escape');
-    await page.keyboard.press('Delete');
+    await page.keyboard.press('Control+Delete');
     await expect(vides).toHaveCount(n - 1);
   }
   await saisirCellule(page, ligne, 'Qté', a.qte);
