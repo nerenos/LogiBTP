@@ -1,5 +1,8 @@
 import { ListeDeroulante } from './liste-deroulante.js';
 
+/** Pause de frappe (ms) avant d'appeler `rechercher`. */
+const DELAI_RECHERCHE = 250;
+
 /**
  * Liste de choix saisissable (combo) à la place d'un <select> : champ texte qui montre le libellé de l'option ;
  * la saisie filtre la liste (↑↓, Entrée ou Tab pour retenir, clic) ou désigne directement l'option par son libellé
@@ -10,9 +13,17 @@ import { ListeDeroulante } from './liste-deroulante.js';
  * affichée devant le libellé, dans la liste et dans le champ) ; valeur : valeur initiale ;
  * vide : option vide (« — ») proposée.
  * Événement `change` sur le champ quand la valeur retenue change. `resoudre()` : valeur désignée par le texte saisi
- * (undefined si aucune), sans la retenir. `definirValeur(v)` : change la valeur sans événement.
+ * (undefined si aucune), sans la retenir. `definirValeur(v, libelle?)` : change la valeur sans événement ; `libelle` : texte
+ * d'une valeur absente des options (choisie dans la liste complète).
+ *
+ * Options cherchées à la demande (facultatif ; `options` : propositions de départ, dont celle de `valeur`) :
+ * - rechercher(texte) : promesse d'options, appelée après une pause de frappe ; elles sont toutes proposées, dans l'ordre
+ *   reçu (le filtre est celui de la recherche). Réponse dépassée par une frappe, un choix ou la sortie du champ : ignorée ;
+ *   erreur : liste vide. Champ vidé : propositions de départ, sans recherche.
+ * - listeComplete(texte) : F4 l'appelle avec le texte du champ au lieu d'ouvrir la liste. L'hôte pose le choix par
+ *   `definirValeur` ; la sortie du champ qui suit ne retient pas le texte tapé.
  */
-export function creerCombo({ options = [], valeur = '', vide = true, titre = '' } = {}) {
+export function creerCombo({ options = [], valeur = '', vide = true, titre = '', rechercher = null, listeComplete = null } = {}) {
   const champ = document.createElement('input');
   champ.type = 'text';
   champ.autocomplete = 'off';
@@ -23,9 +34,12 @@ export function creerCombo({ options = [], valeur = '', vide = true, titre = '' 
   if (titre) champ.title = titre;
   const liste = [...(vide ? [{ valeur: '', libelle: '—' }] : []), ...options.map((o) => ({ ...o, valeur: o.valeur ?? '' }))];
   const egal = (a, b) => String(a ?? '') === String(b ?? '');
+  // Option de la valeur retenue, gardée quand elle ne fait pas partie des options de départ (recherche, liste complète).
+  let retenue = null;
+  const option = (v) => (retenue && egal(retenue.valeur, v) ? retenue : liste.find((x) => egal(x.valeur, v)));
   // Valeur vide : libellé de son option s'il en a un vrai (« Par défaut », « Tous »…), sinon champ vide.
   const libelle = (v) => {
-    const o = liste.find((x) => egal(x.valeur, v));
+    const o = option(v);
     if (v === '' || v === null || v === undefined) return o && o.libelle !== '—' ? o.libelle : '';
     return o?.libelle ?? String(v);
   };
@@ -33,20 +47,60 @@ export function creerCombo({ options = [], valeur = '', vide = true, titre = '' 
   let deroulante = null;
   /** Pastille de l'option retenue (fond du champ). */
   const pastille = () => {
-    const c = liste.find((o) => egal(o.valeur, courante))?.couleur;
+    const c = option(courante)?.couleur;
     champ.classList.toggle('avec-pastille', Boolean(c));
     if (c) champ.style.setProperty('--combo-pastille', c); else champ.style.removeProperty('--combo-pastille');
   };
   champ.value = libelle(courante);
   pastille();
   Object.defineProperty(champ, 'valeurCombo', { get: () => courante });
-  champ.definirValeur = (v) => { courante = v ?? ''; champ.value = libelle(courante); pastille(); };
+
+  // Recherche en cours : seule la dernière demandée compte (`demande`).
+  let demande = 0;
+  let minuterie = null;
+  let completeDemandee = false;
+  const abandonner = () => { demande += 1; clearTimeout(minuterie); };
+  /** Options proposées avant toute recherche : celles de départ et celle de la valeur retenue. */
+  const depart = () => (retenue && !liste.some((o) => egal(o.valeur, retenue.valeur)) ? [...liste, retenue] : liste);
+  const chercher = async (texte, numero) => {
+    let trouvees = [];
+    try { trouvees = (await rechercher(texte)) ?? []; } catch { /* liste vide */ }
+    if (numero !== demande || !deroulante) return;
+    deroulante.proposer([...(vide ? [liste[0]] : []), ...trouvees.map((o) => ({ ...o, valeur: o.valeur ?? '' }))]);
+  };
+  const surFrappe = () => {
+    abandonner();
+    completeDemandee = false;
+    const texte = champ.value.trim();
+    if (!texte) {
+      if (deroulante) { deroulante.options = depart(); deroulante.filtrer(''); }
+      return;
+    }
+    ouvrir();
+    if (!deroulante) return;
+    deroulante.enAttente = true;
+    const numero = demande;
+    minuterie = setTimeout(() => chercher(texte, numero), DELAI_RECHERCHE);
+  };
+
+  champ.definirValeur = (v, texte) => {
+    abandonner();
+    courante = v ?? '';
+    if (texte !== undefined) retenue = { valeur: courante, libelle: texte };
+    champ.value = libelle(courante);
+    // Liste déjà ouverte (focus rendu par la fenêtre de choix) : la sortie du champ ne reprend pas l'ancienne valeur.
+    if (deroulante) deroulante.valeurChoisie = courante;
+    pastille();
+  };
   champ.resoudre = () => (deroulante ? deroulante.resoudre() : courante);
 
   /** Retient la valeur désignée par le texte ; texte non reconnu : libellé de la valeur précédente. */
   const retenir = () => {
     const v = champ.resoudre();
+    abandonner();
+    completeDemandee = false;
     if (v === undefined) { champ.value = libelle(courante); return; }
+    if (rechercher && deroulante) retenue = deroulante.options.find((o) => egal(o.valeur, v)) ?? retenue;
     champ.value = libelle(v);
     if (!egal(v, courante)) {
       courante = v;
@@ -56,21 +110,36 @@ export function creerCombo({ options = [], valeur = '', vide = true, titre = '' 
   };
   const ouvrir = () => {
     if (deroulante || champ.readOnly || champ.disabled) return;
-    deroulante = new ListeDeroulante(champ, liste, { strict: true, courante });
+    deroulante = new ListeDeroulante(champ, depart(), { strict: true, courante });
     // Choix à la souris : retenu tout de suite (le champ garde le focus).
     deroulante.surChoix = () => retenir();
   };
   const fermer = () => { deroulante?.detruire(); deroulante = null; };
   champ.addEventListener('focus', () => { ouvrir(); champ.select(); });
   champ.addEventListener('click', ouvrir);
+  if (rechercher) champ.addEventListener('input', surFrappe);
   champ.addEventListener('keydown', (e) => {
+    if (e.key === 'F4' && listeComplete) {
+      e.preventDefault();
+      if (champ.readOnly || champ.disabled) return;
+      abandonner();
+      deroulante?.fermer();
+      completeDemandee = true;
+      listeComplete(champ.value);
+      return;
+    }
+    if (e.key === 'Escape') abandonner();
     if (!deroulante && (e.key === 'ArrowDown' || e.key === 'F4')) { e.preventDefault(); ouvrir(); return; }
     if (deroulante && !deroulante.ouverte && e.key === 'ArrowDown') { e.preventDefault(); deroulante.filtrer('', { courante }); return; }
     if (deroulante?.clavier(e)) { e.preventDefault(); return; }
     // Entrée ou Tab : la valeur est retenue avant que l'hôte ne traite la touche (passage à la cellule suivante…).
     if (e.key === 'Enter' || e.key === 'Tab') retenir();
   });
-  champ.addEventListener('blur', () => { retenir(); fermer(); });
+  champ.addEventListener('blur', () => {
+    // Champ quitté pour la liste complète : le choix s'y fait, le texte tapé n'en désigne pas un.
+    if (completeDemandee) { completeDemandee = false; champ.value = libelle(courante); } else retenir();
+    fermer();
+  });
   return champ;
 }
 

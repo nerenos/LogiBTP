@@ -3,6 +3,7 @@ export { MoteurDocument, calculerDocument, VERSION_MOTEUR, normaliserLibelle, TE
 export { numeroter, lireFormat, formaterRang, lireDepart } from './numerotation.js';
 export { comparerResultats, CHAMPS_DOCUMENT, CHAMPS_LIGNE } from './comparaison.js';
 export { etatSolde } from './soldes.js';
+export { positionInsertion } from './insertion.js';
 export { unitesOptionnelles } from './options.js';
 export { calculerEcheances, dateEcheance, montantRetenue, MODES_REGLEMENT } from './echeances.js';
 export { regle, FAMILLES_REGLE, estFamilleAchat } from './regles-type.js';

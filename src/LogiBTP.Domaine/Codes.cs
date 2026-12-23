@@ -89,6 +89,8 @@ public static class IndicateursFiche
 public static class AvertissementsGestion
 {
     public const string TvaNonAutoliquee = "TVA_NON_AUTOLIQUEE";
+    /// <summary>Client du document différent de celui du marché ou du chantier (ControlesEntete).</summary>
+    public const string ClientChantier = "CLIENT_CHANTIER";
 }
 
 /// <summary>Modules facultatifs d'une société (module_societe) : <c>EstActifAsync</c>, <c>ExigeModule</c>.</summary>
@@ -493,6 +495,13 @@ public static class SignauxFe
     public const string ErreurFile = "ERREUR_FILE";
     /// <summary>Demande de paiement direct (statut 224) reçue d'un sous-traitant (lot 15, db/297).</summary>
     public const string PaiementDirect = "PAIEMENT_DIRECT";
+}
+
+/// <summary>Sens d'un marché (marche.mar_sens) : vente au client ou sous-traitance.</summary>
+public static class SensMarche
+{
+    public const string Vente = "V";
+    public const string SousTraitance = "ST";
 }
 
 /// <summary>Garantie de paiement d'un marché de sous-traitance (marche.mar_garantie) qui ouvre une demande de paiement (module Sous-traitance, 092b).</summary>

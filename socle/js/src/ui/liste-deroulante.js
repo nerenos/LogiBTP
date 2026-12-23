@@ -39,6 +39,8 @@ function delierChamp(champ) {
  * Mode strict (combo, `{ strict: true, courante }`) : le champ montre le libellé, la valeur retenue est celle de
  * l'option (identifiant) ; la saisie filtre la liste et la première proposition est active ; `resoudre()` donne la
  * valeur choisie ou reconnue dans le texte (libellé ou code exact, ou seule option restante), sinon undefined.
+ * Options cherchées à la demande (combo) : `proposer(options)` remplace les options par le résultat d'une recherche ;
+ * `enAttente` : recherche en cours, une seule option restante ne suffit plus à désigner la valeur.
  */
 export class ListeDeroulante {
   constructor(champ, options, { strict = false, courante = null } = {}) {
@@ -47,6 +49,7 @@ export class ListeDeroulante {
     this.strict = strict;
     this.valeurChoisie = strict ? courante : undefined;
     this.initiale = champ.value;
+    this.enAttente = false;
     this.actif = -1;
     this.filtrees = [];
     this.popup = document.createElement('div');
@@ -60,10 +63,11 @@ export class ListeDeroulante {
       const li = e.target.closest('[data-index]');
       if (li) this.choisir(Number(li.dataset.index), true);
     });
-    champ.addEventListener('input', () => {
+    this.surSaisie = () => {
       if (this.strict) this.valeurChoisie = undefined; // texte modifié : la valeur est à reconnaître
       this.filtrer(champ.value);
-    });
+    };
+    champ.addEventListener('input', this.surSaisie);
     this.surChoix = null;
     // Clic dans le champ, même en saisie : liste fermée → toute la liste (valeur courante en évidence) ; liste ouverte
     // et clic sur la flèche (bord droit) → fermée. Évite de quitter le champ pour rouvrir la liste après un choix.
@@ -86,6 +90,7 @@ export class ListeDeroulante {
     const code = (o) => normaliser(String(o.libelle).split(' – ')[0]);
     const exacte = this.options.find((o) => normaliser(o.libelle) === t || code(o) === t || normaliser(o.valeur) === t);
     if (exacte) return exacte.valeur;
+    if (this.enAttente) return undefined;
     const restantes = this.options.filter((o) => o !== vide && normaliser(o.libelle).includes(t));
     return restantes.length === 1 ? restantes[0].valeur : undefined;
   }
@@ -122,6 +127,15 @@ export class ListeDeroulante {
     if (courante !== null) this.actif = this.filtrees.findIndex((o) => o.valeur === courante);
     else if (this.strict) this.actif = t && this.filtrees.length ? 0 : -1;
     else this.actif = t && this.filtrees.length && normaliser(this.filtrees[0].valeur).startsWith(t) ? 0 : -1;
+    this.rendre();
+  }
+
+  /** Résultat d'une recherche : toutes les options reçues sont proposées dans leur ordre (sauf l'option vide). */
+  proposer(options) {
+    this.options = options;
+    this.enAttente = false;
+    this.filtrees = options.filter((o) => o.valeur !== '' && o.valeur !== null);
+    this.actif = this.filtrees.length ? 0 : -1;
     this.rendre();
   }
 
@@ -188,6 +202,7 @@ export class ListeDeroulante {
 
   detruire() {
     this.champ.removeEventListener('click', this.surClic);
+    this.champ.removeEventListener('input', this.surSaisie);
     this.popup.remove();
     delierChamp(this.champ);
   }

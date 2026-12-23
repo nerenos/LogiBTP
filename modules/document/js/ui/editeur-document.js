@@ -5,7 +5,7 @@ import {
 } from '@logibtp/socle/ui';
 import { D, Dz, S, UN, completerDate, dateLocale } from '@logibtp/socle';
 import { texte, texteHtml, icone, iconeHtml, textesParCode, couleurTheme, pluriel } from '@logibtp/socle/dictionnaire';
-import { calculerDocument, stylesLignes, TL, CODES_TL, estChiffree, estPied, accepteEnfants, estTranche, estTypeNumerote, etatSolde, regle, TYPE_AVANCEMENT } from '../src/index.js';
+import { calculerDocument, stylesLignes, TL, CODES_TL, estChiffree, estPied, accepteEnfants, estTranche, estTypeNumerote, etatSolde, regle, TYPE_AVANCEMENT, positionInsertion } from '../src/index.js';
 import { ReglesDocument } from './regles.js';
 import { presentationStyle } from './style-ligne.js';
 import { PressePapiers } from './presse-papiers.js';
@@ -1654,18 +1654,9 @@ export class EditeurDocument {
         const groupeVide = this.groupesVides?.get(refId);
         if (groupeVide) return this.insererPoste(groupeVide);
         const ref = this.saisie.lignes.find((x) => x.lig_id === refId);
-        let pos = position;
-        let type = TL.ELEMENT;
-        if (ref) {
-          if (pos === 'enfant' && !accepteEnfants(ref)) pos = 'apres';
-          if (memeType || pos !== 'enfant') type = ref.lig_tyl_id === TL.TVA ? TL.PIED_TTC : ref.lig_tyl_id;
-          if (!memeType && pos !== 'enfant' && (type === TL.SOUS_TOTAL || type === TL.TEXTE)) type = TL.ELEMENT;
-        }
-        // Lignes limitées (règle) : une ligne de pied dans le pied, du texte ailleurs (jamais dans un ouvrage).
-        if (this.lignesLimitees && !estPied({ lig_tyl_id: type })) {
-          type = TL.TEXTE;
-          if (pos === 'enfant' && ref && !estTranche(ref)) pos = 'apres';
-        }
+        const { type, position: pos } = positionInsertion(ref, position, { memeType, limitees: this.lignesLimitees });
+        // Enfant ajouté sous un Titre replié : on le déplie pour que la saisie continue sur la nouvelle ligne.
+        if (ref && pos === 'enfant') this.grille?.replies.delete(refId);
         const id = m.prochainId();
         m.modifier((d) => {
           d.lignes.push(this.nouvelleLigne(id, type, d.document.ent_id));

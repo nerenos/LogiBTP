@@ -665,8 +665,8 @@ export class PanneauxDocument {
 
   // ------------------------------------------------------------------ totaux, messages, écarts
 
-  /** Lignes ajoutées aux totaux : [libellé, valeur formatée], affichées sous le net à payer. */
-  lignesTotaux(_document) { return []; }
+  /** Lignes ajoutées aux totaux : [libellé, valeur formatée], affichées sous le net à payer ; compact : barre sous la grille. */
+  lignesTotaux(_document, { compact: _compact = false } = {}) { return []; }
 
   rendreTotaux(zone, { compact = false } = {}) {
     const editeur = this.editeur;
@@ -677,7 +677,7 @@ export class PanneauxDocument {
     const situation = r.situation
       ? [[texte('document.panneaux.situation_precedent'), formatNombre(r.situation.precedent, pm)], [texte('document.panneaux.situation_periode'), formatNombre(r.situation.periode, pm)]]
       : [];
-    const extra = [...this.lignesTotaux(d), ...situation];
+    const extra = [...this.lignesTotaux(d, { compact }), ...situation];
     if (compact) {
       const detailTva = r.tva.map((t) => texte('document.panneaux.tva_detail', { code: t.tva_code, montant: formatNombre(t.tva_montant_net, pm), base: formatNombre(t.tva_base_ht, pm) })).join(' · ');
       // Erreur de calcul : totaux signalés en attention (D5).

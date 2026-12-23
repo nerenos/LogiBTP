@@ -24,7 +24,7 @@ const ligne = (o) => ({
  * Saisie du devis : { document (valeurs d'entête à appliquer), lignes, correspondances (rapport des rapprochements),
  * controles (lig_id → montants du logiciel d'origine) }.
  * ref : { definition (définition du devis : unités, taux de TVA, propriétés, étiquettes), natures ([{ id, code, libelle,
- * regroupement }]), redacteurs ([{ valeur (ind_id), libelle }] : individus de notre société) }.
+ * regroupement }]), redacteurs ([{ valeur (ind_id), libelle }] : individus de notre structure) }.
  */
 export function saisieDevisImporte(devis, { definition, natures, redacteurs = [] }) {
   const unites = (definition.unites ?? []).map((u) => ({ code: u.unt_code, libelle: u.unt_libelle, synonymes: u.unt_synonymes ?? [] }));

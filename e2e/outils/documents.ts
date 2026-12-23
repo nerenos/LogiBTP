@@ -113,6 +113,9 @@ export async function attendreTotalHt(page: Page, montant: string) {
   await expect(page.locator('#vue-entete table.totaux tr').filter({ hasText: 'Total HT' }).locator('td')).toHaveText(montant);
 }
 
+/** Valeur d'une ligne du tableau des totaux de l'entête (onglet Entête affiché) : « Total HT », « Marge nette »… */
+export const totalEntete = (page: Page, libelle: string) => page.locator('#vue-entete table.totaux tr').filter({ hasText: libelle }).locator('td');
+
 export async function onglet(page: Page, nom: 'Entête' | 'Règlements' | 'Lignes' | 'Suivi') {
   const tab = nom === 'Suivi' ? page.getByRole('tab', { name: /notes, tâches et courriels/ }) : page.getByRole('tab', { name: nom, exact: true });
   await tab.click({ timeout: 10000 });
@@ -133,26 +136,21 @@ export async function actionDocument(page: Page, nom: string) {
   await menu.getByRole('menuitem', { name: nom, exact: true }).click();
 }
 
-/** Valide le document (enregistré au préalable) ; les avertissements de gestion éventuels sont acceptés. */
+/**
+ * Valide le document (enregistré au préalable). Fenêtre de confirmation acceptée : marge nette d'une vente directe,
+ * avertissements de gestion éventuels.
+ */
 export async function valider(page: Page) {
   await actionDocument(page, 'Valider');
   // Document modifié depuis l'enregistrement (contact repris du tiers choisi…) : « Enregistrer puis valider ? » accepté
-  const confirmation = dialogue(page).getByText(/doit d'abord être enregistré/);
-  const valide = page.getByRole('status').filter({ hasText: /Document validé/ }).first();
-  // Message du bandeau remplacé par un suivant (avertissement, exécution…) : statut de l'entête sorti du brouillon
-  const sortiDuBrouillon = async () => {
-    await onglet(page, 'Entête');
-    await expect(statutDocument(page)).not.toContainText(/^Brouillon/);
-  };
-  try {
-    await expect(confirmation.or(valide)).toBeVisible({ timeout: 10000 });
-  } catch {
-    await sortiDuBrouillon();
-    return;
-  }
-  if (!(await confirmation.isVisible())) return;
-  await dialogue(page).getByRole('button', { name: 'OK', exact: true }).click();
-  await attendreMessage(page, /Document validé/).catch(sortiDuBrouillon);
+  const enregistrerAvant = page.locator('dialog[open]').filter({ hasText: /doit d'abord être enregistré/ }).getByRole('button', { name: 'OK', exact: true });
+  // Marge nette d'une vente directe ou avertissements : bouton « Valider » de la fenêtre
+  const accepter = page.locator('dialog[open]').getByRole('button', { name: 'Valider', exact: true });
+  // Fin lue dans le statut de l'entête : le bandeau peut montrer le « Document validé » d'une pièce précédente
+  await expect(async () => {
+    for (const bouton of [enregistrerAvant, accepter]) if (await bouton.isVisible()) await bouton.click({ timeout: 2000 });
+    expect(((await statutDocument(page).textContent({ timeout: 2000 })) ?? '').trim()).toMatch(/^(?!Brouillon)\S/);
+  }).toPass({ timeout: 20000 });
 }
 
 /** Transformation par la fenêtre de choix (cible désignée par le début de son libellé) ; ouvre le document créé. */

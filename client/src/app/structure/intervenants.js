@@ -1,6 +1,6 @@
 import { texte, texteHtml, pluriel, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { urlFiche, TYPE_FICHE } from '../codes.js';
-import { echapper, alerter, actionDe } from '@logibtp/socle/ui';
+import { echapper, alerter, actionDe, creerCombo } from '@logibtp/socle/ui';
 import { creerTiersProvisoire, creerContactRapide } from '@logibtp/annuaire/ui';
 import { intervenantPropre } from './structure.js';
 import { choisirTiers, choisirContactTiers, relationsFonction } from '../annuaire/choix.js';
@@ -12,6 +12,56 @@ import { choisirTiers, choisirContactTiers, relationsFonction } from '../annuair
 // tient sa liste et son DOM : chaque modification est signalée par surChange(liste) sans redessiner la page.
 
 const nature = (coordonnees, n) => (coordonnees ?? []).filter((c) => c.nature === n && c.valeur).sort((a, b) => Number(b.principal) - Number(a.principal))[0]?.valeur ?? null;
+
+/**
+ * Champ Tiers d'un intervenant `x` : combo à recherche dans l'annuaire. F4 (ou le raccourci « ouvrir la liste »), le
+ * double-clic et la loupe (`champ.ouvrirListe()`) ouvrent la liste complète, filtrée sur le texte tapé dès qu'il diffère
+ * du nom du tiers posé. `champ.texteSaisi` : dernier texte tapé, que le combo efface du champ s'il ne désigne personne.
+ * `champ.reposer()` : le nom du tiers posé revient. prendre(tiers) : tiers choisi ; retirer() : champ vidé ; listeComplete(recherche) : promesse du tiers choisi, ou null.
+ */
+export function champTiersIntervenant(x, { annuaire, fige = false, prendre, retirer, listeComplete }) {
+  const trouves = new Map(); // per_id → résumé de la recherche
+  const reposer = () => { champ.texteSaisi = null; champ.definirValeur(x.per_id, x.tiers ?? ''); };
+  const champ = creerCombo({
+    options: x.per_id ? [{ valeur: x.per_id, libelle: x.tiers ?? '' }] : [], valeur: x.per_id, vide: Boolean(x.per_id),
+    titre: fige ? texte('structure_btp.intervenants.tiers_fige') : '',
+    rechercher: async (recherche) => {
+      const resultats = await annuaire.rechercherPersonnes({ recherche, limite: 20 });
+      resultats.forEach((p) => trouves.set(String(p.id), p));
+      return resultats.map((p) => ({ valeur: p.id, libelle: `${p.code} – ${p.raison_sociale}`, detail: p.ville ?? '' }));
+    },
+    listeComplete: async (saisi) => {
+      const recherche = saisi.trim();
+      const choisi = await listeComplete(recherche === (x.tiers ?? '').trim() ? '' : recherche);
+      if (choisi) prendre(choisi); else reposer();
+    },
+  });
+  champ.dataset.tiers = '';
+  champ.placeholder = texte('structure_btp.intervenants.rechercher');
+  champ.setAttribute('aria-label', champ.placeholder);
+  champ.disabled = fige;
+  champ.texteSaisi = null;
+  champ.reposer = reposer;
+  // Par le F4 du combo : la sortie du champ qui suit ne retient alors pas le texte tapé.
+  champ.ouvrirListe = () => {
+    if (champ.texteSaisi !== null) champ.value = champ.texteSaisi;
+    champ.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key: 'F4' }));
+  };
+  champ.addEventListener('keydown', (e) => {
+    if (e.key === 'F4' || actionDe(e, 'champ') !== 'ouvrirListe') return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    champ.ouvrirListe();
+  }, true);
+  champ.addEventListener('dblclick', () => champ.ouvrirListe());
+  champ.addEventListener('input', () => { champ.texteSaisi = champ.value; });
+  champ.addEventListener('change', () => {
+    champ.texteSaisi = null;
+    const choisi = trouves.get(String(champ.valeurCombo));
+    if (champ.valeurCombo === '') retirer(); else if (choisi) prendre(choisi);
+  });
+  return champ;
+}
 
 export class TableIntervenants {
   /**
@@ -32,6 +82,8 @@ export class TableIntervenants {
     // Document issu d'une transformation : le tiers de la ligne imposée ne change plus (P12).
     this.tiersFige = tiersFige;
     this.contacts = new Map(); // per_id → Promise<rattachements>
+    this.choix = new Map(); // intervenant → dernier choix de tiers dont le contact principal est attendu { signale }
+    this.redessin = false;
     this.el = document.createElement('div');
     this.el.className = 'intervenants';
   }
@@ -47,7 +99,10 @@ export class TableIntervenants {
     return this.el;
   }
 
-  #changer() { this.surChange(this.liste.map(intervenantPropre)); }
+  #changer() {
+    this.choix.forEach((c) => { c.signale = true; });
+    this.surChange(this.liste.map(intervenantPropre));
+  }
 
   #contactsDe(perId) {
     if (!perId) return Promise.resolve([]);
@@ -58,6 +113,11 @@ export class TableIntervenants {
   }
 
   #dessiner() {
+    // Champ Tiers en saisie : quitté avant d'être remplacé (sa liste, posée dans <body>, est refermée), sans rien retenir.
+    if (this.el.contains(document.activeElement)) {
+      this.redessin = true;
+      try { document.activeElement.blur(); } finally { this.redessin = false; }
+    }
     const l = this.liste;
     const pd = l.filter((x) => x.paiement_direct);
     this.el.innerHTML = `
@@ -90,7 +150,7 @@ export class TableIntervenants {
     }
     return `<tr data-i="${i}">
       <td><select data-champ="fonction" ${fixe ? 'disabled' : ''}>${this.fonctionsProposees(x.fonction).map((y) => `<option value="${y.code}" ${y.code === x.fonction ? 'selected' : ''}>${echapper(y.libelle)}</option>`).join('')}</select></td>
-      <td class="tiers"><input type="search" data-tiers list="itv-tiers-${i}" value="${echapper(x.tiers ?? '')}" placeholder="${texteHtml('structure_btp.intervenants.rechercher')}" ${fixe && this.tiersFige && x.per_id ? `disabled title="${texteHtml('structure_btp.intervenants.tiers_fige')}"` : ''}><datalist id="itv-tiers-${i}"></datalist>
+      <td class="tiers"><span data-place-tiers></span>
         ${fixe && this.tiersFige && x.per_id ? '' : `<button type="button" class="bouton-icone" data-liste-tiers title="${texteHtml('structure_btp.intervenants.choisir_tiers')}">${iconeHtml('rechercher')}</button>`}
         ${x.per_id ? `<a href="${urlFiche(TYPE_FICHE.PERSONNE, Number(x.per_id))}" title="${texteHtml('structure_btp.intervenants.ouvrir_tiers')}">${iconeHtml('structure_btp_ouvrir')}</a>` : ''}
         ${fixe && this.tiersFige && x.per_id ? '' : `<button type="button" data-nouveau-tiers title="${texteHtml('structure_btp.intervenants.nouveau_tiers')}">${iconeHtml('ajouter')}</button>`}</td>
@@ -115,7 +175,7 @@ export class TableIntervenants {
       if (p) {
         x.tiers = p.raison_sociale;
         const champ = tr.querySelector('[data-tiers]');
-        if (champ && document.activeElement !== champ) champ.value = p.raison_sociale;
+        if (champ && (document.activeElement !== champ || champ.value === '')) champ.definirValeur(x.per_id, p.raison_sociale);
         const lien = tr.querySelector('td:nth-child(2) a');
         if (lien && this.lecture) lien.textContent = p.raison_sociale;
       }
@@ -189,9 +249,14 @@ export class TableIntervenants {
     // Tiers absent de l'annuaire : créé provisoire (doublons proposés d'abord), validé ou fusionné plus tard.
     this.el.querySelectorAll('[data-nouveau-tiers]').forEach((b) => b.addEventListener('click', async () => {
       const x = ligne(b);
-      const p = await creerTiersProvisoire({ annuaire: this.annuaire, raison_sociale: b.closest('td').querySelector('[data-tiers]').value.trim(), casquettes: [x.fonction].filter(Boolean) })
+      const champ = b.closest('td').querySelector('[data-tiers]');
+      const nom = (champ.texteSaisi ?? champ.value).trim();
+      // Texte repris par la fenêtre : la sortie du champ ne doit pas retenir un tiers qui y ressemble.
+      champ.reposer();
+      const p = await creerTiersProvisoire({ annuaire: this.annuaire, raison_sociale: nom, casquettes: [x.fonction].filter(Boolean) })
         .catch(() => null);
       if (!p) return;
+      this.choix.delete(x);
       Object.assign(x, { per_id: p.id, tiers: p.raison_sociale, ind_id: null, contact: null });
       this.contacts.delete(p.id);
       this.#dessiner();
@@ -199,46 +264,50 @@ export class TableIntervenants {
     }));
     // Tiers choisi (liste proposée en saisie ou liste complète) : contact principal du tiers proposé d'office.
     const prendreTiers = (x, choisi) => {
+      const choix = { signale: false };
+      this.choix.set(x, choix);
       Object.assign(x, { per_id: choisi.id, tiers: choisi.raison_sociale, ind_id: null, contact: null });
       this.#contactsDe(choisi.id).then((contacts) => {
+        // Réponse dépassée : tiers changé ou retiré depuis, ou choix déjà signalé par un tableau remplacé entre-temps.
+        if (this.choix.get(x) !== choix || !this.liste.includes(x)) return;
+        this.choix.delete(x);
+        if (choix.signale && !this.el.isConnected) return;
         const p = contacts.find((c) => c.principal && c.actif !== false);
         if (p) Object.assign(x, { ind_id: p.ind_id, contact: p.individu });
         this.#dessiner();
         this.#changer();
       });
     };
-    // Liste complète des tiers (I1), filtrée par défaut selon la fonction de l'intervenant.
-    const ouvrirListe = async (el) => {
-      const x = ligne(el);
-      const saisie = el.closest('td').querySelector('[data-tiers]');
-      const libelle = this.fonction(x.fonction)?.libelle ?? texte('structure_btp.intervenants.intervenant');
-      const choisi = await choisirTiers({
-        relations: x.fonction === this.fixe && this.relationsFixe ? [...this.relationsFixe] : relationsFonction(x.fonction), titre: texte('structure_btp.intervenants.choix_titre', { fonction: libelle }),
-        recherche: x.per_id ? '' : saisie.value.trim(),
+    this.el.querySelectorAll('[data-place-tiers]').forEach((place) => {
+      const x = ligne(place);
+      const cellule = place.closest('td');
+      const champ = champTiersIntervenant(x, {
+        annuaire: this.annuaire,
+        fige: Boolean(this.fixe && place.closest('tr').dataset.i === '0' && x.fonction === this.fixe && this.tiersFige && x.per_id),
+        prendre: (choisi) => {
+          if (this.redessin) return;
+          champ.definirValeur(choisi.id, choisi.raison_sociale);
+          prendreTiers(x, choisi);
+        },
+        retirer: () => {
+          if (this.redessin) return;
+          this.choix.delete(x);
+          Object.assign(x, { per_id: null, tiers: null, ind_id: null, contact: null });
+          this.#dessiner();
+          this.#changer();
+        },
+        // Liste complète des tiers (I1), filtrée par défaut selon la fonction de l'intervenant.
+        listeComplete: (recherche) => choisirTiers({
+          relations: x.fonction === this.fixe && this.relationsFixe ? [...this.relationsFixe] : relationsFonction(x.fonction),
+          titre: texte('structure_btp.intervenants.choix_titre', { fonction: this.fonction(x.fonction)?.libelle ?? texte('structure_btp.intervenants.intervenant') }),
+          recherche,
+        }),
       });
-      if (choisi) prendreTiers(x, choisi);
-    };
-    this.el.querySelectorAll('[data-liste-tiers]').forEach((b) => b.addEventListener('click', () => ouvrirListe(b)));
-    this.el.querySelectorAll('[data-tiers]').forEach((input) => {
-      let resultats = [];
-      let minuterie = null;
-      const liste = input.parentElement.querySelector('datalist');
-      input.addEventListener('keydown', (e) => { if (actionDe(e, 'champ') === 'ouvrirListe') { e.preventDefault(); ouvrirListe(input); } });
-      input.addEventListener('dblclick', () => ouvrirListe(input));
-      input.addEventListener('input', () => {
-        clearTimeout(minuterie);
-        const x = ligne(input);
-        const choisi = resultats.find((p) => `${p.code} – ${p.raison_sociale}` === input.value);
-        if (choisi) { prendreTiers(x, choisi); return; }
-        minuterie = setTimeout(async () => {
-          resultats = await this.annuaire.rechercherPersonnes({ recherche: input.value, limite: 20 }).catch(() => []);
-          liste.innerHTML = resultats.map((p) => `<option value="${echapper(`${p.code} – ${p.raison_sociale}`)}">${echapper(p.ville ?? '')}</option>`).join('');
-        }, 250);
-      });
-      input.addEventListener('change', () => {
-        const x = ligne(input);
-        if (input.value.trim() === '' && x.per_id) { Object.assign(x, { per_id: null, tiers: null, ind_id: null, contact: null }); this.#dessiner(); this.#changer(); }
-      });
+      place.replaceWith(champ);
+      // Loupe et « + » : le champ garde le focus, donc le texte tapé ; au clavier, il est repris tant qu'on reste dans la cellule.
+      cellule.querySelectorAll('[data-liste-tiers], [data-nouveau-tiers]').forEach((b) => b.addEventListener('mousedown', (e) => e.preventDefault()));
+      cellule.querySelector('[data-liste-tiers]')?.addEventListener('click', () => champ.ouvrirListe());
+      cellule.addEventListener('focusout', (e) => { if (!cellule.contains(e.relatedTarget)) champ.texteSaisi = null; });
     });
   }
 }

@@ -651,6 +651,7 @@
       "ecart": "Écart",
       "qte_metre": "{{icone}} Quantité calculée par le métré de la ligne (F4 : ouvrir le métré)",
       "nature_obligatoire": "Nature obligatoire pour valider le document",
+      "qte_titre": "Quantité de la tranche : elle multiplie ses lignes et sert au métré et aux variables $",
       "compte_herite": "{{libelle}} — hérité ({{detail}}) : saisir un compte pour l'imposer à la ligne",
       "coef_fa": "Coefficient de frais annexes : 1 + frais reçus / montant hors frais",
       "fa_recus": "Frais annexes reçus par la ligne (somme des parts des tranches de frais)",
@@ -801,6 +802,8 @@
       "tiers_a_choisir": "Tiers à choisir dans l'annuaire du document",
       "payeur_identique": "Payeur identique au client",
       "coordonnees_rechargees": "Coordonnées rechargées depuis l'annuaire",
+      "coordonnees_remplacer": "Les coordonnées de l'entête sont celles de « {{actuel}} ». Les remplacer par celles de « {{tiers}} » ?",
+      "coordonnees_non_chargees": "Coordonnées du nouveau tiers non chargées, le bloc est inchangé : bouton {{icone}} « Recharger depuis l'annuaire » du bloc Coordonnées",
       "roles": {
         "payeur": "Payeur",
         "fournisseur": "Fournisseur",
@@ -912,6 +915,8 @@
       "calcul": {
         "qte_vendue": "Qté vendue",
         "qte_totale": "Qté totale",
+        "pv": "PV",
+        "pv_recalcule": "Recalculé par les coefficients du devis",
         "pr": "PR",
         "pv_affiche": "PV affiché",
         "coef_fa": "Coef FA",
@@ -921,6 +926,8 @@
         "marge": "Marge"
       },
       "coef_fa_total": "Coef. frais annexes",
+      "marge_nette": "Marge nette",
+      "marge_valeur": "{{montant}} ({{taux}} %)",
       "actions": {
         "prix_aide": "Reprendre les prix de la bibliothèque (lignes sélectionnées ou cette ligne)",
         "prix": "Prix bibliothèque",
@@ -989,6 +996,8 @@
       "actions": {
         "valider_aide": "Valider et bloquer le document",
         "valider": "Valider",
+        "demander_validation_aide": "Créer une tâche du CRM, à prendre par le service qui valide (elle s'ouvre préremplie, rien n'est créé avant de l'enregistrer)",
+        "demander_validation": "{{icone}} Demander la validation",
         "envoyer_aide": "Envoyer le document approuvé (validation de l'entreprise)",
         "envoyer": "Envoyer",
         "valider_tiers_aide": "Document accepté par le client ou le fournisseur (devis accepté, situation visée, facture acceptée…)",
@@ -1080,6 +1089,9 @@
         "bloquant": "{{message}} (bloque la validation)",
         "metres": "Métrés",
         "nature_manquante": "Nature manquante",
+        "client_different": "Autre client",
+        "client_marche": "Client du document différent de celui du marché {{code}} – {{libelle}}",
+        "client_chantier": "Client du document différent de celui du chantier {{code}} – {{libelle}}",
         "ligne_nombre": "Notifications de la ligne ({{nombre}})",
         "ligne": "Notifications de la ligne",
         "suivante": "Notification suivante",
@@ -1205,6 +1217,12 @@
       "pieces_import": "Le fichier importé sera conservé dans les pièces du devis à sa création.",
       "ged_absente": "La GED n'est pas branchée.",
       "valider_enregistrer": "Le document doit d'abord être enregistré. Enregistrer puis valider ?",
+      "demande_validation": {
+        "objet": "Validation demandée : {{type}} {{numero}}, {{montant}} € HT",
+        "enregistrer": "Le document doit d'abord être enregistré. Enregistrer puis demander la validation ?",
+        "hors_ligne": "Serveur injoignable : la validation pourra être demandée à son retour",
+        "sans_droit": "Vous n'avez pas le droit de valider ce type de document"
+      },
       "valider_cles": "La validation fige la ventilation des frais annexes et supprime {{nombre}} clé(s) inutilisée(s) :\n\n{{liste}}\n\nValider ?",
       "valide": "Document validé : {{numero}}",
       "numero": {
@@ -1306,7 +1324,10 @@
         "colonne_touche": "Glisser l’entête",
         "colonne": "Déplacer la colonne (bordure droite : largeur)",
         "clic_droit_touche": "Clic droit",
-        "clic_droit": "Menu de la ligne"
+        "clic_droit": "Menu de la ligne",
+        "titre_touche": "Tab en fin de ligne d’un titre",
+        "titre": "Créer une ligne de prix sous le titre (ou {{touche}})",
+        "titre_sans_raccourci": "Créer une ligne de prix sous le titre"
       },
       "raccourcis_titre": "Raccourcis des lignes",
       "erreur_ligne": "Ligne « {{libelle}} »",
@@ -5530,6 +5551,11 @@
         "PANNE": "En panne",
         "REBUT": "Rebut"
       },
+      "acces_refuse": "Votre profil ne donne pas accès à ces données.",
+      "a_prendre": {
+        "titre": "À prendre",
+        "description": "Notes et tâches du suivi (CRM) adressées à vos services et sans responsable"
+      },
       "rappels": {
         "titre": "Mes rappels",
         "description": "Rappels du suivi (CRM) arrivés dans leur délai : rouge échu ou imminent, orange bientôt, vert à venir",
@@ -6355,7 +6381,8 @@
     "avertissements": {
       "points_un": "{{nombre}} point à vérifier",
       "points_autre": "{{nombre}} points à vérifier",
-      "question": "{{verbe}} quand même ?"
+      "question": "{{verbe}} quand même ?",
+      "confirmation": "{{verbe}} le document ?"
     },
     "sources": {
       "aide": "Documents validés du même tiers qui ont encore des lignes ouvertes. Chaque document coché devient une section du document, avec son pied.",

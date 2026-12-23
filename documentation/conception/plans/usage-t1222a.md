@@ -8,19 +8,19 @@
 
 | Lot | Titre | Module | Dépend de | Statut |
 |---|---|---|---|---|
-| 1 | `creerCombo` : options cherchées à la demande | socle | — | À FAIRE |
-| 2 | Titre : la dernière cellule crée un Élément enfant | `modules/document` | — | À FAIRE |
-| 3 | Notification des notes à prendre | cœur (serveur) | — | À FAIRE |
-| 4 | Accueil et page document sans 403, widget « À prendre » | cœur (client) | — | À FAIRE |
-| 5 | Salarié sans agence rattaché à la société de base | cœur (serveur, SQL) | — | À FAIRE |
-| 6 | Individus de la structure dans tous les choix | cœur (client) | — | À FAIRE |
-| 7 | Client du document différent de celui du marché ou du chantier | cœur (règle répliquée) | — | À FAIRE |
-| 8 | Entête : coordonnées du nouveau tiers, champ Tiers en combo | cœur (client) | 1 | À FAIRE |
-| 9 | Marge nette du document : règle répliquée | cœur (règle répliquée) | — | À FAIRE |
-| 10 | Marge nette : totaux de l'entête et confirmation de validation | cœur (client) | 9 | À FAIRE |
-| 11 | Aides de l'onglet Lignes | cœur (client) | 2 | À FAIRE |
-| 12 | « Demander la validation » | cœur (client) | 3, 6, 10 | À FAIRE |
-| 13 | Tests e2e et documentation | cœur | 1 à 12 | À FAIRE |
+| 1 | `creerCombo` : options cherchées à la demande | socle | — | FAIT (23/12/2026) |
+| 2 | Titre : la dernière cellule crée un Élément enfant | `modules/document` | — | FAIT (23/12/2026) |
+| 3 | Notification des notes à prendre | cœur (serveur) | — | FAIT (23/12/2026) |
+| 4 | Accueil et page document sans 403, widget « À prendre » | cœur (client) | — | FAIT (23/12/2026) |
+| 5 | Salarié sans agence rattaché à la société de base | cœur (serveur, SQL) | — | FAIT (23/12/2026) |
+| 6 | Individus de la structure dans tous les choix | cœur (client) | — | FAIT (23/12/2026) |
+| 7 | Client du document différent de celui du marché ou du chantier | cœur (règle répliquée) | — | FAIT (23/12/2026) |
+| 8 | Entête : coordonnées du nouveau tiers, champ Tiers en combo | cœur (client) | 1 | FAIT (23/12/2026) |
+| 9 | Marge nette du document : règle répliquée | cœur (règle répliquée) | — | FAIT (23/12/2026) |
+| 10 | Marge nette : totaux de l'entête et confirmation de validation | cœur (client) | 9 | FAIT (23/12/2026) |
+| 11 | Aides de l'onglet Lignes | cœur (client) | 2 | FAIT (23/12/2026) |
+| 12 | « Demander la validation » | cœur (client) | 3, 6, 10 | FAIT (23/12/2026) |
+| 13 | Tests e2e et documentation | cœur | 1 à 12 | FAIT (23/12/2026) |
 
 Les lots 4, 7, 8, 10, 11 et 12 touchent `document.js`, `panneaux-btp.js` ou `client/personnalisation/fr.json` : les jouer
 l'un après l'autre, pas en parallèle.
@@ -45,7 +45,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
 
 ---
 
-## Lot 1 : options cherchées à la demande dans `creerCombo` (socle) : À FAIRE
+## Lot 1 : options cherchées à la demande dans `creerCombo` (socle) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `socle/js/src/ui/combo.js`, `socle/js/src/ui/liste-deroulante.js`, `socle/js/test/combo.test.js`
@@ -58,7 +58,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
 - **Critère de fin** : `npm test --workspace socle/js` vert, avec les cas : filtre après recherche, réponse périmée
   ignorée, F4 transmet le texte tapé, combo à options fixes inchangé.
 
-## Lot 2 : la dernière cellule d'un Titre crée un Élément enfant (module Document) : À FAIRE
+## Lot 2 : la dernière cellule d'un Titre crée un Élément enfant (module Document) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `modules/document/js/ui/editeur-document.js` (`inserer`, `:1653-1676`), une fonction pure du type et de la
@@ -71,7 +71,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
 - **Critère de fin** : `npm test --workspace modules/document/js` vert, avec les cas : Titre → Élément enfant, Élément →
   Élément, Sous-total et pied inchangés, lignes limitées → Texte.
 
-## Lot 3 : notification des notes à prendre (cœur, serveur) : À FAIRE
+## Lot 3 : notification des notes à prendre (cœur, serveur) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `src/LogiBTP.Api/Btp/NotificationsBtp.cs` (`SourceNotesAPrendre`), `src/LogiBTP.Api/Program.cs` (`:192`,
@@ -101,7 +101,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
   rendu → une notification par membre, aucune pour l'auteur ; second passage → aucune ; note de plus de 7 jours, note
   reprise, réponse, note close → aucune ; note privée → objet absent.
 
-## Lot 4 : widget « À prendre » et profil sans 403 (cœur, client) : À FAIRE
+## Lot 4 : widget « À prendre » et profil sans 403 (cœur, client) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `client/src/app/navigation/widgets.js`, `client/src/app/pages/document.js` (`:343`, `:361`),
@@ -119,7 +119,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
   et les autres alertes sortent ; `ACCES_REFUSE` → texte du dictionnaire ; CRM inactif → widget absent. Contrôle manuel avec
   un compte SAISIE : accueil puis devis, aucun 403 dans la console.
 
-## Lot 5 : salarié sans agence rattaché à la société de base (cœur, serveur et SQL) : À FAIRE
+## Lot 5 : salarié sans agence rattaché à la société de base (cœur, serveur et SQL) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `src/LogiBTP.Api/Btp/SalariesAnnuaire.cs` (`:80-92`, et le commentaire d'entête qui cite
@@ -143,7 +143,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
   rattachement à la société ; agence renseignée ensuite → le même, déplacé ; deux rattachements au départ → pas d'erreur ;
   script joué deux fois → même nombre de lignes.
 
-## Lot 6 : individus de la structure dans tous les choix (cœur, client) : À FAIRE
+## Lot 6 : individus de la structure dans tous les choix (cœur, client) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `client/src/app/panneaux-btp.js` (`individusStructure` `:69`, `redacteurs` `:355`),
@@ -161,7 +161,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
 - **Critère de fin** : `npm test --workspace client` vert. Cas : salarié d'agence présent, repli si la route refuse, cache
   vidé après l'enregistrement d'un salarié. Contrôle manuel : Noël André est proposé comme Responsable et Destinataire.
 
-## Lot 7 : client du document différent de celui du marché ou du chantier (cœur, règle répliquée) : À FAIRE
+## Lot 7 : client du document différent de celui du marché ou du chantier (cœur, règle répliquée) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus. Puis `revue-parite`.
 - **Fichiers** : `client/src/calcul/controles-btp.js` ↔ `src/LogiBTP.Domaine/ControlesEntete.cs` (nouveau),
@@ -182,7 +182,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
 - **Critère de fin** : `npm test --workspace client` et `dotnet test LogiBTP.slnx` verts sur le même jeu : client égal,
   client différent, marché prioritaire sur le chantier, marché de sous-traitance ignoré, achat ignoré, tiers vide.
 
-## Lot 8 : coordonnées du nouveau tiers et champ Tiers en combo (cœur, client) : À FAIRE
+## Lot 8 : coordonnées du nouveau tiers et champ Tiers en combo (cœur, client) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `client/src/app/panneaux-btp.js` (`modifierIntervenants`, `:281-288`, `rechargerContact`),
@@ -200,7 +200,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
 - **Critère de fin** : `npm test --workspace client` vert. Cas : contact de l'ancien tiers → rechargé ; autre contact →
   question ; pièce validée → rien ; F4 sur un tiers posé avec « Érables » tapé → liste filtrée sur « Érables ».
 
-## Lot 9 : marge nette du document, règle répliquée (cœur) : À FAIRE
+## Lot 9 : marge nette du document, règle répliquée (cœur) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus. Puis `revue-parite`.
 - **Fichiers** : `client/src/calcul/marge.js` (nouveau) ↔ `src/LogiBTP.Calcul/MargeNette.cs` (nouveau),
@@ -219,7 +219,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
   ouvrage composé, remise, frais annexes et prorata, tranche en option, vente nulle. Un cas compare la marge à celle de
   l'onglet Analyse, au centime près sur des lignes sans arrondi.
 
-## Lot 10 : marge nette affichée avant de valider (cœur, client) : À FAIRE
+## Lot 10 : marge nette affichée avant de valider (cœur, client) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `client/src/app/panneaux-btp.js` (`lignesTotaux`, `:705`), `client/src/app/documents/avertissements.js`,
@@ -238,7 +238,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
 - **Critère de fin** : `npm test --workspace client` vert. Cas : avec VALIDER → ligne et rappel ; sans VALIDER, achat,
   pièce transformée → ni l'un ni l'autre. Contrôle manuel sur un devis de démo : même marge que l'onglet Analyse.
 
-## Lot 11 : aides de l'onglet Lignes (cœur, client) : À FAIRE
+## Lot 11 : aides de l'onglet Lignes (cœur, client) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `client/src/app/editeur-btp.js` (`titreCellule` de la quantité, `:314`), `client/src/app/panneaux-btp.js`
@@ -253,7 +253,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
 - **Critère de fin** : `npm test --workspace client` vert. Cas : mention présente pour un article sans PV fixe, absente
   avec PV fixe et pour une ligne libre ; infobulle sur un Titre seulement.
 
-## Lot 12 : « Demander la validation » (cœur, client) : À FAIRE
+## Lot 12 : « Demander la validation » (cœur, client) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `client/src/app/pages/document.js` (`:100`, `:243`, `:714-716`), `client/src/app/pages/crm-note.js`
@@ -277,7 +277,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
 - **Critère de fin** : `npm test --workspace client` vert. Cas : avec et sans VALIDER, CRM inactif, sans `crm/CREER`,
   APPROBATION active, pièce créée hors ligne, API perdue, adresse de la note préremplie.
 
-## Lot 13 : tests e2e et documentation (cœur) : À FAIRE
+## Lot 13 : tests e2e et documentation (cœur) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `e2e/crm-notes.spec.ts`, `e2e/commercial-devis.spec.ts`, `e2e/outils/crm.ts`, `e2e/outils/documents.ts`,

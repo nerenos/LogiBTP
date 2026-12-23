@@ -77,7 +77,7 @@ sous-domaine via `AddSocietes`). `LogiBTP.Calcul` (moteur BTP) → `LogiBTP.Doma
 | entreprises-fr | `creerFournisseurEntreprises` (`annuaire/annuaire.js`), fiche personne | `AddModuleEntreprisesFr` | — |
 | graphe | `structure/graphe-structure.js` (`VueGrapheStructure`) | — | — |
 | navigation | `application.js`, `navigation/menus.js`, `navigation/widgets.js`, `pages/*` (`PageBase`) | — | — |
-| notification | cloche du bandeau (`Application.majNotifications`), `pages/notifications.js` (`/notifications`, `/parametres/notifications`) | `NotificationsBtp.cs` : `SourceRappelsCrm`, `SourceHabilitations` | — |
+| notification | cloche du bandeau (`Application.majNotifications`), `pages/notifications.js` (`/notifications`, `/parametres/notifications`) | `NotificationsBtp.cs` : `SourceRappelsCrm`, `SourceNotesAPrendre` (`crm-a-prendre`), `SourceHabilitations` | — |
 | planning | `pages/planning.js` (`VuePlanningBtp`, panneau à planifier et tâche), `pages/planning-prototype.js` | `SpecialisationPlanningBtp` (calendriers par `CalendriersBtp`, contexte HTTP) | 201 (activation, service des tâches) |
 | execution | `pages/execution.js` (`/execution/synthese`, `/execution/chantier/:id`, `/parametres/execution`), `execution/execution.js` (panneau des ordres, lot 1) | `SpecialisationExecutionBtp`, `ExecutionBtp.cs` (ordres, lot 1) | 197, 198 |
 | rentabilite | `pages/rentabilite.js` (`/rentabilite` : Liste, `/rentabilite/chantier/:id`, `/rentabilite/faits`, `/rentabilite/rapprochement/:id`, `/rentabilite/changements/:id`, `/parametres/rentabilite`), lien Rentabilité de la fiche chantier | `SpecialisationRentabiliteBtp` (`Btp/RentabiliteBtp.cs` : faits, acomptes en trésorerie, chantiers de la Liste), `ParametresRentabiliteBtp` | 258 (clés étrangères, rôles des types, taux, coefficients, triggers de signalement), 259 (acomptes, contrôles, photos), 260 (situation de production), 261 (matériel, intérimaires) |
@@ -140,7 +140,7 @@ sous-domaine via `AddSocietes`). `LogiBTP.Calcul` (moteur BTP) → `LogiBTP.Doma
   saisie dans les listes salariés / matériels refusée si la fiche est verrouillée (`FICHE_EN_MODIFICATION`).
 - **Fiche ↔ Annuaire / Structure / Bibliothèque** : champs gérés (`gere: true`) délégués à `ServiceAnnuaire`
   (coordonnées, rattachements, liens), à `Intervenants.cs` (intervenants), à `ElementsBibliotheque.AvantEcriture` (prix).
-- **Annuaire ↔ salariés** : `salarie.sal_ind_id`, synchronisation `SalariesAnnuaire.Synchroniser` ↔ `synchroniserSalarie`.
+- **Annuaire ↔ salariés** : `salarie.sal_ind_id`, synchronisation `SalariesAnnuaire.Synchroniser` (serveur seul).
 - **Annuaire ↔ Entreprises françaises** : la fiche personne importe une entreprise (`rechercherEntreprise`), doublon par
   `parSiret` ; le module Entreprises ne connaît pas l'Annuaire.
 - **Bibliothèque ↔ Annuaire** : tarifs fournisseurs (`tarif_fournisseur.tfo_tiers_id` → `personne`).

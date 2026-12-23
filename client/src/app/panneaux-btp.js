@@ -1,6 +1,6 @@
 import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { TYPE_FICHE, TYPE_DOCUMENT, TYPES_ARC, NATURE_FE } from './codes.js';
-import { echapper, formatNombre, formatLibre, lireNombre, creerCombo, ListeDeroulante, activerDates } from '@logibtp/socle/ui';
+import { echapper, formatNombre, formatLibre, lireNombre, creerCombo, ListeDeroulante, activerDates, confirmer } from '@logibtp/socle/ui';
 import { rendreExecution, sectionRepartition } from './execution/execution.js';
 import { rendreEntretienOrdre } from './ressources/entretiens-ui.js';
 import { sectionLots } from './stock/lots-ligne.js';
@@ -10,6 +10,8 @@ import { ventilerFactureRecue, MESSAGES_VENTILATION } from '@logibtp/sous-traita
 import { D, S } from '@logibtp/socle';
 import { TL, estChiffree, estTranche, natureObligatoire, controlesValidation } from '../calcul/index.js';
 import { naturePiece } from '../calcul/emission-fe.js';
+import { pvRecalcule } from './documents/aides-lignes.js';
+import { margeAffichee, margeHtml } from './documents/marge-affichee.js';
 import { sectionVariablesTranche, lierVariablesTranche } from './variables-tranche.js';
 import { TableIntervenants } from './structure/intervenants.js';
 import { intervenantPropre, changerNiveau } from './structure/structure.js';
@@ -23,22 +25,6 @@ import { champIndividuPoste, POSTE } from './annuaire/choix.js';
 import {
   bilanTranche, partsLigne, dansPortee, cleLigne, ecrireCle, figerVentilation, repartirReste, remplacerCles,
 } from './frais-annexes.js';
-
-/** Individus actifs rattachés à notre société (annuaire) : rédacteurs proposés, [{ valeur (ind_id), libelle, detail }]. */
-export async function individusSociete(annuaire) {
-  const societe = await annuaire.societeBase().catch(() => null);
-  if (!societe) return [];
-  // Toutes les pages de rattachements (200 au plus par page).
-  const lignes = [];
-  for (let page = 1; page <= 50; page++) {
-    const r = await annuaire.pageRattachements(TYPE_FICHE.PERSONNE, societe.id, { page, taille: 200 }).catch(() => ({ lignes: [], total: 0 }));
-    lignes.push(...r.lignes);
-    if (!r.lignes.length || lignes.length >= (r.total ?? 0)) break;
-  }
-  const vus = new Set();
-  return lignes.filter((x) => x.actif !== false && !vus.has(x.ind_id) && vus.add(x.ind_id))
-    .map((x) => ({ valeur: x.ind_id, libelle: x.individu, detail: x.fonction ?? '' }));
-}
 
 /**
  * Lieux de stock de l'entête par type de pièce (module Stock, § 4) : colonne → libellé ; une réception ou un retour
@@ -62,12 +48,37 @@ function lieuxStock(spec) {
 const DATE_PREVUE_STOCK = { S_RESERVATION: 'ent_date_besoin', A_COMMANDE: 'ent_date_livraison' };
 /** Types qui reçoivent un accusé de réception de commande (↔ Structure.TypesArc). */
 
+/** Repli : individus actifs rattachés à la seule société de base (annuaire) ; une lecture en échec est rejetée. */
+async function individusSociete(annuaire) {
+  const societe = await annuaire.societeBase();
+  if (!societe) return [];
+  // Toutes les pages de rattachements (200 au plus par page).
+  const lignes = [];
+  for (let page = 1; page <= 50; page++) {
+    const r = await annuaire.pageRattachements(TYPE_FICHE.PERSONNE, societe.id, { page, taille: 200 });
+    lignes.push(...r.lignes);
+    if (!r.lignes.length || lignes.length >= (r.total ?? 0)) break;
+  }
+  const vus = new Set();
+  return lignes.filter((x) => x.actif !== false && !vus.has(x.ind_id) && vus.add(x.ind_id))
+    .map((x) => ({ valeur: x.ind_id, libelle: x.individu, detail: x.fonction ?? '' }));
+}
+
 /**
- * Individus de notre structure, agences comprises (conducteur de travaux des chantiers) : lus par le serveur
- * (`GET /api/structure/individus`) ; en repli, rattachements de notre société dans l'annuaire.
+ * Individus actifs de notre structure, agences comprises, [{ valeur (ind_id), libelle, detail }] triés par libellé : lus
+ * par le serveur (`GET /api/structure/individus`) ; en repli, rattachements de notre société dans l'annuaire. Rejette
+ * si les deux lectures échouent (à préférer pour une liste gardée en cache).
  */
+export async function lireIndividusStructure(annuaire) {
+  let liste;
+  try { liste = await api.individusStructure(); } catch { liste = await individusSociete(annuaire); }
+  // Le serveur trie par code de caractère (« É » après « Z ») : tri repris selon le français.
+  return [...liste].sort((a, b) => String(a.libelle).localeCompare(String(b.libelle), 'fr'));
+}
+
+/** Comme `lireIndividusStructure`, liste vide si les lectures échouent. */
 export async function individusStructure(annuaire) {
-  try { return await api.individusStructure(); } catch { return individusSociete(annuaire); }
+  return lireIndividusStructure(annuaire).catch(() => []);
 }
 
 
@@ -135,20 +146,65 @@ export class PanneauxBtp extends PanneauxDocument {
     return x ? { per_id: Number(x.per_id), ind_id: x.ind_id ? Number(x.ind_id) : null } : null;
   }
 
-  /** Recharge les coordonnées d'un rôle depuis l'annuaire (instantané enregistré dans l'entête). */
-  async rechargerContact(role, { silencieux = false } = {}) {
+  /** Coordonnées non modifiables : consultation, ou document validé. */
+  coordonneesFigees() { return !!this.editeur.magasin.lectureSeule || !!this.editeur.fige; }
+
+  /**
+   * Recharge les coordonnées d'un rôle depuis l'annuaire (instantané enregistré dans l'entête). Faux si la réponse est
+   * dépassée (tiers ou contact changé, document figé, ou `encore()` faux pendant la lecture) : rien n'est écrit.
+   */
+  async rechargerContact(role, { silencieux = false, encore = () => true } = {}) {
     const source = this.sourceContact(role);
-    if (!source) { if (!silencieux) this.editeur.surMessage?.(texte(role === 'PAYEUR' ? 'document_btp.panneaux.payeur_a_choisir' : 'document_btp.panneaux.tiers_a_choisir')); return; }
+    if (!source) { if (!silencieux) this.editeur.surMessage?.(texte(role === 'PAYEUR' ? 'document_btp.panneaux.payeur_a_choisir' : 'document_btp.panneaux.tiers_a_choisir')); return true; }
     let c = await api.contactDocument(source.per_id, source.ind_id);
+    const actuelle = this.sourceContact(role);
+    if (this.coordonneesFigees() || !encore() || actuelle?.per_id !== source.per_id || actuelle.ind_id !== source.ind_id) {
+      // Remplissage d'office à refaire si ce tiers revient.
+      this.contactsRemplis?.delete(`${role}:${source.per_id}:${source.ind_id}`);
+      return false;
+    }
     // Payeur identique au client : le bloc reste vide (lot F).
     const identique = role === 'PAYEUR' && payeurIdentiqueAuClient(c, this.editeur.saisie.document.ent_contact_client);
     if (identique) c = null;
     if ((this.editeur.saisie.document[PanneauxBtp.colonneContact(role)] ?? null) === null && c === null) {
       if (!silencieux) this.editeur.surMessage?.(texte('document_btp.panneaux.payeur_identique'));
-      return;
+      return true;
     }
     this.editeur.magasin.modifier((b) => { b.document[PanneauxBtp.colonneContact(role)] = c; }, texte('document_btp.etapes.coordonnees'));
     if (!silencieux) this.editeur.surMessage?.(identique ? texte('document_btp.panneaux.payeur_identique') : texte('document_btp.panneaux.coordonnees_rechargees'));
+    return true;
+  }
+
+  /**
+   * Tiers du document changé (`ancien` : per_id précédent) : les coordonnées figées de l'ancien tiers sont remplacées
+   * d'office par celles du nouveau ; celles d'une autre personne, après confirmation. Bloc vide : rempli par
+   * rendreContact. Annuaire injoignable : bloc inchangé, message qui renvoie au bouton ⟳.
+   */
+  async suivreTiers(ancien) {
+    const contact = this.editeur.saisie.document.ent_contact_client;
+    const source = this.sourceContact('CLIENT');
+    if (this.coordonneesFigees() || !contact || !source || source.per_id === ancien) return;
+    if (Number(contact.per_id) === source.per_id) { this.suivi = null; return; }
+    // Chargement précédent encore en cours : le bloc montre toujours les coordonnées qu'il devait remplacer.
+    const suivi = { origine: Number(contact.per_id) };
+    const dOffice = suivi.origine === ancien || suivi.origine === this.suivi?.origine;
+    this.suivi = suivi;
+    const encore = () => this.suivi === suivi && !this.coordonneesFigees() && this.sourceContact('CLIENT')?.per_id === source.per_id;
+    try {
+      if (!dOffice) {
+        const nouveau = this.intervenantsDocument().find((x) => x.fonction === this.fonctionTiers())?.tiers;
+        const accord = await confirmer(texte('document_btp.panneaux.coordonnees_remplacer', {
+          actuel: contact.raison_sociale ?? '', tiers: nouveau ?? texte('structure_btp.intervenants.tiers', { id: source.per_id }),
+        }));
+        if (!accord) return;
+      }
+      // Contact de l'intervenant changé pendant la lecture : relue pour ce contact.
+      while (encore() && !(await this.rechargerContact('CLIENT', { encore })));
+    } catch {
+      if (encore()) this.editeur.surMessage?.(texte('document_btp.panneaux.coordonnees_non_chargees', { icone: icone('document_btp_recharger') }));
+    } finally {
+      if (this.suivi === suivi) this.suivi = null;
+    }
   }
 
   /**
@@ -277,14 +333,20 @@ export class PanneauxBtp extends PanneauxDocument {
     return tiers ? [tiers, ...liste] : liste;
   }
 
-  /** Enregistre la liste dans la saisie ; le tiers de la première ligne devient le tiers du document. */
+  /**
+   * Enregistre la liste dans la saisie ; le tiers de la première ligne devient le tiers du document et ses coordonnées
+   * suivent (promesse rendue : suivreTiers).
+   */
   modifierIntervenants(liste, libelle = texte('document_btp.etapes.annuaire')) {
     const fixe = this.fonctionTiers();
+    // Champ vidé puis nouveau tiers : l'ancien reste celui du document (ent_tiers_id).
+    const ancien = this.sourceContact('CLIENT')?.per_id ?? (Number(this.editeur.saisie.document.ent_tiers_id) || null);
     this.editeur.magasin.modifier((b) => {
       b.document.ent_intervenants = liste.map(intervenantPropre);
       const tiers = liste.find((x) => x.fonction === fixe);
       if (tiers?.per_id) b.document.ent_tiers_id = Number(tiers.per_id);
     }, libelle);
+    return this.suivreTiers(ancien);
   }
 
   /**
@@ -350,9 +412,9 @@ export class PanneauxBtp extends PanneauxDocument {
       ${texteHtml('document_btp.panneaux.fe_differe')}</label>`];
   }
 
-  /** Individus de notre société (annuaire), proposés comme rédacteurs : [{ valeur, libelle, detail }]. */
+  /** Individus de notre structure, proposés comme rédacteurs : [{ valeur, libelle, detail }]. */
   async redacteurs() {
-    this.listeRedacteurs ??= individusSociete(this.annuaire);
+    this.listeRedacteurs ??= individusStructure(this.annuaire);
     return this.listeRedacteurs;
   }
 
@@ -693,7 +755,9 @@ export class PanneauxBtp extends PanneauxDocument {
 
   calculDetail(c) {
     if (!estChiffree(c)) return super.calculDetail(c);
+    const saisie = this.editeur.saisie.lignes.find((x) => x.lig_id === c.lig_id);
     return [
+      ...(pvRecalcule(saisie, c, this.editeur.fige) ? [[texte('document_btp.panneaux.calcul.pv'), texteHtml('document_btp.panneaux.calcul.pv_recalcule')]] : []),
       [texte('document_btp.panneaux.calcul.qte_vendue'), formatLibre(c.lig_qte_vendue)], [texte('document_btp.panneaux.calcul.qte_totale'), formatLibre(c.lig_qte_totale)],
       [texte('document_btp.panneaux.calcul.pr'), formatNombre(c.lig_pr, 4)], [texte('document_btp.panneaux.calcul.pv_affiche'), formatNombre(c.lig_pv_affiche, c.lig_precision_pv ?? 2)],
       [texte('document_btp.panneaux.calcul.coef_fa'), formatLibre(c.lig_coef_fa)],
@@ -702,8 +766,13 @@ export class PanneauxBtp extends PanneauxDocument {
     ];
   }
 
-  lignesTotaux(d) {
-    return Number(d.ent_coef_fa) !== 1 ? [[texte('document_btp.panneaux.coef_fa_total'), formatLibre(d.ent_coef_fa)]] : [];
+  /** Coefficient de frais annexes ; marge nette pour qui peut valider, dans l'entête seulement (pas sous la grille). */
+  lignesTotaux(d, { compact = false } = {}) {
+    const marge = compact ? null : margeAffichee(this.editeur);
+    return [
+      ...(Number(d.ent_coef_fa) !== 1 ? [[texte('document_btp.panneaux.coef_fa_total'), formatLibre(d.ent_coef_fa)]] : []),
+      ...(marge ? [[texte('document_btp.panneaux.marge_nette'), margeHtml(marge, d.ent_precision_montant ?? 2)]] : []),
+    ];
   }
 
   /**

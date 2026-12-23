@@ -187,9 +187,10 @@ builder.Services.AddModulePlanning<SpecialisationPlanningBtp>(Base);
 // Module Calendrier : calendriers de travail, cycles, jours fériés et fermetures (modules/calendrier/db/006, db/196).
 builder.Services.AddModuleCalendrier<SpecialisationCalendrierBtp>(Base);
 // Module Notifications : boîte par utilisateur, préférences, planificateur de fond par base (modules/notification/db/008) ;
-// sources du cœur : rappels du CRM, habilitations à renouveler.
+// sources du cœur : rappels et notes à prendre du CRM, habilitations à renouveler.
 builder.Services.AddModuleNotifications(Base, builder.Configuration.GetSection("Notifications"));
 builder.Services.AddSourceNotifications<SourceRappelsCrm>();
+builder.Services.AddSourceNotifications<SourceNotesAPrendre>();
 builder.Services.AddSourceNotifications<SourceHabilitations>();
 builder.Services.AddSourceNotifications<SourceEntretiens>();
 builder.Services.AddSourceNotifications<SourceEtapesExecution>();

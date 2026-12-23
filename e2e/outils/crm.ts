@@ -136,6 +136,19 @@ export async function ajouterRappel(page: Page, r: { quand: string } | { delai: 
   await expect(zone.locator('.crm-liens li')).toHaveCount(n + 1);
 }
 
+/** Notifications à traiter du compte connecté sur la page dont le lien mène à la note. */
+export async function notificationsDeNote(page: Page, id: string) {
+  const r = await page.request.get('/api/notifications?etat=a_traiter');
+  expect(r.ok()).toBeTruthy();
+  return ((await r.json()) as { url: string | null; titre: string; texte: string | null }[]).filter((n) => n.url === `/crm/note/${id}`);
+}
+
+/** Exécution immédiate des sources de notification (compte administrateur), sans attendre le planificateur. */
+export async function executerNotifications(page: Page) {
+  const r = await page.request.post('/api/notifications/executer');
+  expect(r.ok()).toBeTruthy();
+}
+
 // ------------------------------------------------------------------ demandes
 
 /** Page d'une demande (création ou consultation). */

@@ -4,6 +4,7 @@ import { suffixe, patienterSurLimiteDebit, attendreMessage } from './outils/docu
 import { choisirDansCombo } from './outils/planning';
 import {
   CRM, optionSalarie, echeanceDans, pageNote, comboNote, nouvelleNote, saisirNote, enregistrerNote, ouvrirNote, etatNote, ouvrirNotes, ligneNote, ajouterRappel,
+  notificationsDeNote, executerNotifications,
 } from './outils/crm';
 
 /**
@@ -177,5 +178,83 @@ test.describe.serial('CRM : notes par type', { tag: TAG_API }, () => {
     await ouvrirNote(page, ids.relance);
     await expect(etatNote(page)).toHaveText('En cours');
     await expect(comboNote(page, 'Responsable')).toHaveValue(nomSalariee);
+  });
+});
+
+/**
+ * CRM, campagne d'usage T1222a : une tâche à prendre par le service Administration (bureau) notifie ses membres (le
+ * compte de la salariée), pas son auteur ; un salarié enregistré avec une agence est proposé comme Responsable et
+ * Destinataire d'une note. Le salarié créé reste en base (nom unique par passage).
+ */
+test.describe.serial('CRM : notes à prendre et salariés des agences', { tag: TAG_API }, () => {
+  test.describe.configure({ timeout: 120000 });
+
+  const s = suffixe();
+  const salariee = CRM.SALARIEE;
+  let page: Page;
+  let salarieePage: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await browser.newPage();
+    await patienterSurLimiteDebit(page);
+    await seConnecter(page, 'admin');
+    const { mdp } = await compteDeTest(page, { identifiant: salariee.compte, personne: `${salariee.prenom} ${salariee.nom}`, profil: 'SAISIE' });
+    const contexte = await browser.newContext({ serviceWorkers: 'block' });
+    salarieePage = await contexte.newPage();
+    await patienterSurLimiteDebit(salarieePage);
+    await connecterCompte(salarieePage, salariee.compte, mdp);
+  });
+
+  test.afterAll(async () => {
+    await salarieePage?.context().close();
+    await page.close();
+  });
+
+  test('Note à prendre : notification aux membres du service, aucune pour l’auteur', async () => {
+    // Auteur extérieur au service : la salariée est notifiée
+    // Nature choisie dans la page : la nature donnée par l'adresse confierait la tâche à son auteur
+    await nouvelleNote(page, 'ACTION');
+    await saisirNote(page, { nature: 'Tâche', objet: `À prendre e2e ${s}`, service: salariee.service, echeance: echeanceDans(2) });
+    const deLAdministrateur = await enregistrerNote(page);
+    // Auteur membre du service : pas de notification pour lui
+    await nouvelleNote(salarieePage, 'ACTION');
+    await saisirNote(salarieePage, { nature: 'Tâche', objet: `À prendre par son auteur e2e ${s}`, service: salariee.service });
+    const deLaSalariee = await enregistrerNote(salarieePage);
+
+    await executerNotifications(page);
+    const recues = await notificationsDeNote(salarieePage, deLAdministrateur);
+    expect(recues).toHaveLength(1);
+    expect(`${recues[0].titre} ${recues[0].texte ?? ''}`).toContain(`À prendre e2e ${s}`);
+    expect(await notificationsDeNote(salarieePage, deLaSalariee)).toHaveLength(0);
+    expect(await notificationsDeNote(page, deLAdministrateur)).toHaveLength(0);
+
+    // Second passage : pas de doublon
+    await executerNotifications(page);
+    expect(await notificationsDeNote(salarieePage, deLAdministrateur)).toHaveLength(1);
+  });
+
+  test('Salarié d’une agence proposé comme Responsable et Destinataire', async () => {
+    const nom = `Agence${s}`;
+    const complet = optionSalarie({ nom, prenom: 'Lucas' });
+    const champ = (code: string) => page.locator(`.fiche-champ[data-champ="${code}"]`);
+    await page.goto('/fiche/salarie/nouveau');
+    await expect(champ('nom').locator('input')).toBeVisible({ timeout: 15000 });
+    await champ('nom').locator('input').fill(nom);
+    await champ('prenom').locator('input').fill('Lucas');
+    const code = champ('code').locator('input');
+    if (!(await code.inputValue()).trim()) await code.fill(`A${s}`);
+    await choisirDansCombo(page, champ('service').getByRole('combobox'), 'Chantier (travaux)');
+    await choisirDansCombo(page, champ('agence').getByRole('combobox'), /Grenoble/);
+    await champ('telephone').locator('input').fill('06 12 34 56 78');
+    await page.locator('.barre-outils button.principal, button[aria-label="Enregistrer"]').click();
+    await expect(page).toHaveURL(/\/fiche\/salarie\/\d+/);
+
+    await nouvelleNote(page, 'ACTION');
+    for (const combo of [comboNote(page, 'Responsable'), pageNote(page).locator('[data-destinataires]').getByRole('combobox', { name: 'Salarié de notre société' })]) {
+      await combo.click();
+      await combo.fill(`Lucas ${nom}`);
+      await expect(page.getByRole('option', { name: complet })).toBeVisible();
+      await combo.press('Escape');
+    }
   });
 });

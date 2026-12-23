@@ -111,6 +111,7 @@ export const INDICATEUR_FICHE = Object.freeze({
 /** Avertissements de gestion du cœur à la validation d'une pièce (non bloquants). */
 export const AVERTISSEMENT_GESTION = Object.freeze({
   TVA_NON_AUTOLIQUEE: 'TVA_NON_AUTOLIQUEE',
+  CLIENT_CHANTIER: 'CLIENT_CHANTIER',
 });
 
 /** Modèles d'édition connus du code (editions/modeles.js) ; FRAIS_ANNEXES (interne) n'est jamais le dernier imprimé du document. */
@@ -389,6 +390,12 @@ export const SIGNAL_FE = Object.freeze({
   ERREUR_FILE: 'ERREUR_FILE',
   // Demande de paiement direct (statut 224) reçue d'un sous-traitant (lot 15, db/297).
   PAIEMENT_DIRECT: 'PAIEMENT_DIRECT',
+});
+
+/** Sens d'un marché (marche.mar_sens) : vente au client ou sous-traitance. */
+export const SENS_MARCHE = Object.freeze({
+  VENTE: 'V',
+  SOUS_TRAITANCE: 'ST',
 });
 
 /** Garantie de paiement d'un marché de sous-traitance (marche.mar_garantie) qui ouvre une demande de paiement (module Sous-traitance, 092b). */
