@@ -331,8 +331,8 @@ export async function creerDevisValide(page: Page, options: { objet: string; pro
   const devis = await creerDevis(page, options);
   await valider(page);
   await attendreStatut(page, 'Envoyé');
-  await actionDocument(page, 'Validé par le tiers');
-  await attendreMessage(page, /validé par le tiers/i);
+  await actionDocument(page, 'Accepté par le client');
+  await attendreMessage(page, /accepté par le client/i);
   await attendreStatut(page, 'Validé');
   return devis;
 }

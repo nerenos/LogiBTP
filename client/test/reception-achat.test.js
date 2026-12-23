@@ -8,6 +8,8 @@ const { confirmer } = await import('@logibtp/socle/ui');
 const { api } = await import('../src/app/api.js');
 const { confirmerAvertissements, resumeValidationAchat } = await import('../src/app/documents/avertissements.js');
 const { EditeurDevisBtp } = await import('../src/app/editeur-btp.js');
+const { resumeReceptions, excedentReception, receptionControlee } = await import('../src/app/documents/receptions.js');
+const { choisirLignes } = await import('../src/app/documents/transformation.js');
 
 beforeEach(() => { vi.clearAllMocks(); });
 

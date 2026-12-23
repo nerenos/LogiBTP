@@ -86,7 +86,7 @@ test.describe.serial('Cycle commercial : demande, projet et devis', { tag: TAG_A
     await valider(page);
     await attendreStatut(page, 'Envoyé');
     await page.locator('[data-ouvrir-actions]').click();
-    await expect(page.getByRole('menuitem', { name: 'Validé par le tiers', exact: true })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Accepté par le client', exact: true })).toBeVisible();
     await expect(page.getByRole('menuitem', { name: 'Dévalider…', exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
   });
@@ -114,7 +114,7 @@ test.describe.serial('Cycle commercial : demande, projet et devis', { tag: TAG_A
     await page.goto(`/liste/devis?projet=${projet}`);
     await page.locator('table tbody tr').filter({ hasText: devis.numero }).filter({ hasText: 'Brouillon' }).click();
     await page.getByRole('button', { name: 'Copier', exact: true }).click();
-    await attendreMessage(page, /Copie créée : DV\d{4}-\d+/);
+    await attendreMessage(page, /Copie créée en brouillon : DV\d{4}-\d+/);
     await attendreDocument(page);
 
     // Nouveau devis : autre numéro, indice A, brouillon, même objet et mêmes lignes
@@ -151,8 +151,8 @@ test.describe.serial('Cycle commercial : demande, projet et devis', { tag: TAG_A
   test('Validation du devis par le client', async () => {
     await valider(page);
     await attendreStatut(page, 'Envoyé');
-    await actionDocument(page, 'Validé par le tiers');
-    await attendreMessage(page, 'Document validé par le tiers');
+    await actionDocument(page, 'Accepté par le client');
+    await attendreMessage(page, 'Document accepté par le client');
     await attendreStatut(page, 'Validé');
     expect(await numeroDocument(page)).toEqual({ numero: devis.numero, indice: 'B' });
     // Un devis validé ne s'enregistre plus
@@ -229,8 +229,10 @@ test.describe.serial('Cycle commercial : demander la validation, marge nette', {
     await page.goto(`/document/${devis.id}`);
     await attendreDocument(page);
     await onglet(page, 'Entête');
-    // Ligne sans prix d'achat : la marge est le montant vendu
-    await expect(totalEntete(page, 'Marge nette')).toContainText('400,00 (100');
+    // Ligne sans prix d'achat : marge non calculable, signalée (T1223a, lot 12, Q23)
+    const sansPa = 'Marge non calculable : 1 ligne sans prix d\'achat';
+    await attendreTotalHt(page, '400,00');
+    await expect(totalEntete(page, 'Marge nette')).toHaveText(sansPa);
 
     await actionDocument(page, 'Valider');
     const d = dialogue(page);
@@ -238,7 +240,7 @@ test.describe.serial('Cycle commercial : demander la validation, marge nette', {
     await expect(d).toBeVisible();
     if (await d.getByText(/doit d'abord être enregistré/).count()) await d.getByRole('button', { name: 'OK', exact: true }).click();
     await expect(d).toContainText('Marge nette');
-    await expect(d).toContainText('400,00');
+    await expect(d).toContainText(sansPa);
     await d.getByRole('button', { name: 'Valider', exact: true }).click();
     await attendreStatut(page, 'Envoyé');
   });

@@ -1,4 +1,5 @@
 using LogiBTP.Documents;
+using LogiBTP.Domaine;
 using LogiBTP.Droits.Web;
 using LogiBTP.Socle.Web;
 using LogiBTP.Socle;
@@ -294,6 +295,37 @@ public sealed class SpecialisationDroitsBtp : SpecialisationDroits
         new("/api/mail", ModeRoute.Module, "mail"),
         new("/api/oauth", ModeRoute.Module, "connexions"),
     ];
+
+    /// <summary>Écritures du magasinier sans pièce désignée : création (droit du type contrôlé par le service), calcul, comptoir.</summary>
+    private static readonly HashSet<string> EcrituresMagasinier =
+    [
+        "POST /api/documents", "POST /api/calcul", "POST /api/stock/magasin/sorties", "POST /api/stock/magasin/retours",
+    ];
+
+    /// <summary>Écritures du magasinier sur une pièce de stock ou un bon de réception.</summary>
+    private static readonly HashSet<string> EcrituresPieceMagasinier =
+    [
+        "PUT /api/documents/{id}", "POST /api/documents/{id}/valider", "POST /api/documents/{id}/verrou", "DELETE /api/documents/{id}/verrou",
+    ];
+
+    /// <summary>
+    /// Magasinier (campagne T1223c, lot 6, Q1 a) : ses écritures passent le contrôle de route même si son profil n'en a
+    /// aucune sur les documents ou le stock ; le droit par type (<see cref="SpecialisationBtp.ActionsAccordeesAsync"/>) et
+    /// le comptoir (<see cref="MagasinBtp.PeutGererAsync"/>) restent contrôlés ensuite.
+    /// </summary>
+    public override async Task<bool> RouteAccordeeAsync(HttpContext http, Utilisateur u, string gabarit, CancellationToken ct)
+    {
+        var route = $"{http.Request.Method.ToUpperInvariant()} {gabarit}";
+        long id = 0;
+        var surPiece = EcrituresPieceMagasinier.Contains(route) && long.TryParse(http.Request.RouteValues["id"]?.ToString(), out id);
+        if (!surPiece && !EcrituresMagasinier.Contains(route)) return false;
+        var db = http.RequestServices.GetRequiredService<LogiBtpContext>();
+        if (!await SpecialisationStockBtp.MagasinierAsync(db.Database, u.Code, ct)) return false;
+        return !surPiece || await db.Database.SqlQuery<bool>($"""
+            SELECT EXISTS (SELECT 1 FROM document d JOIN type_document t ON t.tyd_id = d.ent_tyd_id
+                           WHERE d.ent_id = {id} AND (t.tyd_famille = {FamillesDocument.Stock} OR t.tyd_code = {TypesDocument.AReception})) AS "Value"
+            """).FirstAsync(ct);
+    }
 
     private sealed record ProfilCompte(string Profil, int Nombre);
 

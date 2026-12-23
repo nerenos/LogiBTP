@@ -1487,7 +1487,12 @@ export class EditeurDocument {
       {
         cle: 'avt_precedent', titre: titreAvancement('avt_precedent', situation), classe: 'col-nombre', editable: () => false,
         valeur: (r) => (avt(r.item) ? nombre(r.item.lig_avt_montant_precedent, this.saisie.document.ent_precision_montant ?? 2) : ''),
-        titreCellule: () => aideAvancement('aide_avt_montant_prec', situation),
+        // Situation avec un poste de pied HT : la colonne reste par ligne, le bloc sous les totaux est au net HT.
+        titreCellule: () => {
+          const aide = aideAvancement('aide_avt_montant_prec', situation);
+          const avantPied = situation && this.saisie.lignes.some((l) => l.lig_tyl_id === TL.PIED_HT && (l.lig_pied_mode === 'P' || l.lig_pied_mode === 'C'));
+          return avantPied ? `${aide}\n${texte('document.editeur.aide_avt_avant_pied')}` : aide;
+        },
       },
     ];
   }

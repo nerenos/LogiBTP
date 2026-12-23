@@ -1,3 +1,6 @@
+using LogiBTP.Socle.Web;
+using Microsoft.AspNetCore.Http;
+
 namespace LogiBTP.Droits.Web;
 
 /// <summary>Nœud du catalogue des droits : clé « module/élément », libellé, actions permises, portée réglable, aide.</summary>
@@ -29,6 +32,13 @@ public abstract class SpecialisationDroits
 
     /// <summary>Routes de l'API et leur contrôle ; une route /api absente de la table est refusée (403 DROIT_NON_DECLARE).</summary>
     public abstract IReadOnlyList<RouteDroits> Routes { get; }
+
+    /// <summary>
+    /// Route ouverte hors profil (règle de la spécialisation tenant à la personne) : consultée seulement quand le profil
+    /// la refuse, jamais pour un agent IA. <paramref name="gabarit"/> : gabarit normalisé (« /api/documents/{id} »).
+    /// La route garde ses propres contrôles ; par défaut aucune.
+    /// </summary>
+    public virtual Task<bool> RouteAccordeeAsync(HttpContext http, Utilisateur u, string gabarit, CancellationToken ct) => Task.FromResult(false);
 
     /// <summary>Nombre de comptes par code de profil (un profil utilisé ne se supprime pas).</summary>
     public virtual Task<IReadOnlyDictionary<string, int>> ComptesParProfilAsync(IServiceProvider services, CancellationToken ct) =>

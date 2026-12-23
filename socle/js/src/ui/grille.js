@@ -1,6 +1,7 @@
 import { actionDe, libelleRaccourci } from './raccourcis.js';
 import { ouvrirMenuContextuel } from './menu-contextuel.js';
 import { ListeDeroulante, AssistantFormule } from './liste-deroulante.js';
+import { notifier } from './notification.js';
 import { texte, icone } from '../dictionnaire/index.js';
 
 const LARGEUR_MIN = 28;
@@ -169,6 +170,12 @@ export class GrilleArbre {
 
   rendre() {
     const lignes = this.lignesAffichees;
+    // Saisie en cours : le texte tapé suit le champ reconstruit, et la ligne renumérotée qui le remplace.
+    const champ = this.edition?.champ;
+    if (champ) {
+      this.edition.texteInitial = champ.value === this.edition.affiche ? null : champ.value;
+      if (!lignes.some((r) => r.item[this.o.cle] === this.edition.id)) this.#suivreLigneEditee(lignes);
+    }
     this.index = new Map(lignes.map((r, i) => [r.item[this.o.cle], i]));
     if (this.courant !== null && !this.index.has(this.courant)) this.courant = lignes[0]?.item[this.o.cle] ?? null;
     if (this.courant === null && lignes.length) this.courant = lignes[0].item[this.o.cle];
@@ -262,10 +269,34 @@ export class GrilleArbre {
       const ancienne = avant.get(tr.dataset.id);
       nouvelles.push(!neuve && ancienne?.isEqualNode(tr) ? ancienne : tr);
     }
-    this.#placerLignes(nouvelles);
+    // Le retrait ou le déplacement de la ligne en saisie émet `blur` : il ne doit ni valider ni redessiner.
+    this.enRendu = true;
+    try { this.#placerLignes(nouvelles); } finally { this.enRendu = false; }
     this.o.actions.selection?.(this.courant, this.selection);
     if (this.edition) this.#monterEditeur();
     else this.#libererColonnes();
+  }
+
+  /**
+   * La ligne en saisie n'est plus affichée sous son identifiant. Renumérotée (identifiant provisoire remplacé : même
+   * nombre de lignes, identifiant jusque-là inconnu à la même position), la saisie et la ligne courante passent sur la
+   * nouvelle ; sinon (suppression, annulation) la saisie est abandonnée et signalée si elle avait modifié la valeur.
+   */
+  #suivreLigneEditee(lignes) {
+    const { id, champ, affiche, colonne } = this.edition;
+    const position = this.index.get(id);
+    const r = lignes.length === this.index.size ? lignes[position] : undefined;
+    const nouveau = r?.item[this.o.cle];
+    if (r && !this.index.has(nouveau) && this.o.colonnes[colonne].editable?.(r.item)) {
+      this.edition.id = nouveau;
+      if (this.courant === id) this.courant = nouveau;
+      this.selection = this.selection.map((x) => (x === id ? nouveau : x));
+      return;
+    }
+    this.#fermerListe();
+    this.edition = null;
+    this.focus();
+    if (champ.value !== affiche) notifier({ titre: texte('socle.grille.saisie_perdue'), niveau: 'avertissement' });
   }
 
   /**
@@ -276,7 +307,7 @@ export class GrilleArbre {
     const corps = this.tbody;
     if (!corps.firstChild) { corps.append(...lignes); return; }
     const gardees = new Set(lignes);
-    for (const tr of [...corps.children]) if (!gardees.has(tr)) tr.remove();
+    for (const tr of [...corps.children]) if (!gardees.has(tr) && tr.parentNode === corps) tr.remove();
     let suivant = corps.firstChild;
     for (const tr of lignes) {
       if (tr === suivant) { suivant = tr.nextSibling; continue; }
@@ -525,7 +556,7 @@ export class GrilleArbre {
   #monterEditeur() {
     const { id, colonne, texteInitial } = this.edition;
     const td = this.tbody.querySelector(`tr[data-id="${id}"] td[data-col="${colonne}"]`);
-    const r = this.ligneCourante();
+    const r = this.#ligne(id);
     if (!td || !r) { this.edition = null; return; }
     const c = this.o.colonnes[colonne];
     this.#figerColonnes();
@@ -533,13 +564,14 @@ export class GrilleArbre {
     // Liste de choix (combo) : saisie qui filtre la liste ou désigne directement l'option (libellé ou code).
     const options = c.editeur === 'select' ? c.options(r.item).map((o) => ({ valeur: String(o.valeur ?? ''), libelle: String(o.libelle ?? '') })) : null;
     const courante = String(c.lire(r.item) ?? '');
+    const affiche = options ? (courante === '' ? '' : options.find((o) => o.valeur === courante)?.libelle ?? '') : courante;
     if (options) {
       champ = document.createElement('input');
       champ.autocomplete = 'off';
-      champ.value = texteInitial ?? (courante === '' ? '' : options.find((o) => o.valeur === courante)?.libelle ?? '');
+      champ.value = texteInitial ?? affiche;
     } else {
       champ = document.createElement('input');
-      champ.value = texteInitial ?? String(c.lire(r.item) ?? '');
+      champ.value = texteInitial ?? affiche;
       if (c.editeur === 'nombre') champ.inputMode = 'decimal';
       if (c.editeur === 'liste' || c.editeur === 'formule') champ.autocomplete = 'off';
       if (c.editeur === 'formule') champ.spellcheck = false;
@@ -564,8 +596,9 @@ export class GrilleArbre {
     if (c.editeur === 'formule') this.liste = new AssistantFormule(champ, c.suggestions(r.item));
     this.toucheChoix = null;
     champ.addEventListener('keydown', (e) => this.#clavierEdition(e, champ));
-    champ.addEventListener('blur', () => { if (this.edition?.champ === champ) this.#valider(champ, null); });
+    champ.addEventListener('blur', () => { if (!this.enRendu && this.edition?.champ === champ) this.#valider(champ, null); });
     this.edition.champ = champ;
+    this.edition.affiche = affiche;
   }
 
   /**
@@ -595,12 +628,20 @@ export class GrilleArbre {
     this.liste = null;
   }
 
+  /** Ligne affichée d'identifiant `id`, sinon undefined. */
+  #ligne(id) {
+    return this.lignesAffichees.find((r) => r.item[this.o.cle] === id);
+  }
+
   #valider(champ, suite) {
+    // Ligne renumérotée ou disparue depuis le dernier rendu (annulation, recalcul) : reportée ou signalée.
+    if (!this.#ligne(this.edition.id)) {
+      this.#suivreLigneEditee(this.lignesAffichees);
+      if (!this.edition) { this.rendre(); return; }
+    }
     const { id, colonne } = this.edition;
     const c = this.o.colonnes[colonne];
-    const r = this.ligneCourante();
-    // Ligne disparue pendant la saisie (annulation, recalcul) : la saisie est abandonnée.
-    if (!r || r.item[this.o.cle] !== id) { this.#fermerListe(); this.edition = null; return; }
+    const r = this.#ligne(id);
     const avant = String(c.lire(r.item) ?? '');
     // Combo : la valeur est l'option reconnue ; un texte qui n'en désigne aucune reste en saisie (invalide).
     const valeur = c.editeur === 'select' ? this.liste?.resoudre() : champ.value;

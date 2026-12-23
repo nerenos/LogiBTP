@@ -1,6 +1,6 @@
 import { texte, texteHtml, icone, iconeHtml, pluriel } from '@logibtp/socle/dictionnaire';
 import { urlDocument, TYPE_FICHE, TYPE_DOCUMENT, TYPES_SOUS_TRAITABLES, MODULE_FACULTATIF, SUJET_FENETRE, CHAMPS_ERREUR_DOCUMENT, MODELE_EDITION, AVERTISSEMENT_GESTION } from '../codes.js';
-import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat } from '@logibtp/document';
+import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat, libelleValidationTiers, montantRetenue } from '@logibtp/document';
 import { PageBase } from '@logibtp/navigation';
 import { ExplorateurGed } from '@logibtp/ged/ui';
 import { ArborescenceBtp } from '../ged/arborescence.js';
@@ -24,9 +24,10 @@ import { AppelBibliotheque } from '../bibliotheque/appel.js';
 import { completerRattachement, creerFicheCodeLibre, codePrevisionnel } from '../structure/structure.js';
 import { proposerMarche } from '../structure/marche-commande.js';
 import { transformerDocument } from '../documents/transformation.js';
-import { confirmerAvertissements, resumeValidationAchat } from '../documents/avertissements.js';
+import { resumeReceptions } from '../documents/receptions.js';
+import { confirmerAvertissements, resumeValidationAchat, resumeValidationAvancement } from '../documents/avertissements.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
-import { etatValidation, peutValider, urlDemandeValidation } from '../documents/demande-validation.js';
+import { etatValidation, peutValider, proposerDemandeApresRefus, urlDemandeValidation } from '../documents/demande-validation.js';
 import { proposerMarcheSousTraitance } from '../structure/marche-sous-traitance.js';
 import { choisirSources } from '../documents/sources.js';
 import { choisirTiersMultiples, relationsFonction } from '../annuaire/choix.js';
@@ -48,6 +49,7 @@ import { PanneauSuivi } from '../crm/panneau-suivi.js';
 import { voisins } from '../suite-liste.js';
 import { afficherChronologieDocument, ongletChronologieVisible, requeteFluxPiece, NOEUD_FE } from '../documents/chronologie-document.js';
 import { rendreCompletudeFe } from '../documents/completude-fe.js';
+import { rendreCopieDe } from '../documents/copie-de.js';
 import { rendreEnvoiFe } from '../documents/envoi-fe.js';
 import { notesLignePrix } from '../documents/aides-lignes.js';
 import { activerDepotFactures, TYPES_DEPOT_FACTURE } from '../facture-electronique/depot-facture.js';
@@ -114,6 +116,7 @@ const gabarit = () => `
         <button role="menuitem" class="mo-ligne" data-action="precharger" title="${texteHtml('document_btp.page.actions.precharger_aide')}" hidden>${texteHtml('document_btp.page.actions.precharger', { icone: icone('document_btp_precharger') })}</button>
         <button role="menuitem" class="mo-ligne" data-action="maj-bibliotheque" title="${texteHtml('document_btp.page.actions.maj_bibliotheque_aide')}" hidden>${texteHtml('document_btp.page.actions.maj_bibliotheque', { icone: icone('document_btp_maj_bibliotheque') })}</button>
         <button role="menuitem" class="mo-ligne" data-action="sources" title="${texteHtml('document_btp.page.actions.sources_aide')}" hidden>${texteHtml('document_btp.page.actions.sources', { icone: icone('ajouter') })}</button>
+        <button role="menuitem" class="mo-ligne danger" data-action="supprimer" title="${texteHtml('document_btp.page.actions.supprimer_aide')}" hidden><span>${iconeHtml('supprimer')} ${texteHtml('document_btp.page.actions.supprimer')}</span></button>
         </div>
       </span>
       <button data-action="agent" class="bouton-icone" hidden title="${texteHtml('mcp.demande.bouton_aide')}" aria-label="${texteHtml('mcp.demande.bouton')}">${iconeHtml('mcp_agent')}</button>
@@ -127,6 +130,7 @@ const gabarit = () => `
   <div class="document-import" hidden></div>
   <div class="document-completude-fe" hidden></div>
   <div class="document-envoi-fe" hidden></div>
+  <div class="document-copie" hidden></div>
   <div class="document-agent" hidden></div>
   <div class="document-zone">
     <section id="vue-entete" class="vue vue-entete" role="tabpanel">
@@ -207,6 +211,8 @@ const versSaisie = (d) => ({
   echeances: d.echeances ?? [], reglement_tiers: d.reglement_tiers ?? null,
   // Zones supplémentaires d'entête (colonnes x_), enregistrées avec le document.
   zones: d.zones ?? {},
+  // Pièce issue d'une transformation (lien, calculé par le serveur) : la marge nette n'y est pas montrée.
+  transformee: d.transformee ?? false,
 });
 
 
@@ -262,7 +268,7 @@ export class PageDocument extends PageBase {
       precedent: () => this.precedent(), suivant: () => this.suivant(),
       'demander-validation': () => this.demanderValidation(),
       envoyer: () => this.etapeCycle((id) => api.envoyer(id), texte('document_btp.page.cycle.envoye')),
-      'valider-tiers': () => this.etapeCycle((id) => api.validerTiers(id), texte('document_btp.page.cycle.valide_tiers')),
+      'valider-tiers': () => this.etapeCycle((id) => api.validerTiers(id), this.libelleTiers('fait', texte('document_btp.page.cycle.valide_tiers'))),
       devalider: async () => {
         const motif = await saisir(texte('document_btp.page.cycle.devalider_motif'), '', { obligatoire: true });
         if (!motif?.trim()) return;
@@ -279,6 +285,7 @@ export class PageDocument extends PageBase {
         if (motif?.trim()) this.etapeCycle((id) => api.rejeter(id, motif.trim()), texte('document_btp.page.cycle.rejete'));
       },
       sources: () => this.ajouterSources(),
+      supprimer: () => this.supprimerPiece(),
       precharger: () => this.prechargerSituation(),
       consultation: () => this.lotConsultation(),
       'sous-traiter': () => this.sousTraiter(),
@@ -526,7 +533,7 @@ export class PageDocument extends PageBase {
         this.rendreControlesLigne();
         this.metre?.suivre(id); // le métré ouvert suit la ligne sélectionnée
       },
-      surMessage: (t) => this.app.message(t),
+      surMessage: (t, o) => this.app.message(t, o?.niveau, o),
       ouvrirMetre: (ligId, mtrId) => this.metre.ouvrir(ligId, mtrId),
       appelerCode: (ligId, code) => this.appel.appeler(ligId, code),
       rechercher: (ligId) => this.appel.rechercher(ligId),
@@ -764,10 +771,13 @@ export class PageDocument extends PageBase {
     const enCours = !STATUTS_HORS_VIGUEUR.includes(statut?.std_code);
     this.$('[data-action="envoyer"]').hidden = !doc.ent_approuve_le || Boolean(doc.ent_envoye_le) || !enCours;
     this.$('[data-action="valider-tiers"]').hidden = !doc.ent_envoye_le || Boolean(doc.ent_valide_tiers_le) || !enCours;
+    this.$('[data-action="valider-tiers"]').textContent = this.libelleTiers('action', texte('document_btp.page.actions.valider_tiers'));
     this.$('[data-action="rejeter"]').hidden = this.$('[data-action="valider-tiers"]').hidden;
     const droits = ed.definition.droits ?? [];
     this.$('[data-action="devalider"]').hidden = !doc.ent_verrouille || !enCours || !(droits.includes('DEVALIDER') || droits.includes('FORCER'));
     // Changement de numéro : droit de déverrouillage (administrateur), et FORCER en numérotation continue (contrôlés par le serveur).
+    // Brouillon enregistré (T1223c, lot 11, Q11) : « Supprimer » à qui en a le droit sur le type ; le serveur garde ses refus.
+    this.$('[data-action="supprimer"]').hidden = !this.peutSupprimer();
     this.$('[data-action="numero"]').hidden = !modifiable || !this.app.estAdmin() || Boolean(this.importEnCours)
       || (ed.definition.type?.tyd_numerotation_continue && !droits.includes('FORCER'));
     this.$('[data-action="transformer"]').disabled = !(ed.definition.transformations?.length) || Boolean(this.importEnCours);
@@ -811,11 +821,21 @@ export class PageDocument extends PageBase {
       zone: this.$('.document-envoi-fe'), moduleActif: this.app.moduleActif(MODULE_FACULTATIF.FACTURE_ELECTRONIQUE),
       peutConsulter: this.app.peut(NOEUD_FE, ACTION_DROIT.CONSULTER), peutModifier: this.app.peut(NOEUD_FE, ACTION_DROIT.MODIFIER),
       types: this.emissionFe?.types, lire: (id) => api.envoiFeDocument(id), emettre: (id) => api.emettreFeDocument(id), confirmer,
+      controler: (id) => api.controleFeDocument(id),
+      // « Voir le détail » d'un échec pour écarts bloquants : bandeau de complétude déplié (T1223c, lot 18).
+      voirControle: () => {
+        const d = this.$('.document-completude-fe details');
+        if (d) { d.open = true; d.scrollIntoView?.({ block: 'nearest' }); }
+      },
       erreur: (x) => this.app.erreur(x),
       // Lot 25 : avoir interne d'une facture rejetée ou refusée (fenêtre du socle), pièces liées ouvertes dans une fenêtre.
       annuler: (id, transmission) => api.annulerFeDocument(id, transmission), dialogue: ouvrirDialogue,
       ouvrir: (id) => this.app.naviguer(urlDocument(id), { nouvelleFenetre: true }),
       apresAnnulation: (r) => this.#apresAvoirInterne(r),
+    });
+    rendreCopieDe(this, {
+      zone: this.$('.document-copie'), lire: (id) => api.document(id),
+      ouvrir: (id, e) => this.app.naviguer(urlDocument(id), { nouvelleFenetre: Boolean(e?.ctrlKey || e?.shiftKey || e?.metaKey) }),
     });
     this.#rendrePastilleAgent();
     this.#rendreBoutonAgent();
@@ -1449,16 +1469,47 @@ export class PageDocument extends PageBase {
     // Contrôles de gestion (lot 6 des règles) : avertissements non bloquants, l'utilisateur choisit ; marge nette
     // rappelée sur une vente directe.
     const precision = ed.saisie.document.ent_precision_montant ?? 2;
-    const resume = resumeValidationAchat({
+    const avancement = await this.resumeAvancement(precision);
+    const resume = avancement ?? resumeValidationAchat({
       famille: ed.definition.type?.tyd_famille, code: ed.definition.type?.tyd_code, precision, totalHt: ed.resultat.document.ent_total_ht,
       tiers: (d.ent_intervenants ?? []).find((i) => i.per_id === d.ent_tiers_id)?.tiers ?? '',
     });
-    const rappel = { marge: margeAffichee(ed), precision, resume };
+    const rappel = { marge: avancement ? null : margeAffichee(ed), precision, resume };
     if (!(await confirmerAvertissements(ed.saisie.document.ent_id, ACTION_DROIT.VALIDER, texte('document_btp.page.actions.valider'), rappel))) return;
-    const rep = await api.valider(ed.saisie.document.ent_id, ed.saisie.document.ent_version);
+    let rep;
+    try {
+      rep = await api.valider(ed.saisie.document.ent_id, ed.saisie.document.ent_version);
+    } catch (e) {
+      const piece = { document: ed.saisie.document, type: ed.definition.type, totalHt: ed.resultat.document.ent_total_ht };
+      if (await proposerDemandeApresRefus(this.app, e, piece)) return;
+      throw e;
+    }
     await this.chargerDocument(rep.document.document.ent_id);
     this.app.publier(SUJET_FENETRE.ENREGISTRE, { ids: [rep.document.document.ent_id] });
-    this.app.message(texte('document_btp.page.valide', { numero: rep.document.document.ent_numero }), 'succes');
+    const statut = this.editeur.definition.statuts?.find((s) => s.std_id === rep.document.document.ent_std_id)?.std_libelle ?? '';
+    this.app.message(texte('document_btp.page.valide', { numero: rep.document.document.ent_numero, statut }), 'succes');
+  }
+
+  /** Rappel de la fenêtre de validation d'une situation ou d'une facture d'avancement (null : autre type). */
+  async resumeAvancement(precision) {
+    const { definition, saisie, resultat } = this.editeur;
+    const code = definition.type?.tyd_code;
+    if (code !== TYPE_DOCUMENT.V_SITUATION && code !== TYPE_DOCUMENT.V_FACTURE_AVT) return null;
+    const d = saisie.document;
+    if (d.ent_marche_id && !this.avancement) await this.chargerAvancement();
+    let marche = null;
+    if (d.ent_marche_id && this.servicesStructure) {
+      // Libellé du marché indisponible (hors ligne) : la fenêtre s'ouvre sans lui.
+      try {
+        this.structure ??= await this.servicesStructure.referentiels();
+        const m = (this.structure.marches ?? []).find((x) => x.id === d.ent_marche_id);
+        if (m) marche = [m.code, m.libelle].filter(Boolean).join(' · ');
+      } catch { marche = null; }
+    }
+    return resumeValidationAvancement({
+      code, precision, marche, document: resultat.document, situation: resultat.situation,
+      rang: d.ent_rang_avancement, retenuePct: this.avancement?.retenue_pct, retenue: montantRetenue(resultat.lignes),
+    });
   }
 
   /** Étape du cycle de vie (envoi, validation du tiers, rejet) puis rechargement du document. */
@@ -1486,6 +1537,11 @@ export class PageDocument extends PageBase {
     } catch (e) { this.app.erreur(e); }
   }
 
+  /** Libellé de la validation du tiers selon la famille du type (client, fournisseur, sinon générique). */
+  libelleTiers(cle, repli) {
+    return libelleValidationTiers(this.editeur.definition.type?.tyd_famille, cle, repli);
+  }
+
   async etapeCycle(appel, message) {
     try {
       const rep = await appel(this.editeur.saisie.document.ent_id);
@@ -1502,9 +1558,13 @@ export class PageDocument extends PageBase {
   async chargerReceptions() {
     const ed = this.editeur;
     const d = ed.saisie.document;
-    this.aRecevoir = null;
+    this.resumeRecu = null;
     if (ed.definition.type?.tyd_code !== TYPE_DOCUMENT.A_COMMANDE || !d.ent_verrouille) return;
-    try { this.aRecevoir = ed.definirReceptions(await api.suivi(d.ent_id)); } catch { return; }
+    try {
+      const suivi = await api.suivi(d.ent_id);
+      ed.definirReceptions(suivi);
+      this.resumeRecu = resumeReceptions(suivi, ed.saisie.lignes);
+    } catch { return; }
     this.rendreReceptions(this.$('#totaux-entete'));
   }
 
@@ -1512,10 +1572,16 @@ export class PageDocument extends PageBase {
   rendreReceptions(zone) {
     if (!zone) return;
     zone.querySelector('.bloc-receptions')?.remove();
-    if (this.aRecevoir === null || this.aRecevoir === undefined) return;
-    const bloc = document.createElement('p');
+    const r = this.resumeRecu;
+    if (!r) return;
+    const bloc = document.createElement('div');
     bloc.className = 'bloc-receptions aide';
-    bloc.textContent = this.aRecevoir ? pluriel('document_btp.page.receptions.a_recevoir', this.aRecevoir, { nombre: this.aRecevoir }) : texte('document_btp.page.receptions.tout_recu');
+    bloc.title = r.detail;
+    for (const t of [r.titre, ...r.visibles]) {
+      const p = document.createElement('p');
+      p.textContent = t;
+      bloc.append(p);
+    }
     zone.append(bloc);
   }
 
@@ -1532,6 +1598,34 @@ export class PageDocument extends PageBase {
     } catch (e) {
       this.app.message(texte('document_btp.page.restes_indisponibles', { message: e.message }), 'avertissement');
     }
+  }
+
+  /** Brouillon enregistré et modifiable, droit SUPPRIMER sur le type. */
+  peutSupprimer() {
+    const { definition, saisie } = this.editeur;
+    return Boolean(this.pieceModifiable) && saisie.document.ent_id > 0 && (definition.droits ?? []).includes(ACTION_DROIT.SUPPRIMER);
+  }
+
+  /**
+   * Supprime le brouillon affiché après confirmation (la saisie non enregistrée part avec lui), puis ferme la page. Refus
+   * du serveur (pièce transformée, verrouillée…) : l'erreur remonte, la page reste.
+   */
+  async supprimerPiece() {
+    const ed = this.editeur;
+    const d = ed.saisie.document;
+    // Bouton masqué, mais raccourci ou menu en cache possibles.
+    if (!this.peutSupprimer()) return;
+    if (this.app.apiPerdue) { this.app.message(texte('document_btp.page.suppression.hors_ligne'), 'avertissement'); return; }
+    const piece = `${ed.definition.type?.tyd_libelle ?? ''} ${d.ent_numero ?? ''}`.trim();
+    if (!await confirmer(texte('document_btp.page.suppression.confirmer', { piece }))) return;
+    await api.supprimerDocument(d.ent_id);
+    // Plus rien à garder : ni saisie sur ce poste, ni avertissement de modifications en quittant.
+    await retirerAttente(this.app.utilisateur(), d.ent_id).catch(() => {});
+    this.attente = null;
+    this.marque = ed.magasin.pile.at(-1);
+    this.app.publier(SUJET_FENETRE.ENREGISTRE, { type: ed.definition.type?.tyd_code, ids: [d.ent_id] });
+    this.app.message(texte('document_btp.page.suppression.faite', { piece }), 'succes');
+    await this.app.fermerPage('/liste/documents');
   }
 
   /**

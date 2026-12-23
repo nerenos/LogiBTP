@@ -25,6 +25,16 @@ const refusExplique = (charger) => async () => {
   }
 };
 
+/** Notes ouvertes d'une vue du CRM (8 au plus) : en retard en rouge, lien vers la note. */
+async function elementsNotes(vue) {
+  const { notes } = await api.crm.notes({ vue, taille: 8 });
+  return notes.slice(0, 8).map((n) => ({
+    niveau: n.echeance && new Date(n.echeance) < new Date() ? 'erreur' : 'info', texte: n.objet,
+    detail: [n.service, n.echeance ? texte('navigation_btp.widgets.rappels.echeance_le', { date: formatDateHeure(n.echeance) }) : null, n.element?.libelle].filter(Boolean).join(' · '),
+    url: `/crm/note/${n.id}`,
+  }));
+}
+
 export function catalogueWidgets(app) {
   const services = () => app.services();
   // Widgets d'un module désactivé (propriété module) ou dont le compte n'a pas les droits (propriété droit : nœuds du
@@ -43,16 +53,14 @@ export function catalogueWidgets(app) {
       },
     },
     {
+      code: 'crm-mes', type: 'alertes', titre: texte('navigation_btp.widgets.mes.titre'), icone: icone('navigation_btp_widget_mes'), taille: 'moyen', url: '/crm?vue=mes', module: MODULE_FACULTATIF.CRM, droit: ['crm'],
+      description: texte('navigation_btp.widgets.mes.description'),
+      charger: async () => elementsNotes('mes'),
+    },
+    {
       code: 'crm-a-prendre', type: 'alertes', titre: texte('navigation_btp.widgets.a_prendre.titre'), icone: icone('navigation_btp_widget_a_prendre'), taille: 'moyen', url: '/crm?vue=a_prendre', module: MODULE_FACULTATIF.CRM, droit: ['crm'],
       description: texte('navigation_btp.widgets.a_prendre.description'),
-      charger: async () => {
-        const { notes } = await api.crm.notes({ vue: 'a_prendre', taille: 8 });
-        return notes.slice(0, 8).map((n) => ({
-          niveau: n.echeance && new Date(n.echeance) < new Date() ? 'erreur' : 'info', texte: n.objet,
-          detail: [n.service, n.echeance ? texte('navigation_btp.widgets.rappels.echeance_le', { date: formatDateHeure(n.echeance) }) : null, n.element?.libelle].filter(Boolean).join(' · '),
-          url: `/crm/note/${n.id}`,
-        }));
-      },
+      charger: async () => elementsNotes('a_prendre'),
     },
     {
       code: 'oauth-alertes', type: 'alertes', titre: texte('navigation_btp.widgets.oauth.titre'), icone: icone('navigation_btp_widget_oauth'), taille: 'moyen', url: '/parametres/connexions', droit: ['connexions'],
@@ -179,4 +187,4 @@ function sansLiensListes(w) {
   };
 }
 
-export const WIDGETS_DEFAUT = [{ code: 'chiffres' }, { code: 'crm-rappels' }, { code: 'crm-a-prendre' }, { code: 'oauth-alertes' }, { code: 'alertes' }, { code: 'derniers-documents' }, { code: 'materiels-etat' }, { code: 'salaries-service' }, { code: 'documents-statut' }];
+export const WIDGETS_DEFAUT = [{ code: 'chiffres' }, { code: 'crm-mes' }, { code: 'crm-rappels' }, { code: 'crm-a-prendre' }, { code: 'oauth-alertes' }, { code: 'alertes' }, { code: 'derniers-documents' }, { code: 'materiels-etat' }, { code: 'salaries-service' }, { code: 'documents-statut' }];

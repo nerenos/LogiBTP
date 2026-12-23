@@ -6,7 +6,7 @@ export { etatSolde } from './soldes.js';
 export { positionInsertion } from './insertion.js';
 export { unitesOptionnelles } from './options.js';
 export { calculerEcheances, dateEcheance, montantRetenue, MODES_REGLEMENT } from './echeances.js';
-export { regle, FAMILLES_REGLE, estFamilleAchat } from './regles-type.js';
+export { regle, FAMILLES_REGLE, estFamilleAchat, libelleValidationTiers } from './regles-type.js';
 export { classesLignes, styleDeClasse, styleLigne, stylesLignes, normaliserStyle, erreursStyle, erreursStylesDocument, fusionnerStylesParDefaut, PROPRIETES_STYLE_LIGNE, STYLES_DEFAUT_LIGNE } from './styles-lignes.js';
 export * from './zones-entete.js';
 export * from './types.js';

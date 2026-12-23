@@ -159,6 +159,27 @@ public sealed class NotesAPrendreBaseTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Note_prise_notifications_a_prendre_traitees_au_passage_suivant()
+    {
+        if (Connexion is null) return;
+        var (prise, libre) = (await NoteAsync(), await NoteAsync());
+        await PasserAsync(prise);
+        await PasserAsync(libre);
+        var service = new ServiceNotification(_notifications, [], [], NullLogger<ServiceNotification>.Instance);
+        await service.PublierAsync([new(Bruno, "crm", "CONFIEE", "Essai", TypeElement: "crm_note", IdElement: prise.ToString())], default);
+        await ResponsableAsync(prise, _alice, Alice);
+
+        var source = new SourceNotesAPrendre(_db, new ModulesSociete(new SocieteCourante(null, "Essai", Connexion!), _db));
+        await source.ProduireAsync(new ServiceCollection().AddSingleton(service).BuildServiceProvider(), DateTimeOffset.UtcNow, default);
+
+        Task<long> ATraiterAsync(long note, string type) => ScalaireAsync<long>(
+            "SELECT count(*) FROM notification WHERE ntf_id_element = @n AND ntf_type = @t AND ntf_traitee_le IS NULL", ("n", note.ToString()), ("t", type));
+        Assert.Equal(0L, await ATraiterAsync(prise, "A_PRENDRE"));
+        Assert.Equal(1L, await ATraiterAsync(prise, "CONFIEE"));
+        Assert.Equal(1L, await ATraiterAsync(libre, "A_PRENDRE"));
+    }
+
+    [Fact]
     public async Task Note_protegee_notifiee_sans_son_objet()
     {
         if (Connexion is null) return;

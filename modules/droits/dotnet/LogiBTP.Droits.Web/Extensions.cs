@@ -63,7 +63,8 @@ public static class Extensions
     /// </summary>
     public static IApplicationBuilder UseDroits(this IApplicationBuilder app)
     {
-        var routes = app.ApplicationServices.GetRequiredService<SpecialisationDroits>().Routes;
+        var specialisation = app.ApplicationServices.GetRequiredService<SpecialisationDroits>();
+        var routes = specialisation.Routes;
         return app.Use(async (http, next) =>
         {
             if (!http.Request.Path.StartsWithSegments("/api") || HttpMethods.IsOptions(http.Request.Method)
@@ -115,7 +116,8 @@ public static class Extensions
             {
                 var ecriture = !HttpMethods.IsGet(http.Request.Method) && !HttpMethods.IsHead(http.Request.Method);
                 var permis = r.Mode == ModeRoute.Module ? ReglesDroits.AccesSousArbre(etat, noeud, ecriture) : ReglesDroits.Autorise(etat, noeud, r.Action!);
-                if (!permis)
+                if (!permis && !(utilisateur.Agent is null
+                    && await specialisation.RouteAccordeeAsync(http, utilisateur, RoutesDroits.Normaliser(gabarit), http.RequestAborted)))
                 {
                     await Refuser(http, "ACCES_REFUSE", $"Droit refusé : {noeud}");
                     return;

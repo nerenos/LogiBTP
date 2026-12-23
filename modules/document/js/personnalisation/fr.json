@@ -8,6 +8,16 @@
       "CB": "Carte bancaire",
       "ESPECES": "Espèces"
     },
+    "validation_tiers": {
+      "client": {
+        "action": "Accepté par le client",
+        "fait": "Document accepté par le client"
+      },
+      "fournisseur": {
+        "action": "Confirmé par le fournisseur",
+        "fait": "Document confirmé par le fournisseur"
+      }
+    },
     "familles": {
       "V": "Ventes",
       "A": "Achats",
@@ -270,6 +280,7 @@
       "tva_annulation": "Annulation {{code}}",
       "total_tva": "Total TVA",
       "total_ttc": "Total TTC",
+      "poste_pied": "Poste du pied",
       "notifications_ligne": "Notifications de la ligne ({{nombre}})",
       "controles": "Contrôles ({{nombre}})",
       "ecarts": "Écarts entre le calcul du client et celui du serveur ({{nombre}})",
@@ -399,6 +410,7 @@
       "aide_avt_periode_situation": "% restant à facturer : % cumulé − % déjà facturé",
       "aide_avt_qte_prec_situation": "Quantité déjà facturée : dernière facture d'avancement validée du marché",
       "aide_avt_montant_prec_situation": "Montant déjà facturé : dernière facture d'avancement validée du marché (une situation n'est pas une facture)",
+      "aide_avt_avant_pied": "Montants des lignes, avant remise de pied",
       "aide_avt_autre_pct": "% cumulé de la {{autre}} de la même période (pour information)",
       "aide_avt_autre_qte": "Quantité cumulée de la {{autre}} de la même période (pour information)",
       "aide_avt_autre_montant": "Montant cumulé de la {{autre}} de la même période (pour information)",

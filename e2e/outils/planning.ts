@@ -67,7 +67,8 @@ export const dateFr = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)
 export async function choisirDansCombo(page: Page, combo: Locator, option: string | RegExp, saisie?: string) {
   await combo.click();
   if (saisie !== undefined) await combo.fill(saisie);
-  await page.getByRole('option', { name: option, exact: typeof option === 'string' ? true : undefined }).first().click();
+  // Option cherchée dans la liste déroulante du combo : les barres du planning sont aussi des « option ».
+  await page.locator('.liste-deroulante').getByRole('option', { name: option, exact: typeof option === 'string' ? true : undefined }).first().click();
 }
 
 // ------------------------------------------------------------------ page du planning
@@ -137,7 +138,9 @@ async function saisirChamp(champ: Locator, valeur: string) {
   await expect(async () => {
     await champ.fill(valeur);
     await champ.press('Tab');
-    await expect(champ).toHaveValue(valeur, { timeout: 1000 });
+    // Champ de date du socle : la saisie ISO est réaffichée en « jj/mm/aaaa hh:mm ».
+    const fr = valeur.replace(/^(\d{4})-(\d{2})-(\d{2})T?/, '$3/$2/$1 ').trim();
+    await expect.poll(async () => [valeur, fr].includes(await champ.inputValue()), { timeout: 1000 }).toBe(true);
   }).toPass({ timeout: 10000 });
 }
 

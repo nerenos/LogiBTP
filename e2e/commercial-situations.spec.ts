@@ -4,6 +4,7 @@ import {
   TIERS, suffixe, patienterSurLimiteDebit, attendreMessage, confirmer, dialogue, attendreDocument, idDocument, numeroDocument,
   attendreStatut, attendreTotalHt, onglet, enregistrer, actionDocument, valider, transformer, ligneGrille, saisirCellule,
   creerDevisValide,
+  creerDevis,
 } from './outils/documents';
 
 /**
@@ -38,13 +39,14 @@ test.describe.serial('Cycle commercial : commande, situations et factures d’av
   /** Situation créée depuis l'onglet Gestion du marché, avancement cumulé saisi, enregistrée et validée. */
   async function situation(pourcent: string, rang: number) {
     await page.goto(`/fiche/marche/${marche.id}`);
-    await page.getByRole('navigation').getByRole('button', { name: 'Gestion', exact: true }).click();
+    await page.getByRole('tab', { name: 'Gestion', exact: true }).click();
     await page.getByRole('button', { name: /Nouvelle situation$/ }).click();
     await attendreMessage(page, /Situation ST\d{4}-\d+ créé/);
     await attendreDocument(page);
-    await onglet(page, 'Lignes');
     // N° de situation donné à la validation seulement (T1223a, lot 6) : provisoire en brouillon, suivant ensuite.
+    // Bloc d'avancement sous les totaux : onglet Entête.
     await expect(page.getByText(/situation n° provisoire/)).toBeVisible();
+    await onglet(page, 'Lignes');
     await saisirCellule(page, ligneGrille(page, ligne.libelle), '% cumul', pourcent);
     await enregistrer(page);
     await valider(page);
@@ -77,7 +79,10 @@ test.describe.serial('Cycle commercial : commande, situations et factures d’av
     await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeEnabled();
     await attendreTotalHt(page, '400,00');
     // Le tiers d'un document transformé ne change plus
-    await expect(page.getByRole('combobox', { name: /le tiers ne change plus/ })).toHaveValue(TIERS.CLIENT);
+    const tiers = page.getByRole('group', { name: 'Annuaire du document' }).getByRole('combobox', { name: /Rechercher un tiers/ });
+    await expect(tiers).toHaveValue(TIERS.CLIENT);
+    await expect(tiers).toBeDisabled();
+    await expect(tiers).toHaveAttribute('title', /le tiers ne change plus/);
   });
 
   test('Complétion des informations de la commande', async () => {
@@ -197,5 +202,138 @@ test.describe.serial('Cycle commercial : commande, situations et factures d’av
     await expect(panneau).toContainText(`Prévision e2e ${s}`);
     const libelleMois = new Intl.DateTimeFormat('fr', { month: 'short', year: 'numeric' }).format(suivant);
     await expect(panneau.locator('tbody tr').filter({ has: page.getByRole('rowheader', { name: libelleMois }) })).toContainText('100,00');
+  });
+});
+
+/**
+ * Campagne d'usage T1223c (lots 3, 7, 8, 9) : marché à remise de pied (REMISE5) et retenue de garantie de 5 %, deux
+ * situations et leurs factures d'avancement, règlement partiel réparti. Une ligne de 10 m² à 40 €, remise 5 % : marché
+ * de 380 € HT ; situations à 40 % (152 € HT) puis 70 % (période de 114 € HT, TTC 136,80, retenue 6,84, net 129,96).
+ */
+test.describe.serial('Cycle commercial : remise de pied, retenue de garantie et règlement partiel', { tag: TAG_API }, () => {
+  test.describe.configure({ timeout: 120000 });
+
+  const s = suffixe();
+  const ligne = { libelle: `Dallage e2e ${s}`, qte: '10', unite: 'm2', pv: '40' };
+  let page: Page;
+  let marche = 0;
+  let facture = { id: 0, numero: '' };
+
+  test.beforeAll(async ({ browser }) => {
+    page = await browser.newPage();
+    await patienterSurLimiteDebit(page);
+    await seConnecter(page, 'admin');
+  });
+
+  test.afterAll(async () => { await page.close(); });
+
+  async function situation(pourcent: string) {
+    await page.goto(`/fiche/marche/${marche}`);
+    await page.getByRole('tab', { name: 'Gestion', exact: true }).click();
+    await page.getByRole('button', { name: /Nouvelle situation$/ }).click();
+    await attendreMessage(page, /Situation ST\d{4}-\d+ créé/);
+    await attendreDocument(page);
+    await onglet(page, 'Lignes');
+    await saisirCellule(page, ligneGrille(page, ligne.libelle), '% cumul', pourcent);
+    await enregistrer(page);
+  }
+
+  const totaux = () => page.locator('#vue-entete table.totaux');
+
+  /** Facture de la situation ouverte : retenue visible en brouillon, rappelée par la fenêtre de validation. */
+  async function facturer(totalHt: string, retenue: string, net: string) {
+    await transformer(page, /Facture d'avancement/);
+    await attendreMessage(page, 'Facture d\'avancement créé');
+    await attendreTotalHt(page, totalHt);
+    await expect(totaux()).toContainText(net);
+    await actionDocument(page, 'Valider');
+    await expect(dialogue(page)).toContainText(`Retenue de garantie 5,00 % : ${retenue}`);
+    await expect(dialogue(page)).toContainText(`Net à payer : ${net}`);
+    await dialogue(page).getByRole('button', { name: 'Valider', exact: true }).click();
+    await attendreStatut(page, 'Validé');
+    return { id: idDocument(page), numero: (await numeroDocument(page)).numero };
+  }
+
+  test('Préparation : commande avec remise de pied dans un marché à retenue de 5 %', async () => {
+    await creerDevis(page, { objet: `Devis dallage e2e ${s}`, ligne });
+    await onglet(page, 'Lignes');
+    // Groupe de postes vide : ligne d'accueil ; l'insertion y crée le poste, appelé ensuite par son code.
+    await ligneGrille(page, 'Postes de pied HT').locator('td.col-libelle').click();
+    await page.keyboard.press('Control+Shift+Enter');
+    await page.keyboard.press('Escape');
+    await saisirCellule(page, page.locator('#vue-lignes div.grille:not(.metre-variables) > table tbody tr.courante'), 'Code', 'REMISE5');
+    await expect(ligneGrille(page, 'Remise commerciale')).toBeVisible();
+    await enregistrer(page);
+    await attendreTotalHt(page, '380,00');
+    await valider(page);
+    await actionDocument(page, 'Accepté par le client');
+    await attendreStatut(page, 'Validé');
+    await transformer(page, /Commande client/);
+    await actionDocument(page, 'Valider');
+    const d = dialogue(page);
+    await d.getByRole('group', { name: 'Nouveau chantier' }).getByRole('textbox', { name: 'Libellé', exact: true }).fill(`Chantier dallage e2e ${s}`);
+    await d.getByRole('button', { name: 'Valider la commande', exact: true }).click();
+    await attendreMessage(page, /Document validé : CC\d{4}-\d+/);
+    await attendreStatut(page, 'Validé');
+    const lien = page.getByRole('group', { name: 'Rattachement' }).locator('a[href^="/fiche/marche/"]');
+    marche = Number((await lien.getAttribute('href'))!.split('/').pop());
+
+    await page.goto(`/fiche/marche/${marche}`);
+    const retenue = page.locator('.fiche-champ[data-champ="retenue_pct"] input');
+    await page.getByRole('button', { name: 'Modifier', exact: true }).click();
+    await retenue.fill('5');
+    await retenue.press('Tab');
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Modifier', exact: true })).toBeVisible();
+  });
+
+  test('Situation n° 1 (40 %) et sa facture : retenue au TTC net', async () => {
+    await situation('40');
+    await attendreTotalHt(page, '152,00');
+    await valider(page);
+    await attendreStatut(page, 'Validé');
+    // TTC 182,40 : retenue 9,12 (5 % du TTC net), net 173,28
+    await facturer('152,00', '9,12', '173,28');
+  });
+
+  test('Situation n° 2 (70 %) : déjà facturé et reste au net de la remise', async () => {
+    await situation('70');
+    await attendreTotalHt(page, '266,00');
+    await expect(totaux().locator('tr').filter({ hasText: 'Déjà facturé' })).toContainText('152,00');
+    await expect(totaux().locator('tr').filter({ hasText: 'Reste à facturer' })).toContainText('114,00');
+    await actionDocument(page, 'Valider');
+    await expect(dialogue(page)).toContainText('Déjà facturé HT : 152,00');
+    await dialogue(page).getByRole('button', { name: 'Valider', exact: true }).click();
+    await attendreStatut(page, 'Validé');
+    facture = await facturer('114,00', '6,84', '129,96');
+  });
+
+  test('Règlement partiel : la retenue non exigible n’est jamais servie', async () => {
+    await page.goto(`/document/${facture.id}`);
+    await attendreDocument(page);
+    await page.getByRole('tab', { name: 'Règlements', exact: true }).click();
+    await page.locator('#vue-reglements a[href^="/reglements"]').click();
+    const echeances = page.locator('.page-reglements table').first().locator('tbody tr').filter({ hasText: facture.numero });
+    await expect(echeances).toHaveCount(2);
+    const retenue = echeances.filter({ hasText: 'Retenue' }).locator('input[data-pointer]');
+    const solde = echeances.filter({ hasNotText: 'Retenue' }).locator('input[data-pointer]');
+    const montant = page.locator('[data-r="montant"]');
+    const repartir = page.locator('[data-repartir]');
+
+    // Au-delà du net de la facture : la retenue reste à pointer à la main, message à l'appui
+    await montant.fill('200');
+    await repartir.click();
+    await expect(solde).toHaveValue('129,96');
+    await expect(retenue).toHaveValue('');
+    // Avertissement du bandeau (pas un message de statut)
+    await expect(page.getByText(/Retenue de garantie non exigible/).first()).toBeVisible();
+
+    await montant.fill('100');
+    await repartir.click();
+    await expect(solde).toHaveValue('100,00');
+    await expect(retenue).toHaveValue('');
+    await page.locator('[data-enregistrer]').click();
+    await attendreMessage(page, 'Règlement enregistré');
+    await expect(echeances.filter({ hasNotText: 'Retenue' })).toContainText('29,96');
   });
 });

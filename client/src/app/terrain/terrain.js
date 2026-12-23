@@ -54,7 +54,7 @@ export function numeroTel(telephone) {
 
 /**
  * « Compléter la journée » (T7) : les minutes prévues au calendrier moins celles déjà saisies sont réparties entre les
- * lignes sans durée, au prorata de leur poids (heures planifiées de la tâche ce jour ; aucune n'en a : parts égales), au pas
+ * lignes sans durée, au prorata de leur poids (minutes planifiées de la tâche ce jour ; aucune n'en a : parts égales), au pas
  * de saisie ; le reste d'arrondi va à la ligne la plus lourde. Renvoie les minutes de chaque ligne (null : inchangée).
  */
 export function completerJournee(lignes, minutesPrevues, pas = 0) {
@@ -63,7 +63,7 @@ export function completerJournee(lignes, minutesPrevues, pas = 0) {
   const reste = minutesPrevues - lignes.reduce((s, l) => s + (l.minutes > 0 ? l.minutes : 0), 0);
   if (!vides.length || reste <= 0) return resultat;
   if (vides.every((v) => v.poids === 0)) vides.forEach((v) => { v.poids = 1; });
-  // Une ligne sans heures planifiées (saisie libre) reste vide quand d'autres en ont.
+  // Une ligne sans durée planifiée (saisie libre) reste vide quand d'autres en ont.
   const servies = vides.filter((v) => v.poids > 0);
   const total = servies.reduce((s, v) => s + v.poids, 0);
   const p = pas > 0 ? pas : 1;
@@ -74,11 +74,11 @@ export function completerJournee(lignes, minutesPrevues, pas = 0) {
 }
 
 /**
- * Minutes planifiées du jour (campagne T1223a, lot 15, Q16) : somme des heures des tâches ce jour (poids), arrondie à
- * la minute ; null quand aucune tâche n'a d'heures ou qu'elles égalent l'horaire du calendrier (rien à signaler).
+ * Minutes planifiées du jour (campagne T1223a, lot 15, Q16) : somme des poids des tâches ce jour (déjà en minutes,
+ * `pla_affectation.aff_heures`), arrondie à la minute ; null quand aucune tâche n'a d'heures ou qu'elles égalent l'horaire du calendrier (rien à signaler).
  */
 export function minutesPlanifiees(taches, minutesHoraire) {
-  const planifiees = Math.round((taches ?? []).reduce((s, t) => s + (Number(t.poids) > 0 ? Number(t.poids) : 0), 0) * 60);
+  const planifiees = Math.round((taches ?? []).reduce((s, t) => s + (Number(t.poids) > 0 ? Number(t.poids) : 0), 0));
   return planifiees > 0 && planifiees !== (minutesHoraire ?? 0) ? planifiees : null;
 }
 

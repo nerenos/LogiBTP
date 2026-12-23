@@ -91,11 +91,28 @@ export function nouvelleSaisie({ nature = NATURE_NOTE.ACTION, etat = ETAT_NOTE.A
 export const RESPONSABLE_DU_SERVICE = 'service';
 
 /**
- * Note à créer depuis son adresse (`/crm/note/nouveau?…`) : une tâche a pour responsable son auteur, sauf `a_prendre`
- * (responsable vide, ou responsable du service avec `responsable=service` quand le service en a un). `type` : code du
- * type de note (actif). Service inconnu ou inactif, type inconnu et échéance illisible : ignorés.
+ * Service et responsable proposés au demandeur quand l'adresse ne donne pas de service (campagne T1223c, lot 10) : le
+ * premier de ses services par libellé, confié à son responsable ; s'il est ce responsable, à celui du service parent
+ * (`services` : référentiel avec `parent_id`) ; sinon à prendre.
  */
-export function saisieDepuisAdresse(r, ctx) {
+function serviceDuDemandeur(ctx, services) {
+  const [srv] = [...(ctx.services ?? [])].sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr'));
+  if (!srv) return { srv_id: null, responsable_id: null };
+  let responsable = srv.responsable_id ?? null;
+  if (responsable !== null && responsable === ctx.individu_id) {
+    const parent = services.find((x) => x.id === services.find((y) => y.id === srv.id)?.parent_id && x.actif !== false);
+    responsable = parent?.responsable_id === ctx.individu_id ? null : parent?.responsable_id ?? null;
+  }
+  return { srv_id: srv.id, responsable_id: responsable };
+}
+
+/**
+ * Note à créer depuis son adresse (`/crm/note/nouveau?…`) : une tâche a pour responsable son auteur, sauf `a_prendre`
+ * (responsable vide, ou responsable du service avec `responsable=service` quand le service en a un ; sans `srv`, service
+ * du demandeur). `type` : code du type de note (actif). Service inconnu ou inactif, type inconnu et échéance illisible :
+ * ignorés.
+ */
+export function saisieDepuisAdresse(r, ctx, services = []) {
   const echeance = new Date(r.echeance ?? NaN);
   const s = nouvelleSaisie({
     nature: NATURES_NOTE.some((n) => n.valeur === r.nature) ? r.nature : NATURE_NOTE.ACTION,
@@ -106,6 +123,7 @@ export function saisieDepuisAdresse(r, ctx) {
     echeance: Number.isNaN(echeance.getTime()) ? null : echeance.toISOString(),
   });
   if (s.nature === NATURE_NOTE.TACHE && !r.a_prendre) s.responsable_id = ctx.individu_id;
+  else if (r.responsable === RESPONSABLE_DU_SERVICE && !r.srv) Object.assign(s, serviceDuDemandeur(ctx, services));
   else if (r.responsable === RESPONSABLE_DU_SERVICE) s.responsable_id = ctx.tous_services.find((x) => x.id === s.srv_id)?.responsable_id ?? null;
   if (r.type) s.tno_id = (ctx.types ?? []).find((t) => t.code === r.type && t.actif !== false)?.id ?? null;
   return s;

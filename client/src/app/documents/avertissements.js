@@ -1,4 +1,5 @@
 import { texte, texteHtml, pluriel } from '@logibtp/socle/dictionnaire';
+import { D } from '@logibtp/socle';
 import { api } from '../api.js';
 import { confirmer, echapper, formatNombre } from '@logibtp/socle/ui';
 import { estFamilleAchat } from '@logibtp/document';
@@ -45,6 +46,32 @@ export function resumeValidationAchat({ famille, code, tiers, totalHt, precision
     texte('documents_btp.avertissements.achat.montant', { montant: formatNombre(totalHt ?? 0, precision) }),
     texte(`documents_btp.avertissements.achat.${effet}`),
   ];
+}
+
+/**
+ * Rappel de la validation d'une situation ou d'une facture d'avancement (T1223c, lot 8, Q7) : marché, numéro et montants
+ * du résultat du moteur (situation : cumul, déjà facturé, reste ; facture : période, TVA, TTC, retenue, net à payer) ;
+ * sans la marge. Autre type : null.
+ * document : entête calculée ; situation : bloc du moteur (precedent, periode) ; retenue : montant retenu (positif).
+ */
+export function resumeValidationAvancement({ code, document: d, situation = null, marche = null, rang = null, retenuePct = null, retenue = null, precision = 2 }) {
+  const estSituation = code === TYPE_DOCUMENT.V_SITUATION;
+  if (!estSituation && code !== TYPE_DOCUMENT.V_FACTURE_AVT) return null;
+  const t = (cle, params) => texte(`documents_btp.avertissements.avancement.${cle}`, params);
+  const montant = (cle, v) => t(cle, { montant: formatNombre(v ?? 0, precision) });
+  const taux = Number(retenuePct) > 0 ? formatNombre(retenuePct, 2) : null;
+  const lignes = [];
+  if (marche) lignes.push(t('marche', { marche }));
+  if (estSituation) {
+    lignes.push(rang ? t('numero', { rang }) : t('numero_provisoire'), montant('cumul', d.ent_total_ht));
+    if (situation) lignes.push(montant('deja_facture', situation.precedent), montant('reste', situation.periode));
+    if (taux) lignes.push(t('retenue_situation', { taux }));
+  } else {
+    lignes.push(montant('periode', d.ent_total_ht), montant('tva', d.ent_total_tva), montant('ttc', d.ent_total_ttc));
+    if (!D(retenue ?? 0).isZero()) lignes.push(taux ? t('retenue_taux', { taux, montant: formatNombre(retenue, precision) }) : montant('retenue', retenue));
+    lignes.push(montant('net', d.ent_net_a_payer));
+  }
+  return lignes;
 }
 
 /** Types d'achat dont la validation a un effet propre décrit (sinon l'effet générique). */

@@ -113,6 +113,11 @@
   min-width: var(--cible-tactile, 44px); min-height: var(--cible-tactile, 44px); display: inline-flex; align-items: center; justify-content: center;
 }
 .bandeau-telephone .bandeau-infos { gap: 0; }
+/* Téléphone étroit : logo réduit à son pictogramme, sinon la page déborde (421 px pour 390). */
+@media (max-width: 430px) {
+  .bandeau-telephone .bandeau-logo { width: 1.6rem; overflow: hidden; padding-right: 0.2rem; }
+  .bandeau-telephone .bandeau-logo svg { flex: none; }
+}
 
 /* Menu sur toute la hauteur (dispositions 'droite' et 'gauche') : le corps passe en ligne, pages à côté. */
 body:has(> .bandeau-vertical) { flex-direction: row; }

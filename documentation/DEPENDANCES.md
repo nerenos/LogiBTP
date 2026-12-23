@@ -271,7 +271,11 @@
 
 | Type | Dépendance | Version | Licence | Usage |
 |---|---|---|---|---|
+| NuGet | EFCore.NamingConventions | 10.0.1 | Apache-2.0 | LogiBTP.Notifications.Tests |
+| NuGet | Microsoft.NET.Test.Sdk | 17.14.1 | MIT | LogiBTP.Notifications.Tests |
 | NuGet | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.3 | PostgreSQL | LogiBTP.Notifications.Web |
+| NuGet | xunit | 2.9.3 | Apache-2.0 | LogiBTP.Notifications.Tests |
+| NuGet | xunit.runner.visualstudio | 3.1.4 | Apache-2.0 | LogiBTP.Notifications.Tests |
 
 ## modules/oauth
 
@@ -377,6 +381,7 @@
 
 | Type | Dépendance | Version | Licence | Usage |
 |---|---|---|---|---|
+| npm | vitest | 5.1.0 | MIT | développement (modules/traitement/js) |
 | NuGet | Microsoft.NET.Test.Sdk | 17.14.1 | MIT | LogiBTP.Traitements.Tests |
 | NuGet | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.3 | PostgreSQL | LogiBTP.Traitements.Web |
 | NuGet | xunit | 2.9.3 | Apache-2.0 | LogiBTP.Traitements.Tests |

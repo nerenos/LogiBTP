@@ -1,11 +1,11 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
 import { seConnecter, TAG_API } from './outils/connexion';
 import { suffixe, patienterSurLimiteDebit, attendreMessage } from './outils/documents';
-import { creerDepot, pieceStockValidee, quantiteEnStock, STOCK, type Lieu } from './outils/stock';
+import { depotE2e, quantiteDepot, motifQuantite, pieceStockValidee, quantiteEnStock, STOCK, type Lieu } from './outils/stock';
 
 /**
- * Stock, partie 3 : magasin d'un dépôt créé pour le passage.
- * Entrée de 10 m² de parpaings (100 u) → sortie au magasin de 20 u pour un chantier (pièce de sortie validée d'office)
+ * Stock, partie 3 : magasin d'un dépôt réemployé d'un passage à l'autre (quantités relatives au stock au départ).
+ * Entrée de 100 u de parpaings → sortie au magasin de 20 u pour un chantier (pièce de sortie validée d'office)
  * → retour de 5 u du chantier → état du stock : 85 u.
  */
 test.describe.serial('Stock : sortie et retour au magasin', { tag: TAG_API }, () => {
@@ -14,6 +14,7 @@ test.describe.serial('Stock : sortie et retour au magasin', { tag: TAG_API }, ()
   const s = suffixe();
   let page: Page;
   let depot: Lieu;
+  let depart = 0;
 
   /** Combo du socle : saisie du code puis option « code – libellé ». */
   async function choisir(combo: Locator, code: string) {
@@ -49,20 +50,21 @@ test.describe.serial('Stock : sortie et retour au magasin', { tag: TAG_API }, ()
   test.afterAll(async () => { await page.close(); });
 
   test('Dépôt approvisionné', async () => {
-    depot = await creerDepot(page, `Dépôt magasin e2e ${s}`);
+    depot = await depotE2e(page, 'Dépôt e2e magasin');
+    depart = await quantiteDepot(page, depot, STOCK.PARPAING.code);
     await pieceStockValidee(page, 'S_ENTREE', {
-      objet: `Entrée magasin e2e ${s}`, lieux: { Destination: depot.code }, lignes: [{ ...STOCK.PARPAING, qte: '10' }],
+      objet: `Entrée magasin e2e ${s}`, lieux: { Destination: depot.code }, lignes: [{ ...STOCK.PARPAING, qte: '100' }],
     });
-    await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(/100\s*u/);
+    await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(motifQuantite(depart + 100, 'u'));
   });
 
   test('Sortie au magasin pour un chantier', async () => {
     await mouvement('sortie', '20');
-    await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(/80\s*u/);
+    await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(motifQuantite(depart + 80, 'u'));
   });
 
   test('Retour au magasin du chantier', async () => {
     await mouvement('retour', '5');
-    await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(/85\s*u/);
+    await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(motifQuantite(depart + 85, 'u'));
   });
 });

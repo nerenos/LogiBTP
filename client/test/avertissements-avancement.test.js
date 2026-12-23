@@ -1,0 +1,49 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { texte } from '@logibtp/socle/dictionnaire';
+import { formatNombre } from '@logibtp/socle/ui';
+
+vi.mock('@logibtp/socle/ui', async (original) => ({ ...await original(), confirmer: vi.fn(async () => true) }));
+vi.mock('../src/app/api.js', () => ({ api: { avertissements: vi.fn(async () => []) } }));
+
+const { confirmer } = await import('@logibtp/socle/ui');
+const { confirmerAvertissements, resumeValidationAvancement } = await import('../src/app/documents/avertissements.js');
+
+beforeEach(() => { vi.clearAllMocks(); });
+
+const t = (cle, params) => texte(`documents_btp.avertissements.avancement.${cle}`, params);
+const n = (v) => formatNombre(v, 2);
+
+// Campagne T1223c, lot 8.
+describe('rappel de la validation d\'une pièce d\'avancement', () => {
+  it('situation : marché, numéro provisoire, cumul, déjà facturé, reste, retenue à la facture', () => {
+    expect(resumeValidationAvancement({
+      code: 'V_SITUATION', marche: 'M-1 · Gros œuvre', retenuePct: 5,
+      document: { ent_total_ht: '15516.01' }, situation: { precedent: '12191.01', periode: '3325.00' },
+    })).toEqual([
+      t('marche', { marche: 'M-1 · Gros œuvre' }), t('numero_provisoire'), t('cumul', { montant: n('15516.01') }),
+      t('deja_facture', { montant: n('12191.01') }), t('reste', { montant: n('3325.00') }), t('retenue_situation', { taux: n(5) }),
+    ]);
+  });
+
+  it('facture d\'avancement : période, TVA, TTC, retenue et net à payer', () => {
+    const document = { ent_total_ht: '6649.64', ent_total_tva: '1329.93', ent_total_ttc: '7979.57', ent_net_a_payer: '7580.59' };
+    expect(resumeValidationAvancement({ code: 'V_FACTURE_AVT', document, retenuePct: 5, retenue: '398.98' })).toEqual([
+      t('periode', { montant: n('6649.64') }), t('tva', { montant: n('1329.93') }), t('ttc', { montant: n('7979.57') }),
+      t('retenue_taux', { taux: n(5), montant: n('398.98') }), t('net', { montant: n('7580.59') }),
+    ]);
+    // Sans retenue : pas de ligne.
+    expect(resumeValidationAvancement({ code: 'V_FACTURE_AVT', document, retenue: '0' })).toHaveLength(4);
+  });
+
+  it('autre type : pas de rappel', () => {
+    expect(resumeValidationAvancement({ code: 'V_FACTURE', document: {} })).toBeNull();
+    expect(resumeValidationAvancement({ code: 'A_COMMANDE', document: {} })).toBeNull();
+  });
+
+  it('la fenêtre s\'ouvre même sans avertissement ; le message de validation nomme le statut', async () => {
+    await confirmerAvertissements(1, 'VALIDER', 'Valider', { resume: resumeValidationAvancement({ code: 'V_SITUATION', document: { ent_total_ht: 1 }, rang: 2 }) });
+    expect(confirmer).toHaveBeenCalledOnce();
+    expect(confirmer.mock.calls[0][1].html).toContain(t('numero', { rang: 2 }));
+    expect(texte('document_btp.page.valide', { numero: 'CF-1', statut: 'Envoyé' })).toContain('CF-1 · Envoyé');
+  });
+});

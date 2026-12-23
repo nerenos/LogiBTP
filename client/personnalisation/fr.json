@@ -725,7 +725,9 @@
         "memoriser": "Ne plus demander pour ce document (même choix)",
         "convertir": "Convertir le prix",
         "convertir_qte": "Convertir le prix et la quantité",
-        "aucun": "Ne rien convertir"
+        "aucun": "Ne rien convertir",
+        "sans_conversion": "Pas de conversion connue de {{avant}} vers {{apres}} pour {{article}} : prix inchangé",
+        "ouvrir_article": "Ouvrir la fiche de l’article pour ajouter la conversion"
       }
     },
     "colonnes": {
@@ -983,6 +985,10 @@
       }
     },
     "page": {
+      "copie_de": {
+        "numero": "Copie de {{numero}}",
+        "sans_numero": "Copie d'une autre pièce"
+      },
       "onglets": {
         "entete_aide": "{{raccourci}} : identité, rattachement, intervenants, coordonnées, textes de l’édition",
         "entete": "Entête",
@@ -1004,6 +1010,8 @@
       "actions": {
         "valider_aide": "Valider et bloquer le document",
         "valider": "Valider",
+        "supprimer_aide": "Supprimer définitivement ce brouillon ; ses demandes de validation sont closes",
+        "supprimer": "Supprimer",
         "demander_validation_aide": "Créer une tâche du CRM, à prendre par le service qui valide (elle s'ouvre préremplie, rien n'est créé avant de l'enregistrer)",
         "demander_validation": "{{icone}} Demander la validation",
         "envoyer_aide": "Envoyer le document approuvé (validation de l'entreprise)",
@@ -1141,6 +1149,7 @@
         }
       },
       "envoi_fe": {
+        "voir_detail": "Voir le détail du contrôle",
         "titre": "Facture électronique",
         "aide": "Émission de la pièce validée vers la plateforme agréée : statut du cycle de vie reçu, sinon état de l'émission (détail dans l'onglet Chronologie)",
         "non_emise": "non émise",
@@ -1233,7 +1242,14 @@
         "objet": "Validation demandée : {{type}} {{numero}}, {{montant}} € HT",
         "enregistrer": "Le document doit d'abord être enregistré. Enregistrer puis demander la validation ?",
         "hors_ligne": "Serveur injoignable : la validation pourra être demandée à son retour",
-        "sans_droit": "Vous n'avez pas le droit de valider ce type de document"
+        "sans_droit": "Vous n'avez pas le droit de valider ce type de document",
+        "apres_refus": "{{refus}}. Préparer la demande de validation ?",
+        "demander": "Demander la validation"
+      },
+      "suppression": {
+        "confirmer": "Supprimer définitivement ce brouillon ({{piece}}) ?",
+        "faite": "Document supprimé : {{piece}}",
+        "hors_ligne": "Serveur injoignable : la suppression sera possible à son retour"
       },
       "transformer_brouillon": {
         "valider": "Seul un document validé peut être transformé : validez-le d'abord",
@@ -1241,7 +1257,7 @@
         "demander": "Seul un document validé peut être transformé. Votre profil ne valide pas les {{type}} : demander la validation ?"
       },
       "valider_cles": "La validation fige la ventilation des frais annexes et supprime {{nombre}} clé(s) inutilisée(s) :\n\n{{liste}}\n\nValider ?",
-      "valide": "Document validé : {{numero}}",
+      "valide": "Document validé : {{numero}} · {{statut}}",
       "numero": {
         "enregistrer_avant": "Enregistrez le document avant de changer son numéro",
         "nouveau": "Nouveau numéro (format {{exemple}}) :",
@@ -1255,8 +1271,12 @@
         "fusionner": "Comparer et fusionner"
       },
       "receptions": {
-        "a_recevoir_un": "{{nombre}} ligne à recevoir",
-        "a_recevoir_autre": "{{nombre}} lignes à recevoir",
+        "a_recevoir_un": "{{nombre}} ligne à recevoir sur {{total}}",
+        "a_recevoir_autre": "{{nombre}} lignes à recevoir sur {{total}}",
+        "autres_un": "… et {{nombre}} autre ligne",
+        "autres_autre": "… et {{nombre}} autres lignes",
+        "ligne": "{{ligne}} : reçu {{recu}} / {{commande}} {{unite}} · reste {{reste}}",
+        "ligne_excedent": "{{ligne}} : reçu {{recu}} / {{commande}} {{unite}} · excédent {{reste}}",
         "tout_recu": "Tout est reçu"
       },
       "annulation": {
@@ -1633,7 +1653,8 @@
       "ETAT": "État",
       "RESPONSABLE": "Responsable",
       "SERVICE": "Service",
-      "ECHEANCE": "Échéance"
+      "ECHEANCE": "Échéance",
+      "SUPPRESSION": "Pièce supprimée :"
     },
     "commun": {
       "enregistrer_titre": "Enregistrer (Ctrl+S)",
@@ -3127,6 +3148,8 @@
       },
       "sortie": "Sortie",
       "retour": "Retour",
+      "disponible": "Disponible",
+      "disponible_titre": "Stock présent dans le dépôt choisi",
       "benef_salarie": "Dotation d'un salarié",
       "chantier": "Chantier",
       "commentaire": "Commentaire",
@@ -5585,6 +5608,10 @@
         "REBUT": "Rebut"
       },
       "acces_refuse": "Votre profil ne donne pas accès à ces données.",
+      "mes": {
+        "titre": "Mes tâches",
+        "description": "Notes et tâches du suivi (CRM) dont vous êtes responsable, encore ouvertes"
+      },
       "a_prendre": {
         "titre": "À prendre",
         "description": "Notes et tâches du suivi (CRM) adressées à vos services et sans responsable"
@@ -5656,6 +5683,7 @@
       }
     },
     "application": {
+      "erreur_technique": "Une erreur technique est survenue. Rechargez la page si elle persiste ; le détail est dans la console du navigateur.",
       "injoignable_aide_html": "<p class=\"aide\">L'API LogiBTP ne répond pas. Nouvel essai toutes les 15 secondes : la page se rechargera à son retour.</p><p class=\"aide\">Pour travailler sans serveur, l'application doit avoir été ouverte en ligne sur ce poste, avec une session.</p>",
       "quitter": "Quitter",
       "nouvelle_version": "Nouvelle version de LogiBTP installée : rechargez la page (F5) une fois vos saisies enregistrées",
@@ -5947,7 +5975,7 @@
         "type": "Type",
         "net_a_payer": "Net à payer",
         "regle": "Réglé",
-        "reste_a_payer": "Reste à payer",
+        "reste_a_payer": "Reste à payer (retenue comprise)",
         "ref_sous_traitant": "Réf. sous-traitant",
         "facture_liee": "Facture liée",
         "libelle": "Libellé",
@@ -6422,6 +6450,21 @@
         "effet_A_RECEPTION": "Reçu : les quantités entrent en stock (articles gérés en stock).",
         "effet_A_FACTURE": "Approuvée : la facture est prête pour la comptabilité et le règlement."
       },
+      "avancement": {
+        "marche": "Marché : {{marche}}",
+        "numero": "Situation n° {{rang}}",
+        "numero_provisoire": "Situation n° provisoire (attribué à la validation)",
+        "cumul": "Cumul HT : {{montant}}",
+        "deja_facture": "Déjà facturé HT : {{montant}}",
+        "reste": "Reste à facturer HT : {{montant}}",
+        "retenue_situation": "Retenue de garantie {{taux}} % : appliquée à la facture d'avancement",
+        "periode": "Montant HT de la période : {{montant}}",
+        "tva": "TVA : {{montant}}",
+        "ttc": "TTC : {{montant}}",
+        "retenue_taux": "Retenue de garantie {{taux}} % : {{montant}}",
+        "retenue": "Retenue de garantie : {{montant}}",
+        "net": "Net à payer : {{montant}}"
+      },
       "points_un": "{{nombre}} point à vérifier",
       "points_autre": "{{nombre}} points à vérifier",
       "question": "{{verbe}} quand même ?",
@@ -6570,6 +6613,8 @@
       "quantite": "Quantité",
       "reste": "Reste",
       "a_transformer": "À transformer",
+      "unite": "Unité",
+      "excedent": "{{recu}} reçu(s) pour {{commande}} commandé(s), soit {{excedent}} de plus que la commande",
       "quantite_invalide": "Quantité invalide",
       "aucune": "Aucune ligne à transformer"
     }
@@ -6629,6 +6674,7 @@
     "enregistrer": "Enregistrer le règlement",
     "reglements": "Règlements",
     "echeance_id": "échéance {{id}}",
+    "dont_non_exigible": "dont retenue non exigible : {{montant}}",
     "supprimer_aide": "Supprimer le règlement et ses pointages",
     "aucun": "Aucun règlement.",
     "cautions": {
@@ -6644,6 +6690,10 @@
     "messages": {
       "montant": "Montant du règlement à saisir",
       "autres_pieces": "Le montant dépasse les échéances de cette pièce : d'autres pièces du tiers sont servies, la plus ancienne d'abord",
+      "retenue_non_exigible": {
+        "E": "Retenue de garantie non exigible : à pointer à la main si le client la paie",
+        "D": "Retenue de garantie non exigible : à pointer à la main si elle est payée"
+      },
       "trop_percu": "Non pointé : {{montant}} (trop-perçu)",
       "enregistre": "Règlement enregistré",
       "supprimer": "Supprimer ce règlement et ses pointages ?",
@@ -6698,7 +6748,7 @@
       "origine_imputation": "Imputation :",
       "origine_reglement": "Règlement {{mode}}",
       "aucun_pointage": "Aucun règlement pointé.",
-      "reste": "Reste à payer :",
+      "reste": "Reste à payer (retenue comprise) :",
       "acomptes": {
         "titre": "Déductions d'acompte",
         "acompte": "Acompte",
@@ -7790,7 +7840,7 @@
       "reessayer": "Réessayer",
       "abandonner": "Abandonner ma saisie",
       "gardee": "Journée enregistrée sur cet appareil le {{date}} : elle sera envoyée au retour du réseau.",
-      "bilan": "Prévu {{prevu}} h · saisi {{saisi}} h",
+      "bilan": "Horaire {{prevu}} h · saisi {{saisi}} h",
       "bilan_planifie": "Planifié {{planifie}} h · horaire {{prevu}} h · saisi {{saisi}} h",
       "aucun": "Aucun pointage ce jour.",
       "libre_enregistree": "Saisie libre (enregistrée)",
@@ -9724,6 +9774,7 @@
     "PREFERENCE_CLE": "Clé de préférence invalide (minuscules, chiffres, « _ . - », 60 caractères au plus).",
     "PREFERENCE_VALEUR": "La préférence doit être un objet JSON.",
     "PV_AFFICHE_FIXE": "Le PV affiché fixe est réservé aux lignes de prix",
+    "RECEPTION_DEPASSEE_MAGASINIER": "Réception au-delà de la commande : demandez la validation",
     "REL_LIE": "Relevé introuvable ou lié à un événement ou à un ordre",
     "REL_MATERIEL": "Matériel obligatoire",
     "RENTABILITE_COEF": "Un coefficient de frais généraux est strictement positif",

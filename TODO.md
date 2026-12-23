@@ -251,8 +251,8 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
 
 - [ ] Scénarios e2e T1222a à lancer sur le poste (écrits sans exécution) : `e2e/crm-notes.spec.ts` (notes à prendre,
   salarié d'agence) et `e2e/commercial-devis.spec.ts` (demander la validation, marge nette).
-- [ ] Q3 b : quand un membre prend la note, marquer traitées les notifications des autres (marquage par clé, module
-  Notifications).
+- [x] Q3 b : quand un membre prend la note, notifications « à prendre » marquées traitées au passage suivant de la source (fait,
+  T1223c lot 14).
 - [ ] Q11 a : proposer de retirer les intervenants repris de l'ancien chantier (mémoriser leur origine dans
   `ent_intervenants`).
 - [ ] Q21 : adresse « / » avant « Quitter quand même ? » (module Navigation) ; premier caractère perdu après Entrée, à
@@ -276,7 +276,7 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
   tiers ou du marché demanderait de revoir la création (non reproduit tel quel : facture 1838).
 - [ ] Q26 (3) : solde client (dû, échu, retenues) dans l'entête de la fiche client et du marché.
 - [ ] Q3 a : partir d'une situation en brouillon (non retenu ; avertissement seulement).
-- [ ] Q8 : validation seule du bon de réception par le magasinier quand il ne dépasse pas la commande.
+- [x] Q8 : validation seule du bon de réception par le magasinier quand il ne dépasse pas la commande (fait, T1223c lot 6).
 - [ ] Q11 : marges visibles des profils SAISIE (décision de paramétrage).
 - [ ] Q13 : lister les comptes ayant VALIDER sur un type pour proposer un valideur sans responsable de service.
 - [ ] Q15 : notifier le salarié planifié.
@@ -286,7 +286,46 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
   commun seulement).
 - [ ] Gênes non traitées de l'audit (§ 4) : objet par défaut non sélectionné, doublon « Matériaux Rhône-Alpes »,
   annuaire de la commande fournisseur, F4 dans la grille, quantité « 1 » du magasin, échéance au format ISO, verrou
-  sans expiration, pastille illisible du planning, page /terrain de 420 px.
+  sans expiration, pastille illisible du planning.
+
+### Retest T1223c ([audit](documentation/audits/usage-2026-12-23-T1223c.md), [plan](documentation/conception/plans/usage-t1223c.md), lots 1 à 19 faits le 23/12/2026) : restes
+
+À rejouer sur la base demo ou à l'écran :
+- [ ] Vus à l'écran le 23/12/2026 (captures), non corrigés : infobulle « avant remise de pied » posée sur la colonne « Déjà facturé », absente de la
+  présentation « Avancement » ; dates en AAAA-MM-JJ (aperçu d'échéance, « relevé le »).
+- [ ] Marge nette : DV2026-00198 (cause retenue d'après le code : le collage pose `lig_origine_id`).
+- [ ] Réception : M6 (« À recevoir » illisible) et N5 (commande « Soldée » à tort, CF2026-00105) non rejoués ; le statut
+  SOLDE (`f_document_statut`) ne compte que les pièces validées et les soldes. Résumé de l'entête et fenêtre Transformer.
+- [ ] Grille : gêne « Tab sort de la ligne » sur Nature / quantité (cellules non éditables sautées) ; la perte d'un libellé
+  de Titre (C-N1) ne s'est pas reproduite.
+- [ ] À contrôler à l'écran : infobulle « avant remise de pied » ; boutons du magasinier sans écriture et refus d'une
+  réception en excédent ; widget « Mes tâches » ; entête « Copie de », liste sans droit, erreur technique.
+
+Scénarios e2e (rejoués le 23/12/2026 : commercial, achats, stock, ordres, sous-traitance, terrain et `crm-notes`, 102 sur 103) :
+- [ ] `crm-notes`, « Salarié d'une agence » : un salarié créé par sa fiche sans le champ « Individu (annuaire) » n'a pas
+  d'individu (`sal_ind_id` vide) et n'est proposé ni comme Responsable ni comme Destinataire. À décider : créer
+  l'individu à l'enregistrement du salarié, ou faire choisir l'individu par le scénario.
+- [ ] `ordres-demandes`, « Nacelle » : fenêtre « Document modifié entre-temps » par-dessus la validation, vue une fois
+  sur quatre passages (à reproduire).
+- [ ] Non joué : nettoyage des anciens dépôts (`E2E_NETTOYER_DEPOTS=1 npx playwright test e2e/nettoyage-depots.spec.ts`).
+- [ ] Demande de validation : la démonstration ne désigne aucun responsable de service (responsable proposé non vérifié).
+- [ ] Outillage : Playwright attend Chromium 1254, l'environnement distant fournit le 1243.
+
+Reports :
+- [ ] Suppression d'un brouillon : dans la liste, le bouton suit SUPPRIMER sur un type au moins (le module Liste ne sait
+  pas le masquer par ligne) ; le serveur refuse selon le type.
+- [ ] Colonnes de liste sans vue SQL : « Reste dû TTC » des factures (avec le solde client, T1223a Q26 (3)), « Copie de »
+  des devis (Q16), nombre d'écarts bloquants sur « En erreur ».
+- [ ] Grille : Alt+Entrée et Ctrl+Entrée sans effet pendant la saisie d'une cellule ; à décider : valider puis insérer.
+- [ ] « Déjà facturé / Reste » : seuls les postes HT en % ou coefficient sont répartis (pas un poste en montant sans
+  avancement, ex. révision de prix).
+- [ ] Unités : dans la composition d'un ouvrage (fiche de l'élément), ni conversion ni message « Pas de conversion connue ».
+- [ ] Magasinier sans écriture sur les documents : transformer une commande en réception, supprimer ou dévalider restent
+  soumis au profil (voulu par le lot 6).
+- [ ] Retenue : SI2026-00026 et SI2026-00027, validées, gardent leur retenue sur le HT (avoir si besoin).
+- [ ] Fenêtre de validation d'avancement : les situations reprises par une facture ne sont pas listées (Q7).
+- [ ] Tâches : une note terminée à la main (hors demande de validation) garde ses notifications « Confiée à vous » ou
+  « Message reçu » à traiter.
 
 ## Interface
 
@@ -340,6 +379,3 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
   directement avec `creerCombo` au fil des évolutions (concepteur et menu de filtre des listes, onglets de la
   bibliothèque, panneaux du document, annuaire, graphe…). Séparateurs à proportion (onglet Analyse, arbres de la
   bibliothèque) : restés propres (part en % et non largeur).
-
-
-
