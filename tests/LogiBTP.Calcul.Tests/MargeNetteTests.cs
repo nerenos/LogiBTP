@@ -36,6 +36,7 @@ public class MargeNetteTests
         Assert.Equal(Attendu("revient"), Dix(m.Revient));
         Assert.Equal(Attendu("marge"), Dix(m.Marge));
         Assert.Equal(Attendu("taux"), Dix(m.Taux));
+        Assert.Equal(a["sansPa"]!.GetValue<int>(), m.SansPa);
     }
 
     [Fact]

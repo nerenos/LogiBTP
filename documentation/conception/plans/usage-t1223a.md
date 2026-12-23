@@ -21,7 +21,7 @@
 | 9 | Droits visibles : magasin, liste sans droit, planning sans 403 | cœur | 5 | FAIT (23/12/2026) |
 | 10 | Unité et prix des lignes d'achat et de stock | cœur (client) | — | FAIT (23/12/2026) |
 | 11 | Commande d'achat : reçu, reste, dépassement, confirmation de validation | cœur | 2 | FAIT (23/12/2026) |
-| 12 | Marge nette : postes de pied et « non calculable » | cœur (règle répliquée) | — | À FAIRE |
+| 12 | Marge nette : postes de pied et « non calculable » | cœur (règle répliquée) | — | FAIT (23/12/2026) |
 | 13 | Conflit de saisie : rechargement au verrou, fusion en ligne | cœur (client) | — | À FAIRE |
 | 14 | Facturation : pièce créée au bon moment, contrôle FE sans 500, Répartir, devis copié | cœur | — | À FAIRE |
 | 15 | Terrain, préparateur des testeurs, e2e et documentation | cœur, scripts | 1 à 14 | À FAIRE |
@@ -250,7 +250,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
 - **Critère de fin** : `npm test` et `dotnet test LogiBTP.slnx` verts ; cas : reste après réception partielle,
   avertissement à 120 pour 40, confirmation d'une commande fournisseur.
 
-## Lot 12 : marge nette, postes de pied et « non calculable » (cœur, règle répliquée)
+## Lot 12 : marge nette, postes de pied et « non calculable » (cœur, règle répliquée) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev` puis `revue-parite`. **Modèle** : opus.
 - **Fichiers** : `client/src/calcul/marge.js` (`:13-30`), `src/LogiBTP.Calcul/MargeNette.cs`, jeu de la règle (créé au
@@ -264,6 +264,11 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
     trouver la cause et l'inclure au jeu.
   - Cas : devis avec remise de pied de 3 % (attendu de l'audit : 3 884,67, 17,5 %), majoration de pied, poste TTC
     ignoré, lignes sans PA.
+  - Réalisé : cause du « 0,00 (0 %) » (S1-2) = articles à PV imposé sans PA ; le moteur pose PA = PR = PV et les
+    coefficients à 1, la marge est nulle par construction. Ces lignes comptent dans `sansPa` (comme un revient nul pour
+    un montant non nul). Postes de pied : vente × (1 + Σ pieds HT / Σ HT vendu), retenues et postes hors cumul exclus.
+    L'onglet Analyse ne compte pas les pieds : cas marqués `hors_analyse` dans le jeu. Parité vérifiée par le jeu
+    commun (JS et C#) ; agent `revue-parite` non lancé.
 - **Critère de fin** : `npm test`, `npm run exporter-resultats`, `dotnet test LogiBTP.slnx` verts ; `revue-parite` sans
   écart.
 

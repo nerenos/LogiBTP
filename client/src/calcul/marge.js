@@ -6,10 +6,21 @@ import { Dz, coef, ZERO } from '@logibtp/socle';
  * prorata − revient, sur les lignes de prix (hors composantes d'ouvrage) de type de prix effectif V (options, variantes,
  * pour mémoire et frais annexes exclus, y compris par leur tranche). Répliquée dans MargeNette.Calculer
  * (src/LogiBTP.Calcul/MargeNette.cs), jeu tests/controles/02_marge_nette.json.
+ * Postes de pied HT (remises, majorations ; hors retenues et postes hors cumul) : entrent dans la vente au prorata du
+ * montant HT des lignes vendues, vente × (1 + Σ pieds HT / Σ HT des lignes vendues) ; postes TTC ignorés (campagne
+ * T1223a, lot 12, Q22).
  * lignes : toutes les lignes du résultat du moteur, tranches comprises.
- * Retour : { vente, revient, marge, taux } en décimaux non arrondis ; taux = marge / vente (0,25 pour 25 %), null si la
- * vente n'est pas positive.
+ * Retour : { vente, revient, marge, taux, sansPa } en décimaux non arrondis ; taux = marge / vente (0,25 pour 25 %), null
+ * si la vente n'est pas positive ; sansPa : nombre de lignes vendues facturées sans prix de revient (Q23).
  */
+/**
+ * Ligne vendue sans prix de revient (Q23) : revient nul pour un montant non nul, ou article à PV imposé sans PA (le
+ * moteur pose alors PA = PR = PV, coefficients à 1 : marge nulle par construction, le « 0,00 (0 %) » de l'audit).
+ */
+const sansPrixRevient = (l) => (Dz(l.lig_montant_pr).isZero() && !Dz(l.lig_montant_ht).isZero())
+  || (l.lig_tyl_id === TL.ELEMENT && l.lig_pv_fixe === true && !Dz(l.lig_montant_ht).isZero()
+    && Dz(l.lig_pa).eq(Dz(l.lig_pv)) && coef(l.lig_coef_fg).eq(1) && coef(l.lig_coef_benef).eq(1));
+
 export function margeNette(lignes) {
   const parId = new Map(lignes.map((l) => [l.lig_id, l]));
   const vendue = (l) => {
@@ -19,12 +30,17 @@ export function margeNette(lignes) {
     }
     return true;
   };
-  let vente = ZERO, revient = ZERO;
+  let vente = ZERO, revient = ZERO, ht = ZERO, sansPa = 0;
   for (const l of lignes.filter(vendue)) {
     const k = coef(l.lig_coef_fa).times(coef(l.lig_coef_prorata));
     if (!k.isZero()) vente = vente.plus(Dz(l.lig_montant_ht).div(k));
     revient = revient.plus(Dz(l.lig_montant_pr));
+    ht = ht.plus(Dz(l.lig_montant_ht));
+    if (sansPrixRevient(l)) sansPa += 1;
   }
+  const pieds = lignes.filter((l) => l.lig_tyl_id === TL.PIED_HT && !l.lig_pied_retenue && (l.lig_type_prix ?? 'V') === 'V')
+    .reduce((s, l) => s.plus(Dz(l.lig_montant_ht)), ZERO);
+  if (!pieds.isZero() && !ht.isZero()) vente = vente.times(ht.plus(pieds).div(ht));
   const marge = vente.minus(revient);
-  return { vente, revient, marge, taux: vente.gt(0) ? marge.div(vente) : null };
+  return { vente, revient, marge, taux: vente.gt(0) ? marge.div(vente) : null, sansPa };
 }
