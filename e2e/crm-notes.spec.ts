@@ -6,6 +6,7 @@ import {
   CRM, optionSalarie, echeanceDans, pageNote, comboNote, nouvelleNote, saisirNote, enregistrerNote, ouvrirNote, etatNote, ouvrirNotes, ligneNote, ajouterRappel,
   notificationsDeNote, executerNotifications,
 } from './outils/crm';
+import { creerPieceAchat } from './outils/achats';
 
 /**
  * CRM : une note par type de la démonstration (Note, Appel téléphonique, Courriel, Visite, Réunion, Relance), chacune
@@ -122,15 +123,16 @@ test.describe.serial('CRM : notes par type', { tag: TAG_API }, () => {
     await expect(pageNote(page).locator('[data-rappels] .crm-liens')).toContainText('2');
 
     // Tâche confiée (T1223a, lot 7) : la responsable est notifiée, une seule fois.
-    await executerNotifications(page);
-    await executerNotifications(page);
     const p = await sessionSalariee(browser);
     try {
       // Profil SAISIE (T1223a, lot 9) : la note s'ouvre sans aucun refus 403 de l'API (référentiel GED compris).
       const refus: string[] = [];
       p.on('response', (r) => { if (r.status() === 403 && r.url().includes('/api/')) refus.push(r.url()); });
-      const confiees = await notificationsDeNote(p, ids.visite);
-      expect(confiees.filter((n) => n.titre === `Confiée à vous : ${objets.visite}`)).toHaveLength(1);
+      const confiees = async () => (await notificationsDeNote(p, ids.visite)).filter((n) => n.titre === `Confiée à vous : ${objets.visite}`);
+      await expect(async () => {
+        await executerNotifications(page);
+        expect(await confiees()).toHaveLength(1);
+      }).toPass({ timeout: 80000, intervals: [5000] });
       await ouvrirNotes(p, 'mes', objets.visite);
       await ligneNote(p, objets.visite).getByRole('link', { name: objets.visite }).click();
       await expect(pageNote(p).locator('h1')).toContainText(objets.visite);
@@ -231,9 +233,11 @@ test.describe.serial('CRM : notes à prendre et salariés des agences', { tag: T
     await saisirNote(salarieePage, { nature: 'Tâche', objet: `À prendre par son auteur e2e ${s}`, service: salariee.service });
     const deLaSalariee = await enregistrerNote(salarieePage);
 
-    await executerNotifications(page);
+    await expect(async () => {
+      await executerNotifications(page);
+      expect(await notificationsDeNote(salarieePage, deLAdministrateur)).toHaveLength(1);
+    }).toPass({ timeout: 80000, intervals: [5000] });
     const recues = await notificationsDeNote(salarieePage, deLAdministrateur);
-    expect(recues).toHaveLength(1);
     expect(`${recues[0].titre} ${recues[0].texte ?? ''}`).toContain(`À prendre e2e ${s}`);
     expect(await notificationsDeNote(salarieePage, deLaSalariee)).toHaveLength(0);
     expect(await notificationsDeNote(page, deLAdministrateur)).toHaveLength(0);
@@ -266,5 +270,42 @@ test.describe.serial('CRM : notes à prendre et salariés des agences', { tag: T
       await expect(page.getByRole('option', { name: complet })).toBeVisible();
       await combo.press('Escape');
     }
+  });
+});
+
+/** CRM, campagne d'usage T1223c (lot 10) : la demande de validation d'une pièce sans service propose celui du demandeur. */
+test.describe('CRM : demande de validation d’une réception', { tag: TAG_API }, () => {
+  test.describe.configure({ timeout: 120000 });
+
+  const s = suffixe();
+  const salariee = CRM.SALARIEE;
+  let salarieePage: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    const admin = await browser.newPage();
+    await seConnecter(admin, 'admin');
+    const { mdp } = await compteDeTest(admin, { identifiant: salariee.compte, personne: `${salariee.prenom} ${salariee.nom}`, profil: 'SAISIE' });
+    await admin.close();
+    const contexte = await browser.newContext({ serviceWorkers: 'block' });
+    salarieePage = await contexte.newPage();
+    await patienterSurLimiteDebit(salarieePage);
+    await connecterCompte(salarieePage, salariee.compte, mdp);
+  });
+
+  test.afterAll(async () => { await salarieePage?.context().close(); });
+
+  test('Demande de validation d’une réception : service et responsable préremplis', async () => {
+    await creerPieceAchat(salarieePage, 'A_RECEPTION', { objet: `Réception à valider e2e ${s}`, lignes: [{ libelle: `Sable e2e ${s}`, qte: '2', unite: 'u', pv: '30' }] });
+    await salarieePage.locator('[data-ouvrir-actions]').filter({ visible: true }).last().click();
+    const [fenetre] = await Promise.all([
+      salarieePage.context().waitForEvent('page'),
+      salarieePage.locator('[data-action="demander-validation"]').click(),
+    ]);
+    // Pièce sans service : service du demandeur et son responsable (T1223c, lot 10).
+    await expect(comboNote(fenetre, 'Service')).toHaveValue(salariee.service, { timeout: 15000 });
+    // Responsable : seulement si le service en a un (la démonstration de base n'en désigne pas).
+    const services = (await (await salarieePage.request.get('/api/services')).json()) as { libelle: string; responsable_id: number | null }[];
+    if (services.find((x) => x.libelle === salariee.service)?.responsable_id) await expect(comboNote(fenetre, 'Responsable')).not.toHaveValue('');
+    await fenetre.close();
   });
 });

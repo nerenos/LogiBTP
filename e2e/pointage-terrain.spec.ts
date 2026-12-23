@@ -75,6 +75,9 @@ test.describe.serial('Pointage : application de terrain', { tag: TAG_API }, () =
       await terrain.locator('[data-enregistrer]').click();
       await attendreMessage(terrain, 'Journée enregistrée');
       await expect(terrain.locator('[data-bilan]')).toContainText('saisi 7:00 h');
+      // Planifié en minutes (T1223c, lot 15) : jamais trois chiffres d'heures (« 480:00 h » auparavant).
+      await expect(terrain.locator('[data-bilan]')).toContainText(/Planifié \d{1,2}:\d{2} h/);
+      await expect(terrain.locator('[data-bilan]')).toContainText(/horaire \d{1,2}:\d{2} h/);
     } finally {
       await contexte.close();
     }

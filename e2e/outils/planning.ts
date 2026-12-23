@@ -137,7 +137,9 @@ async function saisirChamp(champ: Locator, valeur: string) {
   await expect(async () => {
     await champ.fill(valeur);
     await champ.press('Tab');
-    await expect(champ).toHaveValue(valeur, { timeout: 1000 });
+    // Champ de date du socle : la saisie ISO est réaffichée en « jj/mm/aaaa hh:mm ».
+    const fr = valeur.replace(/^(\d{4})-(\d{2})-(\d{2})T?/, '$3/$2/$1 ').trim();
+    await expect.poll(async () => [valeur, fr].includes(await champ.inputValue()), { timeout: 1000 }).toBe(true);
   }).toPass({ timeout: 10000 });
 }
 

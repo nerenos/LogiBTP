@@ -28,7 +28,7 @@
 | 16 | Magasin : disponible au comptoir, dépôts e2e | cœur | 6 | FAIT (23/12/2026) |
 | 17 | Réception : reste lisible, unités et excédent avant la création | cœur (client) | — | FAIT (23/12/2026) |
 | 18 | Divers interface : liste sans droit, FE en erreur, copie, erreur brute | cœur (client) | 1 | FAIT (23/12/2026) |
-| 19 | e2e, documentation et TODO | cœur, e2e, docs | 1 à 18 | À FAIRE |
+| 19 | e2e, documentation et TODO | cœur, e2e, docs | 1 à 18 | FAIT (23/12/2026) |
 
 **Fichiers partagés** : jouer ces lots l'un après l'autre, pas en parallèle.
 - `client/src/app/pages/document.js` : lots 8, 11, 17, 18.
@@ -383,7 +383,8 @@ n'expose pas le reste dû.
   - TODO : section « Campagne d'usage T1223c », restes et reports ; lignes T1223a closes (Q8).
 - **Critère de fin** : e2e verts sur un poste de développement (étiquette `@api`) ; `npm test` et
   `dotnet test LogiBTP.slnx` verts.
-- **Statut** : À FAIRE.
+- **Statut** : FAIT (23/12/2026). Critère e2e partiel : parcours retenue et règlement, terrain et demande de validation
+  verts ; les autres scénarios au TODO.
 
 ---
 

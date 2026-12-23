@@ -288,42 +288,43 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
   annuaire de la commande fournisseur, F4 dans la grille, quantité « 1 » du magasin, échéance au format ISO, verrou
   sans expiration, pastille illisible du planning.
 
-### Campagne d'usage T1223c ([plan](documentation/conception/plans/usage-t1223c.md)) : restes
+### Retest T1223c ([audit](documentation/audits/usage-2026-12-23-T1223c.md), [plan](documentation/conception/plans/usage-t1223c.md), lots 1 à 19 faits le 23/12/2026) : restes
 
-- [ ] Suppression d'un brouillon (lot 11) : dans la liste, le bouton suit SUPPRIMER sur un type au moins (le module Liste
-  ne sait pas le masquer par ligne) ; le droit du type est refusé par le serveur.
-- [ ] Règlements (lot 9, Q9) : colonne « Reste dû TTC » dans la liste des factures (la vue des listes ne l'expose pas,
-  script SQL nécessaire), à traiter avec le solde client (T1223a, Q26 (3)).
-- [ ] Marge nette (lot 12) : rejouer DV2026-00198 sur la base demo (absente de l'environnement ; cause retenue d'après
-  le code : le collage pose `lig_origine_id`).
-- Grille (lot 1, rejoué dans Chromium sur la grille seule, pas dans l'application) : la perte d'un libellé de Titre par
-  Tab seul (C-N1) ne se reproduit pas, ni l'absence d'enfant par Alt+Entrée en mode ligne.
-- Grille : Alt+Entrée et Ctrl+Entrée pendant la saisie d'une cellule sont sans effet (cause probable de la gêne
-  « Alt+Entrée ne crée pas d'enfant ») ; à décider : valider la saisie puis insérer.
-- Grille : Tab après la dernière cellule éditable crée une ligne (voulu) ; la gêne « Tab sort de la ligne » sur
-  Nature / quantité reste à rejouer sur un devis de l'application (cellules non éditables sautées).
-- Situation (lot 3) : « Déjà facturé / Reste à facturer » ne répartit que les postes de pied HT en % ou coefficient ; un
-  poste HT en montant sans avancement (révision de prix…) n'entre pas dans le rapport. L'infobulle « avant remise de
-  pied » reste à contrôler à l'écran (e2e du lot 19).
-- Magasinier (lot 6) : un profil sans écriture sur les documents n'a que la création, la saisie et la validation des
-  pièces de stock, la validation des réceptions et le comptoir ; transformer une commande en réception, supprimer ou
-  dévalider restent soumis au profil. À contrôler à l'écran (boutons, refus de réception en excédent) au lot 19.
-- Unités (lot 13) : dans la composition d'un ouvrage (fiche de l'élément), l'article des lignes n'est pas lu : ni
-  conversion proposée ni message « Pas de conversion connue ».
-- Retenue (lot 7) : SI2026-00027 reproduit par les tests (base demo absente), l'absence de ligne TVA à la racine n'y a pas
-  été vérifiée. SI2026-00026 et SI2026-00027, validées, gardent leur retenue sur le HT (avoir si besoin). Un brouillon
-  antérieur la retrouve à son prochain enregistrement. À contrôler à l'écran au lot 19.
-- Fenêtre de validation (lot 8) : les situations reprises par une facture d'avancement (proposition de Q7) ne sont pas
-  listées (hors contenu du lot) ; la fenêtre ne concerne que les ventes (V_SITUATION, V_FACTURE_AVT). À contrôler à
-  l'écran au lot 19.
-- Tâches closes (lot 14) : une note terminée à la main (hors demande de validation) garde ses notifications « Confiée à vous »
-  ou « Message reçu » à traiter (seules les « à prendre » sont soldées). Widget « Mes tâches » : par défaut pour les comptes
-  sans préférences d'accueil enregistrées seulement ; à contrôler à l'écran au lot 19.
-- [ ] Lot 16 : jouer sur la base de test l'outil de nettoyage des anciens dépôts e2e (`E2E_NETTOYER_DEPOTS=1 npx playwright test e2e/nettoyage-depots.spec.ts --project=chromium`) et les scénarios `e2e/stock-*`, `e2e/ordres-*` (non joués : pas d'application lancée).
-- [ ] Lot 18 : colonne « Copie de » de la liste des devis (Q16) et nombre d'écarts bloquants sur « En erreur » dans la liste
-  des factures : la vue des listes n'expose ni `ent_copie_de_id` ni ce nombre (script SQL nécessaire). Le nombre et le
-  lien sont sur la page de la pièce.
-- Lot 18 : entête de copie, liste sans droit et message d'erreur technique à contrôler à l'écran (lot 19).
+À rejouer sur la base demo ou à l'écran :
+- [ ] Marge nette : DV2026-00198 (cause retenue d'après le code : le collage pose `lig_origine_id`).
+- [ ] Réception : M6 (« À recevoir » illisible) et N5 (commande « Soldée » à tort, CF2026-00105) non rejoués ; le statut
+  SOLDE (`f_document_statut`) ne compte que les pièces validées et les soldes. Résumé de l'entête et fenêtre Transformer.
+- [ ] Grille : gêne « Tab sort de la ligne » sur Nature / quantité (cellules non éditables sautées) ; la perte d'un libellé
+  de Titre (C-N1) ne s'est pas reproduite.
+- [ ] À contrôler à l'écran : infobulle « avant remise de pied » ; boutons du magasinier sans écriture et refus d'une
+  réception en excédent ; widget « Mes tâches » ; entête « Copie de », liste sans droit, erreur technique.
+
+Scénarios e2e :
+- [ ] Non joués : `achats-*`, `sous-traitance-*`, `stock-*`, `ordres-*`, `commercial-devis`, `commercial-facture-reglement`,
+  nettoyage des anciens dépôts (`E2E_NETTOYER_DEPOTS=1 npx playwright test e2e/nettoyage-depots.spec.ts`).
+- [ ] `commercial-situations` (premier parcours) : échoue à la transformation en commande (combo « le tiers ne change
+  plus » introuvable) ; la suite n'est pas jouée.
+- [ ] `crm-notes`, « Note à prendre » : pas de message « Note enregistrée » ; « Salarié d'une agence » non joué.
+- [ ] Après la validation d'une situation, « Transformer… » n'ouvre pas de fenêtre sans rechargement de la page (vu une
+  fois par le parcours e2e, à reproduire à la main).
+- [ ] Demande de validation : la démonstration ne désigne aucun responsable de service (responsable proposé non vérifié).
+- [ ] Outillage : Playwright attend Chromium 1254, l'environnement distant fournit le 1243.
+
+Reports :
+- [ ] Suppression d'un brouillon : dans la liste, le bouton suit SUPPRIMER sur un type au moins (le module Liste ne sait
+  pas le masquer par ligne) ; le serveur refuse selon le type.
+- [ ] Colonnes de liste sans vue SQL : « Reste dû TTC » des factures (avec le solde client, T1223a Q26 (3)), « Copie de »
+  des devis (Q16), nombre d'écarts bloquants sur « En erreur ».
+- [ ] Grille : Alt+Entrée et Ctrl+Entrée sans effet pendant la saisie d'une cellule ; à décider : valider puis insérer.
+- [ ] « Déjà facturé / Reste » : seuls les postes HT en % ou coefficient sont répartis (pas un poste en montant sans
+  avancement, ex. révision de prix).
+- [ ] Unités : dans la composition d'un ouvrage (fiche de l'élément), ni conversion ni message « Pas de conversion connue ».
+- [ ] Magasinier sans écriture sur les documents : transformer une commande en réception, supprimer ou dévalider restent
+  soumis au profil (voulu par le lot 6).
+- [ ] Retenue : SI2026-00026 et SI2026-00027, validées, gardent leur retenue sur le HT (avoir si besoin).
+- [ ] Fenêtre de validation d'avancement : les situations reprises par une facture ne sont pas listées (Q7).
+- [ ] Tâches : une note terminée à la main (hors demande de validation) garde ses notifications « Confiée à vous » ou
+  « Message reçu » à traiter.
 
 ## Interface
 
@@ -377,10 +378,3 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
   directement avec `creerCombo` au fil des évolutions (concepteur et menu de filtre des listes, onglets de la
   bibliothèque, panneaux du document, annuaire, graphe…). Séparateurs à proportion (onglet Analyse, arbres de la
   bibliothèque) : restés propres (part en % et non largeur).
-
-
-
-- [ ] Réception (lot 17) : M6 (« À recevoir » illisible) et N5 (commande « Soldée » à tort) non rejoués, CF2026-00105 est
-  absente de la base locale et aucun navigateur n'a été lancé. N5 : le statut SOLDE (`f_document_statut`) ne compte que
-  les pièces validées et les soldes ; à reprendre sur la base demo avec les réceptions et `document_ligne_solde` de la
-  commande. Résumé de l'entête et fenêtre Transformer à contrôler à l'écran au lot 19.
