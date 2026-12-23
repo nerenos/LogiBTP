@@ -14,7 +14,7 @@
 | 2 | Soldes : excédent au lieu d'un reste négatif « soldé » | `modules/document` (règle répliquée) | — | FAIT (23/12/2026) |
 | 3 | Avancement : libellés d'une situation (déjà facturé, reste à facturer) | `modules/document` | — | FAIT (23/12/2026) |
 | 4 | GED : référentiel lisible sans droit de paramétrage | `modules/ged` | — | FAIT (23/12/2026) |
-| 5 | Stock : refus de gestion expliqué | `modules/stock` | — | À FAIRE |
+| 5 | Stock : refus de gestion expliqué | `modules/stock` | — | FAIT (23/12/2026) |
 | 6 | Situations : numéro à la validation, bouton renommé, retenue, brouillon existant | cœur | 3 | À FAIRE |
 | 7 | Notifications « tâche confiée » et clôture des demandes de validation | cœur (serveur, SQL) | — | À FAIRE |
 | 8 | « Demander la validation » : valideur proposé, depuis Transformer | cœur (client) | 7 | À FAIRE |
@@ -121,7 +121,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
 - **Critère de fin** : tests du module verts ; cas : référentiel sans champ réservé ; explorateur démarré sans appel à
   `/parametres`.
 
-## Lot 5 : refus de gestion du stock expliqué (module Stock)
+## Lot 5 : refus de gestion du stock expliqué (module Stock) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `modules/stock/js/src/codes.js`, `modules/stock/dotnet/LogiBTP.Stock/Codes.cs`,

@@ -25,3 +25,8 @@ export const MOTIF_REAPPRO = Object.freeze({
   MINI_FRANCHI: 'MINI_FRANCHI',
   PROCHE_MINI: 'PROCHE_MINI',
 });
+
+/** Erreurs du module testées par l'interface : gestion du stock refusée (403, T1223a lot 5). */
+export const ERREUR_STOCK = Object.freeze({
+  GESTION_REFUSEE: 'GESTION_STOCK_REFUSEE',
+});

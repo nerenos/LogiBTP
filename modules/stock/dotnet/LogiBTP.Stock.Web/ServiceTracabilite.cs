@@ -123,7 +123,7 @@ public class ServiceTracabilite(StockDbContext db, SpecialisationStock specialis
 
     private async Task ExigerGestion(Utilisateur u, CancellationToken ct)
     {
-        if (!await specialisation.PeutGererAsync(db, u, ct)) throw ExceptionMetier.AccesRefuse("GERER_STOCK");
+        if (!await specialisation.PeutGererAsync(db, u, ct)) throw specialisation.GestionRefusee();
     }
 
     public async Task<SuiviArticleDto> SuiviAsync(long ele, CancellationToken ct)

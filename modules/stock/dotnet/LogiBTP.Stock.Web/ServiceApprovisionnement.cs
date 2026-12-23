@@ -56,7 +56,7 @@ public class ServiceApprovisionnement(StockDbContext db, SpecialisationStock spe
 
     private async Task ExigerGestion(Utilisateur u, CancellationToken ct)
     {
-        if (!await specialisation.PeutGererAsync(db, u, ct)) throw ExceptionMetier.AccesRefuse("GERER_STOCK");
+        if (!await specialisation.PeutGererAsync(db, u, ct)) throw specialisation.GestionRefusee();
     }
 
     public async Task<ParametresLieuDto> ParametresLieuAsync(long lieu, CancellationToken ct)
