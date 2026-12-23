@@ -65,7 +65,7 @@ test.describe.serial('Cycle commercial : facture directe avec tiers payeur et r�
     const reglements = page.locator('#vue-reglements');
     await expect(reglements).toContainText('Aucun règlement pointé.');
     // TVA à 20 % (taux par défaut) : 360,00 TTC
-    await expect(reglements).toContainText('Reste à payer : 360,00');
+    await expect(reglements).toContainText('Reste à payer (retenue comprise) : 360,00');
 
     // Règlements du tiers : nouveau règlement pointé sur l'échéance de la facture
     await reglements.getByRole('link', { name: /Règlements du tiers/ }).click();
@@ -89,6 +89,6 @@ test.describe.serial('Cycle commercial : facture directe avec tiers payeur et r�
     await attendreDocument(page);
     await attendreStatut(page, 'Payé');
     await onglet(page, 'Règlements');
-    await expect(page.locator('#vue-reglements')).toContainText('Reste à payer : 0,00');
+    await expect(page.locator('#vue-reglements')).toContainText('Reste à payer (retenue comprise) : 0,00');
   });
 });

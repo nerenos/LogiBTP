@@ -5949,7 +5949,7 @@
         "type": "Type",
         "net_a_payer": "Net à payer",
         "regle": "Réglé",
-        "reste_a_payer": "Reste à payer",
+        "reste_a_payer": "Reste à payer (retenue comprise)",
         "ref_sous_traitant": "Réf. sous-traitant",
         "facture_liee": "Facture liée",
         "libelle": "Libellé",
@@ -6646,6 +6646,7 @@
     "enregistrer": "Enregistrer le règlement",
     "reglements": "Règlements",
     "echeance_id": "échéance {{id}}",
+    "dont_non_exigible": "dont retenue non exigible : {{montant}}",
     "supprimer_aide": "Supprimer le règlement et ses pointages",
     "aucun": "Aucun règlement.",
     "cautions": {
@@ -6661,6 +6662,10 @@
     "messages": {
       "montant": "Montant du règlement à saisir",
       "autres_pieces": "Le montant dépasse les échéances de cette pièce : d'autres pièces du tiers sont servies, la plus ancienne d'abord",
+      "retenue_non_exigible": {
+        "E": "Retenue de garantie non exigible : à pointer à la main si le client la paie",
+        "D": "Retenue de garantie non exigible : à pointer à la main si elle est payée"
+      },
       "trop_percu": "Non pointé : {{montant}} (trop-perçu)",
       "enregistre": "Règlement enregistré",
       "supprimer": "Supprimer ce règlement et ses pointages ?",
@@ -6715,7 +6720,7 @@
       "origine_imputation": "Imputation :",
       "origine_reglement": "Règlement {{mode}}",
       "aucun_pointage": "Aucun règlement pointé.",
-      "reste": "Reste à payer :",
+      "reste": "Reste à payer (retenue comprise) :",
       "acomptes": {
         "titre": "Déductions d'acompte",
         "acompte": "Acompte",

@@ -5,6 +5,7 @@ import { MODE_REGLEMENT_SYSTEME, SOURCE_POINTAGE, maximumImputation } from '@log
 import { echapper, formatNombre, formatDate, lireNombre, creerCombo, confirmer, ouvrirDialogue } from '@logibtp/socle/ui';
 import { D, aujourdhui } from '@logibtp/socle';
 import { api } from '../api.js';
+import { retenueNonExigible } from './exigibilite.js';
 
 // Onglet Règlements de la page document (décisions du 31/10/2026) :
 // - échéancier d'une pièce validée : proposition calculée à la validation, « ⟳ Rafraîchir » la recalcule, modifiable à la
@@ -127,7 +128,8 @@ export async function afficherReglements(racine, { app, page, modes }) {
           : `${texteHtml('reglements_btp.document.origine_reglement', { mode: libelleMode(p.mode) })}`}</td><td>${echapper(p.reference ?? '')}</td>
           <td>${(saisie.findIndex((e) => e.id === p.echeance_id) + 1) || ''}</td><td class="nombre">${f(p.montant)}</td></tr>`).join('')}</tbody></table>`
         : `<p class="aide">${texteHtml('reglements_btp.document.aucun_pointage')}</p>`}
-        ${etat.length ? `<p>${texteHtml('reglements_btp.document.reste')} <b>${f(etat.reduce((t, e) => t.plus(D(e.reste ?? 0)), D(0)))}</b></p>` : ''}</section>` : ''}
+        ${etat.length ? `<p>${texteHtml('reglements_btp.document.reste')} <b>${f(etat.reduce((t, e) => t.plus(D(e.reste ?? 0)), D(0)))}</b></p>` : ''}
+        ${D(retenueNonExigible(etat)).isZero() ? '' : `<p class="aide">${texteHtml('reglements_btp.dont_non_exigible', { montant: f(retenueNonExigible(etat)) })}</p>`}</section>` : ''}
       ${acomptes ? `<section><h3>${texteHtml('reglements_btp.document.acomptes.titre')}${acomptes.valide ? '' : ` ${texteHtml('reglements_btp.document.acomptes.apercu')}`}</h3>
         ${acomptes.deductions.length ? `<table class="tableau-compact"><thead><tr><th>${texteHtml('reglements_btp.document.acomptes.acompte')}</th><th>${texteHtml('reglements_btp.document.acomptes.deduction')}</th><th class="nombre">${texteHtml('reglements_btp.document.acomptes.acompte')}</th><th class="nombre">${texteHtml('reglements_btp.document.acomptes.deja')}</th>
           <th class="nombre">${texteHtml('reglements_btp.document.acomptes.document')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.reste')}</th></tr></thead><tbody>${acomptes.deductions.map((a) => `<tr><td>${texteHtml('reglements_btp.document.acomptes.rang', { rang: a.rang })}${a.libelle ? ` · ${echapper(a.libelle)}` : ''}</td>

@@ -18,7 +18,7 @@
 | 6 | Magasinier : pièces de stock et bon de réception | cœur (serveur) | 2 | FAIT (23/12/2026) |
 | 7 | Retenue de garantie : TTC net, visible en brouillon | cœur (serveur) | — | FAIT (23/12/2026) |
 | 8 | Validation des pièces d'avancement : fenêtre de contrôle ; statut annoncé | cœur (client) | 3, 7 | FAIT (23/12/2026) |
-| 9 | Règlements : retenue non exigible, libellés, dates | cœur (client) | — | À FAIRE |
+| 9 | Règlements : retenue non exigible, libellés, dates | cœur (client) | — | FAIT (23/12/2026) |
 | 10 | Demande de validation : service et valideur du demandeur | cœur (client) | — | À FAIRE |
 | 11 | Suppression d'un brouillon et clôture de ses demandes | cœur | — | À FAIRE |
 | 12 | Marge nette : pièces collées, barre sous la grille, décimal | cœur (client) | — | À FAIRE |
@@ -209,7 +209,8 @@ n'expose pas le reste dû.
 - **Jeux de tests** : 7 000 sur SI2026-00026 (une échéance, retenue de 609,55 non exigible) → tout sur
   l'échéance, rien sur la retenue ; retenue exigible (caution consommée, date de libération) toujours proposée.
 - **Critère de fin** : `npm test --workspace client` vert.
-- **Statut** : À FAIRE.
+- **Statut** : FAIT (23/12/2026). Règle d'exigibilité dans `documents/exigibilite.js` ; colonne « Reste dû » au TODO
+  (la vue des listes ne l'expose pas).
 
 ## Lot 10 : demande de validation, service et valideur du demandeur (cœur, client)
 

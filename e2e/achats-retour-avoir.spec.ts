@@ -109,14 +109,14 @@ test.describe.serial('Cycle achats : retour et avoir fournisseur', { tag: TAG_AP
   test('Imputation de l’avoir sur la facture puis règlement du solde', async () => {
     // Avoir : crédit chez le fournisseur, échéance négative dans les règlements
     await onglet(page, 'Règlements');
-    await expect(page.locator('#vue-reglements')).toContainText('Reste à payer : -19,20');
+    await expect(page.locator('#vue-reglements')).toContainText('Reste à payer (retenue comprise) : -19,20');
 
     // Facture : l'avoir s'impute sur son échéance (montant proposé : le reste de l'avoir)
     await page.goto(`/document/${facture.id}`);
     await attendreDocument(page);
     await onglet(page, 'Règlements');
     const reglements = page.locator('#vue-reglements');
-    await expect(reglements).toContainText('Reste à payer : 480,00');
+    await expect(reglements).toContainText('Reste à payer (retenue comprise) : 480,00');
     await reglements.getByRole('button', { name: /Imputer/ }).click();
     const d = dialogue(page);
     // Avoirs ouverts du fournisseur (ceux des passages précédents aussi) : celui de ce passage
@@ -128,7 +128,7 @@ test.describe.serial('Cycle achats : retour et avoir fournisseur', { tag: TAG_AP
     await expect(d.getByRole('textbox').first()).toHaveValue('19,20');
     await d.getByRole('button', { name: 'Imputer', exact: true }).click();
     await attendreMessage(page, 'Imputation enregistrée');
-    await expect(reglements).toContainText('Reste à payer : 460,80');
+    await expect(reglements).toContainText('Reste à payer (retenue comprise) : 460,80');
     await page.reload();
     await attendreDocument(page);
     await attendreStatut(page, 'Payé partiellement');
