@@ -561,10 +561,11 @@ export class Application {
 
   /**
    * Message à l'utilisateur : erreurs et avertissements dans la fenêtre des messages du socle (I4, décompte de 8 s,
-   * historique du bandeau) ; succès et informations dans le bandeau.
+   * historique du bandeau) ; succès et informations dans le bandeau. `details` (fenêtre seulement) : { libelle, message,
+   * aller } comme pour une erreur.
    */
-  message(contenu, niveau = 'info') {
-    if (niveau === 'erreur' || niveau === 'avertissement') notifier({ message: contenu, niveau });
+  message(contenu, niveau = 'info', { details = [] } = {}) {
+    if (niveau === 'erreur' || niveau === 'avertissement') notifier({ message: contenu, details, niveau });
     else this.bandeau?.message(contenu, niveau);
   }
 

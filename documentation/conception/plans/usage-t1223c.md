@@ -22,7 +22,7 @@
 | 10 | Demande de validation : service et valideur du demandeur | cœur (client) | — | FAIT (23/12/2026) |
 | 11 | Suppression d'un brouillon et clôture de ses demandes | cœur | — | FAIT (23/12/2026) |
 | 12 | Marge nette : pièces collées, barre sous la grille, décimal | cœur (client) | — | FAIT (23/12/2026) |
-| 13 | Unités : conversion absente signalée, libellé en infobulle | cœur (client) | — | À FAIRE |
+| 13 | Unités : conversion absente signalée, libellé en infobulle | cœur (client) | — | FAIT (23/12/2026) |
 | 14 | Tâches closes hors de « À traiter » ; widget « Mes tâches » | cœur | 5, 11 | À FAIRE |
 | 15 | Terrain : planifié en minutes, horaire, largeur, bouton fixé | cœur (client) | — | À FAIRE |
 | 16 | Magasin : disponible au comptoir, dépôts e2e | cœur | 6 | À FAIRE |
@@ -280,7 +280,7 @@ n'expose pas le reste dû.
   - (Q18 b) Cellule d'unité : code affiché, libellé de l'unité en infobulle.
 - **Jeux de tests** : BA13 m2 → pl (conversion proposée) ; m2 → u (message, prix inchangé) ; article non chargé.
 - **Critère de fin** : `npm test --workspace client` vert.
-- **Statut** : À FAIRE.
+- **Statut** : FAIT (23/12/2026). Écart : `message` (application) accepte des `details` pour le lien « Aller » vers la fiche.
 
 ## Lot 14 : tâches closes hors de « À traiter » ; widget « Mes tâches » (cœur)
 

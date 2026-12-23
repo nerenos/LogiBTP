@@ -530,7 +530,7 @@ export class PageDocument extends PageBase {
         this.rendreControlesLigne();
         this.metre?.suivre(id); // le métré ouvert suit la ligne sélectionnée
       },
-      surMessage: (t) => this.app.message(t),
+      surMessage: (t, o) => this.app.message(t, o?.niveau, o),
       ouvrirMetre: (ligId, mtrId) => this.metre.ouvrir(ligId, mtrId),
       appelerCode: (ligId, code) => this.appel.appeler(ligId, code),
       rechercher: (ligId) => this.appel.rechercher(ligId),

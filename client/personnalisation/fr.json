@@ -725,7 +725,9 @@
         "memoriser": "Ne plus demander pour ce document (même choix)",
         "convertir": "Convertir le prix",
         "convertir_qte": "Convertir le prix et la quantité",
-        "aucun": "Ne rien convertir"
+        "aucun": "Ne rien convertir",
+        "sans_conversion": "Pas de conversion connue de {{avant}} vers {{apres}} pour {{article}} : prix inchangé",
+        "ouvrir_article": "Ouvrir la fiche de l’article pour ajouter la conversion"
       }
     },
     "colonnes": {

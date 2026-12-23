@@ -337,6 +337,10 @@ export class EditeurDevisBtp extends EditeurDocument {
     }
     // Quantité d'un Titre : elle n'est pas une quantité vendue, l'infobulle dit à quoi elle sert.
     modifierColonne(colonnes, 'qte', { titreCellule: (r) => aideQuantiteTitre(this, r) });
+    // Unité : code dans la cellule, libellé en infobulle (T1223c, Q18).
+    modifierColonne(colonnes, 'unite', {
+      titreCellule: (r) => (this.definition.unites ?? []).find((u) => u.unt_code === r.calcule?.lig_unt_code)?.unt_libelle ?? '',
+    });
     // Commande fournisseur validée : reçu et reste à recevoir par ligne (T1223a, lot 11), posés par definirReceptions.
     if (this.receptions?.size) {
       const qtes = (r) => (r.virtuelle ? null : this.receptions.get(r.item.lig_id) ?? null);
@@ -643,7 +647,13 @@ export class EditeurDevisBtp extends EditeurDocument {
     if (!this.elements.has(id)) {
       if (!charger) return null;
       this.elements.set(id, null);
-      Promise.resolve(this.chargerElement(id)).then((e) => this.elements.set(id, e ?? null), () => {});
+      this.lecturesElements ??= new Map();
+      // Lecture en échec : oubliée, la prochaine demande relit l'élément.
+      const lecture = Promise.resolve(this.chargerElement(id)).then(
+        (e) => { this.elements.set(id, e ?? null); return e ?? null; },
+        () => { this.elements.delete(id); return null; },
+      ).finally(() => this.lecturesElements.delete(id));
+      this.lecturesElements.set(id, lecture);
     }
     return this.elements.get(id);
   }
@@ -674,15 +684,46 @@ export class EditeurDevisBtp extends EditeurDocument {
 
   /**
    * Unité changée sur une ligne liée à un article (D3) : avec une correspondance, la conversion du prix (et de la
-   * quantité) est proposée ; le choix peut valoir pour tout le document (Q6). Une seule étape d'annulation.
+   * quantité) est proposée ; le choix peut valoir pour tout le document (Q6). Une seule étape d'annulation. Sans
+   * correspondance, l'unité change et un message le signale (T1223c, Q13). Article pas encore lu : lu avant de conclure
+   * (la dernière unité demandée pour la ligne l'emporte). Renvoie true quand le changement est pris en charge ici.
    */
   changerUnite(id, unite) {
     const l = this.saisie.lignes.find((x) => x.lig_id === id);
     if (!l || this.fige || this.champVerrouille(l, 'lig_unt_code')) return false;
-    const e = this.elementLigne(l, { charger: false });
-    const conv = e ? conversionUnite(e, l, l.lig_unt_code, unite) : null;
-    const aPrix = conv && (conv.pa !== null || conv.pv !== null);
-    if (!aPrix) return false;
+    this.unitesDemandees ??= new Map();
+    this.unitesDemandees.delete(id);
+    const avant = l.lig_unt_code;
+    if (!avant || !unite || avant === unite) return false;
+    const e = this.elementLigne(l);
+    const lecture = e ? null : this.lecturesElements?.get(this.idElement(l));
+    if (lecture) {
+      const demande = {};
+      this.unitesDemandees.set(id, demande);
+      lecture.then((element) => {
+        if (this.unitesDemandees.get(id) !== demande) return;
+        this.unitesDemandees.delete(id);
+        const x = this.saisie.lignes.find((y) => y.lig_id === id);
+        if (!x || x.lig_unt_code !== avant) return;
+        if (!element || !this.convertirUnite(x, element, unite)) super.modifierLigne(id, 'lig_unt_code', unite);
+      });
+      return true;
+    }
+    return e ? this.convertirUnite(l, e, unite) : false;
+  }
+
+  /**
+   * Conversion proposée pour la ligne dont l'article est lu (true) ; sans correspondance, message avec accès à la fiche
+   * de l'article et false : l'unité change sans toucher au prix.
+   */
+  convertirUnite(l, e, unite) {
+    const id = l.lig_id;
+    const conv = conversionUnite(e, l, l.lig_unt_code, unite);
+    if (!conv) {
+      if (unitesArticle(e).length) this.signalerSansConversion(l, e, unite);
+      return false;
+    }
+    if (conv.pa === null && conv.pv === null) return false;
     const appliquer = (choix) => {
       if (choix === null || choix === undefined) return;
       this.magasin.modifier((d) => {
@@ -724,6 +765,18 @@ export class EditeurDevisBtp extends EditeurDocument {
       valeurAnnulation: null,
     }).then(appliquer).finally(() => this.grille.focus?.());
     return true;
+  }
+
+  /** Unité sans conversion connue pour l'article de la ligne (T1223c, Q13). */
+  signalerSansConversion(l, e, unite) {
+    const idElement = this.idElement(l);
+    const article = e.code || String(e.libelle_html ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    this.surMessage?.(texte('document_btp.editeur.unites.sans_conversion', { avant: l.lig_unt_code, apres: unite, article }), {
+      niveau: 'avertissement',
+      details: this.surOuvrirElement
+        ? [{ libelle: null, message: texte('document_btp.editeur.unites.ouvrir_article'), aller: () => this.surOuvrirElement(idElement, null) }]
+        : [],
+    });
   }
 
   /**
