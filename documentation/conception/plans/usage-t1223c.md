@@ -11,7 +11,7 @@
 | Lot | Titre | Module | Dépend de | Statut |
 |---|---|---|---|---|
 | 1 | Grille : saisie perdue signalée, double rendu au `blur` | socle | — | FAIT (23/12/2026) |
-| 2 | Actions accordées hors profil (point d'accroche des droits d'un type) | `modules/document` | — | À FAIRE |
+| 2 | Actions accordées hors profil (point d'accroche des droits d'un type) | `modules/document` | — | FAIT (23/12/2026) |
 | 3 | Situation : déjà facturé et reste au net HT (règle répliquée) | `modules/document` | — | À FAIRE |
 | 4 | Libellés du cycle par famille (« Validé par le tiers ») | `modules/document` | 3 | À FAIRE |
 | 5 | Notifications d'un élément marquées traitées | `modules/notification` | — | À FAIRE |
@@ -83,7 +83,7 @@ n'expose pas le reste dû.
 - **Jeux de tests** : action accordée sans droit de profil → permise ; non accordée → `ACCES_REFUSE` ; FORCER accordé →
   ignoré ; agent sans plafond → refusé.
 - **Critère de fin** : `dotnet test` du module Document vert.
-- **Statut** : À FAIRE.
+- **Statut** : FAIT (23/12/2026).
 
 ## Lot 3 : situation, déjà facturé et reste au net HT (module Document, règle répliquée)
 

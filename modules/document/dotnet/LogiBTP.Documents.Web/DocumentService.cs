@@ -68,24 +68,43 @@ public class DocumentService<TDoc, TLigne, TComplet>(
     public static string NoeudDroits(TypeDocument t) => FamillesDocument.NoeudDroits(t.TydFamille, t.TydCode);
 
     /// <summary>
-    /// Droit d'une action sur un type : par le module Droits s'il est branché (IDroits, alias des noms historiques), sinon
-    /// par droit_document (sans module Droits, la consultation n'est pas contrôlée).
+    /// Droit d'une action sur un type : celui du profil, ou une action accordée par la spécialisation
+    /// (<see cref="SpecialisationDocument{TDoc, TLigne, TComplet}.ActionsAccordeesAsync"/>).
     /// </summary>
     protected internal async Task<bool> PeutAsync(Utilisateur u, TypeDocument type, string action, CancellationToken ct) =>
+        await PeutParProfilAsync(u, type, action, ct) || (await AccordeesAsync(u, type, ct)).Contains(action);
+
+    /// <summary>
+    /// Droit du profil : par le module Droits s'il est branché (IDroits, alias des noms historiques), sinon par
+    /// droit_document (sans module Droits, la consultation n'est pas contrôlée).
+    /// </summary>
+    private async Task<bool> PeutParProfilAsync(Utilisateur u, TypeDocument type, string action, CancellationToken ct) =>
         droits is not null ? await droits.AutoriseAsync(u, NoeudDroits(type), action, ct)
         : action == ActionsDroits.Consulter || await db.DroitsDocument.AnyAsync(d => d.DrtProfil == u.Profil && d.DrtTydId == type.TydId && d.DrtAction == action, ct);
 
+    /// <summary>
+    /// Actions accordées hors profil retenues : actions des documents, jamais FORCER ni SUPPRIMER ; aucune pour un agent
+    /// IA, qui reste borné par son profil et le plafond de sa délégation (module Droits).
+    /// </summary>
+    private async Task<IReadOnlyList<string>> AccordeesAsync(Utilisateur u, TypeDocument type, CancellationToken ct) =>
+        u.Agent is not null ? []
+        : [.. (await specialisation.ActionsAccordeesAsync(u, type, ct)).Intersect(ActionsDocument).Except([ActionsDroits.Forcer, ActionsDroits.Supprimer])];
+
     protected async Task<List<string>> ActionsAsync(Utilisateur u, TypeDocument type, CancellationToken ct)
     {
-        if (droits is null) return await db.DroitsDocument.AsNoTracking().Where(d => d.DrtProfil == u.Profil && d.DrtTydId == type.TydId).Select(d => d.DrtAction).ToListAsync(ct);
         var actions = new List<string>();
-        foreach (var a in ActionsDocument) if (await droits.AutoriseAsync(u, NoeudDroits(type), a, ct)) actions.Add(a);
+        if (droits is null) actions = await db.DroitsDocument.AsNoTracking().Where(d => d.DrtProfil == u.Profil && d.DrtTydId == type.TydId).Select(d => d.DrtAction).ToListAsync(ct);
+        else foreach (var a in ActionsDocument) if (await droits.AutoriseAsync(u, NoeudDroits(type), a, ct)) actions.Add(a);
+        actions.AddRange((await AccordeesAsync(u, type, ct)).Except(actions));
         return actions;
     }
 
-    protected internal async Task VerifierDroit(Utilisateur u, int tydId, string action, CancellationToken ct)
+    protected internal async Task VerifierDroit(Utilisateur u, int tydId, string action, CancellationToken ct) =>
+        await VerifierDroit(u, await Type(tydId, ct), action, ct);
+
+    protected internal async Task VerifierDroit(Utilisateur u, TypeDocument type, string action, CancellationToken ct)
     {
-        if (!await PeutAsync(u, await Type(tydId, ct), action, ct)) throw ExceptionMetier.AccesRefuse(action);
+        if (!await PeutAsync(u, type, action, ct)) throw ExceptionMetier.AccesRefuse(action);
     }
 
     protected internal async Task<TypeDocument> Type(int tydId, CancellationToken ct) =>

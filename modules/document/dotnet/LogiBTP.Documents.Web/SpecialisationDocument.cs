@@ -18,6 +18,14 @@ public class SpecialisationDocument<TDoc, TLigne, TComplet>
     /// <summary>Déverrouillage manuel d'un document resté verrouillé par un autre utilisateur : par défaut administrateur.</summary>
     public virtual bool PeutDeverrouiller(LogiBTP.Socle.Web.Utilisateur u) => u.EstAdmin;
 
+    /// <summary>
+    /// Actions données en plus du profil sur un type de document (règle de la spécialisation tenant à la personne,
+    /// pas un droit enregistré) : codes <see cref="ActionsDroits"/> ; par défaut aucune. Le service ignore FORCER,
+    /// SUPPRIMER et les actions étrangères aux documents, et n'en accorde aucune à un agent IA.
+    /// </summary>
+    public virtual Task<IReadOnlyCollection<string>> ActionsAccordeesAsync(Utilisateur u, TypeDocument type, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyCollection<string>>([]);
+
     public virtual ComparateurCalcul Comparateur { get; } = new();
 
     /// <summary>Catalogue des règles des documents : celles du module, plus celles de la spécialisation.</summary>
