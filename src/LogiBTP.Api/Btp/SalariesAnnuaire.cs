@@ -8,8 +8,8 @@ namespace LogiBTP.Api.Btp;
 /// <summary>
 /// Lien entre les salariés du cœur (salarie.sal_ind_id) et l'annuaire. Fiche individu : résumé du salarié lié
 /// (champ géré « salarie »). Salarié enregistré : l'individu reprend l'identité (nom, prénom, naissance, actif), le
-/// rôle salarié ou intérimaire et son rattachement à l'agence (fonction = poste, service, date d'entrée). Réplique de
-/// synchroniserSalarie (client/src/app/annuaire/salaries.js).
+/// rôle salarié ou intérimaire et son rattachement à l'agence, à défaut à la société de base (fonction = poste, service,
+/// date d'entrée). Règle côté serveur seulement ; reprise des salariés déjà enregistrés : db/1.10.
 /// </summary>
 public static class SalariesAnnuaire
 {
@@ -74,20 +74,38 @@ public static class SalariesAnnuaire
                 """, ("i", ind));
             if (await compte.ExecuteNonQueryAsync(ct) > 0) LogiBTP.Authentification.Web.ServiceAuthentification.OublierSessions();
         }
-        // Agence : personne de l'annuaire (notre société ou un de ses niveaux inférieurs, v_agences_societe de db/251) ;
-        // le rattachement du salarié à l'une d'elles est déplacé, sinon créé.
+        // Agence : personne de l'annuaire (notre société ou un de ses niveaux inférieurs, v_agences_societe de db/251).
+        // Un seul rattachement suit le salarié : celui de l'agence visée s'il existe, sinon le principal, sinon le plus
+        // ancien ; les autres ne sont pas touchés (UNIQUE (rat_ind_id, rat_per_id)), sauf à la sortie du salarié, qui les
+        // désactive tous. Aucun : créé à l'agence, à défaut à la société de base, sauf individu déjà rattaché à un dépôt
+        // de la structure.
         var agence = long.TryParse(Texte(v.GetValueOrDefault("agence")), out var a) ? a : (long?)null;
         var poste = Texte(v.GetValueOrDefault("poste"));
         var entree = Texte(v.GetValueOrDefault("date_entree"));
-        await using var maj = Commande(cnx, """
-            WITH agence AS (SELECT per_id FROM v_agences_societe WHERE per_id = @agence),
+        await using var maj = Commande(cnx, IndividusStructure.SqlStructure + """
+            , agence AS (SELECT per_id FROM v_agences_societe WHERE per_id = @agence),
+            suivi AS (
+                SELECT rat_id FROM rattachement
+                WHERE rat_ind_id = @i AND rat_per_id IN (SELECT per_id FROM v_agences_societe)
+                ORDER BY rat_per_id IS NOT DISTINCT FROM (SELECT per_id FROM agence) DESC, rat_principal DESC, rat_id LIMIT 1),
             maj AS (
                 UPDATE rattachement SET rat_fonction = @fonction, rat_service = @service, rat_debut = CAST(@debut AS date), rat_actif = @actif,
                        rat_per_id = coalesce((SELECT per_id FROM agence), rat_per_id), rat_modifie_le = now()
-                WHERE rat_ind_id = @i AND rat_per_id IN (SELECT per_id FROM v_agences_societe)
-                RETURNING rat_id)
+                WHERE rat_id IN (SELECT rat_id FROM suivi)
+                RETURNING rat_id),
+            sortie AS (
+                UPDATE rattachement SET rat_actif = FALSE, rat_modifie_le = now()
+                WHERE NOT @actif AND rat_actif AND rat_ind_id = @i AND rat_per_id IN (SELECT per_id FROM v_agences_societe)
+                  AND rat_id NOT IN (SELECT rat_id FROM suivi)),
+            cible AS (
+                SELECT per_id FROM agence
+                UNION ALL
+                (SELECT per_id FROM v_agences_societe
+                 WHERE profondeur = 0 AND NOT EXISTS (SELECT 1 FROM agence)
+                   AND NOT EXISTS (SELECT 1 FROM rattachement WHERE rat_ind_id = @i AND rat_per_id IN (SELECT per_id FROM structure))
+                 ORDER BY per_id LIMIT 1))
             INSERT INTO rattachement (rat_ind_id, rat_per_id, rat_fonction, rat_service, rat_debut, rat_actif)
-            SELECT @i, per_id, @fonction, @service, CAST(@debut AS date), @actif FROM agence WHERE NOT EXISTS (SELECT 1 FROM maj)
+            SELECT @i, per_id, @fonction, @service, CAST(@debut AS date), @actif FROM cible WHERE NOT EXISTS (SELECT 1 FROM maj)
             """, ("agence", agence), ("fonction", poste is null ? null : poste + (interim ? " (intérim)" : "")), ("service", Texte(v.GetValueOrDefault("service"))),
             ("debut", entree is null ? null : entree[..10]), ("actif", actif), ("i", ind));
         return await maj.ExecuteNonQueryAsync(ct);

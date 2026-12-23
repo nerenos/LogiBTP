@@ -12,7 +12,7 @@
 | 2 | Titre : la dernière cellule crée un Élément enfant | `modules/document` | — | FAIT (23/12/2026) |
 | 3 | Notification des notes à prendre | cœur (serveur) | — | FAIT (23/12/2026) |
 | 4 | Accueil et page document sans 403, widget « À prendre » | cœur (client) | — | FAIT (23/12/2026) |
-| 5 | Salarié sans agence rattaché à la société de base | cœur (serveur, SQL) | — | À FAIRE |
+| 5 | Salarié sans agence rattaché à la société de base | cœur (serveur, SQL) | — | FAIT (23/12/2026) |
 | 6 | Individus de la structure dans tous les choix | cœur (client) | — | À FAIRE |
 | 7 | Client du document différent de celui du marché ou du chantier | cœur (règle répliquée) | — | À FAIRE |
 | 8 | Entête : coordonnées du nouveau tiers, champ Tiers en combo | cœur (client) | 1 | À FAIRE |
@@ -119,7 +119,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
   et les autres alertes sortent ; `ACCES_REFUSE` → texte du dictionnaire ; CRM inactif → widget absent. Contrôle manuel avec
   un compte SAISIE : accueil puis devis, aucun 403 dans la console.
 
-## Lot 5 : salarié sans agence rattaché à la société de base (cœur, serveur et SQL) : À FAIRE
+## Lot 5 : salarié sans agence rattaché à la société de base (cœur, serveur et SQL) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `src/LogiBTP.Api/Btp/SalariesAnnuaire.cs` (`:80-92`, et le commentaire d'entête qui cite
