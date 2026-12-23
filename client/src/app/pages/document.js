@@ -24,7 +24,7 @@ import { AppelBibliotheque } from '../bibliotheque/appel.js';
 import { completerRattachement, creerFicheCodeLibre, codePrevisionnel } from '../structure/structure.js';
 import { proposerMarche } from '../structure/marche-commande.js';
 import { transformerDocument } from '../documents/transformation.js';
-import { confirmerAvertissements } from '../documents/avertissements.js';
+import { confirmerAvertissements, resumeValidationAchat } from '../documents/avertissements.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
 import { etatValidation, peutValider, urlDemandeValidation } from '../documents/demande-validation.js';
 import { proposerMarcheSousTraitance } from '../structure/marche-sous-traitance.js';
@@ -209,6 +209,20 @@ const versSaisie = (d) => ({
   zones: d.zones ?? {},
 });
 
+
+/**
+ * Verrou repris après une lecture seule (« Réessayer », battement) : faut-il recharger la pièce ? Oui si le verrou est
+ * obtenu, qu'un autre le tenait juste avant, que la saisie n'est pas gardée sur ce poste et que la version du serveur
+ * a changé (T1223a, lot 13, Q25). Version illisible : non (la saisie reste protégée par le contrôle de version).
+ */
+export async function verrouARecharger({ avant, reponse, attente, versionLocale, lireVersion }) {
+  if (!avant || !reponse?.ok || attente) return false;
+  try {
+    return (await lireVersion()) !== versionLocale;
+  } catch {
+    return false;
+  }
+}
 export class PageDocument extends PageBase {
   icone = icone('document_btp_page');
 
@@ -426,6 +440,7 @@ export class PageDocument extends PageBase {
     this.jeton ??= crypto.randomUUID();
     const id = this.editeur.saisie.document.ent_id;
     clearInterval(this.battement);
+    const bloqueAvant = this.bloque;
     // Serveur injoignable : saisie permise (enregistrée sur ce poste), verrou repris au retour de l'API.
     let r;
     try {
@@ -436,6 +451,17 @@ export class PageDocument extends PageBase {
     }
     this.verrouAReprendre = r === null;
     this.verrouDetenu = r?.ok ? id : null;
+    // Verrou obtenu après une lecture seule : la pièce a pu changer entre-temps ; rechargée avant la saisie (T1223a, lot 13).
+    const recharge = await verrouARecharger({
+      avant: bloqueAvant, reponse: r, attente: this.attente, versionLocale: this.editeur.saisie.document.ent_version,
+      lireVersion: async () => (await api.document(id)).document.ent_version,
+    });
+    if (recharge) {
+      this.bloque = null;
+      await this.chargerDocument(id);
+      this.app.message(texte('document_btp.page.verrou.recharge', { utilisateur: bloqueAvant.utilisateur }), 'info');
+      return;
+    }
     this.#etatVerrou(r && !r.ok ? r.verrou : null);
     // Battement : dernière activité (information pour l'administrateur) ; détecte un déverrouillage forcé.
     this.battement = setInterval(() => {
@@ -571,6 +597,7 @@ export class PageDocument extends PageBase {
     this.modeleAffiche = this.editeur.saisie.document.ent_modele ?? null;
     await this.vues.charger();
     await this.chargerRestes();
+    await this.chargerReceptions();
     await this.chargerAvancement();
     await this.chargerCroisees();
     this.metre = new PanneauMetre(this.$('#metre'), this.editeur, {
@@ -718,6 +745,7 @@ export class PageDocument extends PageBase {
     p.rendreTotaux(this.$('#totaux'), { compact: true });
     p.rendreTotaux(this.$('#totaux-entete'));
     this.rendreAvancement(this.$('#totaux-entete'));
+    this.rendreReceptions(this.$('#totaux-entete'));
     const doc = ed.saisie.document;
     const d = ed.resultat.document;
     this.titre = `${ed.definition.type?.tyd_libelle ?? texte('document_btp.page.document')} ${doc.ent_numero ?? ''}`.trim();
@@ -753,7 +781,11 @@ export class PageDocument extends PageBase {
     this.$('[data-action="maj-bibliotheque"]').hidden = !ed.chargerPaReferences;
     this.$('[data-action="sources"]').hidden = !modifiable || !TYPES_SOURCES.test(ed.definition.type?.tyd_code ?? '');
     // Situation de travaux ou de production d'un marché en brouillon : reprise de l'avancement de l'autre situation (R8).
-    this.$('[data-action="precharger"]').hidden = !modifiable || !doc.ent_marche_id || !TYPES_CROISES.includes(ed.definition.type?.tyd_avancement);
+    const avancement = ed.definition.type?.tyd_avancement;
+    const precharger = this.$('[data-action="precharger"]');
+    precharger.hidden = !modifiable || !doc.ent_marche_id || !TYPES_CROISES.includes(avancement);
+    // Libellé selon le type : la situation reprise est celle de l'autre type (travaux ↔ production ; T1223a, lot 6).
+    if (!precharger.hidden) precharger.textContent = texte(`document_btp.page.actions.precharger_${avancement}`, { icone: icone('document_btp_precharger') });
     rendreBandeauImport(this);
     this.#rendreAttente();
     document.body.classList.toggle('lecture-seule', !modifiable);
@@ -998,6 +1030,8 @@ export class PageDocument extends PageBase {
       if (estHorsLigne(e)) { await this.#enregistrerSurPoste(envoi); return; }
       // Saisie hors ligne refusée (version du serveur changée) : gardée sur ce poste, à fusionner (/fusion/document/:id).
       if (this.attente && e.statut === 409) { this.attente = await marquerAttente(compte, id, { etat: ETAT_ATTENTE.CONFLIT, erreur: e.message }); this.rafraichir(); }
+      // Même refus en ligne (T1223a, lot 13) : la saisie est gardée sur ce poste, en conflit, et la fusion proposée.
+      else if (e.statut === 409) { await this.garderEnConflit(envoi, e); return; }
       throw e;
     }
     // Saisie hors ligne de ce document : remplacée par cet enregistrement.
@@ -1014,6 +1048,24 @@ export class PageDocument extends PageBase {
     this.app.publier(SUJET_FENETRE.ENREGISTRE, { type: rep.document.document.ent_tyd_id, ids: [rep.document.document.ent_id] });
     this.app.message(rep.ecarts.length ? texte('document_btp.page.enregistre_ecarts', { nombre: rep.ecarts.length }) : texte('document_btp.page.enregistre', { version: rep.document.document.ent_version }),
       rep.ecarts.length ? 'avertissement' : 'succes');
+  }
+
+  /**
+   * Enregistrement refusé en ligne (409 : document modifié entre-temps, T1223a lot 13, Q25) : la saisie est gardée sur
+   * ce poste en conflit (comme une saisie hors ligne refusée) ; « Comparer et fusionner » ouvre la fusion.
+   */
+  async garderEnConflit(envoi, erreur) {
+    const compte = this.app.utilisateur();
+    const id = this.editeur.saisie.document.ent_id;
+    await ecrireAttente(this.#entreeAttente(envoi));
+    this.attente = await marquerAttente(compte, id, { etat: ETAT_ATTENTE.CONFLIT, erreur: erreur.message });
+    this.marque = this.editeur.magasin.pile.at(-1);
+    this.rafraichir();
+    this.app.publier(SUJET_ATTENTE, {});
+    if (await confirmer(texte('document_btp.page.conflit.message', { message: erreur.message }),
+      { titre: texte('document_btp.page.conflit.titre'), ok: texte('document_btp.page.conflit.fusionner') })) {
+      this.app.naviguer(urlAttente({ etat: ETAT_ATTENTE.CONFLIT, id_local: id }));
+    }
   }
 
   /** Réponse de l'enregistrement appliquée à l'éditeur ; `identiteSeule` : l'entête saisi depuis l'envoi est gardé. */
@@ -1396,7 +1448,12 @@ export class PageDocument extends PageBase {
     if (this.modifiee) await this.enregistrer();
     // Contrôles de gestion (lot 6 des règles) : avertissements non bloquants, l'utilisateur choisit ; marge nette
     // rappelée sur une vente directe.
-    const rappel = { marge: margeAffichee(ed), precision: ed.saisie.document.ent_precision_montant ?? 2 };
+    const precision = ed.saisie.document.ent_precision_montant ?? 2;
+    const resume = resumeValidationAchat({
+      famille: ed.definition.type?.tyd_famille, code: ed.definition.type?.tyd_code, precision, totalHt: ed.resultat.document.ent_total_ht,
+      tiers: (d.ent_intervenants ?? []).find((i) => i.per_id === d.ent_tiers_id)?.tiers ?? '',
+    });
+    const rappel = { marge: margeAffichee(ed), precision, resume };
     if (!(await confirmerAvertissements(ed.saisie.document.ent_id, ACTION_DROIT.VALIDER, texte('document_btp.page.actions.valider'), rappel))) return;
     const rep = await api.valider(ed.saisie.document.ent_id, ed.saisie.document.ent_version);
     await this.chargerDocument(rep.document.document.ent_id);
@@ -1436,6 +1493,30 @@ export class PageDocument extends PageBase {
       this.app.publier(SUJET_FENETRE.ENREGISTRE, { ids: [rep.document.document.ent_id] });
       this.app.message(message, 'succes');
     } catch (e) { this.app.erreur(e); }
+  }
+
+  /**
+   * Commande fournisseur validée (T1223a, lot 11, Q19) : reçu et reste à recevoir par ligne (colonnes de la grille) et
+   * nombre de lignes à recevoir sous les totaux de l'entête. Suivi indisponible : rien.
+   */
+  async chargerReceptions() {
+    const ed = this.editeur;
+    const d = ed.saisie.document;
+    this.aRecevoir = null;
+    if (ed.definition.type?.tyd_code !== TYPE_DOCUMENT.A_COMMANDE || !d.ent_verrouille) return;
+    try { this.aRecevoir = ed.definirReceptions(await api.suivi(d.ent_id)); } catch { return; }
+    this.rendreReceptions(this.$('#totaux-entete'));
+  }
+
+  /** Résumé du reçu d'une commande fournisseur sous les totaux de l'entête. */
+  rendreReceptions(zone) {
+    if (!zone) return;
+    zone.querySelector('.bloc-receptions')?.remove();
+    if (this.aRecevoir === null || this.aRecevoir === undefined) return;
+    const bloc = document.createElement('p');
+    bloc.className = 'bloc-receptions aide';
+    bloc.textContent = this.aRecevoir ? pluriel('document_btp.page.receptions.a_recevoir', this.aRecevoir, { nombre: this.aRecevoir }) : texte('document_btp.page.receptions.tout_recu');
+    zone.append(bloc);
   }
 
   /**
@@ -1493,7 +1574,7 @@ export class PageDocument extends PageBase {
     if (!d.ent_id || d.ent_id < 0) { this.app.message(texte('document_btp.page.precharger.enregistrer_avant'), 'avertissement'); return; }
     try {
       const c = await api.croiseesDocument(d.ent_id, { repli: true });
-      if (!c.document) { this.app.message(texte('document_btp.page.precharger.aucune'), 'avertissement'); return; }
+      if (!c.document) { this.app.message(texte(`document_btp.page.precharger.aucune_${this.editeur.definition.type?.tyd_avancement}`), 'avertissement'); return; }
       const source = texte(c.document.meme_mois ? 'document_btp.page.precharger.meme_mois' : 'document_btp.page.precharger.derniere', {
         type: c.document.libelle_type, numero: c.document.numero ?? '', date: texteDate(c.document.date),
       });
@@ -1530,11 +1611,21 @@ export class PageDocument extends PageBase {
     const bloc = document.createElement('section');
     bloc.className = 'bloc-avancement';
     const rang = (x) => (x.rang ? `${texteHtml('document_btp.page.rang', { rang: x.rang })} · ` : '');
-    bloc.innerHTML = `<h4>${a.rang ? texteHtml('document_btp.page.avancement.titre_rang', { rang: a.rang }) : texteHtml('document_btp.page.avancement.titre')}</h4>
+    // Situation en brouillon : numéro donné à la validation ; retenue de garantie appliquée à la facture ; autres
+    // situations du même type en brouillon (la saisie part de la dernière validée) (T1223a, lot 6).
+    const situation = !periode;
+    const titre = a.rang ? texteHtml('document_btp.page.avancement.titre_rang', { rang: a.rang })
+      : situation && !this.editeur.saisie.document.ent_verrouille ? texteHtml('document_btp.page.avancement.titre_provisoire') : texteHtml('document_btp.page.avancement.titre');
+    const retenue = situation && Number(a.retenue_pct) > 0
+      ? `<tr><td colspan="2"><small>${texteHtml('document_btp.page.avancement.retenue_situation', { taux: formatNombre(a.retenue_pct, 2) })}</small></td></tr>` : '';
+    const brouillons = situation && (a.brouillons ?? []).length
+      ? `<p class="avertissement">${texteHtml('document_btp.page.avancement.brouillons', { pieces: a.brouillons.map((x) => x.numero ?? x.ent_id).join(', ') })}</p>` : '';
+    bloc.innerHTML = `<h4>${titre}</h4>${brouillons}
       <table><tbody>
         <tr><th>${texteHtml('document_btp.page.avancement.cumul')}</th><td class="nombre">${f(cumul)}</td></tr>
         ${periode ? `${precedents.map((x) => `<tr><td>${texteHtml('document_btp.page.avancement.a_deduire')} ${rang(x)}${echapper(x.type ?? '')} ${echapper(x.numero ?? '')}</td><td class="nombre">−${f(x.total_ht)}</td></tr>`).join('')}
         <tr><th>${texteHtml('document_btp.page.avancement.periode')}</th><td class="nombre">${f(d.ent_total_ht)}</td></tr>` : `<tr><td colspan="2"><small>${precedents.length ? texteHtml('document_btp.page.avancement.situation_deduit', { montant: f(deduit) }) : texteHtml('document_btp.page.avancement.situation')}</small></td></tr>`}
+        ${retenue}
       </tbody></table>
       ${(a.annules ?? []).length ? `<label class="coche"><input type="checkbox" data-annules ${this.voirAnnules ? 'checked' : ''}> ${texteHtml('document_btp.page.avancement.annules', { nombre: a.annules.length })}</label>
         ${this.voirAnnules ? `<table class="annules"><tbody>${a.annules.map((x) => `<tr><td>${rang(x)}${echapper(x.type ?? '')} ${echapper(x.numero ?? '')}${x.nature === 'ANNULATION' ? ` ${texteHtml('document_btp.page.avancement.avoir_annulation')}` : ''}</td><td class="nombre">${f(x.total_ht)}</td></tr>`).join('')}</tbody></table>` : ''}` : ''}`;
@@ -1726,6 +1817,7 @@ export class PageDocument extends PageBase {
     const ed = this.editeur;
     const d = ed.saisie.document;
     if (this.modifiee) { this.app.message(texte('document_btp.page.enregistrer_avant_transformation'), 'avertissement'); return; }
+    if (!d.ent_verrouille && !await this.transformerBrouillon()) return;
     const cree = await transformerDocument({
       entId: d.ent_id, typeCode: ed.definition.type.tyd_code, numero: d.ent_numero, objet: d.ent_objet, types: this.types,
       definition: ed.definition, message: (t, n) => this.app.message(t, n),
@@ -1735,6 +1827,22 @@ export class PageDocument extends PageBase {
     this.app.message(texte('document_btp.page.cree', { type: cree.libelle, numero: cree.ent_numero ?? '' }), 'succes');
     // Le nouveau document s'ouvre comme une nouvelle page (le document d'origine reste dans l'historique).
     await this.app.naviguer(urlDocument(cree.ent_id));
+  }
+
+  /**
+   * Transformation d'un brouillon (campagne T1223a, lot 8, Q9) : seul un document validé se transforme. Sans le droit de
+   * valider, la demande de validation est proposée (ou ce qui manque est nommé) ; avec le droit, il faut valider d'abord.
+   * Renvoie toujours faux : la transformation ne part pas.
+   */
+  async transformerBrouillon() {
+    const ed = this.editeur;
+    const etat = etatValidation(this.app, { definition: ed.definition, document: ed.saisie.document, modifiable: this.pieceModifiable });
+    const type = ed.definition.type?.tyd_libelle ?? texte('document_btp.page.document');
+    if (etat.valider) { this.app.message(texte('document_btp.page.transformer_brouillon.valider'), 'avertissement'); return false; }
+    if (!etat.demander) { this.app.message(texte('document_btp.page.transformer_brouillon.sans_droit', { type }), 'avertissement'); return false; }
+    if (await confirmer(texte('document_btp.page.transformer_brouillon.demander', { type }),
+      { titre: texte('document_btp.page.actions.transformer'), ok: texte('document_btp.page.actions.demander_validation', { icone: icone('document_btp_demander_validation') }) })) await this.demanderValidation();
+    return false;
   }
 
   /** Aide-mémoire des raccourcis des lignes (touches effectives, personnalisées comprises) et de la page. */

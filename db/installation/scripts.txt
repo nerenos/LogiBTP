@@ -321,6 +321,7 @@ db/1.7_facture_electronique_flux_piece.sql
 db/1.8_listes_champs_supplementaires.sql
 db/1.9_facture_electronique_code_service.sql
 db/1.10_salaries_rattachement.sql
+db/1.11_crm_type_validation.sql
 modules/rentabilite/db/1.1_rentabilite_fait_facture.sql
 modules/traitement/db/1.1_traitement.sql
 

@@ -762,11 +762,23 @@ public static partial class EmissionFactureBtp
         };
     }
 
-    /// <summary>Contrôle d'une pièce (type jamais émis : non applicable) ; pièce introuvable : 404.</summary>
-    public static async Task<ControleEmissionFe> ControleAsync(LogiBtpContext db, long id, CancellationToken ct)
+    /// <summary>
+    /// Contrôle d'une pièce (type jamais émis : non applicable) ; pièce introuvable : 404. Pièce incomplète que la lecture
+    /// ou le contrôle ne savent pas traiter : écart bloquant <see cref="EcartsEmissionFe.ControleImpossible"/>, jamais une
+    /// erreur 500 (campagne T1223a, lot 14, Q26).
+    /// </summary>
+    public static async Task<ControleEmissionFe> ControleAsync(LogiBtpContext db, long id, CancellationToken ct, ILogger? journal = null)
     {
         if (!await db.Documents.AnyAsync(x => x.EntId == id, ct)) throw ExceptionMetier.Introuvable("Document");
-        return await EntreeAsync(db, id, ct) is { } e ? Controler(e) : new ControleEmissionFe(false, null, null, null, false, [], []);
+        try
+        {
+            return await EntreeAsync(db, id, ct) is { } e ? Controler(e) : new ControleEmissionFe(false, null, null, null, false, [], []);
+        }
+        catch (Exception x) when (x is not ExceptionMetier and not OperationCanceledException)
+        {
+            journal?.LogWarning(x, "Contrôle de facture électronique impossible pour la pièce {Piece}", id);
+            return new ControleEmissionFe(true, null, null, null, true, [], [new EcartCompletude(EcartsEmissionFe.ControleImpossible, NiveauCompletude.Bloquant, x.Message, null)]);
+        }
     }
 
     /// <summary>XML de la facture (CII D22B ou UBL 2.1) d'une pièce émise ; type jamais émis : 404.</summary>

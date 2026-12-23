@@ -115,7 +115,7 @@ export async function garderLignes(page: Page, garde: string[]) {
     if (i < 0) break;
     await lignesElements(page).nth(i).locator('td.col-libelle').click();
     await page.keyboard.press('Escape');
-    await page.keyboard.press('Delete');
+    await page.keyboard.press('Control+Delete');
     await expect(lignesElements(page)).toHaveCount(textes.length - 1);
   }
   expect(await lignesElements(page).count()).toBe(garde.length);

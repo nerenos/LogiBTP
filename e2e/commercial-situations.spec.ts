@@ -36,17 +36,20 @@ test.describe.serial('Cycle commercial : commande, situations et factures d’av
   test.afterAll(async () => { await page.close(); });
 
   /** Situation créée depuis l'onglet Gestion du marché, avancement cumulé saisi, enregistrée et validée. */
-  async function situation(pourcent: string) {
+  async function situation(pourcent: string, rang: number) {
     await page.goto(`/fiche/marche/${marche.id}`);
     await page.getByRole('navigation').getByRole('button', { name: 'Gestion', exact: true }).click();
     await page.getByRole('button', { name: /Nouvelle situation$/ }).click();
     await attendreMessage(page, /Situation ST\d{4}-\d+ créé/);
     await attendreDocument(page);
     await onglet(page, 'Lignes');
+    // N° de situation donné à la validation seulement (T1223a, lot 6) : provisoire en brouillon, suivant ensuite.
+    await expect(page.getByText(/situation n° provisoire/)).toBeVisible();
     await saisirCellule(page, ligneGrille(page, ligne.libelle), '% cumul', pourcent);
     await enregistrer(page);
     await valider(page);
     await attendreStatut(page, 'Validé');
+    await expect(page.getByText(`Avancement — situation n° ${rang}`, { exact: true })).toBeVisible();
   }
 
   /** Facture d'avancement de la situation ouverte, validée. */
@@ -117,13 +120,13 @@ test.describe.serial('Cycle commercial : commande, situations et factures d’av
   });
 
   test('Situation n° 1 (40 %) transformée en facture d’avancement', async () => {
-    await situation('40');
+    await situation('40', 1);
     await attendreTotalHt(page, '160,00');
     await factureAvancement('160,00');
   });
 
   test('Situation n° 2 (70 %) transformée en facture d’avancement', async () => {
-    await situation('70');
+    await situation('70', 2);
     situation2 = idDocument(page);
     await attendreTotalHt(page, '280,00');
     // Facture de la période : 70 % − 40 % de 400 €

@@ -77,6 +77,39 @@ describe("unités de l'article", () => {
   });
 });
 
+// Unité et prix selon le sens de la pièce (campagne T1223a, lot 10, Q17).
+describe('unité et prix selon la famille de la pièce', () => {
+  // Pavé : stocké à l'unité, vendu au m2 (4 u), acheté à la palette (60 u) ; plaque BA13 achetée à la plaque.
+  const parp20 = {
+    type: 'ARTICLE', unite_stock: 'u', unite_vente: 'm2', unite_achat: 'pal', donnees: {},
+    unites: [{ unite: 'm2', formule: '4' }, { unite: 'pal', formule: '60' }], pa: '1.5', coef_fg: '1.2', coef_benef: '1.25', coef_remise: '0.9', pv: '9', pv_fixe: true,
+  };
+  const ba13 = { type: 'ARTICLE', unite_stock: 'm2', unite_vente: 'm2', unite_achat: 'pl', donnees: {}, unites: [{ unite: 'pl', formule: '3' }], pa: '2', coef_fg: '1.3', coef_benef: '1.2' };
+  it('devis : unité de vente, coefficients et PV fixe de l\'article', () => {
+    expect(prixArticle(parp20, 'V')).toMatchObject({ lig_unt_code: 'm2', lig_pa: 6, lig_coef_fg: 1.2, lig_coef_benef: 1.25, lig_pv_fixe: true, lig_pv: 36, lig_coef_remise: 0.9, ratio: '4' });
+    expect(prixArticle(parp20).lig_unt_code).toBe('m2');
+  });
+  it('commande fournisseur : unité d\'achat, prix = PA de la palette, sans coefficients', () => {
+    expect(prixArticle(parp20, 'A')).toEqual({ lig_unt_code: 'pal', lig_pa: 90, lig_coef_fg: 1, lig_coef_benef: 1, lig_pv_fixe: false, lig_coef_remise: 1, ratio: '60' });
+    expect(prixArticle(ba13, 'A')).toMatchObject({ lig_unt_code: 'pl', lig_pa: 6, lig_coef_fg: 1 });
+    expect(prixArticle(ba13, 'T').lig_unt_code).toBe('pl');
+    expect(valeursArticle(parp20, 'BIB', {}, 'A').lig_proprietes.element).toMatchObject({ unite: 'pal', ratio: '60' });
+  });
+  it('pièce de stock : unité de stock ; sans unité d\'achat : unité de stock', () => {
+    expect(prixArticle(parp20, 'S')).toMatchObject({ lig_unt_code: 'u', lig_pa: 1.5, ratio: '1' });
+    expect(prixArticle({ ...ba13, unite_achat: null }, 'A')).toMatchObject({ lig_unt_code: 'm2', lig_pa: 2 });
+  });
+  it('unité imposée (actualisation) : gardée si l\'article la connaît', () => {
+    expect(prixArticle(parp20, 'A', 'm2')).toMatchObject({ lig_unt_code: 'm2', lig_pa: 6 });
+    expect(prixArticle(parp20, 'A', 'kg').lig_unt_code).toBe('pal');
+  });
+  it('unités proposées : celle du sens de la pièce en tête', () => {
+    expect(unitesArticle(parp20, 'A').map((u) => [u.unite, u.role])).toEqual([['pal', 'ACHAT'], ['m2', 'VENTE'], ['u', 'STOCK']]);
+    expect(unitesArticle(parp20, 'S')[0]).toMatchObject({ unite: 'u', role: 'STOCK' });
+    expect(unitesArticle(parp20, 'V')[0]).toMatchObject({ unite: 'm2', role: 'VENTE' });
+  });
+});
+
 // Code inconnu saisi dans la colonne Code : le dialogue de recherche fermé sans choix garde le code seul sur la ligne.
 describe('code hors bibliothèque', () => {
   const biblio = bibliothequeDemo();

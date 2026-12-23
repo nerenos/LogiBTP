@@ -108,10 +108,27 @@ export const INDICATEUR_FICHE = Object.freeze({
   POINTAGES_30J: 'pointages_30j',
 });
 
+/** Erreurs de l'avancement d'un marché (campagne T1223a, lot 6). */
+export const ERREUR_AVANCEMENT = Object.freeze({
+  NUMERO_SITUATION_PRIS: 'NUMERO_SITUATION_PRIS',
+});
+
+/** Étapes de transformation lues par le cœur (suivi des lignes d'une pièce, T1223a, lot 11). */
+export const ETAPE_TRANSFORMATION = Object.freeze({
+  RECEPTION: 'RECEPTION',
+});
+
+/** Types de notes du CRM utilisés par le cœur (campagne T1223a, lot 7, db/1.11). */
+export const TYPE_NOTE = Object.freeze({
+  VALIDATION: 'VALIDATION',
+});
+
 /** Avertissements de gestion du cœur à la validation d'une pièce (non bloquants). */
 export const AVERTISSEMENT_GESTION = Object.freeze({
   TVA_NON_AUTOLIQUEE: 'TVA_NON_AUTOLIQUEE',
   CLIENT_CHANTIER: 'CLIENT_CHANTIER',
+  RECEPTION_DEPASSEE: 'RECEPTION_DEPASSEE',
+  COPIE_EN_BROUILLON: 'COPIE_EN_BROUILLON',
 });
 
 /** Modèles d'édition connus du code (editions/modeles.js) ; FRAIS_ANNEXES (interne) n'est jamais le dernier imprimé du document. */
@@ -203,6 +220,7 @@ export const ECART_EMISSION_FE = Object.freeze({
   CODE_SERVICE_ABSENT: 'CODE_SERVICE_ABSENT',
   SIRET_ABSENT: 'SIRET_ABSENT',
   RECAPITULATIF_ABSENT: 'RECAPITULATIF_ABSENT',
+  CONTROLE_IMPOSSIBLE: 'CONTROLE_IMPOSSIBLE',
 });
 
 /**

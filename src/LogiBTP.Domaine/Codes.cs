@@ -85,12 +85,37 @@ public static class IndicateursFiche
     public const string Pointages30J = "pointages_30j";
 }
 
+/// <summary>Erreurs de l'avancement d'un marché (campagne T1223a, lot 6).</summary>
+public static class ErreursAvancement
+{
+    /// <summary>Numéro de situation saisi déjà pris par une pièce valable du même type sur le marché.</summary>
+    public const string NumeroSituationPris = "NUMERO_SITUATION_PRIS";
+}
+
+/// <summary>Étapes de transformation lues par le cœur (suivi des lignes d'une pièce, T1223a, lot 11).</summary>
+public static class EtapesTransformation
+{
+    public const string Reception = "RECEPTION";
+}
+
+/// <summary>Types de notes du CRM utilisés par le cœur (campagne T1223a, lot 7, db/1.11).</summary>
+public static class TypesNote
+{
+    /// <summary>Demande de validation d'une pièce : terminée à la validation de la pièce.</summary>
+    public const string Validation = "VALIDATION";
+}
+
 /// <summary>Codes des avertissements de gestion du cœur à la validation d'une pièce (non bloquants).</summary>
+
 public static class AvertissementsGestion
 {
     public const string TvaNonAutoliquee = "TVA_NON_AUTOLIQUEE";
     /// <summary>Client du document différent de celui du marché ou du chantier (ControlesEntete).</summary>
     public const string ClientChantier = "CLIENT_CHANTIER";
+    /// <summary>Réception (ou facture sans réception) au-delà de la commande, plus que le seuil de solde (T1223a, lot 11).</summary>
+    public const string ReceptionDepassee = "RECEPTION_DEPASSEE";
+    /// <summary>Autre devis en brouillon du même tiers et du même projet, de montant voisin (T1223a, lot 14).</summary>
+    public const string CopieEnBrouillon = "COPIE_EN_BROUILLON";
 }
 
 /// <summary>Modules facultatifs d'une société (module_societe) : <c>EstActifAsync</c>, <c>ExigeModule</c>.</summary>
@@ -263,6 +288,8 @@ public static class EcartsEmissionFe
     public const string SiretAbsent = "SIRET_ABSENT";
     /// <summary>Cotraitance (cadre S6) : aucun récapitulatif de cotraitance en GED de la pièce ni du marché (avertissement).</summary>
     public const string RecapitulatifAbsent = "RECAPITULATIF_ABSENT";
+    /// <summary>Données de la pièce illisibles pour le contrôle (pièce incomplète, T1223a lot 14) : bloquant, sans erreur 500.</summary>
+    public const string ControleImpossible = "CONTROLE_IMPOSSIBLE";
 }
 
 /// <summary>

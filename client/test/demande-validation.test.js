@@ -127,14 +127,14 @@ describe('actions', () => {
 
 describe('note préremplie', () => {
   const maintenant = new Date('2026-12-23T10:00:00Z');
-  const ctx = { individu_id: 7, tous_services: [{ id: 3 }, { id: 4 }] };
+  const ctx = { individu_id: 7, tous_services: [{ id: 3 }, { id: 4, responsable_id: 21 }], types: [{ id: 5, code: 'VALIDATION' }, { id: 6, code: 'NOTE' }] };
   const requete = (document = {}, type = {}) => analyser(urlDemandeValidation({ document: { ...DOCUMENT, ...document }, type: { ...TYPE, ...type }, totalHt: '1234.5' }, maintenant)).requete;
   const saisie = (...a) => saisieDepuisAdresse(requete(...a), ctx);
 
   it('tâche à prendre par le service de la pièce, rattachée à son groupe d\'indices, à deux jours', () => {
     const s = saisie();
     expect(s).toMatchObject({
-      nature: NATURE_NOTE.TACHE, srv_id: 3, responsable_id: null, liens: [{ type_element: 'document', id_element: '10', principal: true }],
+      nature: NATURE_NOTE.TACHE, tno_id: 5, srv_id: 3, responsable_id: null, liens: [{ type_element: 'document', id_element: '10', principal: true }],
     });
     expect(espaces(s.objet)).toBe('Validation demandée : Devis DV2026-00012, 1 234,50 € HT');
     expect(new Date(s.echeance) - maintenant).toBe(2 * 86400000);
@@ -156,5 +156,42 @@ describe('note préremplie', () => {
   it('adresse sans `a_prendre` : une tâche garde son auteur comme responsable', () => {
     expect(saisieDepuisAdresse({ nature: NATURE_NOTE.TACHE }, ctx).responsable_id).toBe(7);
     expect(saisieDepuisAdresse({}, ctx)).toMatchObject({ nature: NATURE_NOTE.ACTION, responsable_id: null, objet: '', srv_id: null, echeance: null });
+  });
+  it('service avec un responsable : la demande lui est confiée (T1223a, lot 8)', () => {
+    expect(saisie({ ent_srv_id: 4 })).toMatchObject({ tno_id: 5, srv_id: 4, responsable_id: 21 });
+  });
+  it('type inconnu ou retiré : sans type', () => {
+    expect(saisieDepuisAdresse({ type: 'INCONNU' }, ctx).tno_id).toBeNull();
+    expect(saisieDepuisAdresse({ type: 'VALIDATION' }, { ...ctx, types: [{ id: 5, code: 'VALIDATION', actif: false }] }).tno_id).toBeNull();
+  });
+});
+
+describe('transformer un brouillon (T1223a, lot 8)', () => {
+  const brouillon = (options) => {
+    const p = page(options);
+    p.app.publier = vi.fn();
+    p.demanderValidation = vi.fn();
+    return p;
+  };
+  it('sans le droit de valider : la demande de validation est proposée', async () => {
+    const transformer = vi.spyOn(api, 'transformer');
+    const p = brouillon();
+    await p.transformer();
+    expect(confirmer).toHaveBeenCalledWith(texte('document_btp.page.transformer_brouillon.demander', { type: 'Devis' }), expect.any(Object));
+    expect(p.demanderValidation).toHaveBeenCalledTimes(1);
+    expect(transformer).not.toHaveBeenCalled();
+    confirmer.mockResolvedValueOnce(false);
+    const refus = brouillon();
+    await refus.transformer();
+    expect(refus.demanderValidation).not.toHaveBeenCalled();
+  });
+  it('avec le droit : valider d\'abord ; sans CRM : ce qui manque est nommé', async () => {
+    const p = brouillon({ droits: [ACTION_DROIT.VALIDER] });
+    await p.transformer();
+    expect(p.app.message).toHaveBeenCalledWith(texte('document_btp.page.transformer_brouillon.valider'), 'avertissement');
+    const q = brouillon({ crm: false });
+    await q.transformer();
+    expect(q.app.message).toHaveBeenCalledWith(texte('document_btp.page.transformer_brouillon.sans_droit', { type: 'Devis' }), 'avertissement');
+    expect(confirmer).not.toHaveBeenCalled();
   });
 });

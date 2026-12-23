@@ -12,7 +12,9 @@ import { extraireTexte, ETATS_INDEX } from './texte.js';
 //
 //   parametres()                         → { editions_conservees, taille_apercu_max, taille_max_depot (limite d'un dépôt,
 //                                            octets : spécialisation du serveur), adresse_copie_cachee, categories,
-//                                            regles_classification }
+//                                            regles_classification } ; réservé au paramétrage
+//   referentiel()                        → mêmes données sans les réglages réservés (adresse_copie_cachee vide) : tout
+//                                          utilisateur de la GED (explorateur, dépôt ; T1223a, lot 4)
 //   lister({ type_element, id_element, recherche, supprimes, coffre, archives, sans_element })
 //                                        → documents (version courante, nb_pieces) ; archives : documents archivés
 //   document(id)                         → document + versions (éditions et étapes) + pieces (pièces jointes d'un mail)
@@ -70,6 +72,7 @@ export class FournisseurGedApi {
   }
 
   parametres() { return this.appel('GET', '/parametres'); }
+  referentiel() { return this.appel('GET', '/referentiel'); }
   lister(filtre = {}) {
     const q = requete(filtre);
     return this.appel('GET', `/documents${q.size ? `?${q}` : ''}`);
@@ -188,6 +191,7 @@ export class FournisseurGedMemoire {
   #suivant(l) { return Math.max(0, ...l.map((x) => x.id)) + 1; }
 
   async parametres() { return { ...structuredClone(this.params), regles_classification: structuredClone(this.reglesClassification) }; }
+  async referentiel() { return { ...(await this.parametres()), adresse_copie_cachee: '' }; }
 
   #visible(d) { return accesAutorise(d, this.#moi); }
 

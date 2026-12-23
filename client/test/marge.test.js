@@ -14,7 +14,8 @@ describe('Marge nette du document (jeu 02_marge_nette.json)', () => {
     const m = margeNette(resultat.lignes);
     const obtenu = Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v === null ? null : Number(arrondir(v, 10)) + 0]));
     expect(obtenu).toEqual(c.attendu);
-    // Même marge que le total de l'onglet Analyse, au centime.
+    // Même marge que le total de l'onglet Analyse, au centime (hors postes de pied, que l'onglet ne compte pas).
+    if (c.hors_analyse) return;
     const a = agreger(feuillesAnalyse(resultat, c.entree), resultat.document.ent_coef_fa);
     expect(a.margeNette).toBeCloseTo(Number(m.marge), 2);
     if (m.taux !== null) expect(a.tauxNette).toBeCloseTo(Number(m.taux), 6);

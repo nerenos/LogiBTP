@@ -33,3 +33,9 @@ public static class MotifReappro
     public const string MiniFranchi = "MINI_FRANCHI";
     public const string ProcheMini = "PROCHE_MINI";
 }
+
+/// <summary>Erreurs du module testées par l'interface (<c>ERREUR_STOCK</c> de codes.js) : gestion du stock refusée (403).</summary>
+public static class ErreurStock
+{
+    public const string GestionRefusee = "GESTION_STOCK_REFUSEE";
+}

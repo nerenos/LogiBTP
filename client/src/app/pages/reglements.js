@@ -10,6 +10,20 @@ import { api } from '../api.js';
 /** Date du jour (locale) au format ISO. */
 
 /**
+ * Répartition d'un montant (T1223a, lot 14, Q26) : d'abord les échéances de la pièce d'où la page est ouverte, retenue
+ * comprise (son reste, même sans date), puis les autres, la plus ancienne d'abord. aRepartir : échéance → { id, date,
+ * reste } proposée, ou null. Renvoie { pointages, autresPieces } (autresPieces : une autre pièce est servie).
+ */
+export function repartirDepuisPiece(montant, echeances, piece, aRepartir) {
+  const dePiece = (e) => piece !== null && piece !== undefined && Number(e.piece_id) === Number(piece);
+  const propres = echeances.filter(dePiece).map((e) => aRepartir(e) ?? { id: e.id, date: e.date ?? e.date_piece, reste: e.reste });
+  const premiers = propres.length ? proposerPointage(montant, propres) : [];
+  const reste = nonPointe(montant, premiers);
+  const autres = Dz(reste).isZero() ? [] : proposerPointage(reste, echeances.filter((e) => !dePiece(e)).map(aRepartir).filter(Boolean));
+  return { pointages: [...premiers, ...autres], autresPieces: propres.length > 0 && autres.length > 0 };
+}
+
+/**
  * Règlements d'un tiers (module Règlements, CONCEPTION-MARCHES-REGLEMENTS.md, Q15 à Q18) : `/reglements?sens=E|D&tiers=`.
  * Échéances ouvertes des pièces validées (reste à payer), saisie d'un règlement avec pointage (répartition proposée :
  * plus ancienne d'abord), règlements du tiers (non pointé), cautions de retenue de garantie (lot F : la caution remplace la
@@ -29,6 +43,8 @@ export class PageReglements extends PageBase {
       : this.requete.marche ? { type: TYPE_FICHE.MARCHE, id: Number(this.requete.marche) } : null;
     if (this.perimetre) { await this.#ouvrirPerimetre(); return; }
     this.sens = this.requete.sens === 'D' ? 'D' : 'E';
+    // Ouverte depuis une pièce (onglet Règlements du document) : « Répartir » sert d'abord ses échéances (T1223a, lot 14).
+    this.piece = this.requete.piece ? Number(this.requete.piece) : null;
     this.titre = texte(this.sens === 'D' ? 'reglements_btp.titres.fournisseurs' : 'reglements_btp.titres.clients');
     this.conteneur.innerHTML = `<div class="page-parametres page-reglements"><h1 class="page-titre">${iconeHtml('reglements_btp_page')} ${echapper(this.titre)}</h1>
       <p>${texteHtml('reglements_btp.tiers')} <span data-tiers></span> <label class="fiche-option"><input type="checkbox" data-toutes> ${texteHtml('reglements_btp.toutes')}</label></p>
@@ -166,8 +182,10 @@ export class PageReglements extends PageBase {
     corps.querySelector('[data-repartir]').addEventListener('click', () => {
       const montant = lireNombre(champ('montant').value);
       if (montant === null || montant === undefined) { this.app.message(texte('reglements_btp.messages.montant'), 'avertissement'); return; }
-      const proposes = new Map(proposerPointage(montant, echeances.filter((e) => !e.reglee).map(aRepartir).filter(Boolean))
-        .map((p) => [p.id, p.montant]));
+      const ouvertes = echeances.filter((e) => !e.reglee);
+      const { pointages: proposition, autresPieces } = repartirDepuisPiece(montant, ouvertes, this.piece, aRepartir);
+      const proposes = new Map(proposition.map((p) => [p.id, p.montant]));
+      if (autresPieces) this.app.message(texte('reglements_btp.messages.autres_pieces'), 'info');
       corps.querySelectorAll('[data-pointer]').forEach((el) => { el.value = proposes.has(Number(el.dataset.pointer)) ? formatNombre(proposes.get(Number(el.dataset.pointer)), 2) : ''; });
       const reste = nonPointe(montant, [...proposes.values()].map((m) => ({ montant: m })));
       if (!Dz(reste).isZero()) this.app.message(texte('reglements_btp.messages.trop_percu', { montant: formatNombre(reste, 2) }), 'avertissement');

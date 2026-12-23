@@ -62,6 +62,9 @@ describe('marge nette dans les totaux de l\'entête', () => {
     expect(margeHtml({ marge: D('-50'), taux: D('-0.1') })).toContain('marge-negative');
     expect(margeHtml({ marge: D('50'), taux: D('0.1') })).not.toContain('marge-negative');
     expect(texteSeul(margeHtml({ marge: D('0'), taux: null }))).toBe('0,00');
+    // Lignes sans prix d'achat (T1223a, lot 12) : pas de taux trompeur.
+    expect(texteSeul(margeHtml({ marge: D('0'), taux: D('0'), sansPa: 2 }))).toContain('Marge non calculable : 2 lignes sans prix');
+    expect(texteSeul(margeHtml({ marge: D('0'), taux: D('0'), sansPa: 1 }))).toContain('Marge non calculable : 1 ligne sans prix');
   });
 });
 

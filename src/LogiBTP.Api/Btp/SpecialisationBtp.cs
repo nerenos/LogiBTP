@@ -164,6 +164,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         await MouvementsStockBtp.ControlerLotsAsync(db, document.Lignes, type, erreurs, ct);
         await ControlerAvancementNumerote(db, document, type, erreurs, ct);
         await ControlerProductionMois(db, document, type, erreurs, ct);
+        await ControlerNumeroSituation(db, document, type, erreurs, ct);
         // Facturation électronique (lot 24, Q5) : complétude bloquante pour un tiers B2B / B2G, sauf droit FORCER.
         var requete = Http?.HttpContext;
         await EnvoiFactureBtp.ControlerAsync((LogiBtpContext)db, document.Document.EntId, type, requete is null ? null : Utilisateur.Depuis(requete),
@@ -197,6 +198,27 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     /// <summary>Quantités des liens de transformation converties dans l'unité de la ligne d'origine (UnitesLignesBtp).</summary>
     public override Task ApresRecalculLiensAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, CancellationToken ct) =>
         UnitesLignesBtp.ConvertirLiensAsync(db, entId, ct);
+
+    /// <summary>
+    /// Situation (S, D) validée avec un numéro saisi (reprise d'un autre logiciel) : refusée si une autre pièce valable du
+    /// même type sur le marché le porte déjà (campagne T1223a, lot 6 ; le numéro d'un brouillon est donné à la validation).
+    /// </summary>
+    public static async Task ControlerNumeroSituation(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentCompletBtp document, TypeDocument type,
+        List<MessageCalcul> erreurs, CancellationToken ct)
+    {
+        var d = document.Document;
+        if (d.EntRangAvancement is not int rang || d.EntMarcheId is not int marche || !TypesAvancement.EstSituation(type.TydAvancement)) return;
+        var groupe = d.EntGroupeId ?? -d.EntId;
+        var avancement = type.TydAvancement!;
+        var pris = await db.Database.SqlQuery<bool>($"""
+            SELECT EXISTS (SELECT 1 FROM document x JOIN type_document tx ON tx.tyd_id = x.ent_tyd_id
+                           WHERE x.ent_marche_id = {marche} AND x.ent_id <> {d.EntId} AND coalesce(x.ent_groupe_id, -x.ent_id) <> {groupe}
+                             AND tx.tyd_avancement = {avancement} AND x.ent_rang_avancement = {rang}
+                             AND f_document_valable(x.ent_id, FALSE)) AS "Value"
+            """).FirstAsync(ct);
+        if (pris) erreurs.Add(new MessageCalcul(null, ErreursAvancement.NumeroSituationPris,
+            $"Le numéro de situation {rang} est déjà pris sur ce marché : videz-le pour prendre le suivant à la validation"));
+    }
 
     /// <summary>
     /// Facture d'avancement d'un marché : refusée tant qu'une facture d'avancement créée avant elle dans le même marché
@@ -271,6 +293,75 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
 
     private static string Nombre(decimal n) => n.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',');
 
+    /// <summary>
+    /// Réception au-delà de la commande (campagne T1223a, lot 11, Q18) : réception fournisseur, ou facture fournisseur
+    /// reprise directement d'une commande, dont une ligne porte le reçu (pièces validées + cette ligne) au-delà de la
+    /// quantité commandée, plus que le seuil de solde de la famille. Non bloquant.
+    /// </summary>
+    private static async Task AvertirReceptionDepasseeAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentCompletBtp document, TypeDocument type,
+        List<MessageCalcul> avertissements, CancellationToken ct)
+    {
+        if (type.TydCode is not (TypesDocument.AReception or TypesDocument.AFacture)) return;
+        if (Http?.HttpContext?.RequestServices.GetService<TransformationService<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp>>() is not { } transformations) return;
+        var restes = await transformations.Restes(document.Document.EntId, ct);
+        if (restes.Lignes.Count == 0) return;
+        var sources = restes.Lignes.Select(r => r.SourceLigId).Distinct().ToArray();
+        var commandes = (await db.Database.SqlQuery<long>($"""
+            SELECT l.lig_id AS "Value" FROM document_ligne l JOIN document d ON d.ent_id = l.lig_ent_id JOIN type_document t ON t.tyd_id = d.ent_tyd_id
+            WHERE l.lig_id = ANY({sources}) AND t.tyd_code = ANY({TypesDocument.Arc})
+            """).ToListAsync(ct)).ToHashSet();
+        avertissements.AddRange(ReceptionDepassee(restes, document.Lignes, commandes));
+    }
+
+    /// <summary>Écart de montant HT, en part du devis validé, sous lequel un autre devis en brouillon est réputé sa copie.</summary>
+    public const decimal EcartCopie = 0.05m;
+
+    /// <summary>
+    /// Copie restée en brouillon (campagne T1223a, lot 14, Q20) : à la validation d'un devis, un autre devis en brouillon
+    /// (non verrouillé, ni annulé ni remplacé) du même tiers et du même projet, d'un autre groupe d'indices, au montant HT
+    /// à ± 5 % : sans doute une copie à supprimer ou à valider à la place. Non bloquant.
+    /// </summary>
+    private static async Task AvertirCopieEnBrouillonAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp d, TypeDocument type,
+        List<MessageCalcul> avertissements, CancellationToken ct)
+    {
+        var copies = await CopiesEnBrouillonAsync(db, d, type, ct);
+        if (copies.Count > 0)
+            avertissements.Add(new MessageCalcul(null, AvertissementsGestion.CopieEnBrouillon,
+                $"Autre devis en brouillon pour ce client et ce projet, de montant voisin : {string.Join(", ", copies)} (copie à supprimer ?)"));
+    }
+
+    /// <summary>Numéros des autres devis en brouillon réputés copies de <paramref name="d"/> (voir AvertirCopieEnBrouillonAsync).</summary>
+    public static async Task<List<string>> CopiesEnBrouillonAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp d, TypeDocument type, CancellationToken ct)
+    {
+        if (type.TydCode != TypesDocument.VDevis || d.EntTiersId is null) return [];
+        var total = d.EntTotalHt;
+        return await db.Database.SqlQuery<string>($"""
+            SELECT coalesce(x.ent_numero, '#' || x.ent_id) AS "Value"
+            FROM document x JOIN statut_document s ON s.std_id = x.ent_std_id
+            WHERE x.ent_tyd_id = {type.TydId} AND x.ent_id <> {d.EntId} AND coalesce(x.ent_groupe_id, x.ent_id) <> {d.EntGroupeId ?? d.EntId}
+              AND NOT x.ent_verrouille AND s.std_code NOT IN ('ANNULE', 'REMPLACE')
+              AND x.ent_tiers_id = {d.EntTiersId} AND x.ent_projet_id IS NOT DISTINCT FROM {d.EntProjetId}::int
+              AND abs(coalesce(x.ent_total_ht, 0) - {total}) <= abs({total}) * {EcartCopie}
+            ORDER BY x.ent_id
+            """).ToListAsync(ct);
+    }
+
+    /// <summary>Lignes reçues au-delà de leur ligne de commande (<paramref name="commandes"/>), au-delà du seuil de solde.</summary>
+    public static IEnumerable<MessageCalcul> ReceptionDepassee(RestesDocument restes, IEnumerable<DocumentLigneBtp> lignes, IReadOnlySet<long> commandes)
+    {
+        var parId = lignes.ToDictionary(l => l.LigId);
+        foreach (var r in restes.Lignes.Where(r => commandes.Contains(r.SourceLigId)))
+        {
+            if (!parId.TryGetValue(r.LigId, out var l)) continue;
+            var recu = r.Autres - r.AutresBrouillons + (l.LigQteVendue ?? 0);
+            var e = Soldes.Etat(r.QteParent, recu, r.Solde, restes.SeuilPct, restes.SeuilQte, false);
+            var tolerance = Math.Max(restes.SeuilQte, Math.Abs(r.QteParent) * restes.SeuilPct / 100);
+            if (e.Excedent > tolerance)
+                yield return new MessageCalcul(l.LigId, AvertissementsGestion.ReceptionDepassee,
+                    $"Ligne {l.LigNumerotation} : {Nombre(recu)} reçu(s) pour {Nombre(r.QteParent)} commandé(s), soit {Nombre(e.Excedent)} de plus que la commande");
+        }
+    }
+
     private static decimal? Seuil(IReadOnlyDictionary<string, System.Text.Json.Nodes.JsonNode?> regles, string code) =>
         regles.TryGetValue(code, out var v) && v is System.Text.Json.Nodes.JsonValue j && j.TryGetValue<decimal>(out var n) && n >= 0 ? n : null;
 
@@ -292,6 +383,8 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         var d = document.Document;
         await AvertirTvaAutoliqueeAsync(db, document, type, avertissements, ct);
         await AvertirClientAsync(db, d, type, avertissements, ct);
+        await AvertirReceptionDepasseeAsync(db, document, type, avertissements, ct);
+        await AvertirCopieEnBrouillonAsync(db, d, type, avertissements, ct);
         var parId = document.Lignes.ToDictionary(l => l.LigId);
         // Lignes vendues : lignes de prix hors composantes d'ouvrage, options et frais annexes.
         var vendues = document.Lignes.Where(l => TL.EstChiffree(l) && !(l.LigParentId is long p && parId.TryGetValue(p, out var parent) && parent.LigTylId == TL.Ouvrage)
@@ -435,7 +528,8 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
             var message = depassement.Motif == "PIECE"
                 ? $"<p>{System.Net.WebUtility.HtmlEncode(u.Code)} ne peut valider que {depassement.Limite.Piece:0.00} € HT par pièce.</p>"
                 : $"<p>Cumul validé par {System.Net.WebUtility.HtmlEncode(u.Code)} pour ce tiers sur {depassement.Limite.Jours} jours : {depassement.Cumul + depassement.Montant:0.00} € HT pour une limite de {depassement.Limite.Cumul:0.00} €.</p>";
-            await services.GetRequiredService<LogiBTP.Crm.Web.ServiceCrm>().Enregistrer(null, new LogiBTP.Crm.Web.NoteSaisie(LogiBTP.Crm.NatureNote.Tache, LogiBTP.Crm.EtatNote.AFaire, null, srv, objet, message,
+            var tno = await db.Database.SqlQuery<int?>($"SELECT tno_id AS \"Value\" FROM crm_type_note WHERE tno_code = {TypesNote.Validation} AND tno_actif").FirstOrDefaultAsync(ct);
+            await services.GetRequiredService<LogiBTP.Crm.Web.ServiceCrm>().Enregistrer(null, new LogiBTP.Crm.Web.NoteSaisie(LogiBTP.Crm.NatureNote.Tache, LogiBTP.Crm.EtatNote.AFaire, tno, srv, objet, message,
                 null, DateTimeOffset.UtcNow.AddDays(2), null, false, false, false, [new LogiBTP.Crm.Web.LienSaisi("document", (d.EntGroupeId ?? d.EntId).ToString(), true)], null), u, ct);
         }
         catch (Exception e) when (e is not OperationCanceledException)
@@ -443,6 +537,22 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
             services.GetRequiredService<ILoggerFactory>().CreateLogger("Droits").LogWarning(e, "Demande de validation non créée pour le document {Document}", d.EntId);
         }
     }
+
+    /// <summary>
+    /// Clôture des demandes de validation (campagne T1223a, lot 7, Q14) : les notes du CRM de type
+    /// <see cref="TypesNote.Validation"/> encore ouvertes et liées au groupe d'indices de la pièce passent à
+    /// <see cref="LogiBTP.Crm.EtatNote.Termine"/> ; le déclencheur de la note écrit l'état dans son historique, au nom du
+    /// valideur. Dans la transaction de la validation ; module CRM inactif : rien.
+    /// </summary>
+    public static async Task<int> CloreDemandesValidationAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, string par, CancellationToken ct) =>
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE crm_note n SET not_etat = {LogiBTP.Crm.EtatNote.Termine}, not_maj_par = {par}, not_maj_le = now()
+            FROM crm_type_note t
+            WHERE f_module_actif('crm') AND t.tno_id = n.not_tno_id AND t.tno_code = {TypesNote.Validation}
+              AND n.not_etat <> ALL({LogiBTP.Crm.ReglesNote.EtatsClos})
+              AND EXISTS (SELECT 1 FROM crm_note_lien l JOIN document d ON l.nli_id_element = COALESCE(d.ent_groupe_id, d.ent_id)::text
+                          WHERE l.nli_not_id = n.not_id AND l.nli_type_element = 'document' AND d.ent_id = {entId})
+            """, ct);
 
     /// <summary>Longueur des colonnes d'origine de l'historique (db/309).</summary>
     private const int LongueurOrigine = 100;
@@ -485,6 +595,8 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     /// </summary>
     public override async Task ApresValidationAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, TypeDocument type, CancellationToken ct)
     {
+        // Demandes de validation (CRM, campagne T1223a, lot 7) : terminées avec la validation de la pièce.
+        await CloreDemandesValidationAsync(db, entId, Http?.HttpContext is { } hu ? Utilisateur.Depuis(hu).Code : "validation", ct);
         // Ordre (module Exécution) : « à faire » dès sa transmission ; ordre d'exécution : budget planifié figé (E16).
         if (type.TydFamille == "E")
         {

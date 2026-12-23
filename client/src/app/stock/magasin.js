@@ -33,8 +33,11 @@ export class PageMagasin extends PageBase {
       <div data-panier></div>
       <p class="ligne"><label>${texteHtml('stock_btp.magasin.commentaire')} <input data-commentaire size="40"></label> <button type="button" class="principal" data-valider>${texteHtml('commun.valider')}</button></p>
       <div data-resultat></div></div>`;
-    const [lieux, articles, marques, salaries, refs] = await Promise.all([api.stock.lieux(), api.stock.articles(), api.stock.marques(), api.stock.salaries(),
-      (await this.app.services()).structure?.referentiels().catch(() => null)]);
+    const [lieux, articles, marques, salaries, refs, acces] = await Promise.all([api.stock.lieux(), api.stock.articles(), api.stock.marques(), api.stock.salaries(),
+      (await this.app.services()).structure?.referentiels().catch(() => null),
+      // Droit de faire sorties et retours (T1223a, lot 9) ; réponse absente (hors ligne) : le serveur contrôlera.
+      api.stock.accesMagasin().catch(() => null)]);
+    this.peutGerer = acces?.peut_gerer !== false;
     this.articles = articles;
     this.salaries = salaries;
     const depots = lieux.filter((l) => l.depot);
@@ -94,7 +97,10 @@ export class PageMagasin extends PageBase {
   #rendre() {
     this.conteneur.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('actif', b.dataset.mode === this.mode));
     const retour = this.mode === 'retour';
-    this.conteneur.querySelector('[data-valider]').textContent = retour ? texte('stock_btp.magasin.valider_retour') : texte('stock_btp.magasin.valider_sortie');
+    const valider = this.conteneur.querySelector('[data-valider]');
+    valider.textContent = retour ? texte('stock_btp.magasin.valider_retour') : texte('stock_btp.magasin.valider_sortie');
+    valider.disabled = !this.peutGerer;
+    valider.title = this.peutGerer ? '' : texte('stock_btp.magasin.reserve');
     const zone = this.conteneur.querySelector('[data-panier]');
     zone.innerHTML = this.#panier.length ? `<table class="tableau-compact"><thead><tr><th>${texteHtml('stock_btp.colonnes.article')}</th><th>${texteHtml('commun.libelle')}</th><th>${texteHtml('stock_btp.colonnes.quantite')}</th><th>${texteHtml('stock_btp.colonnes.unite_court')}</th>
       ${retour ? `<th title="${texteHtml('stock_btp.magasin.rebut_titre')}">${texteHtml('stock_btp.magasin.rebut')}</th>` : ''}<th class="cellule-boutons"></th></tr></thead><tbody>

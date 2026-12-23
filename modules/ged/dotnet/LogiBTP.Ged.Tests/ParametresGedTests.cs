@@ -32,4 +32,17 @@ public class ParametresGedTests
         // La limite vient toujours de la spécialisation, jamais d'un paramètre en base.
         Assert.Equal(new SpecialisationGed().TailleMaxDepot, p.TailleMaxDepot);
     }
+
+    [Fact]
+    public void Referentiel_sans_reglage_reserve_au_parametrage()
+    {
+        var p = new ServiceGed(null!, new SpecialisationGed(), null!).ParametresDepuis(new Dictionary<string, JsonElement>
+        {
+            ["adresse_copie_cachee"] = JsonSerializer.SerializeToElement("archives@exemple.fr"),
+            ["editions_conservees"] = JsonSerializer.SerializeToElement(3),
+        });
+        var r = ServiceGed.VersReferentiel(p);
+        Assert.Equal("", r.AdresseCopieCachee);
+        Assert.Equal(3, r.EditionsConservees);
+    }
 }

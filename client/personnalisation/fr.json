@@ -647,6 +647,9 @@
       "variable": "Variable {{variable}}"
     },
     "editeur": {
+      "aide_recu": "Quantité déjà reçue (réceptions validées et en brouillon)",
+      "aide_a_recevoir": "Quantité commandée qui reste à recevoir",
+      "excedent_recu": "Reçu en trop : {{quantite}}",
       "ventile": "ventilé {{pct}} %",
       "ecart": "Écart",
       "qte_metre": "{{icone}} Quantité calculée par le métré de la ligne (F4 : ouvrir le métré)",
@@ -711,6 +714,7 @@
         "equivalence": "1 {{unite}} = {{ratio}} {{stock}}",
         "role_vente": "Unité de vente",
         "role_stock": "Unité de stock",
+        "role_achat": "Unité d'achat",
         "role_autre": "Unité de l’article",
         "titre": "Convertir le prix ?",
         "equivalence_titre": "1 {{apres}} = {{facteur}} {{avant}}",
@@ -725,6 +729,8 @@
       }
     },
     "colonnes": {
+      "recu": "Reçu",
+      "a_recevoir": "À recevoir",
       "pa": "PA",
       "fg": "FG",
       "benef": "Bénéf.",
@@ -928,6 +934,8 @@
       "coef_fa_total": "Coef. frais annexes",
       "marge_nette": "Marge nette",
       "marge_valeur": "{{montant}} ({{taux}} %)",
+      "marge_sans_pa_un": "Marge non calculable : {{nombre}} ligne sans prix d'achat",
+      "marge_sans_pa_autre": "Marge non calculable : {{nombre}} lignes sans prix d'achat",
       "actions": {
         "prix_aide": "Reprendre les prix de la bibliothèque (lignes sélectionnées ou cette ligne)",
         "prix": "Prix bibliothèque",
@@ -1022,6 +1030,8 @@
         "sources": "{{icone}} Documents",
         "approuver": "Approuver",
         "precharger": "{{icone}} Reprendre l'autre situation",
+        "precharger_S": "{{icone}} Reprendre la situation de production du mois",
+        "precharger_D": "{{icone}} Reprendre la situation de travaux du mois",
         "precharger_aide": "Reprend l'avancement saisi de la situation de travaux (ou de production) du même mois, sinon de la dernière validée, sur les lignes de ce brouillon"
       },
       "dock": {
@@ -1080,6 +1090,7 @@
         "forcer": "Déverrouiller",
         "confirmer": "Déverrouiller le document ? Les modifications non enregistrées de {{utilisateur}} seront perdues.",
         "deverrouille": "Document déverrouillé",
+        "recharge": "Document modifié par {{utilisateur}} pendant la lecture seule : rechargé",
         "ouvert_html": "Document ouvert en modification par <b>{{utilisateur}}</b> depuis le {{depuis}}"
       },
       "arc_titre": "ARC {{numero}}",
@@ -1125,7 +1136,8 @@
           "ENGAGEMENT_ABSENT": "Numéro d'engagement exigé par la structure publique : à saisir dans la référence externe de la pièce",
           "CODE_SERVICE_ABSENT": "Code service de la structure publique absent de sa fiche (exigé par certaines structures)",
           "SIRET_ABSENT": "SIRET de la structure publique absent de sa fiche",
-          "RECAPITULATIF_ABSENT": "Récapitulatif de cotraitance absent de la GED de la pièce et du marché"
+          "RECAPITULATIF_ABSENT": "Récapitulatif de cotraitance absent de la GED de la pièce et du marché",
+          "CONTROLE_IMPOSSIBLE": "Pièce incomplète : contrôle impossible (client, numéro ou lignes à compléter)"
         }
       },
       "envoi_fe": {
@@ -1223,6 +1235,11 @@
         "hors_ligne": "Serveur injoignable : la validation pourra être demandée à son retour",
         "sans_droit": "Vous n'avez pas le droit de valider ce type de document"
       },
+      "transformer_brouillon": {
+        "valider": "Seul un document validé peut être transformé : validez-le d'abord",
+        "sans_droit": "Seul un document validé peut être transformé, et votre profil ne valide pas les {{type}}",
+        "demander": "Seul un document validé peut être transformé. Votre profil ne valide pas les {{type}} : demander la validation ?"
+      },
       "valider_cles": "La validation fige la ventilation des frais annexes et supprime {{nombre}} clé(s) inutilisée(s) :\n\n{{liste}}\n\nValider ?",
       "valide": "Document validé : {{numero}}",
       "numero": {
@@ -1232,6 +1249,16 @@
         "attribue": "Numéro {{numero}} attribué"
       },
       "restes_indisponibles": "Restes à solder indisponibles : {{message}}",
+      "conflit": {
+        "titre": "Document modifié entre-temps",
+        "message": "{{message}}\n\nVotre saisie est gardée sur ce poste. Comparer votre saisie avec la version du serveur et les fusionner ?",
+        "fusionner": "Comparer et fusionner"
+      },
+      "receptions": {
+        "a_recevoir_un": "{{nombre}} ligne à recevoir",
+        "a_recevoir_autre": "{{nombre}} lignes à recevoir",
+        "tout_recu": "Tout est reçu"
+      },
       "annulation": {
         "rien": "Rien à annuler",
         "confirmer_plusieurs": "Les {{nombre}} pièces suivantes seront annulées par avoir (pièces comptables : un avoir chacune) :\n\n{{liste}}\n\nAnnuler ?",
@@ -1245,6 +1272,9 @@
       "avancement": {
         "titre_rang": "Avancement — situation n° {{rang}}",
         "titre": "Avancement",
+        "titre_provisoire": "Avancement — situation n° provisoire (donné à la validation)",
+        "retenue_situation": "Retenue de garantie de {{taux}} % : appliquée à la facture d'avancement, pas à la situation",
+        "brouillons": "Autre situation en brouillon sur ce marché ({{pieces}}) : validez-la d'abord, la saisie part de la dernière situation validée",
         "cumul": "Cumul HT",
         "a_deduire": "À déduire :",
         "periode": "Période HT (ce document)",
@@ -1352,6 +1382,8 @@
       "precharger": {
         "enregistrer_avant": "Enregistrez le document avant de reprendre l'avancement d'une autre situation",
         "aucune": "Aucune autre situation de ce marché à reprendre",
+        "aucune_S": "Aucune situation de production de ce marché à reprendre (ce bouton ne reprend pas la situation de travaux précédente)",
+        "aucune_D": "Aucune situation de travaux de ce marché à reprendre",
         "meme_mois": "{{type}} {{numero}} du {{date}} (même mois)",
         "derniere": "{{type}} {{numero}} du {{date}} (dernière validée, aucune du même mois)",
         "confirmer": "Reprendre l'avancement saisi de : {{source}} ?\nLes saisies de ce brouillon sont remplacées ligne par ligne (Ctrl+Z pour annuler).",
@@ -3088,6 +3120,7 @@
       "lot_titre": "Numéro de lot ou de série compté (vide : sans lot) ; une ligne par lot"
     },
     "magasin": {
+      "reserve": "Réservé aux magasiniers (membres d'un service Logistique) et aux administrateurs",
       "dotations": {
         "EPI": "EPI",
         "OUTILLAGE": "Outillage"
@@ -6379,6 +6412,16 @@
   },
   "documents_btp": {
     "avertissements": {
+      "achat": {
+        "tiers": "Fournisseur : {{tiers}}",
+        "sans_tiers": "non renseigné",
+        "montant": "Montant HT : {{montant}}",
+        "effet": "La pièce sera figée : elle ne se modifiera plus.",
+        "effet_A_COMMANDE": "Envoyé : la commande sera marquée comme transmise au fournisseur.",
+        "effet_T_COMMANDE": "Envoyé : la commande sera marquée comme transmise au sous-traitant.",
+        "effet_A_RECEPTION": "Reçu : les quantités entrent en stock (articles gérés en stock).",
+        "effet_A_FACTURE": "Approuvée : la facture est prête pour la comptabilité et le règlement."
+      },
       "points_un": "{{nombre}} point à vérifier",
       "points_autre": "{{nombre}} points à vérifier",
       "question": "{{verbe}} quand même ?",
@@ -6600,6 +6643,7 @@
     },
     "messages": {
       "montant": "Montant du règlement à saisir",
+      "autres_pieces": "Le montant dépasse les échéances de cette pièce : d'autres pièces du tiers sont servies, la plus ancienne d'abord",
       "trop_percu": "Non pointé : {{montant}} (trop-perçu)",
       "enregistre": "Règlement enregistré",
       "supprimer": "Supprimer ce règlement et ses pointages ?",
@@ -7747,6 +7791,7 @@
       "abandonner": "Abandonner ma saisie",
       "gardee": "Journée enregistrée sur cet appareil le {{date}} : elle sera envoyée au retour du réseau.",
       "bilan": "Prévu {{prevu}} h · saisi {{saisi}} h",
+      "bilan_planifie": "Planifié {{planifie}} h · horaire {{prevu}} h · saisi {{saisi}} h",
       "aucun": "Aucun pointage ce jour.",
       "libre_enregistree": "Saisie libre (enregistrée)",
       "retirer": "Retirer la ligne",
@@ -9115,6 +9160,7 @@
       "relations": "Relations de {{libelle}}"
     },
     "liste": {
+      "acces_refuse": "Votre profil ne donne pas accès à ces données",
       "ressource": {
         "titre": "Ressource",
         "retirer": "Retirer le filtre sur la ressource",
@@ -9134,6 +9180,7 @@
         "materiel": "Matériel"
       },
       "copie": "Copie créée : {{numero}}",
+      "copie_brouillon": "Copie créée en brouillon : {{numero}}. Supprimez-la si elle ne sert pas ; la validation de l'original signalera une copie restée en brouillon.",
       "transformer": "Transformer",
       "transformer_aide": "Transformer le document validé (commande, livraison, situation, facture…)",
       "marquer": "Marquer",

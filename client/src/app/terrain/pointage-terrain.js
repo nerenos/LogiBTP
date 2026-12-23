@@ -7,7 +7,7 @@ import { choisirRestaurant } from '../pointage/repas.js';
 import { choixMultiple } from '../choix-multiple.js';
 import { EcranEtapesAtelier } from '@logibtp/execution/ui';
 import { MODULE_FACULTATIF } from '../codes.js';
-import { completerJournee, presaisirJournee, ligneDuPointage, completerReferentiel, journeeSansReseau, chercherOrdre, etatNumero, ETAT_NUMERO } from './terrain.js';
+import { completerJournee, presaisirJournee, minutesPlanifiees, ligneDuPointage, completerReferentiel, journeeSansReseau, chercherOrdre, etatNumero, ETAT_NUMERO } from './terrain.js';
 import { envoyerOuGarder, fournisseurEtapes, OPERATION_TERRAIN } from './operations-terrain.js';
 import { lireOperation, marquerOperation, retirerOperation } from '../hors-ligne/operations.js';
 import { estHorsLigne, ETAT_ATTENTE } from '../hors-ligne/attente.js';
@@ -179,7 +179,12 @@ export class PointageTerrain {
   #rendreBilan() {
     const saisi = this.lignes.reduce((s, l) => s + (l.minutes ?? 0), 0);
     const b = this.zone.querySelector('[data-bilan]');
-    if (b) b.textContent = texte('terrain_btp.pointage.bilan', { prevu: ecrireDuree(this.d.minutes_prevues) || '0:00', saisi: ecrireDuree(saisi) || '0:00' });
+    if (!b) return;
+    const prevu = ecrireDuree(this.d.minutes_prevues) || '0:00';
+    // Planning du jour différent de l'horaire (T1223a, lot 15) : les deux sont affichés.
+    const planifie = minutesPlanifiees(this.d.taches, this.d.minutes_prevues);
+    b.textContent = planifie === null ? texte('terrain_btp.pointage.bilan', { prevu, saisi: ecrireDuree(saisi) || '0:00' })
+      : texte('terrain_btp.pointage.bilan_planifie', { planifie: ecrireDuree(planifie), prevu, saisi: ecrireDuree(saisi) || '0:00' });
   }
 
   #rendreRepas() {

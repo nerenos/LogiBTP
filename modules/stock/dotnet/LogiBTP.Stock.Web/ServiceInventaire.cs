@@ -113,7 +113,7 @@ public class ServiceInventaire(StockDbContext db, SpecialisationStock specialisa
 
     private async Task ExigerGestion(Utilisateur u, CancellationToken ct)
     {
-        if (!await specialisation.PeutGererAsync(db, u, ct)) throw ExceptionMetier.AccesRefuse("GERER_STOCK");
+        if (!await specialisation.PeutGererAsync(db, u, ct)) throw specialisation.GestionRefusee();
     }
 
     private async Task<LotInventaireEntite> LotModifiable(long id, CancellationToken ct)

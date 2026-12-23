@@ -55,6 +55,7 @@ public static class Extensions
     {
         var g = api.MapGroup("/ged");
         g.MapGet("/parametres", (ServiceGed s, CancellationToken ct) => s.Parametres(ct));
+        g.MapGet("/referentiel", (ServiceGed s, CancellationToken ct) => s.Referentiel(ct));
         g.MapGet("/documents", (string? type_element, string? id_element, string? recherche, bool? supprimes, bool? coffre, bool? archives, bool? sans_element,
                 HttpContext http, ServiceGed s, CancellationToken ct) =>
             s.Lister(new FiltreGed

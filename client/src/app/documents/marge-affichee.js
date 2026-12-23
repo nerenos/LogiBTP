@@ -1,4 +1,4 @@
-import { texte } from '@logibtp/socle/dictionnaire';
+import { texte, pluriel } from '@logibtp/socle/dictionnaire';
 import { arrondir, ACTION_DROIT } from '@logibtp/socle';
 import { echapper, formatNombre, formatLibre } from '@logibtp/socle/ui';
 import { FAMILLE_DOCUMENT } from '@logibtp/document';
@@ -16,12 +16,16 @@ export function margeAffichee(editeur) {
   const { type, droits } = editeur.definition;
   if (!(droits ?? []).includes(ACTION_DROIT.VALIDER) || type?.tyd_famille !== FAMILLE_DOCUMENT.VENTE) return null;
   if (editeur.estAvancement || (editeur.transforme && !editeur.saisie.document.ent_copie_de_id)) return null;
-  const { marge, taux } = margeNette(editeur.resultat.lignes);
-  return { marge, taux };
+  const { marge, taux, sansPa } = margeNette(editeur.resultat.lignes);
+  return { marge, taux, sansPa };
 }
 
-/** Montant et taux (« 270,00 (18,37 %) »), le montant seul sans taux ; marge négative en couleur d'erreur. */
-export function margeHtml({ marge, taux }, precision = 2) {
+/**
+ * Montant et taux (« 270,00 (18,37 %) »), le montant seul sans taux ; marge négative en couleur d'erreur. Lignes
+ * vendues sans prix de revient (T1223a, lot 12, Q23) : « Marge non calculable : n lignes sans prix d'achat ».
+ */
+export function margeHtml({ marge, taux, sansPa = 0 }, precision = 2) {
+  if (sansPa > 0) return `<span class="marge-incalculable">${echapper(pluriel('document_btp.panneaux.marge_sans_pa', sansPa, { nombre: sansPa }))}</span>`;
   // « plus(0) » : pas de zéro négatif après l'arrondi.
   const montant = formatNombre(arrondir(marge, precision).plus(0), precision);
   const valeur = taux === null ? montant

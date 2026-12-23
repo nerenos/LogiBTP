@@ -7,7 +7,7 @@ public sealed record ElementCrm(string Type, string Id);
 public sealed record ElementDecrit(string Type, string Id, string Libelle, string? Url, string? Icone);
 
 /// <summary>Service de l'application : identifiant, code, libellé ; principal pour l'individu interrogé.</summary>
-public sealed record ServiceEntreprise(int Id, string Code, string Libelle, bool Principal = false);
+public sealed record ServiceEntreprise(int Id, string Code, string Libelle, bool Principal = false, long? ResponsableId = null);
 
 /// <summary>Document de l'application pour le fil : élément, identifiant, titre, image, date, auteur, page, contenu (image).</summary>
 public sealed record DocumentFil(ElementCrm Element, long Id, string Titre, bool Image, DateTimeOffset Quand, string? Par, string? Url, string? Contenu);

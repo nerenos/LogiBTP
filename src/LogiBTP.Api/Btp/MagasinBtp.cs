@@ -41,11 +41,15 @@ public static class MagasinBtp
         return l.Select(x => (x.Salarie, x.Ele, x.Date, x.Duree is { } d ? DateOnly.FromDateTime(x.Date.LocalDateTime).AddMonths(d) : (DateOnly?)null)).ToList();
     }
 
+    /// <summary>Sorties et retours permis : agent couvert sur « stock », puis administrateur ou magasinier.</summary>
+    public static async Task<bool> PeutGererAsync(LogiBtpContext db, Utilisateur u, CancellationToken ct) =>
+        await AgentsBtp.CouvertAsync(u, SpecialisationStockBtp.NoeudStock, ActionsDroits.Modifier, AgentsBtp.ServicesRequete, ct)
+        && (u.EstAdmin || await SpecialisationStockBtp.MagasinierAsync(db.Database, u.Code, ct));
+
+    /// <summary>Refus (campagne T1223a, lots 5 et 9) : 403 <c>GESTION_STOCK_REFUSEE</c>, avec qui peut gérer le stock.</summary>
     private static async Task Exiger(LogiBtpContext db, Utilisateur u, CancellationToken ct)
     {
-        if (!await AgentsBtp.CouvertAsync(u, SpecialisationStockBtp.NoeudStock, ActionsDroits.Modifier, AgentsBtp.ServicesRequete, ct))
-            throw ExceptionMetier.AccesRefuse("GERER_STOCK");
-        if (!u.EstAdmin && !await SpecialisationStockBtp.MagasinierAsync(db.Database, u.Code, ct)) throw ExceptionMetier.AccesRefuse("GERER_STOCK");
+        if (!await PeutGererAsync(db, u, ct)) throw SpecialisationStockBtp.Refus();
     }
 
     private static Task<List<SalarieSql>> SalariesAsync(LogiBtpContext db, int? id, CancellationToken ct) =>
@@ -128,6 +132,9 @@ public static class MagasinBtp
     public static RouteGroupBuilder MapMagasinStock(this RouteGroupBuilder api)
     {
         var g = api.MapGroup("/stock/magasin");
+        // Droit de faire sorties et retours (campagne T1223a, lot 9) : boutons grisés côté client sans lui.
+        g.MapGet("/acces", async (HttpContext http, LogiBtpContext db, CancellationToken ct) =>
+            Results.Ok(new { peut_gerer = await PeutGererAsync(db, Utilisateur.Depuis(http), ct) }));
         // Salariés actifs (bénéficiaires des dotations) et leur chantier de dotation.
         g.MapGet("/salaries", async (LogiBtpContext db, CancellationToken ct) => (await SalariesAsync(db, null, ct))
             .Select(s => new { s.Id, s.Code, s.Matricule, s.Nom, s.Prenom, s.Service, s.Chantier }));

@@ -65,4 +65,14 @@ describe('widgets de l\'accueil', () => {
     expect(widget(application({ inactifs: ['crm'] }), 'crm-a-prendre')).toBeUndefined();
     expect(widget(application({ refusees: ['crm'] }), 'crm-a-prendre')).toBeUndefined();
   });
+
+  it('sans le droit « listes » : ni le titre ni les barres ne mènent à une liste (T1223a, lot 9)', async () => {
+    const avec = widget(application(), 'documents-statut');
+    expect(avec.url).toBe('/liste/documents?vue=1');
+    expect((await avec.charger()).series[0].url).toBe('/liste/documents?vue=1');
+    const sans = widget(application({ refusees: ['listes'] }), 'documents-statut');
+    expect(sans.url).toBeNull();
+    expect((await sans.charger()).series.map((x) => x.url)).toEqual([null]);
+    expect(widget(application({ refusees: ['listes'] }), 'crm-a-prendre').url).toBe('/crm?vue=a_prendre');
+  });
 });
