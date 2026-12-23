@@ -433,6 +433,7 @@ export const api = {
     projection: (lieu, ele) => appel('GET', `/stock/lieux/${lieu}/projection/${ele}`),
     commander: (lieu, lignes) => appel('POST', `/stock/lieux/${lieu}/commander`, { lignes }),
     // Lot 4 : magasin (sorties, retours) et dotations des salariés, type de dotation des articles.
+    accesMagasin: () => appel('GET', '/stock/magasin/acces'),
     salaries: () => appel('GET', '/stock/magasin/salaries'),
     sortieMagasin: (s) => appel('POST', '/stock/magasin/sorties', s),
     retourMagasin: (s) => appel('POST', '/stock/magasin/retours', s),

@@ -18,7 +18,7 @@
 | 6 | Situations : numéro à la validation, bouton renommé, retenue, brouillon existant | cœur | 3 | FAIT (23/12/2026) |
 | 7 | Notifications « tâche confiée » et clôture des demandes de validation | cœur (serveur, SQL) | — | FAIT (23/12/2026) |
 | 8 | « Demander la validation » : valideur proposé, depuis Transformer | cœur (client) | 7 | FAIT (23/12/2026) |
-| 9 | Droits visibles : magasin, liste sans droit, planning sans 403 | cœur | 5 | À FAIRE |
+| 9 | Droits visibles : magasin, liste sans droit, planning sans 403 | cœur | 5 | FAIT (23/12/2026) |
 | 10 | Unité et prix des lignes d'achat et de stock | cœur (client) | — | À FAIRE |
 | 11 | Commande d'achat : reçu, reste, dépassement, confirmation de validation | cœur | 2 | À FAIRE |
 | 12 | Marge nette : postes de pied et « non calculable » | cœur (règle répliquée) | — | À FAIRE |
@@ -194,7 +194,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
 - **Critère de fin** : `npm test --workspace client` vert ; cas : adresse avec responsable et type, sans responsable,
   refus de transformation qui propose la demande.
 
-## Lot 9 : droits visibles (cœur)
+## Lot 9 : droits visibles (cœur) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `src/LogiBTP.Api/Btp/MagasinBtp.cs` (`Exiger` `:44-49`, nouvelle route `GET /acces`),

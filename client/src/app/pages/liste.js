@@ -149,6 +149,23 @@ function actionsDepuisVue(vue, app, services, themes = []) {
 /** Colonnes d'identifiant de ressource acceptées dans l'adresse d'une liste (filtre posé par les fiches). */
 const COLONNES_RESSOURCE = ['salarie_id', 'materiel_id'];
 
+/**
+ * Fournisseur de la liste dont les refus de droit (403) deviennent « Votre profil ne donne pas accès à ces données »
+ * (campagne T1223a, lot 9, Q10) au lieu du code du droit, sous une liste vide.
+ */
+export function refusExplique(fournisseur) {
+  return new Proxy(fournisseur, {
+    get(cible, nom, recepteur) {
+      const v = Reflect.get(cible, nom, recepteur);
+      if (typeof v !== 'function') return v;
+      return (...args) => {
+        const r = v.apply(cible, args);
+        return r instanceof Promise ? r.catch((e) => { throw e?.statut === 403 ? Object.assign(new Error(texte('pages_btp.liste.acces_refuse')), { statut: 403, code: e.code }) : e; }) : r;
+      };
+    },
+  });
+}
+
 export class PageListe extends PageBase {
   static conserver = true;
   icone = icone('pages_btp_liste');
@@ -165,7 +182,7 @@ export class PageListe extends PageBase {
     const colonneRessource = COLONNES_RESSOURCE.find((c) => this.requete[c]);
     this.ressource = colonneRessource ? { colonne: colonneRessource, valeur: this.requete[colonneRessource], libelle: this.requete.ressource ?? this.requete[colonneRessource], retiree: false } : null;
     this.liste = new ListeDonnees(this.conteneur.querySelector('.page-liste-zone'), {
-      fournisseur: s.liste,
+      fournisseur: refusExplique(s.liste),
       // Suite des lignes affichées confiée à la fenêtre : précédent / suivant dans la fiche ouverte (suite-liste.js).
       ouvrir: (l) => {
         memoriserSuite(this.liste.lignesAffichees().map((x) => app.urlElement({ id: x._id, type: x._type })), app.routeur?.cle ?? location.pathname);

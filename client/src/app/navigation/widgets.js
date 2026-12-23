@@ -155,7 +155,28 @@ export function catalogueWidgets(app) {
       },
     },
   ].filter((w) => (!w.module || app.moduleActif?.(w.module) !== false) && (w.droit ?? []).every((n) => app.acces?.(n) !== false))
+    .map((w) => (app.acces?.(NOEUD_LISTES) === false ? sansLiensListes(w) : w))
     .map((w) => ({ ...w, charger: refusExplique(w.charger) }));
+}
+
+/** Nœud de droits des pages de liste. */
+const NOEUD_LISTES = 'listes';
+const versListe = (url) => typeof url === 'string' && url.startsWith('/liste/');
+
+/**
+ * Sans le droit « listes » (campagne T1223a, lot 9, Q10) : ni le titre ni les barres ou lignes du widget ne mènent à
+ * une page de liste, qui serait refusée.
+ */
+function sansLiensListes(w) {
+  const sansLien = (x) => ({ ...x, url: versListe(x.url) ? null : x.url, _url: versListe(x._url) ? null : x._url });
+  return {
+    ...w, url: versListe(w.url) ? null : w.url,
+    charger: async () => {
+      const r = await w.charger();
+      if (Array.isArray(r)) return r.map(sansLien);
+      return { ...r, ...(r?.series ? { series: r.series.map(sansLien) } : {}), ...(r?.lignes ? { lignes: r.lignes.map(sansLien) } : {}) };
+    },
+  };
 }
 
 export const WIDGETS_DEFAUT = [{ code: 'chiffres' }, { code: 'crm-rappels' }, { code: 'crm-a-prendre' }, { code: 'oauth-alertes' }, { code: 'alertes' }, { code: 'derniers-documents' }, { code: 'materiels-etat' }, { code: 'salaries-service' }, { code: 'documents-statut' }];

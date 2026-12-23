@@ -3100,6 +3100,7 @@
       "lot_titre": "Numéro de lot ou de série compté (vide : sans lot) ; une ligne par lot"
     },
     "magasin": {
+      "reserve": "Réservé aux magasiniers (membres d'un service Logistique) et aux administrateurs",
       "dotations": {
         "EPI": "EPI",
         "OUTILLAGE": "Outillage"
@@ -9127,6 +9128,7 @@
       "relations": "Relations de {{libelle}}"
     },
     "liste": {
+      "acces_refuse": "Votre profil ne donne pas accès à ces données",
       "ressource": {
         "titre": "Ressource",
         "retirer": "Retirer le filtre sur la ressource",
