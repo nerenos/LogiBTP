@@ -996,6 +996,8 @@
       "actions": {
         "valider_aide": "Valider et bloquer le document",
         "valider": "Valider",
+        "demander_validation_aide": "Créer une tâche du CRM, à prendre par le service qui valide (elle s'ouvre préremplie, rien n'est créé avant de l'enregistrer)",
+        "demander_validation": "{{icone}} Demander la validation",
         "envoyer_aide": "Envoyer le document approuvé (validation de l'entreprise)",
         "envoyer": "Envoyer",
         "valider_tiers_aide": "Document accepté par le client ou le fournisseur (devis accepté, situation visée, facture acceptée…)",
@@ -1215,6 +1217,12 @@
       "pieces_import": "Le fichier importé sera conservé dans les pièces du devis à sa création.",
       "ged_absente": "La GED n'est pas branchée.",
       "valider_enregistrer": "Le document doit d'abord être enregistré. Enregistrer puis valider ?",
+      "demande_validation": {
+        "objet": "Validation demandée : {{type}} {{numero}}, {{montant}} € HT",
+        "enregistrer": "Le document doit d'abord être enregistré. Enregistrer puis demander la validation ?",
+        "hors_ligne": "Serveur injoignable : la validation pourra être demandée à son retour",
+        "sans_droit": "Vous n'avez pas le droit de valider ce type de document"
+      },
       "valider_cles": "La validation fige la ventilation des frais annexes et supprime {{nombre}} clé(s) inutilisée(s) :\n\n{{liste}}\n\nValider ?",
       "valide": "Document validé : {{numero}}",
       "numero": {

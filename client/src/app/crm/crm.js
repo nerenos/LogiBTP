@@ -1,6 +1,6 @@
 import { texte, texteHtml, icone, iconeHtml, textesParCode } from '@logibtp/socle/dictionnaire';
 import { echapper, htmlSur, formatDateHeure } from '@logibtp/socle/ui';
-import { NATURES_NOTE, ETATS_NOTE, ETATS_CLOS, NATURE_NOTE, ETAT_NOTE } from '@logibtp/crm';
+import { NATURES_NOTE, ETATS_NOTE, ETATS_CLOS, NATURE_NOTE, ETAT_NOTE, LONGUEUR_OBJET } from '@logibtp/crm';
 import { lireMail } from '@logibtp/ged';
 import { api } from '../api.js';
 import { lireIndividusStructure } from '../panneaux-btp.js';
@@ -79,12 +79,30 @@ export function lienElement(e) {
   return e.url ? `<a href="${echapper(e.url)}">${texte}</a>` : texte;
 }
 
-/** Note à créer : valeurs par défaut (lien vers l'élément de départ). */
-export function nouvelleSaisie({ nature = NATURE_NOTE.ACTION, etat = ETAT_NOTE.A_FAIRE, element = null, parent = null } = {}) {
+/** Note à créer : valeurs par défaut (lien vers l'élément de départ, objet, service et échéance proposés). */
+export function nouvelleSaisie({ nature = NATURE_NOTE.ACTION, etat = ETAT_NOTE.A_FAIRE, element = null, parent = null, objet = '', srv = null, echeance = null } = {}) {
   return {
-    nature, etat, tno_id: null, srv_id: null, objet: '', message_html: null, responsable_id: null, echeance: null, parent_id: parent,
+    nature, etat, tno_id: null, srv_id: srv, objet, message_html: null, responsable_id: null, echeance, parent_id: parent,
     prive: false, rgpd: false, dans_fil: false, liens: element ? [{ type_element: element.type, id_element: String(element.id), principal: true }] : [], destinataires: [],
   };
+}
+
+/**
+ * Note à créer depuis son adresse (`/crm/note/nouveau?…`) : une tâche a pour responsable son auteur, sauf `a_prendre`
+ * (responsable vide). Service inconnu ou inactif et échéance illisible : ignorés.
+ */
+export function saisieDepuisAdresse(r, ctx) {
+  const echeance = new Date(r.echeance ?? NaN);
+  const s = nouvelleSaisie({
+    nature: NATURES_NOTE.some((n) => n.valeur === r.nature) ? r.nature : NATURE_NOTE.ACTION,
+    element: r.type_element && r.id_element ? { type: r.type_element, id: r.id_element } : null,
+    parent: r.parent ? Number(r.parent) : null,
+    objet: (r.objet ?? '').slice(0, LONGUEUR_OBJET),
+    srv: ctx.tous_services.find((x) => x.id === Number(r.srv))?.id ?? null,
+    echeance: Number.isNaN(echeance.getTime()) ? null : echeance.toISOString(),
+  });
+  if (s.nature === NATURE_NOTE.TACHE && !r.a_prendre) s.responsable_id = ctx.individu_id;
+  return s;
 }
 
 /** Saisie d'une note lue (détail du serveur) pour l'enregistrer de nouveau. */

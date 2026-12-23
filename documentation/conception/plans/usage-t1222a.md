@@ -19,7 +19,7 @@
 | 9 | Marge nette du document : règle répliquée | cœur (règle répliquée) | — | FAIT (23/12/2026) |
 | 10 | Marge nette : totaux de l'entête et confirmation de validation | cœur (client) | 9 | FAIT (23/12/2026) |
 | 11 | Aides de l'onglet Lignes | cœur (client) | 2 | FAIT (23/12/2026) |
-| 12 | « Demander la validation » | cœur (client) | 3, 6, 10 | À FAIRE |
+| 12 | « Demander la validation » | cœur (client) | 3, 6, 10 | FAIT (23/12/2026) |
 | 13 | Tests e2e et documentation | cœur | 1 à 12 | À FAIRE |
 
 Les lots 4, 7, 8, 10, 11 et 12 touchent `document.js`, `panneaux-btp.js` ou `client/personnalisation/fr.json` : les jouer
@@ -253,7 +253,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
 - **Critère de fin** : `npm test --workspace client` vert. Cas : mention présente pour un article sans PV fixe, absente
   avec PV fixe et pour une ligne libre ; infobulle sur un Titre seulement.
 
-## Lot 12 : « Demander la validation » (cœur, client) : À FAIRE
+## Lot 12 : « Demander la validation » (cœur, client) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `client/src/app/pages/document.js` (`:100`, `:243`, `:714-716`), `client/src/app/pages/crm-note.js`

@@ -6,13 +6,13 @@ import { ExplorateurGed } from '@logibtp/ged/ui';
 import { NATURES_NOTE, ETATS_NOTE, controlerNote, MESSAGES_NOTE, LONGUEUR_OBJET, TYPES_RAPPEL, controlerRappel, MESSAGES_RAPPEL, NATURE_NOTE } from '@logibtp/crm';
 import { api } from '../api.js';
 import { choisirRattachement } from '../structure/selection.js';
-import { contexteCrm, individusCrm, nouvelleSaisie, saisieDeNote, versChampDate, depuisChampDate, zoneRiche, lienElement, pastilleEtat, iconeNature, libelleEtat, pastilleRappel, libelleRappel } from '../crm/crm.js';
+import { contexteCrm, individusCrm, saisieDepuisAdresse, saisieDeNote, versChampDate, depuisChampDate, zoneRiche, lienElement, pastilleEtat, iconeNature, libelleEtat, pastilleRappel, libelleRappel } from '../crm/crm.js';
 
 const QUOI = textesParCode('crm_btp.historique', ['CREATION', 'ETAT', 'RESPONSABLE', 'SERVICE', 'ECHEANCE']);
 const STRUCTURE = { projet: 'projets', affaire: 'affaires', chantier: 'chantiers', marche: 'marches' };
 
 /**
- * Note du CRM : `/crm/note/<id>` ou `/crm/note/nouveau?type_element=&id_element=&nature=&parent=`. Nature, état,
+ * Note du CRM : `/crm/note/<id>` ou `/crm/note/nouveau?type_element=&id_element=&nature=&parent=&objet=&srv=&echeance=&a_prendre=`. Nature, état,
  * type, service, responsable (ou à prendre par le service), échéance, objet, message mis en forme, éléments rattachés,
  * destinataires, confidentialité (privée, données personnelles), fil d'actualité, pièces jointes (GED), réponses,
  * historique ; prise en charge, rendu au service, levée du masquage journalisée.
@@ -26,14 +26,8 @@ export class PageNoteCrm extends PageBase {
     const app = this.app;
     [this.ctx, this.individus] = await Promise.all([contexteCrm(app), individusCrm(app)]);
     if (this.params.id === 'nouveau') {
-      const r = this.requete;
       this.detail = null;
-      this.saisie = nouvelleSaisie({
-        nature: NATURES_NOTE.some((n) => n.valeur === r.nature) ? r.nature : NATURE_NOTE.ACTION,
-        element: r.type_element && r.id_element ? { type: r.type_element, id: r.id_element } : null,
-        parent: r.parent ? Number(r.parent) : null,
-      });
-      if (this.saisie.nature === NATURE_NOTE.TACHE) this.saisie.responsable_id = this.ctx.individu_id;
+      this.saisie = saisieDepuisAdresse(this.requete, this.ctx);
       this.liens = [];
       if (this.saisie.liens.length) this.liens = await this.decrire(this.saisie.liens);
       this.titre = texte('crm_btp.note.nouvelle');

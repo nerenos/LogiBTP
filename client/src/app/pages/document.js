@@ -26,6 +26,7 @@ import { proposerMarche } from '../structure/marche-commande.js';
 import { transformerDocument } from '../documents/transformation.js';
 import { confirmerAvertissements } from '../documents/avertissements.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
+import { etatValidation, peutValider, urlDemandeValidation } from '../documents/demande-validation.js';
 import { proposerMarcheSousTraitance } from '../structure/marche-sous-traitance.js';
 import { choisirSources } from '../documents/sources.js';
 import { choisirTiersMultiples, relationsFonction } from '../annuaire/choix.js';
@@ -100,6 +101,7 @@ const gabarit = () => `
         <button data-action="enregistrer" class="principal" title="${texteHtml('document_btp.page.enregistrer_aide')}">${texteHtml('document_btp.page.enregistrer')}</button><button type="button" class="principal bouton-menu-fleche" data-ouvrir-actions title="${texteHtml('document_btp.page.actions_aide')}" aria-label="${texteHtml('document_btp.page.actions_libelle')}" aria-haspopup="menu">${iconeHtml('replier')}</button>
         <div class="menu-deroulant-contenu menu-actions-document" role="menu" data-menu-actions hidden>
         <button role="menuitem" class="mo-ligne" data-action="valider" title="${texteHtml('document_btp.page.actions.valider_aide')}">${texteHtml('document_btp.page.actions.valider')}</button>
+        <button role="menuitem" class="mo-ligne" data-action="demander-validation" title="${texteHtml('document_btp.page.actions.demander_validation_aide')}" hidden>${texteHtml('document_btp.page.actions.demander_validation', { icone: icone('document_btp_demander_validation') })}</button>
         <button role="menuitem" class="mo-ligne" data-action="envoyer" title="${texteHtml('document_btp.page.actions.envoyer_aide')}" hidden>${texteHtml('document_btp.page.actions.envoyer')}</button>
         <button role="menuitem" class="mo-ligne" data-action="valider-tiers" title="${texteHtml('document_btp.page.actions.valider_tiers_aide')}" hidden>${texteHtml('document_btp.page.actions.valider_tiers')}</button>
         <button role="menuitem" class="mo-ligne" data-action="rejeter" title="${texteHtml('document_btp.page.actions.rejeter_aide')}" hidden>${texteHtml('document_btp.page.actions.rejeter')}</button>
@@ -244,6 +246,7 @@ export class PageDocument extends PageBase {
     const actions = {
       enregistrer: () => this.enregistrer(), valider: () => this.valider(), transformer: () => this.transformer(),
       precedent: () => this.precedent(), suivant: () => this.suivant(),
+      'demander-validation': () => this.demanderValidation(),
       envoyer: () => this.etapeCycle((id) => api.envoyer(id), texte('document_btp.page.cycle.envoye')),
       'valider-tiers': () => this.etapeCycle((id) => api.validerTiers(id), texte('document_btp.page.cycle.valide_tiers')),
       devalider: async () => {
@@ -298,7 +301,7 @@ export class PageDocument extends PageBase {
       if (plan) { this.disposition.afficher(plan.dataset.basculerDock); return; }
       // Menu ▾ du bouton Enregistrer : ouvert ou fermé ; refermé par toute action.
       const menu = this.$('[data-menu-actions]');
-      if (e.target.closest('[data-ouvrir-actions]')) { menu.hidden = !menu.hidden; if (!menu.hidden) menu.querySelector('button:not([hidden]):not(:disabled)')?.focus(); return; }
+      if (e.target.closest('[data-ouvrir-actions]')) { this.rendreValidation(); menu.hidden = !menu.hidden; if (!menu.hidden) menu.querySelector('button:not([hidden]):not(:disabled)')?.focus(); return; }
       menu.hidden = true;
       const b = e.target.closest('button[data-action]');
       if (b && actions[b.dataset.action]) Promise.resolve(actions[b.dataset.action]()).catch((x) => this.erreurDocument(x));
@@ -727,9 +730,9 @@ export class PageDocument extends PageBase {
     const modifiable = statut?.std_modifiable !== false && !doc.ent_verrouille && !this.bloque;
     this.$('[data-action="enregistrer"]').disabled = !modifiable;
     this.$('[data-action="enregistrer"]').textContent = texte(this.importEnCours ? 'document_btp.page.creer_devis' : 'document_btp.page.enregistrer');
-    this.$('[data-action="valider"]').disabled = !modifiable || Boolean(this.importEnCours);
-    // Cycle de vie (CONCEPTION-REGLES-DOCUMENTS.md, P17) : approbation interne si la règle l'active, envoi, validation du tiers.
-    this.$('[data-action="valider"]').textContent = texte(ed.definition.regles?.APPROBATION ? 'document_btp.page.actions.approuver' : 'document_btp.page.actions.valider');
+    this.pieceModifiable = modifiable && !this.importEnCours;
+    this.rendreValidation();
+    // Cycle de vie (CONCEPTION-REGLES-DOCUMENTS.md, P17) : envoi, validation du tiers.
     const enCours = !STATUTS_HORS_VIGUEUR.includes(statut?.std_code);
     this.$('[data-action="envoyer"]').hidden = !doc.ent_approuve_le || Boolean(doc.ent_envoye_le) || !enCours;
     this.$('[data-action="valider-tiers"]').hidden = !doc.ent_envoye_le || Boolean(doc.ent_valide_tiers_le) || !enCours;
@@ -947,6 +950,7 @@ export class PageDocument extends PageBase {
         : `${texteBouton} ${(b.getAttribute('aria-label') ?? b.title).replace(/\s*\([^)]*\)\s*$/, '')}`;
       return { libelle, titre: b.title, raccourci: libelleRaccourci(code, groupe), actif: !b.disabled, action: () => b.click() };
     };
+    this.rendreValidation();
     const barre = this.conteneur.querySelector('.document-barre');
     const visibles = (selecteur) => [...barre.querySelectorAll(selecteur)].filter((b) => !b.hidden && !b.closest('[hidden]:not([data-menu-actions])'));
     ouvrirMenuContextuel(e, [
@@ -1341,8 +1345,44 @@ export class PageDocument extends PageBase {
     el.addEventListener('animationend', () => el.classList.remove('signale'), { once: true });
   }
 
+  /**
+   * « Valider » (« Approuver » si la règle APPROBATION est active : même route, même droit), ou « Demander la
+   * validation » sans le droit VALIDER. Relu à l'ouverture des menus : l'état du serveur change sans rafraîchir la page.
+   */
+  rendreValidation() {
+    if (!this.editeur) return;
+    const { definition, saisie } = this.editeur;
+    const etat = etatValidation(this.app, { definition, document: saisie.document, modifiable: this.pieceModifiable });
+    const valider = this.$('[data-action="valider"]');
+    valider.hidden = !etat.valider;
+    valider.disabled = !this.pieceModifiable;
+    valider.textContent = texte(definition.regles?.APPROBATION ? 'document_btp.page.actions.approuver' : 'document_btp.page.actions.valider');
+    const demander = this.$('[data-action="demander-validation"]');
+    demander.hidden = !etat.demander;
+    demander.disabled = !etat.active;
+    demander.title = texte(this.app.apiPerdue ? 'document_btp.page.demande_validation.hors_ligne' : 'document_btp.page.actions.demander_validation_aide');
+  }
+
+  /** Tâche du CRM préremplie, à prendre par un service (dans une autre fenêtre) ; pièce enregistrée d'abord. */
+  async demanderValidation() {
+    const ed = this.editeur;
+    if (!etatValidation(this.app, { definition: ed.definition, document: ed.saisie.document, modifiable: this.pieceModifiable }).demander) return;
+    const horsLigne = () => this.app.message(texte('document_btp.page.demande_validation.hors_ligne'), 'avertissement');
+    if (this.app.apiPerdue) { horsLigne(); return; }
+    // Saisie gardée sur ce poste : le serveur n'a pas encore cette version.
+    if (this.modifiee || this.attente) {
+      if (!await confirmer(texte('document_btp.page.demande_validation.enregistrer'))) return;
+      await this.enregistrer();
+      if (this.attente) { horsLigne(); return; }
+      if (this.modifiee) return;
+    }
+    this.app.naviguer(urlDemandeValidation({ document: ed.saisie.document, type: ed.definition.type, totalHt: ed.resultat.document.ent_total_ht }), { nouvelleFenetre: true });
+  }
+
   async valider() {
     const ed = this.editeur;
+    // Bouton masqué, mais raccourci personnalisé possible.
+    if (!peutValider(ed.definition)) { this.app.message(texte('document_btp.page.demande_validation.sans_droit'), 'avertissement'); return; }
     if (this.modifiee && !await confirmer(texte('document_btp.page.valider_enregistrer'))) return;
     // Commande client : marché obligatoire (sauf commande intermédiaire d'un devis facturé directement).
     const d = ed.saisie.document;
