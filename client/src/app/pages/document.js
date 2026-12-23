@@ -1740,6 +1740,7 @@ export class PageDocument extends PageBase {
     const ed = this.editeur;
     const d = ed.saisie.document;
     if (this.modifiee) { this.app.message(texte('document_btp.page.enregistrer_avant_transformation'), 'avertissement'); return; }
+    if (!d.ent_verrouille && !await this.transformerBrouillon()) return;
     const cree = await transformerDocument({
       entId: d.ent_id, typeCode: ed.definition.type.tyd_code, numero: d.ent_numero, objet: d.ent_objet, types: this.types,
       definition: ed.definition, message: (t, n) => this.app.message(t, n),
@@ -1749,6 +1750,22 @@ export class PageDocument extends PageBase {
     this.app.message(texte('document_btp.page.cree', { type: cree.libelle, numero: cree.ent_numero ?? '' }), 'succes');
     // Le nouveau document s'ouvre comme une nouvelle page (le document d'origine reste dans l'historique).
     await this.app.naviguer(urlDocument(cree.ent_id));
+  }
+
+  /**
+   * Transformation d'un brouillon (campagne T1223a, lot 8, Q9) : seul un document validé se transforme. Sans le droit de
+   * valider, la demande de validation est proposée (ou ce qui manque est nommé) ; avec le droit, il faut valider d'abord.
+   * Renvoie toujours faux : la transformation ne part pas.
+   */
+  async transformerBrouillon() {
+    const ed = this.editeur;
+    const etat = etatValidation(this.app, { definition: ed.definition, document: ed.saisie.document, modifiable: this.pieceModifiable });
+    const type = ed.definition.type?.tyd_libelle ?? texte('document_btp.page.document');
+    if (etat.valider) { this.app.message(texte('document_btp.page.transformer_brouillon.valider'), 'avertissement'); return false; }
+    if (!etat.demander) { this.app.message(texte('document_btp.page.transformer_brouillon.sans_droit', { type }), 'avertissement'); return false; }
+    if (await confirmer(texte('document_btp.page.transformer_brouillon.demander', { type }),
+      { titre: texte('document_btp.page.actions.transformer'), ok: texte('document_btp.page.actions.demander_validation', { icone: icone('document_btp_demander_validation') }) })) await this.demanderValidation();
+    return false;
   }
 
   /** Aide-mémoire des raccourcis des lignes (touches effectives, personnalisées comprises) et de la page. */

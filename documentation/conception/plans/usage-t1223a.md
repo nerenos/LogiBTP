@@ -17,7 +17,7 @@
 | 5 | Stock : refus de gestion expliqué | `modules/stock` | — | FAIT (23/12/2026) |
 | 6 | Situations : numéro à la validation, bouton renommé, retenue, brouillon existant | cœur | 3 | FAIT (23/12/2026) |
 | 7 | Notifications « tâche confiée » et clôture des demandes de validation | cœur (serveur, SQL) | — | FAIT (23/12/2026) |
-| 8 | « Demander la validation » : valideur proposé, depuis Transformer | cœur (client) | 7 | À FAIRE |
+| 8 | « Demander la validation » : valideur proposé, depuis Transformer | cœur (client) | 7 | FAIT (23/12/2026) |
 | 9 | Droits visibles : magasin, liste sans droit, planning sans 403 | cœur | 5 | À FAIRE |
 | 10 | Unité et prix des lignes d'achat et de stock | cœur (client) | — | À FAIRE |
 | 11 | Commande d'achat : reçu, reste, dépassement, confirmation de validation | cœur | 2 | À FAIRE |
@@ -179,7 +179,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
 - **Critère de fin** : `dotnet test LogiBTP.slnx` vert ; cas : responsable notifié, auteur non notifié, destinataire
   notifié, réassignation notifiée une fois, demande close à la validation.
 
-## Lot 8 : « Demander la validation », valideur proposé et accès depuis Transformer (cœur, client)
+## Lot 8 : « Demander la validation », valideur proposé et accès depuis Transformer (cœur, client) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `client/src/app/documents/demande-validation.js` (`:28-38`), `client/src/app/crm/crm.js` (`:91-104`,

@@ -87,9 +87,13 @@ export function nouvelleSaisie({ nature = NATURE_NOTE.ACTION, etat = ETAT_NOTE.A
   };
 }
 
+/** Valeur du paramètre `responsable` de l'adresse d'une note : le responsable de son service. */
+export const RESPONSABLE_DU_SERVICE = 'service';
+
 /**
  * Note à créer depuis son adresse (`/crm/note/nouveau?…`) : une tâche a pour responsable son auteur, sauf `a_prendre`
- * (responsable vide). Service inconnu ou inactif et échéance illisible : ignorés.
+ * (responsable vide, ou responsable du service avec `responsable=service` quand le service en a un). `type` : code du
+ * type de note (actif). Service inconnu ou inactif, type inconnu et échéance illisible : ignorés.
  */
 export function saisieDepuisAdresse(r, ctx) {
   const echeance = new Date(r.echeance ?? NaN);
@@ -102,6 +106,8 @@ export function saisieDepuisAdresse(r, ctx) {
     echeance: Number.isNaN(echeance.getTime()) ? null : echeance.toISOString(),
   });
   if (s.nature === NATURE_NOTE.TACHE && !r.a_prendre) s.responsable_id = ctx.individu_id;
+  else if (r.responsable === RESPONSABLE_DU_SERVICE) s.responsable_id = ctx.tous_services.find((x) => x.id === s.srv_id)?.responsable_id ?? null;
+  if (r.type) s.tno_id = (ctx.types ?? []).find((t) => t.code === r.type && t.actif !== false)?.id ?? null;
   return s;
 }
 

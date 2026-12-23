@@ -1225,6 +1225,11 @@
         "hors_ligne": "Serveur injoignable : la validation pourra être demandée à son retour",
         "sans_droit": "Vous n'avez pas le droit de valider ce type de document"
       },
+      "transformer_brouillon": {
+        "valider": "Seul un document validé peut être transformé : validez-le d'abord",
+        "sans_droit": "Seul un document validé peut être transformé, et votre profil ne valide pas les {{type}}",
+        "demander": "Seul un document validé peut être transformé. Votre profil ne valide pas les {{type}} : demander la validation ?"
+      },
       "valider_cles": "La validation fige la ventilation des frais annexes et supprime {{nombre}} clé(s) inutilisée(s) :\n\n{{liste}}\n\nValider ?",
       "valide": "Document validé : {{numero}}",
       "numero": {
