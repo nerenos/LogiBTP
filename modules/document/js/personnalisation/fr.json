@@ -280,6 +280,7 @@
       "tva_annulation": "Annulation {{code}}",
       "total_tva": "Total TVA",
       "total_ttc": "Total TTC",
+      "poste_pied": "Poste du pied",
       "notifications_ligne": "Notifications de la ligne ({{nombre}})",
       "controles": "Contrôles ({{nombre}})",
       "ecarts": "Écarts entre le calcul du client et celui du serveur ({{nombre}})",
