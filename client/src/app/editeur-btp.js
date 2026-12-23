@@ -11,6 +11,7 @@ import { FONCTIONS_BTP } from '../calcul/fonctions-btp.js';
 import { compteLigne, libelleCompte, relationTiers, tvaAutoliqueeParDefaut } from './comptes.js';
 import { fraisRecus, bilanTranche } from './frais-annexes.js';
 import { unitesArticle, conversionUnite } from './bibliotheque/appel.js';
+import { aideQuantiteTitre } from './documents/aides-lignes.js';
 import { ecartPa, SENS_ECART_PA } from './bibliotheque/ecart-pa.js';
 
 // Spécialisation BTP de l'éditeur du module Document : moteur de devis BTP, colonnes de déboursé, PV fixe,
@@ -303,6 +304,8 @@ export class EditeurDevisBtp extends EditeurDocument {
         },
       });
     }
+    // Quantité d'un Titre : elle n'est pas une quantité vendue, l'infobulle dit à quoi elle sert.
+    modifierColonne(colonnes, 'qte', { titreCellule: (r) => aideQuantiteTitre(this, r) });
     // Nature (comme les articles de la bibliothèque) : obligatoire sur les lignes de prix pour valider.
     const nature = (id) => (this.natures ?? []).find((n) => n.id === Number(id));
     const manquante = (r) => !r.virtuelle && natureObligatoire(r.item) && (r.item.lig_nat_id === null || r.item.lig_nat_id === undefined);

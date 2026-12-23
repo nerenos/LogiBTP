@@ -651,6 +651,7 @@
       "ecart": "Écart",
       "qte_metre": "{{icone}} Quantité calculée par le métré de la ligne (F4 : ouvrir le métré)",
       "nature_obligatoire": "Nature obligatoire pour valider le document",
+      "qte_titre": "Quantité de la tranche : elle multiplie ses lignes et sert au métré et aux variables $",
       "compte_herite": "{{libelle}} — hérité ({{detail}}) : saisir un compte pour l'imposer à la ligne",
       "coef_fa": "Coefficient de frais annexes : 1 + frais reçus / montant hors frais",
       "fa_recus": "Frais annexes reçus par la ligne (somme des parts des tranches de frais)",
@@ -914,6 +915,8 @@
       "calcul": {
         "qte_vendue": "Qté vendue",
         "qte_totale": "Qté totale",
+        "pv": "PV",
+        "pv_recalcule": "Recalculé par les coefficients du devis",
         "pr": "PR",
         "pv_affiche": "PV affiché",
         "coef_fa": "Coef FA",
@@ -1311,7 +1314,10 @@
         "colonne_touche": "Glisser l’entête",
         "colonne": "Déplacer la colonne (bordure droite : largeur)",
         "clic_droit_touche": "Clic droit",
-        "clic_droit": "Menu de la ligne"
+        "clic_droit": "Menu de la ligne",
+        "titre_touche": "Tab en fin de ligne d’un titre",
+        "titre": "Créer une ligne de prix sous le titre (ou {{touche}})",
+        "titre_sans_raccourci": "Créer une ligne de prix sous le titre"
       },
       "raccourcis_titre": "Raccourcis des lignes",
       "erreur_ligne": "Ligne « {{libelle}} »",

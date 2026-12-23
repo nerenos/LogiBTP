@@ -18,7 +18,7 @@
 | 8 | Entête : coordonnées du nouveau tiers, champ Tiers en combo | cœur (client) | 1 | FAIT (23/12/2026) |
 | 9 | Marge nette du document : règle répliquée | cœur (règle répliquée) | — | FAIT (23/12/2026) |
 | 10 | Marge nette : totaux de l'entête et confirmation de validation | cœur (client) | 9 | À FAIRE |
-| 11 | Aides de l'onglet Lignes | cœur (client) | 2 | À FAIRE |
+| 11 | Aides de l'onglet Lignes | cœur (client) | 2 | FAIT (23/12/2026) |
 | 12 | « Demander la validation » | cœur (client) | 3, 6, 10 | À FAIRE |
 | 13 | Tests e2e et documentation | cœur | 1 à 12 | À FAIRE |
 
@@ -238,7 +238,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
 - **Critère de fin** : `npm test --workspace client` vert. Cas : avec VALIDER → ligne et rappel ; sans VALIDER, achat,
   pièce transformée → ni l'un ni l'autre. Contrôle manuel sur un devis de démo : même marge que l'onglet Analyse.
 
-## Lot 11 : aides de l'onglet Lignes (cœur, client) : À FAIRE
+## Lot 11 : aides de l'onglet Lignes (cœur, client) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `client/src/app/editeur-btp.js` (`titreCellule` de la quantité, `:314`), `client/src/app/panneaux-btp.js`

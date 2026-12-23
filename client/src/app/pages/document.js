@@ -47,6 +47,7 @@ import { voisins } from '../suite-liste.js';
 import { afficherChronologieDocument, ongletChronologieVisible, requeteFluxPiece, NOEUD_FE } from '../documents/chronologie-document.js';
 import { rendreCompletudeFe } from '../documents/completude-fe.js';
 import { rendreEnvoiFe } from '../documents/envoi-fe.js';
+import { notesLignePrix } from '../documents/aides-lignes.js';
 import { activerDepotFactures, TYPES_DEPOT_FACTURE } from '../facture-electronique/depot-facture.js';
 import { apiFe } from '../facture-electronique/api-fe.js';
 
@@ -1699,7 +1700,8 @@ export class PageDocument extends PageBase {
       titre: texte('document_btp.page.raccourcis_titre'),
       groupes: ['grille', 'document', 'application'],
       notes: ['saisir', 'echap', 'entree', 'tab', 'fleches', 'selection', 'glisser', 'colonne', 'clic_droit']
-        .map((c) => [texte(`document_btp.page.raccourcis_notes.${c}_touche`), texte(`document_btp.page.raccourcis_notes.${c}`)]),
+        .map((c) => [texte(`document_btp.page.raccourcis_notes.${c}_touche`), texte(`document_btp.page.raccourcis_notes.${c}`)])
+        .concat(notesLignePrix(this.editeur?.lignesLimitees)),
     });
   }
 

@@ -10,6 +10,7 @@ import { ventilerFactureRecue, MESSAGES_VENTILATION } from '@logibtp/sous-traita
 import { D, S } from '@logibtp/socle';
 import { TL, estChiffree, estTranche, natureObligatoire, controlesValidation } from '../calcul/index.js';
 import { naturePiece } from '../calcul/emission-fe.js';
+import { pvRecalcule } from './documents/aides-lignes.js';
 import { sectionVariablesTranche, lierVariablesTranche } from './variables-tranche.js';
 import { TableIntervenants } from './structure/intervenants.js';
 import { intervenantPropre, changerNiveau } from './structure/structure.js';
@@ -753,7 +754,9 @@ export class PanneauxBtp extends PanneauxDocument {
 
   calculDetail(c) {
     if (!estChiffree(c)) return super.calculDetail(c);
+    const saisie = this.editeur.saisie.lignes.find((x) => x.lig_id === c.lig_id);
     return [
+      ...(pvRecalcule(saisie, c, this.editeur.fige) ? [[texte('document_btp.panneaux.calcul.pv'), texteHtml('document_btp.panneaux.calcul.pv_recalcule')]] : []),
       [texte('document_btp.panneaux.calcul.qte_vendue'), formatLibre(c.lig_qte_vendue)], [texte('document_btp.panneaux.calcul.qte_totale'), formatLibre(c.lig_qte_totale)],
       [texte('document_btp.panneaux.calcul.pr'), formatNombre(c.lig_pr, 4)], [texte('document_btp.panneaux.calcul.pv_affiche'), formatNombre(c.lig_pv_affiche, c.lig_precision_pv ?? 2)],
       [texte('document_btp.panneaux.calcul.coef_fa'), formatLibre(c.lig_coef_fa)],
