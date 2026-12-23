@@ -294,6 +294,8 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
   ne sait pas le masquer par ligne) ; le droit du type est refusé par le serveur.
 - [ ] Règlements (lot 9, Q9) : colonne « Reste dû TTC » dans la liste des factures (la vue des listes ne l'expose pas,
   script SQL nécessaire), à traiter avec le solde client (T1223a, Q26 (3)).
+- [ ] Marge nette (lot 12) : rejouer DV2026-00198 sur la base demo (absente de l'environnement ; cause retenue d'après
+  le code : le collage pose `lig_origine_id`).
 - Grille (lot 1, rejoué dans Chromium sur la grille seule, pas dans l'application) : la perte d'un libellé de Titre par
   Tab seul (C-N1) ne se reproduit pas, ni l'absence d'enfant par Alt+Entrée en mode ligne.
 - Grille : Alt+Entrée et Ctrl+Entrée pendant la saisie d'une cellule sont sans effet (cause probable de la gêne

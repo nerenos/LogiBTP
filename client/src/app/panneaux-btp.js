@@ -7,7 +7,7 @@ import { sectionLots } from './stock/lots-ligne.js';
 import { PanneauxDocument, opt } from '@logibtp/document/ui';
 import { estFamilleAchat, FAMILLE_DOCUMENT } from '@logibtp/document';
 import { ventilerFactureRecue, MESSAGES_VENTILATION } from '@logibtp/sous-traitance';
-import { D, S } from '@logibtp/socle';
+import { D, S, arrondir } from '@logibtp/socle';
 import { TL, estChiffree, estTranche, natureObligatoire, controlesValidation } from '../calcul/index.js';
 import { naturePiece } from '../calcul/emission-fe.js';
 import { pvRecalcule } from './documents/aides-lignes.js';
@@ -762,13 +762,13 @@ export class PanneauxBtp extends PanneauxDocument {
       [texte('document_btp.panneaux.calcul.pr'), formatNombre(c.lig_pr, 4)], [texte('document_btp.panneaux.calcul.pv_affiche'), formatNombre(c.lig_pv_affiche, c.lig_precision_pv ?? 2)],
       [texte('document_btp.panneaux.calcul.coef_fa'), formatLibre(c.lig_coef_fa)],
       ...(this.regles.estLigneDePrix(this.editeur.saisie.lignes, c) ? [[texte('document_btp.panneaux.calcul.coef_prorata'), formatLibre(c.lig_coef_prorata ?? 1)]] : []), [texte('document_btp.panneaux.calcul.debourse'), formatNombre(c.lig_montant_pa, 2)],
-      [texte('document_btp.panneaux.calcul.revient'), formatNombre(c.lig_montant_pr, 2)], [texte('document_btp.panneaux.calcul.marge'), formatNombre(Number(c.lig_montant_ht ?? 0) - Number(c.lig_montant_pr ?? 0), 2)],
+      [texte('document_btp.panneaux.calcul.revient'), formatNombre(c.lig_montant_pr, 2)], [texte('document_btp.panneaux.calcul.marge'), formatNombre(arrondir(D(c.lig_montant_ht ?? 0).minus(c.lig_montant_pr ?? 0), 2).plus(0), 2)],
     ];
   }
 
-  /** Coefficient de frais annexes ; marge nette pour qui peut valider, dans l'entête seulement (pas sous la grille). */
-  lignesTotaux(d, { compact = false } = {}) {
-    const marge = compact ? null : margeAffichee(this.editeur);
+  /** Coefficient de frais annexes ; marge nette pour qui peut valider (entête et barre sous la grille). */
+  lignesTotaux(d) {
+    const marge = margeAffichee(this.editeur);
     return [
       ...(Number(d.ent_coef_fa) !== 1 ? [[texte('document_btp.panneaux.coef_fa_total'), formatLibre(d.ent_coef_fa)]] : []),
       ...(marge ? [[texte('document_btp.panneaux.marge_nette'), margeHtml(marge, d.ent_precision_montant ?? 2)]] : []),

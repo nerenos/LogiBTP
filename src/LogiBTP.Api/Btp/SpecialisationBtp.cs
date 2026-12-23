@@ -17,6 +17,8 @@ public sealed class DocumentCompletBtp : DocumentComplet<DocumentBtp, DocumentLi
     /// <summary>Frais annexes : clés de ventilation saisies et détail calculé (db/167).</summary>
     public List<VentilationFrais> Ventilations { get; set; } = [];
     public List<VentilationFraisLigne> VentilationsLignes { get; set; } = [];
+    /// <summary>Pièce issue d'une autre (lien de document autre qu'une copie) : lue au chargement, ignorée à l'écriture.</summary>
+    public bool Transformee { get; set; }
 }
 
 /// <summary>
@@ -872,6 +874,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
             .OrderBy(v => v.VarOrdre).ThenBy(v => v.VarId).ToListAsync(ct);
         complet.Ventilations = await db.VentilationsFrais.AsNoTracking().Where(v => v.VfrEntId == entId).OrderBy(v => v.VfrId).ToListAsync(ct);
         complet.VentilationsLignes = await db.VentilationsFraisLignes.AsNoTracking().Where(v => v.VflEntId == entId).OrderBy(v => v.VflId).ToListAsync(ct);
+        complet.Transformee = await db.DocumentsLien.AnyAsync(l => l.LieCibleEntId == entId && l.LieType != "COPIE", ct);
     }
 
     // ------------------------------------------------------------------ écriture

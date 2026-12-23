@@ -178,6 +178,9 @@ public sealed class PostesMarcheBaseTests : IAsyncLifetime
         var facture = brouillon["document"]!["ent_id"]!.GetValue<long>();
         _crees.Add(facture);
         ControlerRetenue(brouillon);
+        // Lien de transformation annoncé au client (marge nette masquée).
+        Assert.True(brouillon["transformee"]!.GetValue<bool>());
+        Assert.False(s["document"]!["transformee"]!.GetValue<bool>());
 
         // Brouillon sans ses lignes de pied (retirées à l'écran) : reposées à l'enregistrement.
         var saisie = brouillon.DeepClone();

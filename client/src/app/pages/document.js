@@ -208,6 +208,8 @@ const versSaisie = (d) => ({
   echeances: d.echeances ?? [], reglement_tiers: d.reglement_tiers ?? null,
   // Zones supplémentaires d'entête (colonnes x_), enregistrées avec le document.
   zones: d.zones ?? {},
+  // Pièce issue d'une transformation (lien, calculé par le serveur) : la marge nette n'y est pas montrée.
+  transformee: d.transformee ?? false,
 });
 
 

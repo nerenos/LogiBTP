@@ -21,7 +21,7 @@
 | 9 | Règlements : retenue non exigible, libellés, dates | cœur (client) | — | FAIT (23/12/2026) |
 | 10 | Demande de validation : service et valideur du demandeur | cœur (client) | — | FAIT (23/12/2026) |
 | 11 | Suppression d'un brouillon et clôture de ses demandes | cœur | — | FAIT (23/12/2026) |
-| 12 | Marge nette : pièces collées, barre sous la grille, décimal | cœur (client) | — | À FAIRE |
+| 12 | Marge nette : pièces collées, barre sous la grille, décimal | cœur (client) | — | FAIT (23/12/2026) |
 | 13 | Unités : conversion absente signalée, libellé en infobulle | cœur (client) | — | À FAIRE |
 | 14 | Tâches closes hors de « À traiter » ; widget « Mes tâches » | cœur | 5, 11 | À FAIRE |
 | 15 | Terrain : planifié en minutes, horaire, largeur, bouton fixé | cœur (client) | — | À FAIRE |
@@ -264,7 +264,8 @@ n'expose pas le reste dû.
 - **Jeux de tests** : devis à lignes collées → marge affichée ; commande issue d'un devis → masquée ; profil sans
   VALIDER → masquée ; détail de ligne en décimal.
 - **Critère de fin** : `npm test --workspace client` vert.
-- **Statut** : À FAIRE.
+- **Statut** : FAIT (23/12/2026). Écart : le document complet ne portait pas le lien ; ajout de `transformee`
+  (`DocumentCompletBtp`, lien autre qu'une copie). DV2026-00198 non vérifié (base demo absente).
 
 ## Lot 13 : unités, conversion absente signalée et libellé en infobulle (cœur, client)
 
