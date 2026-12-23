@@ -105,6 +105,13 @@ public static class TypesNote
     public const string Validation = "VALIDATION";
 }
 
+/// <summary>Lignes d'historique d'une note écrites par le cœur (crm_note_historique.nhi_quoi ; campagne T1223c, lot 11).</summary>
+public static class HistoriqueNote
+{
+    /// <summary>Demande de validation close par la suppression de la pièce.</summary>
+    public const string Suppression = "SUPPRESSION";
+}
+
 /// <summary>Refus de la réception fournisseur (campagne T1223c, lot 6).</summary>
 public static class ErreursReception
 {

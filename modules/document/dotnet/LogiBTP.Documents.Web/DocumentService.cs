@@ -1145,6 +1145,7 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         await db.SaveChangesAsync(ct);
         db.Documents.Remove(doc);
         await db.SaveChangesAsync(ct);
+        await specialisation.ApresSuppressionAsync(db, doc, u, ct);
         await tx.CommitAsync(ct);
     }
 

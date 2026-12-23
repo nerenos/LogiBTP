@@ -229,4 +229,49 @@ public sealed class MagasinierBaseTests : IAsyncLifetime
         (statut, corps) = await EnvoyerAsync("zzmag_admin", Profils.Admin, HttpMethod.Post, $"/api/documents/{id}/valider", new { ent_version = version });
         Assert.True(statut == 200, $"HTTP {statut} {corps}");
     }
+
+    /// <summary>
+    /// Suppression d'un brouillon (campagne T1223c, lot 11, Q11), par la vraie route : la demande de validation est close avec
+    /// son historique ; pièce transformée refusée, demande intacte ; SAISIE n'a pas SUPPRIMER.
+    /// </summary>
+    [Fact]
+    public async Task Suppression_d_un_brouillon_clot_la_demande_de_validation()
+    {
+        if (Connexion is null) return;
+        if (!await ScalaireAsync<bool>("SELECT f_module_actif('crm')")) return;
+        const string admin = "zzmag_admin";
+        var devis = await CreerAsync(admin, Profils.Admin, TypesDocument.VDevis);
+        var cible = await CreerAsync(admin, Profils.Admin, TypesDocument.VDevis);
+        var note = await ScalaireAsync<long>("""
+            INSERT INTO crm_note (not_nature, not_etat, not_tno_id, not_objet, not_cree_par)
+            SELECT 'TACHE', 'A_FAIRE', tno_id, 'ZZMAG validation', 'zzmag' FROM crm_type_note WHERE tno_code = @t RETURNING not_id
+            """, ("t", TypesNote.Validation));
+        try
+        {
+            await ExecuterAsync($"""
+                INSERT INTO crm_note_lien (nli_not_id, nli_type_element, nli_id_element, nli_principal)
+                  SELECT {note}, 'document', COALESCE(ent_groupe_id, ent_id)::text, TRUE FROM document WHERE ent_id = {devis};
+                INSERT INTO document_lien (lie_source_ent_id, lie_cible_ent_id, lie_type) VALUES ({devis}, {cible}, 'TRANSFORMATION')
+                """);
+            Task<string> Etat() => ScalaireAsync<string>("SELECT not_etat FROM crm_note WHERE not_id = @n", ("n", note));
+
+            var (statut, corps) = await EnvoyerAsync(Comptable, Saisie, HttpMethod.Delete, $"/api/documents/{devis}");
+            Assert.True(statut == 403, $"HTTP {statut} {corps}");
+            (statut, corps) = await EnvoyerAsync(admin, Profils.Admin, HttpMethod.Delete, $"/api/documents/{devis}");
+            Assert.True(statut == 409, $"HTTP {statut} {corps}");
+            Assert.Equal("DOCUMENT_LIE", corps!["code"]!.GetValue<string>());
+            Assert.Equal("A_FAIRE", await Etat());
+
+            await ExecuterAsync($"DELETE FROM document_lien WHERE lie_source_ent_id = {devis}");
+            (statut, corps) = await EnvoyerAsync(admin, Profils.Admin, HttpMethod.Delete, $"/api/documents/{devis}");
+            Assert.True(statut == 204, $"HTTP {statut} {corps}");
+            Assert.Equal("TERMINE", await Etat());
+            Assert.Equal(admin, await ScalaireAsync<string>("SELECT nhi_par FROM crm_note_historique WHERE nhi_not_id = @n AND nhi_quoi = @q",
+                ("n", note), ("q", HistoriqueNote.Suppression)));
+        }
+        finally
+        {
+            await ExecuterAsync($"DELETE FROM crm_note WHERE not_id = {note}");
+        }
+    }
 }

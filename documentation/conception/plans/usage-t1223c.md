@@ -20,7 +20,7 @@
 | 8 | Validation des pièces d'avancement : fenêtre de contrôle ; statut annoncé | cœur (client) | 3, 7 | FAIT (23/12/2026) |
 | 9 | Règlements : retenue non exigible, libellés, dates | cœur (client) | — | FAIT (23/12/2026) |
 | 10 | Demande de validation : service et valideur du demandeur | cœur (client) | — | FAIT (23/12/2026) |
-| 11 | Suppression d'un brouillon et clôture de ses demandes | cœur | — | À FAIRE |
+| 11 | Suppression d'un brouillon et clôture de ses demandes | cœur | — | FAIT (23/12/2026) |
 | 12 | Marge nette : pièces collées, barre sous la grille, décimal | cœur (client) | — | À FAIRE |
 | 13 | Unités : conversion absente signalée, libellé en infobulle | cœur (client) | — | À FAIRE |
 | 14 | Tâches closes hors de « À traiter » ; widget « Mes tâches » | cœur | 5, 11 | À FAIRE |
@@ -246,7 +246,8 @@ n'expose pas le reste dû.
 - **Jeux de tests** : brouillon supprimé par l'administrateur → tâche de validation TERMINE ; pièce transformée → refus ;
   bouton absent sans SUPPRIMER.
 - **Critère de fin** : `npm test` et `dotnet test LogiBTP.slnx` verts.
-- **Statut** : À FAIRE.
+- **Statut** : FAIT (23/12/2026). Écart : point d'accroche `ApresSuppressionAsync` ajouté au module Document (la clôture
+  doit suivre les refus, dans la transaction) ; demande gardée tant qu'un autre indice en vigueur attend sa validation.
 
 ## Lot 12 : marge nette, pièces collées, barre sous la grille, décimal (cœur, client)
 

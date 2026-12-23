@@ -592,6 +592,32 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
                           WHERE l.nli_not_id = n.not_id AND l.nli_type_element = 'document' AND d.ent_id = {entId})
             """, ct);
 
+    /// <summary>
+    /// Demandes de validation d'une pièce supprimée (campagne T1223c, lot 11, Q11) : closes comme à la validation, avec une
+    /// ligne d'historique « pièce supprimée par … ». Les liens visent le groupe d'indices : la demande reste ouverte tant
+    /// qu'un autre indice du groupe, encore en vigueur, attend sa validation. Dans la transaction de la suppression.
+    /// </summary>
+    public static async Task<int> CloreDemandesPieceSupprimeeAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long groupe, string piece, string par, CancellationToken ct) =>
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            WITH closes AS (
+                UPDATE crm_note n SET not_etat = {LogiBTP.Crm.EtatNote.Termine}, not_maj_par = {par}, not_maj_le = now()
+                FROM crm_type_note t
+                WHERE f_module_actif('crm') AND t.tno_id = n.not_tno_id AND t.tno_code = {TypesNote.Validation}
+                  AND n.not_etat <> ALL({LogiBTP.Crm.ReglesNote.EtatsClos})
+                  AND EXISTS (SELECT 1 FROM crm_note_lien l WHERE l.nli_not_id = n.not_id AND l.nli_type_element = 'document' AND l.nli_id_element = {groupe.ToString()})
+                  AND NOT EXISTS (SELECT 1 FROM document d JOIN statut_document s ON s.std_id = d.ent_std_id
+                                  WHERE COALESCE(d.ent_groupe_id, d.ent_id) = {groupe} AND NOT d.ent_verrouille AND s.std_code NOT IN ('ANNULE', 'REMPLACE'))
+                RETURNING n.not_id)
+            INSERT INTO crm_note_historique (nhi_not_id, nhi_quoi, nhi_avant, nhi_par)
+            SELECT not_id, {HistoriqueNote.Suppression}, {piece}, {par} FROM closes
+            """, ct);
+
+    public override async Task ApresSuppressionAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp document, Utilisateur u, CancellationToken ct)
+    {
+        var type = await db.TypesDocument.AsNoTracking().FirstOrDefaultAsync(t => t.TydId == document.EntTydId, ct);
+        await CloreDemandesPieceSupprimeeAsync(db, document.EntGroupeId ?? document.EntId, $"{type?.TydLibelle} {document.EntNumero ?? document.EntId.ToString()}".Trim(), u.Code, ct);
+    }
+
     /// <summary>Longueur des colonnes d'origine de l'historique (db/309).</summary>
     private const int LongueurOrigine = 100;
 

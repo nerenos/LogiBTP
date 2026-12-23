@@ -1,5 +1,5 @@
 import { texte, texteHtml, icone, iconeHtml, textesParCode } from '@logibtp/socle/dictionnaire';
-import { urlFiche, SUJET_FENETRE } from '../codes.js';
+import { urlFiche, SUJET_FENETRE, HISTORIQUE_NOTE } from '../codes.js';
 import { PageBase } from '@logibtp/navigation';
 import { echapper, creerCombo, htmlSur, confirmer, formatDateHeure } from '@logibtp/socle/ui';
 import { ExplorateurGed } from '@logibtp/ged/ui';
@@ -8,7 +8,7 @@ import { api } from '../api.js';
 import { choisirRattachement } from '../structure/selection.js';
 import { contexteCrm, individusCrm, saisieDepuisAdresse, saisieDeNote, versChampDate, depuisChampDate, zoneRiche, lienElement, pastilleEtat, iconeNature, libelleEtat, pastilleRappel, libelleRappel, RESPONSABLE_DU_SERVICE } from '../crm/crm.js';
 
-const QUOI = textesParCode('crm_btp.historique', ['CREATION', 'ETAT', 'RESPONSABLE', 'SERVICE', 'ECHEANCE']);
+const QUOI = textesParCode('crm_btp.historique', ['CREATION', 'ETAT', 'RESPONSABLE', 'SERVICE', 'ECHEANCE', HISTORIQUE_NOTE.SUPPRESSION]);
 const STRUCTURE = { projet: 'projets', affaire: 'affaires', chantier: 'chantiers', marche: 'marches' };
 
 /**
@@ -102,7 +102,7 @@ export class PageNoteCrm extends PageBase {
           ${d ? `<h2>${texteHtml('crm_btp.note.pieces')}</h2><div data-pieces class="crm-pieces"></div>` : `<p class="aide">${texteHtml('crm_btp.note.pieces_apres')}</p>`}
           ${d ? `<h2>${texteHtml('crm_btp.commun.historique')}</h2><ul class="crm-historique">${d.historique.map((h) => `<li><span class="aide">${echapper(formatDateHeure(h.le))} · ${echapper(h.par ?? '')}</span>
             ${echapper(QUOI[h.quoi] ?? h.quoi)} ${h.quoi === 'ETAT' || h.quoi === 'CREATION' ? `${h.avant ? `${echapper(libelleEtat(h.avant))} ${iconeHtml('crm_btp_vers')} ` : ''}${echapper(libelleEtat(h.apres ?? ''))}`
-              : h.quoi === 'ECHEANCE' ? `${echapper(formatDateHeure(h.avant))} ${iconeHtml('crm_btp_vers')} ${echapper(formatDateHeure(h.apres))}` : `${echapper(h.avant ?? icone('crm_btp_aucun'))} ${iconeHtml('crm_btp_vers')} ${echapper(h.apres ?? icone('crm_btp_aucun'))}`}</li>`).join('')}</ul>` : ''}
+              : h.quoi === HISTORIQUE_NOTE.SUPPRESSION ? echapper(h.avant ?? '') : h.quoi === 'ECHEANCE' ? `${echapper(formatDateHeure(h.avant))} ${iconeHtml('crm_btp_vers')} ${echapper(formatDateHeure(h.apres))}` : `${echapper(h.avant ?? icone('crm_btp_aucun'))} ${iconeHtml('crm_btp_vers')} ${echapper(h.apres ?? icone('crm_btp_aucun'))}`}</li>`).join('')}</ul>` : ''}
           ${d?.consultations?.length ? `<h2>${texteHtml('crm_btp.note.consultations')}</h2><ul class="crm-historique">${d.consultations.map((c) => `<li>${echapper(c.par)} <span class="aide">${echapper(formatDateHeure(c.le))} · ${c.motif === 'PRIVEE' ? texteHtml('crm_btp.note.masquage_leve') : texteHtml('crm_btp.note.lecture_rgpd')}</span></li>`).join('')}</ul>` : ''}
         </aside>
       </div></div>`;

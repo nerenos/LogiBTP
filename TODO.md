@@ -290,6 +290,8 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
 
 ### Campagne d'usage T1223c ([plan](documentation/conception/plans/usage-t1223c.md)) : restes
 
+- [ ] Suppression d'un brouillon (lot 11) : dans la liste, le bouton suit SUPPRIMER sur un type au moins (le module Liste
+  ne sait pas le masquer par ligne) ; le droit du type est refusé par le serveur.
 - [ ] Règlements (lot 9, Q9) : colonne « Reste dû TTC » dans la liste des factures (la vue des listes ne l'expose pas,
   script SQL nécessaire), à traiter avec le solde client (T1223a, Q26 (3)).
 - Grille (lot 1, rejoué dans Chromium sur la grille seule, pas dans l'application) : la perte d'un libellé de Titre par

@@ -114,6 +114,7 @@ const gabarit = () => `
         <button role="menuitem" class="mo-ligne" data-action="precharger" title="${texteHtml('document_btp.page.actions.precharger_aide')}" hidden>${texteHtml('document_btp.page.actions.precharger', { icone: icone('document_btp_precharger') })}</button>
         <button role="menuitem" class="mo-ligne" data-action="maj-bibliotheque" title="${texteHtml('document_btp.page.actions.maj_bibliotheque_aide')}" hidden>${texteHtml('document_btp.page.actions.maj_bibliotheque', { icone: icone('document_btp_maj_bibliotheque') })}</button>
         <button role="menuitem" class="mo-ligne" data-action="sources" title="${texteHtml('document_btp.page.actions.sources_aide')}" hidden>${texteHtml('document_btp.page.actions.sources', { icone: icone('ajouter') })}</button>
+        <button role="menuitem" class="mo-ligne danger" data-action="supprimer" title="${texteHtml('document_btp.page.actions.supprimer_aide')}" hidden>${iconeHtml('supprimer')} ${texteHtml('document_btp.page.actions.supprimer')}</button>
         </div>
       </span>
       <button data-action="agent" class="bouton-icone" hidden title="${texteHtml('mcp.demande.bouton_aide')}" aria-label="${texteHtml('mcp.demande.bouton')}">${iconeHtml('mcp_agent')}</button>
@@ -279,6 +280,7 @@ export class PageDocument extends PageBase {
         if (motif?.trim()) this.etapeCycle((id) => api.rejeter(id, motif.trim()), texte('document_btp.page.cycle.rejete'));
       },
       sources: () => this.ajouterSources(),
+      supprimer: () => this.supprimerPiece(),
       precharger: () => this.prechargerSituation(),
       consultation: () => this.lotConsultation(),
       'sous-traiter': () => this.sousTraiter(),
@@ -769,6 +771,8 @@ export class PageDocument extends PageBase {
     const droits = ed.definition.droits ?? [];
     this.$('[data-action="devalider"]').hidden = !doc.ent_verrouille || !enCours || !(droits.includes('DEVALIDER') || droits.includes('FORCER'));
     // Changement de numéro : droit de déverrouillage (administrateur), et FORCER en numérotation continue (contrôlés par le serveur).
+    // Brouillon enregistré (T1223c, lot 11, Q11) : « Supprimer » à qui en a le droit sur le type ; le serveur garde ses refus.
+    this.$('[data-action="supprimer"]').hidden = !this.peutSupprimer();
     this.$('[data-action="numero"]').hidden = !modifiable || !this.app.estAdmin() || Boolean(this.importEnCours)
       || (ed.definition.type?.tyd_numerotation_continue && !droits.includes('FORCER'));
     this.$('[data-action="transformer"]').disabled = !(ed.definition.transformations?.length) || Boolean(this.importEnCours);
@@ -1569,6 +1573,34 @@ export class PageDocument extends PageBase {
     } catch (e) {
       this.app.message(texte('document_btp.page.restes_indisponibles', { message: e.message }), 'avertissement');
     }
+  }
+
+  /** Brouillon enregistré et modifiable, droit SUPPRIMER sur le type. */
+  peutSupprimer() {
+    const { definition, saisie } = this.editeur;
+    return Boolean(this.pieceModifiable) && saisie.document.ent_id > 0 && (definition.droits ?? []).includes(ACTION_DROIT.SUPPRIMER);
+  }
+
+  /**
+   * Supprime le brouillon affiché après confirmation (la saisie non enregistrée part avec lui), puis ferme la page. Refus
+   * du serveur (pièce transformée, verrouillée…) : l'erreur remonte, la page reste.
+   */
+  async supprimerPiece() {
+    const ed = this.editeur;
+    const d = ed.saisie.document;
+    // Bouton masqué, mais raccourci ou menu en cache possibles.
+    if (!this.peutSupprimer()) return;
+    if (this.app.apiPerdue) { this.app.message(texte('document_btp.page.suppression.hors_ligne'), 'avertissement'); return; }
+    const piece = `${ed.definition.type?.tyd_libelle ?? ''} ${d.ent_numero ?? ''}`.trim();
+    if (!await confirmer(texte('document_btp.page.suppression.confirmer', { piece }))) return;
+    await api.supprimerDocument(d.ent_id);
+    // Plus rien à garder : ni saisie sur ce poste, ni avertissement de modifications en quittant.
+    await retirerAttente(this.app.utilisateur(), d.ent_id).catch(() => {});
+    this.attente = null;
+    this.marque = ed.magasin.pile.at(-1);
+    this.app.publier(SUJET_FENETRE.ENREGISTRE, { type: ed.definition.type?.tyd_code, ids: [d.ent_id] });
+    this.app.message(texte('document_btp.page.suppression.faite', { piece }), 'succes');
+    await this.app.fermerPage('/liste/documents');
   }
 
   /**

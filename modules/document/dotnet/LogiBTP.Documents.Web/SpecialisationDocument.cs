@@ -123,6 +123,13 @@ public class SpecialisationDocument<TDoc, TLigne, TComplet>
     public virtual Task AvantSuppressionAsync(DocumentDbContext<TDoc, TLigne> db, TDoc document, Utilisateur u, CancellationToken ct) =>
         Task.CompletedTask;
 
+    /// <summary>
+    /// Après la suppression d'un document, dans sa transaction (les contrôles sont passés) : le cœur clôt ce qui n'a plus
+    /// d'objet. <paramref name="document"/> est l'entité supprimée. Par défaut : rien.
+    /// </summary>
+    public virtual Task ApresSuppressionAsync(DocumentDbContext<TDoc, TLigne> db, TDoc document, Utilisateur u, CancellationToken ct) =>
+        Task.CompletedTask;
+
     /// <summary>Après l'enregistrement de la validation, dans sa transaction (suivi d'un marché…).</summary>
     public virtual Task ApresValidationAsync(DocumentDbContext<TDoc, TLigne> db, long entId, TypeDocument type, CancellationToken ct) =>
         Task.CompletedTask;

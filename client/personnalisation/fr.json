@@ -1004,6 +1004,8 @@
       "actions": {
         "valider_aide": "Valider et bloquer le document",
         "valider": "Valider",
+        "supprimer_aide": "Supprimer définitivement ce brouillon ; ses demandes de validation sont closes",
+        "supprimer": "Supprimer",
         "demander_validation_aide": "Créer une tâche du CRM, à prendre par le service qui valide (elle s'ouvre préremplie, rien n'est créé avant de l'enregistrer)",
         "demander_validation": "{{icone}} Demander la validation",
         "envoyer_aide": "Envoyer le document approuvé (validation de l'entreprise)",
@@ -1236,6 +1238,11 @@
         "sans_droit": "Vous n'avez pas le droit de valider ce type de document",
         "apres_refus": "{{refus}}. Préparer la demande de validation ?",
         "demander": "Demander la validation"
+      },
+      "suppression": {
+        "confirmer": "Supprimer définitivement ce brouillon ({{piece}}) ?",
+        "faite": "Document supprimé : {{piece}}",
+        "hors_ligne": "Serveur injoignable : la suppression sera possible à son retour"
       },
       "transformer_brouillon": {
         "valider": "Seul un document validé peut être transformé : validez-le d'abord",
@@ -1635,7 +1642,8 @@
       "ETAT": "État",
       "RESPONSABLE": "Responsable",
       "SERVICE": "Service",
-      "ECHEANCE": "Échéance"
+      "ECHEANCE": "Échéance",
+      "SUPPRESSION": "Pièce supprimée :"
     },
     "commun": {
       "enregistrer_titre": "Enregistrer (Ctrl+S)",
