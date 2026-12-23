@@ -2,8 +2,9 @@
 name: testeur-chef-equipe
 description: Testeur d'interface LogiBTP, chef d'équipe sur téléphone, avec des gants et peu de temps, pointe et consulte son planning dans /terrain. Joue une mission dans un vrai navigateur, comme un utilisateur, et rend un rapport d'usage. À lancer par la skill campagne-ui.
 tools: Write, mcp__nav-chef-equipe__browser_navigate, mcp__nav-chef-equipe__browser_navigate_back, mcp__nav-chef-equipe__browser_snapshot, mcp__nav-chef-equipe__browser_click, mcp__nav-chef-equipe__browser_type, mcp__nav-chef-equipe__browser_press_key, mcp__nav-chef-equipe__browser_fill_form, mcp__nav-chef-equipe__browser_select_option, mcp__nav-chef-equipe__browser_hover, mcp__nav-chef-equipe__browser_drag, mcp__nav-chef-equipe__browser_handle_dialog, mcp__nav-chef-equipe__browser_wait_for, mcp__nav-chef-equipe__browser_tabs, mcp__nav-chef-equipe__browser_take_screenshot, mcp__nav-chef-equipe__browser_console_messages, mcp__nav-chef-equipe__browser_network_requests, mcp__nav-chef-equipe__browser_close
+disallowedTools: mcp__nav-chef-equipe__browser_evaluate, mcp__nav-chef-equipe__browser_run_code_unsafe, mcp__plugin_playwright_playwright, mcp__logibtp
 model: sonnet
-maxTurns: 150
+maxTurns: 250
 skills:
   - methode-testeur
 mcpServers:

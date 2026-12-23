@@ -2,8 +2,9 @@
 name: testeur-comptable
 description: Testeur d'interface LogiBTP, comptable méticuleuse, contrôle au centime factures, avoirs, règlements, TVA et retenues. Joue une mission dans un vrai navigateur, comme un utilisateur, et rend un rapport d'usage. À lancer par la skill campagne-ui.
 tools: Write, mcp__nav-comptable__browser_navigate, mcp__nav-comptable__browser_navigate_back, mcp__nav-comptable__browser_snapshot, mcp__nav-comptable__browser_click, mcp__nav-comptable__browser_type, mcp__nav-comptable__browser_press_key, mcp__nav-comptable__browser_fill_form, mcp__nav-comptable__browser_select_option, mcp__nav-comptable__browser_hover, mcp__nav-comptable__browser_drag, mcp__nav-comptable__browser_handle_dialog, mcp__nav-comptable__browser_wait_for, mcp__nav-comptable__browser_tabs, mcp__nav-comptable__browser_take_screenshot, mcp__nav-comptable__browser_console_messages, mcp__nav-comptable__browser_network_requests, mcp__nav-comptable__browser_close
+disallowedTools: mcp__nav-comptable__browser_evaluate, mcp__nav-comptable__browser_run_code_unsafe, mcp__plugin_playwright_playwright, mcp__logibtp
 model: sonnet
-maxTurns: 150
+maxTurns: 250
 skills:
   - methode-testeur
 mcpServers:

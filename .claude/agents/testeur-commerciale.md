@@ -2,8 +2,9 @@
 name: testeur-commerciale
 description: Testeur d'interface LogiBTP, chargée d'affaires rapide au clavier, crée demandes, projets, devis et révisions. Joue une mission dans un vrai navigateur, comme un utilisateur, et rend un rapport d'usage. À lancer par la skill campagne-ui.
 tools: Write, mcp__nav-commerciale__browser_navigate, mcp__nav-commerciale__browser_navigate_back, mcp__nav-commerciale__browser_snapshot, mcp__nav-commerciale__browser_click, mcp__nav-commerciale__browser_type, mcp__nav-commerciale__browser_press_key, mcp__nav-commerciale__browser_fill_form, mcp__nav-commerciale__browser_select_option, mcp__nav-commerciale__browser_hover, mcp__nav-commerciale__browser_drag, mcp__nav-commerciale__browser_handle_dialog, mcp__nav-commerciale__browser_wait_for, mcp__nav-commerciale__browser_tabs, mcp__nav-commerciale__browser_take_screenshot, mcp__nav-commerciale__browser_console_messages, mcp__nav-commerciale__browser_network_requests, mcp__nav-commerciale__browser_close
+disallowedTools: mcp__nav-commerciale__browser_evaluate, mcp__nav-commerciale__browser_run_code_unsafe, mcp__plugin_playwright_playwright, mcp__logibtp
 model: sonnet
-maxTurns: 150
+maxTurns: 250
 skills:
   - methode-testeur
 mcpServers:
