@@ -14,7 +14,7 @@
 | 2 | Actions accordées hors profil (point d'accroche des droits d'un type) | `modules/document` | — | FAIT (23/12/2026) |
 | 3 | Situation : déjà facturé et reste au net HT (règle répliquée) | `modules/document` | — | FAIT (23/12/2026) |
 | 4 | Libellés du cycle par famille (« Validé par le tiers ») | `modules/document` | 3 | FAIT (23/12/2026) |
-| 5 | Notifications d'un élément marquées traitées | `modules/notification` | — | À FAIRE |
+| 5 | Notifications d'un élément marquées traitées | `modules/notification` | — | FAIT (23/12/2026) |
 | 6 | Magasinier : pièces de stock et bon de réception | cœur (serveur) | 2 | À FAIRE |
 | 7 | Retenue de garantie : TTC net, visible en brouillon | cœur (serveur) | — | À FAIRE |
 | 8 | Validation des pièces d'avancement : fenêtre de contrôle ; statut annoncé | cœur (client) | 3, 7 | À FAIRE |
@@ -130,7 +130,7 @@ n'expose pas le reste dû.
 - **Jeux de tests** : deux destinataires notifiés pour une note, marquage par élément → plus rien dans « À traiter » ;
   autre élément intact.
 - **Critère de fin** : `dotnet test LogiBTP.slnx` vert.
-- **Statut** : À FAIRE.
+- **Statut** : FAIT (23/12/2026).
 
 ## Lot 6 : magasinier, pièces de stock et bon de réception (cœur, serveur)
 

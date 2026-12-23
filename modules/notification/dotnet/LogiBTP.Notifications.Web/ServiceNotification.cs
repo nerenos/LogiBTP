@@ -175,6 +175,18 @@ public sealed class ServiceNotification(NotificationDbContext db, IEnumerable<IS
         return await CompteurAsync(u, ct);
     }
 
+    /// <summary>
+    /// L'élément n'attend plus rien (demande close…) : marque traitées (donc lues) les notifications encore à traiter qui le
+    /// désignent, pour tous les destinataires ; renvoie leur nombre. Appel interne de l'application : aucune route, le droit
+    /// sur l'élément est vérifié par l'appelant.
+    /// </summary>
+    public Task<int> MarquerElementTraiteAsync(string module, string typeElement, string idElement, CancellationToken ct)
+    {
+        var maintenant = DateTimeOffset.UtcNow;
+        return db.Notifications.Where(n => n.NtfModule == module && n.NtfTypeElement == typeElement && n.NtfIdElement == idElement && n.NtfTraiteeLe == null)
+            .ExecuteUpdateAsync(x => x.SetProperty(n => n.NtfTraiteeLe, maintenant).SetProperty(n => n.NtfLueLe, n => n.NtfLueLe ?? maintenant), ct);
+    }
+
     /// <summary>Types connus (sources déclarées) et préférences de l'utilisateur (défaut : écran oui, courriel non).</summary>
     public async Task<object> PreferencesAsync(Utilisateur u, CancellationToken ct)
     {
