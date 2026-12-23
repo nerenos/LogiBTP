@@ -2,7 +2,7 @@ import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire'
 import { PageBase } from '@logibtp/navigation';
 import { echapper, creerCombo, confirmer } from '@logibtp/socle/ui';
 import { api } from '../api.js';
-import { individusSociete } from '../panneaux-btp.js';
+import { individusStructure } from '../panneaux-btp.js';
 
 /** Natures de service (db/193 : srv_nature). */
 export const NATURES_SERVICE = ['PRODUCTION', 'ETUDE', 'LOGISTIQUE', 'ADMINISTRATIF']
@@ -26,7 +26,7 @@ export class PageParametresServices extends PageBase {
     this.admin = app.estAdmin();
     this.services = await api.services();
     const { annuaire } = await app.services();
-    this.individus = await individusSociete(annuaire);
+    this.individus = await individusStructure(annuaire);
     this.rendreServices();
   }
 

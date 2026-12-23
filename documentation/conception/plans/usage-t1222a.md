@@ -13,7 +13,7 @@
 | 3 | Notification des notes à prendre | cœur (serveur) | — | FAIT (23/12/2026) |
 | 4 | Accueil et page document sans 403, widget « À prendre » | cœur (client) | — | FAIT (23/12/2026) |
 | 5 | Salarié sans agence rattaché à la société de base | cœur (serveur, SQL) | — | FAIT (23/12/2026) |
-| 6 | Individus de la structure dans tous les choix | cœur (client) | — | À FAIRE |
+| 6 | Individus de la structure dans tous les choix | cœur (client) | — | FAIT (23/12/2026) |
 | 7 | Client du document différent de celui du marché ou du chantier | cœur (règle répliquée) | — | À FAIRE |
 | 8 | Entête : coordonnées du nouveau tiers, champ Tiers en combo | cœur (client) | 1 | À FAIRE |
 | 9 | Marge nette du document : règle répliquée | cœur (règle répliquée) | — | À FAIRE |
@@ -143,7 +143,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
   rattachement à la société ; agence renseignée ensuite → le même, déplacé ; deux rattachements au départ → pas d'erreur ;
   script joué deux fois → même nombre de lignes.
 
-## Lot 6 : individus de la structure dans tous les choix (cœur, client) : À FAIRE
+## Lot 6 : individus de la structure dans tous les choix (cœur, client) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `client/src/app/panneaux-btp.js` (`individusStructure` `:69`, `redacteurs` `:355`),

@@ -5,7 +5,7 @@ import { aujourdhui } from '@logibtp/socle';
 import { echapper, formatNombre, confirmer } from '@logibtp/socle/ui';
 import { api } from '../api.js';
 import { VERSION_MOTEUR } from '../../calcul/index.js';
-import { individusSociete } from '../panneaux-btp.js';
+import { individusStructure } from '../panneaux-btp.js';
 import { lireImport, retirerImport } from './depot-import.js';
 import { formatImport } from './formats.js';
 import { saisieDevisImporte, ecartsImport } from './devis-importe.js';
@@ -24,7 +24,7 @@ export async function ouvrirImport(page, jeton) {
   const devis = await format.lire(await entree.fichier.arrayBuffer());
   const type = page.types.find((t) => t.tyd_code === format.type);
   const definition = await api.definition(format.type);
-  const redacteurs = page.servicesAnnuaire ? await individusSociete(page.servicesAnnuaire) : [];
+  const redacteurs = page.servicesAnnuaire ? await individusStructure(page.servicesAnnuaire) : [];
   const saisie = saisieDevisImporte(devis, { definition, natures: page.natures, redacteurs });
   const brouillon = definition.statuts?.find((s) => s.std_code === STATUT_DOCUMENT.BROUILLON) ?? definition.statuts?.[0];
   const document = {

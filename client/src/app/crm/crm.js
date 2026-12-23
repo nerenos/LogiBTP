@@ -3,10 +3,11 @@ import { echapper, htmlSur, formatDateHeure } from '@logibtp/socle/ui';
 import { NATURES_NOTE, ETATS_NOTE, ETATS_CLOS, NATURE_NOTE, ETAT_NOTE } from '@logibtp/crm';
 import { lireMail } from '@logibtp/ged';
 import { api } from '../api.js';
-import { individusSociete } from '../panneaux-btp.js';
+import { lireIndividusStructure } from '../panneaux-btp.js';
+import { SUJET_FENETRE, TYPE_FICHE } from '../codes.js';
 
 // Outils communs des écrans du CRM (module CRM, ANALYSE-MODULE-CRM.md) : contexte de l'utilisateur, individus de notre
-// société, libellés, échéances, saisie d'une note, courriel déposé, zone de texte mis en forme.
+// structure, libellés, échéances, saisie d'une note, courriel déposé, zone de texte mis en forme.
 
 /** Contexte de l'utilisateur (individu, services, droits, types), lu une fois par fenêtre. */
 export function contexteCrm(app) {
@@ -14,9 +15,16 @@ export function contexteCrm(app) {
   return app.contexteCrm;
 }
 
-/** Individus de notre société (responsables, destinataires) pour les combos, lus une fois par fenêtre. */
+/** Fiches dont l'enregistrement change la liste des individus de la structure. */
+const FICHES_INDIVIDUS = [TYPE_FICHE.SALARIE, TYPE_FICHE.INDIVIDU];
+
+/**
+ * Individus de notre structure (responsables, destinataires) pour les combos, lus une fois par fenêtre ; relus après
+ * l'enregistrement d'un salarié ou d'un individu (dans cette fenêtre ou une autre). Un échec n'est pas gardé.
+ */
 export async function individusCrm(app) {
-  app.individusCrm ??= app.services().then((s) => individusSociete(s.annuaire));
+  app.suiviIndividusCrm ??= app.abonner(SUJET_FENETRE.ENREGISTRE, (e) => { if (FICHES_INDIVIDUS.includes(e?.type)) app.individusCrm = null; });
+  app.individusCrm ??= app.services().then((s) => lireIndividusStructure(s.annuaire)).catch(() => { app.individusCrm = null; return []; });
   return app.individusCrm;
 }
 

@@ -16,7 +16,7 @@ import { envoyerDocument, SUJET_ATTENTE } from '../hors-ligne/synchro.js';
 import { appliquerReponse } from '../documents/reponse.js';
 import { sousTraiter } from '../sous-traitance/sous-traiter.js';
 import { EditeurDevisBtp, DictionnaireBtp } from '../editeur-btp.js';
-import { PanneauxBtp, individusSociete } from '../panneaux-btp.js';
+import { PanneauxBtp, individusStructure } from '../panneaux-btp.js';
 import { AnalyseCoefficients } from '../analyse-coefs.js';
 import { messagesFrais } from '../frais-annexes.js';
 import { EnvoiBibliotheque } from '../bibliotheque/envoi.js';
@@ -507,7 +507,7 @@ export class PageDocument extends PageBase {
       choisirTexte: () => this.appel?.choisir('', { type: 'TEXTE' }),
       annuaire: this.servicesAnnuaire, intervenants: (type, id) => this.servicesStructure.intervenants(type, id),
       // Ordres (famille E, module Exécution actif) : panneau Exécution de l'entête, répartition du détail.
-      execution: this.app.moduleActif(MODULE_FACULTATIF.EXECUTION) ? { app: this.app, individus: () => individusSociete(this.servicesAnnuaire) } : null,
+      execution: this.app.moduleActif(MODULE_FACULTATIF.EXECUTION) ? { app: this.app, individus: () => individusStructure(this.servicesAnnuaire) } : null,
       // Pièces qui mouvementent le stock (module Stock actif) : lieux d'origine et de destination.
       stock: this.app.moduleActif(MODULE_FACULTATIF.STOCK) ? { lieux: () => api.stock.lieux() } : null,
       emissionFe: this.emissionFe,

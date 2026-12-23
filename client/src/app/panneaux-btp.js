@@ -24,22 +24,6 @@ import {
   bilanTranche, partsLigne, dansPortee, cleLigne, ecrireCle, figerVentilation, repartirReste, remplacerCles,
 } from './frais-annexes.js';
 
-/** Individus actifs rattachés à notre société (annuaire) : rédacteurs proposés, [{ valeur (ind_id), libelle, detail }]. */
-export async function individusSociete(annuaire) {
-  const societe = await annuaire.societeBase().catch(() => null);
-  if (!societe) return [];
-  // Toutes les pages de rattachements (200 au plus par page).
-  const lignes = [];
-  for (let page = 1; page <= 50; page++) {
-    const r = await annuaire.pageRattachements(TYPE_FICHE.PERSONNE, societe.id, { page, taille: 200 }).catch(() => ({ lignes: [], total: 0 }));
-    lignes.push(...r.lignes);
-    if (!r.lignes.length || lignes.length >= (r.total ?? 0)) break;
-  }
-  const vus = new Set();
-  return lignes.filter((x) => x.actif !== false && !vus.has(x.ind_id) && vus.add(x.ind_id))
-    .map((x) => ({ valeur: x.ind_id, libelle: x.individu, detail: x.fonction ?? '' }));
-}
-
 /**
  * Lieux de stock de l'entête par type de pièce (module Stock, § 4) : colonne → libellé ; une réception ou un retour
  * fournisseur porte le dépôt en destination, une livraison ou un retour client en origine.
@@ -62,12 +46,37 @@ function lieuxStock(spec) {
 const DATE_PREVUE_STOCK = { S_RESERVATION: 'ent_date_besoin', A_COMMANDE: 'ent_date_livraison' };
 /** Types qui reçoivent un accusé de réception de commande (↔ Structure.TypesArc). */
 
+/** Repli : individus actifs rattachés à la seule société de base (annuaire) ; une lecture en échec est rejetée. */
+async function individusSociete(annuaire) {
+  const societe = await annuaire.societeBase();
+  if (!societe) return [];
+  // Toutes les pages de rattachements (200 au plus par page).
+  const lignes = [];
+  for (let page = 1; page <= 50; page++) {
+    const r = await annuaire.pageRattachements(TYPE_FICHE.PERSONNE, societe.id, { page, taille: 200 });
+    lignes.push(...r.lignes);
+    if (!r.lignes.length || lignes.length >= (r.total ?? 0)) break;
+  }
+  const vus = new Set();
+  return lignes.filter((x) => x.actif !== false && !vus.has(x.ind_id) && vus.add(x.ind_id))
+    .map((x) => ({ valeur: x.ind_id, libelle: x.individu, detail: x.fonction ?? '' }));
+}
+
 /**
- * Individus de notre structure, agences comprises (conducteur de travaux des chantiers) : lus par le serveur
- * (`GET /api/structure/individus`) ; en repli, rattachements de notre société dans l'annuaire.
+ * Individus actifs de notre structure, agences comprises, [{ valeur (ind_id), libelle, detail }] triés par libellé : lus
+ * par le serveur (`GET /api/structure/individus`) ; en repli, rattachements de notre société dans l'annuaire. Rejette
+ * si les deux lectures échouent (à préférer pour une liste gardée en cache).
  */
+export async function lireIndividusStructure(annuaire) {
+  let liste;
+  try { liste = await api.individusStructure(); } catch { liste = await individusSociete(annuaire); }
+  // Le serveur trie par code de caractère (« É » après « Z ») : tri repris selon le français.
+  return [...liste].sort((a, b) => String(a.libelle).localeCompare(String(b.libelle), 'fr'));
+}
+
+/** Comme `lireIndividusStructure`, liste vide si les lectures échouent. */
 export async function individusStructure(annuaire) {
-  try { return await api.individusStructure(); } catch { return individusSociete(annuaire); }
+  return lireIndividusStructure(annuaire).catch(() => []);
 }
 
 
@@ -350,9 +359,9 @@ export class PanneauxBtp extends PanneauxDocument {
       ${texteHtml('document_btp.panneaux.fe_differe')}</label>`];
   }
 
-  /** Individus de notre société (annuaire), proposés comme rédacteurs : [{ valeur, libelle, detail }]. */
+  /** Individus de notre structure, proposés comme rédacteurs : [{ valeur, libelle, detail }]. */
   async redacteurs() {
-    this.listeRedacteurs ??= individusSociete(this.annuaire);
+    this.listeRedacteurs ??= individusStructure(this.annuaire);
     return this.listeRedacteurs;
   }
 
