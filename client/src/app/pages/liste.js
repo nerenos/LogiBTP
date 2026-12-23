@@ -176,12 +176,22 @@ export function refusExplique(fournisseur) {
   });
 }
 
+/** Nœud de droits des pages de liste. */
+const NOEUD_LISTES = 'listes';
+
 export class PageListe extends PageBase {
   static conserver = true;
   icone = icone('pages_btp_liste');
 
   async ouvrir() {
     const app = this.app;
+    // Sans le droit « listes » (T1223c, M15) : message seul, aucune lecture (le serveur répondrait 403).
+    if (app.acces?.(NOEUD_LISTES) === false) {
+      this.titre = texte('pages_btp.liste.titre');
+      this.conteneur.innerHTML = `<div class="page-liste"><p class="aide">${texteHtml('pages_btp.liste.acces_refuse')}</p></div>`;
+      app.majPage();
+      return;
+    }
     this.conteneur.innerHTML = `<div class="page-liste"><div class="page-liste-ressource filtre-rattachement" hidden></div><div class="page-liste-filtre" hidden></div><div class="page-liste-zone"></div></div>`;
     const s = await app.services();
     // Rattachement demandé par l'adresse (raccourcis des fiches projet, affaire, chantier, marché).
@@ -288,7 +298,7 @@ export class PageListe extends PageBase {
     });
   }
 
-  async reprendre() { this.liste.verifier().catch(() => {}); }
+  async reprendre() { this.liste?.verifier().catch(() => {}); }
 
   fermer() {
     this.retirerDepot?.();

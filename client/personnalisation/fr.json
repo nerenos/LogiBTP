@@ -985,6 +985,10 @@
       }
     },
     "page": {
+      "copie_de": {
+        "numero": "Copie de {{numero}}",
+        "sans_numero": "Copie d'une autre pièce"
+      },
       "onglets": {
         "entete_aide": "{{raccourci}} : identité, rattachement, intervenants, coordonnées, textes de l’édition",
         "entete": "Entête",
@@ -1145,6 +1149,7 @@
         }
       },
       "envoi_fe": {
+        "voir_detail": "Voir le détail du contrôle",
         "titre": "Facture électronique",
         "aide": "Émission de la pièce validée vers la plateforme agréée : statut du cycle de vie reçu, sinon état de l'émission (détail dans l'onglet Chronologie)",
         "non_emise": "non émise",
@@ -5678,6 +5683,7 @@
       }
     },
     "application": {
+      "erreur_technique": "Une erreur technique est survenue. Rechargez la page si elle persiste ; le détail est dans la console du navigateur.",
       "injoignable_aide_html": "<p class=\"aide\">L'API LogiBTP ne répond pas. Nouvel essai toutes les 15 secondes : la page se rechargera à son retour.</p><p class=\"aide\">Pour travailler sans serveur, l'application doit avoir été ouverte en ligne sur ce poste, avec une session.</p>",
       "quitter": "Quitter",
       "nouvelle_version": "Nouvelle version de LogiBTP installée : rechargez la page (F5) une fois vos saisies enregistrées",

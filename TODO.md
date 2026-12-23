@@ -320,6 +320,10 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
   ou « Message reçu » à traiter (seules les « à prendre » sont soldées). Widget « Mes tâches » : par défaut pour les comptes
   sans préférences d'accueil enregistrées seulement ; à contrôler à l'écran au lot 19.
 - [ ] Lot 16 : jouer sur la base de test l'outil de nettoyage des anciens dépôts e2e (`E2E_NETTOYER_DEPOTS=1 npx playwright test e2e/nettoyage-depots.spec.ts --project=chromium`) et les scénarios `e2e/stock-*`, `e2e/ordres-*` (non joués : pas d'application lancée).
+- [ ] Lot 18 : colonne « Copie de » de la liste des devis (Q16) et nombre d'écarts bloquants sur « En erreur » dans la liste
+  des factures : la vue des listes n'expose ni `ent_copie_de_id` ni ce nombre (script SQL nécessaire). Le nombre et le
+  lien sont sur la page de la pièce.
+- Lot 18 : entête de copie, liste sans droit et message d'erreur technique à contrôler à l'écran (lot 19).
 
 ## Interface
 

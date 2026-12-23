@@ -27,6 +27,7 @@ import { ROUTES } from './pages/index.js';
 import { CLE_PREFERENCES_NAVIGATION, urlDocument, urlFiche, TYPE_DOCUMENT, TYPE_ELEMENT_FE, SUJET_FENETRE } from './codes.js';
 import { texte, texteHtml, pluriel, icone, iconeHtml, messageErreur } from '@logibtp/socle/dictionnaire';
 import { logoApplication } from '../personnalisation.js';
+import { messageAffiche } from './erreurs.js';
 
 // Application web LogiBTP (cœur) : services partagés par les pages, routeur (navigation classique dans la
 // fenêtre), fenêtres séparées et session (module Navigation), bandeau à menus.
@@ -579,7 +580,7 @@ export class Application {
     const details = e instanceof ErreurApi && Array.isArray(e.details)
       ? e.details.filter((d) => d && typeof d === 'object' && d.message).map((d) => ({ libelle: libelle?.(d) ?? null, message: messageErreur(d.code, d.message, d), aller: aller?.(d) ?? null }))
       : [];
-    notifier({ message: e?.message ?? String(e), details, niveau: 'erreur' });
+    notifier({ message: messageAffiche(e), details, niveau: 'erreur' });
   }
 
   /** Signalement demandé par une autre fenêtre : cadre clignotant et titre alterné. */

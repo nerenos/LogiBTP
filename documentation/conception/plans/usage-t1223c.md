@@ -27,7 +27,7 @@
 | 15 | Terrain : planifié en minutes, horaire, largeur, bouton fixé | cœur (client) | — | FAIT (23/12/2026) |
 | 16 | Magasin : disponible au comptoir, dépôts e2e | cœur | 6 | FAIT (23/12/2026) |
 | 17 | Réception : reste lisible, unités et excédent avant la création | cœur (client) | — | FAIT (23/12/2026) |
-| 18 | Divers interface : liste sans droit, FE en erreur, copie, erreur brute | cœur (client) | 1 | À FAIRE |
+| 18 | Divers interface : liste sans droit, FE en erreur, copie, erreur brute | cœur (client) | 1 | FAIT (23/12/2026) |
 | 19 | e2e, documentation et TODO | cœur, e2e, docs | 1 à 18 | À FAIRE |
 
 **Fichiers partagés** : jouer ces lots l'un après l'autre, pas en parallèle.
@@ -362,7 +362,7 @@ n'expose pas le reste dû.
     texte brut de l'exception.
 - **Jeux de tests** : liste sans droit sans appel réseau ; message générique pour une `DOMException`.
 - **Critère de fin** : `npm test --workspace client` vert.
-- **Statut** : À FAIRE.
+- **Statut** : FAIT (23/12/2026).
 
 ## Lot 19 : e2e, documentation et TODO (cœur, e2e, docs)
 

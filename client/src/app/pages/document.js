@@ -49,6 +49,7 @@ import { PanneauSuivi } from '../crm/panneau-suivi.js';
 import { voisins } from '../suite-liste.js';
 import { afficherChronologieDocument, ongletChronologieVisible, requeteFluxPiece, NOEUD_FE } from '../documents/chronologie-document.js';
 import { rendreCompletudeFe } from '../documents/completude-fe.js';
+import { rendreCopieDe } from '../documents/copie-de.js';
 import { rendreEnvoiFe } from '../documents/envoi-fe.js';
 import { notesLignePrix } from '../documents/aides-lignes.js';
 import { activerDepotFactures, TYPES_DEPOT_FACTURE } from '../facture-electronique/depot-facture.js';
@@ -129,6 +130,7 @@ const gabarit = () => `
   <div class="document-import" hidden></div>
   <div class="document-completude-fe" hidden></div>
   <div class="document-envoi-fe" hidden></div>
+  <div class="document-copie" hidden></div>
   <div class="document-agent" hidden></div>
   <div class="document-zone">
     <section id="vue-entete" class="vue vue-entete" role="tabpanel">
@@ -819,11 +821,21 @@ export class PageDocument extends PageBase {
       zone: this.$('.document-envoi-fe'), moduleActif: this.app.moduleActif(MODULE_FACULTATIF.FACTURE_ELECTRONIQUE),
       peutConsulter: this.app.peut(NOEUD_FE, ACTION_DROIT.CONSULTER), peutModifier: this.app.peut(NOEUD_FE, ACTION_DROIT.MODIFIER),
       types: this.emissionFe?.types, lire: (id) => api.envoiFeDocument(id), emettre: (id) => api.emettreFeDocument(id), confirmer,
+      controler: (id) => api.controleFeDocument(id),
+      // « Voir le détail » d'un échec pour écarts bloquants : bandeau de complétude déplié (T1223c, lot 18).
+      voirControle: () => {
+        const d = this.$('.document-completude-fe details');
+        if (d) { d.open = true; d.scrollIntoView?.({ block: 'nearest' }); }
+      },
       erreur: (x) => this.app.erreur(x),
       // Lot 25 : avoir interne d'une facture rejetée ou refusée (fenêtre du socle), pièces liées ouvertes dans une fenêtre.
       annuler: (id, transmission) => api.annulerFeDocument(id, transmission), dialogue: ouvrirDialogue,
       ouvrir: (id) => this.app.naviguer(urlDocument(id), { nouvelleFenetre: true }),
       apresAnnulation: (r) => this.#apresAvoirInterne(r),
+    });
+    rendreCopieDe(this, {
+      zone: this.$('.document-copie'), lire: (id) => api.document(id),
+      ouvrir: (id, e) => this.app.naviguer(urlDocument(id), { nouvelleFenetre: Boolean(e?.ctrlKey || e?.shiftKey || e?.metaKey) }),
     });
     this.#rendrePastilleAgent();
     this.#rendreBoutonAgent();
