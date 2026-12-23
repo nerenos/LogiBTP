@@ -74,6 +74,15 @@ export function completerJournee(lignes, minutesPrevues, pas = 0) {
 }
 
 /**
+ * Minutes planifiées du jour (campagne T1223a, lot 15, Q16) : somme des heures des tâches ce jour (poids), arrondie à
+ * la minute ; null quand aucune tâche n'a d'heures ou qu'elles égalent l'horaire du calendrier (rien à signaler).
+ */
+export function minutesPlanifiees(taches, minutesHoraire) {
+  const planifiees = Math.round((taches ?? []).reduce((s, t) => s + (Number(t.poids) > 0 ? Number(t.poids) : 0), 0) * 60);
+  return planifiees > 0 && planifiees !== (minutesHoraire ?? 0) ? planifiees : null;
+}
+
+/**
  * Présaisie (T7, lot 7) : une ligne par tâche du jour, les heures du calendrier réparties au prorata des heures planifiées.
  * Tâches : [{ id, cha_id, ent_id, type_mo, chef, membres, poids }] ; rien à proposer sans tâche ou sans heures prévues.
  */

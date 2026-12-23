@@ -15,7 +15,7 @@ import {
  * - 📞 Appel : action à faire avec échéance et rappel à date, listé dans « Mes rappels » (à venir), traité ;
  * - ✉ Courriel : message à la salariée, non lu dans ses « Reçues », lu à l'ouverture, réponse ; l'auteur voit « lu » et
  *   la réponse ;
- * - 🚶 Visite : tâche confiée à la salariée (échéance, rappel avant l'échéance), terminée par elle ;
+ * - 🚶 Visite : tâche confiée à la salariée (échéance, rappel avant l'échéance), notifiée, terminée par elle ;
  * - 👥 Réunion : note privée de la salariée, masquée pour l'administrateur, levée du masquage journalisée ;
  * - 🔁 Relance : tâche à prendre par le service, prise par la salariée depuis « À prendre » (En cours, responsable).
  * Objets uniques par passage, notes jamais supprimées.
@@ -121,11 +121,21 @@ test.describe.serial('CRM : notes par type', { tag: TAG_API }, () => {
     await ajouterRappel(page, { delai: 2 });
     await expect(pageNote(page).locator('[data-rappels] .crm-liens')).toContainText('2');
 
+    // Tâche confiée (T1223a, lot 7) : la responsable est notifiée, une seule fois.
+    await executerNotifications(page);
+    await executerNotifications(page);
     const p = await sessionSalariee(browser);
     try {
+      // Profil SAISIE (T1223a, lot 9) : la note s'ouvre sans aucun refus 403 de l'API (référentiel GED compris).
+      const refus: string[] = [];
+      p.on('response', (r) => { if (r.status() === 403 && r.url().includes('/api/')) refus.push(r.url()); });
+      const confiees = await notificationsDeNote(p, ids.visite);
+      expect(confiees.filter((n) => n.titre === `Confiée à vous : ${objets.visite}`)).toHaveLength(1);
       await ouvrirNotes(p, 'mes', objets.visite);
       await ligneNote(p, objets.visite).getByRole('link', { name: objets.visite }).click();
       await expect(pageNote(p).locator('h1')).toContainText(objets.visite);
+      await p.waitForLoadState('networkidle');
+      expect(refus).toEqual([]);
       await choisirDansCombo(p, comboNote(p, 'État'), 'Terminé');
       await enregistrerNote(p);
       await expect(etatNote(p)).toHaveText('Terminé');

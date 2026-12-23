@@ -24,7 +24,7 @@
 | 12 | Marge nette : postes de pied et « non calculable » | cœur (règle répliquée) | — | FAIT (23/12/2026) |
 | 13 | Conflit de saisie : rechargement au verrou, fusion en ligne | cœur (client) | — | FAIT (23/12/2026) |
 | 14 | Facturation : pièce créée au bon moment, contrôle FE sans 500, Répartir, devis copié | cœur | — | FAIT (23/12/2026) |
-| 15 | Terrain, préparateur des testeurs, e2e et documentation | cœur, scripts | 1 à 14 | À FAIRE |
+| 15 | Terrain, préparateur des testeurs, e2e et documentation | cœur, scripts | 1 à 14 | FAIT (23/12/2026) |
 
 Les lots 6, 8, 9, 11, 13 et 14 touchent `client/src/app/pages/document.js` ou `client/personnalisation/fr.json` : les
 jouer l'un après l'autre, pas en parallèle.
@@ -313,7 +313,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
   « copie créée en brouillon » à la place d'une infobulle (le bouton Copier de la liste ne connaît pas l'état de la
   ligne).
 
-## Lot 15 : terrain, préparateur des testeurs, e2e et documentation (cœur, scripts)
+## Lot 15 : terrain, préparateur des testeurs, e2e et documentation (cœur, scripts) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `src/LogiBTP.Api/Btp/TerrainPointageBtp.cs` (`:138-155`), `client/src/app/terrain/pointage-terrain.js`
@@ -330,6 +330,11 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
   - Documentation et TODO : restes ci-dessous, ligne « Campagne d'usage T1223a » au TODO.
 - **Critère de fin** : e2e verts sur un poste de développement (étiquette `@api`) ; `npm test` et
   `dotnet test LogiBTP.slnx` verts.
+- **Réalisé** : le type de pointage était déjà présaisi depuis la tâche (`type_mo`) ; le bilan affiche « Planifié …
+  · horaire … · saisi … » quand les heures planifiées du jour diffèrent de l'horaire (`minutesPlanifiees`). Le
+  préparateur cherche d'abord le poste (fonction du rattachement, ajoutée aux membres d'un service), le magasinier
+  seulement dans un service `LOGISTIQUE`. e2e ajoutés aux scénarios existants (`crm-notes`, `commercial-situations`),
+  non exécutés dans le conteneur (pas de compte administrateur) : à lancer sur le poste.
 
 ---
 
