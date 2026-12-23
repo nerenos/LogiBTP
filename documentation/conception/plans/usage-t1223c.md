@@ -25,7 +25,7 @@
 | 13 | Unités : conversion absente signalée, libellé en infobulle | cœur (client) | — | FAIT (23/12/2026) |
 | 14 | Tâches closes hors de « À traiter » ; widget « Mes tâches » | cœur | 5, 11 | FAIT (23/12/2026) |
 | 15 | Terrain : planifié en minutes, horaire, largeur, bouton fixé | cœur (client) | — | FAIT (23/12/2026) |
-| 16 | Magasin : disponible au comptoir, dépôts e2e | cœur | 6 | À FAIRE |
+| 16 | Magasin : disponible au comptoir, dépôts e2e | cœur | 6 | FAIT (23/12/2026) |
 | 17 | Réception : reste lisible, unités et excédent avant la création | cœur (client) | — | À FAIRE |
 | 18 | Divers interface : liste sans droit, FE en erreur, copie, erreur brute | cœur (client) | 1 | À FAIRE |
 | 19 | e2e, documentation et TODO | cœur, e2e, docs | 1 à 18 | À FAIRE |
@@ -329,7 +329,7 @@ n'expose pas le reste dû.
   e2e existants par un outil e2e (pas de script SQL).
 - **Jeux de tests** : disponible affiché après choix du dépôt ; tri.
 - **Critère de fin** : `npm test` et `dotnet test LogiBTP.slnx` verts.
-- **Statut** : À FAIRE.
+- **Statut** : FAIT (23/12/2026).
 
 ## Lot 17 : réception, reste lisible, unités et excédent avant la création (cœur, client)
 

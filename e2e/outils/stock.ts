@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   attendreDocument, attendreStatut, saisirObjet, enregistrer, valider, onglet, ligneGrille, saisirCellule, cellule, attendreMessage, choisirDansListe, ouvrirEditeur, LIBELLE_VIDE,
 } from './documents';
@@ -6,7 +6,8 @@ import {
 /**
  * Aides des scénarios du stock (e2e/stock-*.spec.ts). Données de démonstration attendues en base : articles gérés en
  * stock PARP20 (parpaing, unité u) et BA13 (plaque de plâtre) ; chantier CH-2026-001 (ne tient pas de stock : il consomme).
- * Chaque passage crée son propre dépôt : son stock part de zéro.
+ * Chaque scénario réemploie son dépôt nommé (un par navigateur) : les quantités se vérifient par rapport au stock
+ * présent au départ.
  */
 export const STOCK = Object.freeze({
   PARPAING: { code: 'PARP20', libelle: 'Parpaing creux 20 × 20 × 50' },
@@ -29,6 +30,32 @@ export async function creerDepot(page: Page, libelle: string): Promise<Lieu> {
   await expect(identification.getByRole('textbox').first()).not.toHaveValue('');
   const code = await identification.getByRole('textbox').first().inputValue();
   return { id, code, libelle };
+}
+
+/**
+ * Dépôt nommé d'un scénario, réemployé d'un passage à l'autre (créé au premier) : un par navigateur du projet, pour
+ * que les passages en parallèle ne partagent pas leur stock.
+ */
+export async function depotE2e(page: Page, nom: string): Promise<Lieu> {
+  const libelle = `${nom} (${test.info().project.name})`;
+  const reponse = await page.request.get('/api/stock/lieux');
+  expect(reponse.ok()).toBeTruthy();
+  const existant = ((await reponse.json()) as (Lieu & { depot: boolean })[]).find((l) => l.depot && l.libelle === libelle);
+  return existant ? { id: existant.id, code: existant.code, libelle } : creerDepot(page, libelle);
+}
+
+/** Quantité présente d'un article (code) dans un dépôt, lue par l'API : 0 s'il n'y en a pas. */
+export async function quantiteDepot(page: Page, lieu: Lieu, code: string): Promise<number> {
+  const reponse = await page.request.get(`/api/stock/lieux/${lieu.id}/etat`);
+  expect(reponse.ok()).toBeTruthy();
+  const { lignes } = (await reponse.json()) as { lignes: { code: string; quantite: number }[] };
+  return Number(lignes.find((l) => l.code === code)?.quantite ?? 0);
+}
+
+/** Quantité telle qu'affichée (séparateur de milliers quelconque), suivie de l'unité si elle est donnée. */
+export function motifQuantite(quantite: number, unite = '', decimales = 0): RegExp {
+  const affiche = quantite.toLocaleString('fr-FR', { minimumFractionDigits: decimales, maximumFractionDigits: decimales });
+  return new RegExp(`(?<![\\d,])${affiche.replace(/\s/g, '\\s?')}${unite ? `\\s*${unite}` : ''}`);
 }
 
 export type LigneArticle = { code: string; libelle: string; qte: string };

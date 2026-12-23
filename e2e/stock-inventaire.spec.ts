@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seConnecter, TAG_API } from './outils/connexion';
 import { suffixe, patienterSurLimiteDebit, attendreMessage } from './outils/documents';
-import { creerDepot, pieceStockValidee, quantiteEnStock, STOCK, type Lieu } from './outils/stock';
+import { depotE2e, quantiteDepot, motifQuantite, pieceStockValidee, quantiteEnStock, STOCK, type Lieu } from './outils/stock';
 
 /**
- * Stock, partie 2 : inventaire d'un dépôt créé pour le passage.
+ * Stock, partie 2 : inventaire d'un dépôt réemployé d'un passage à l'autre (quantités relatives au stock au départ).
  * Entrée de 100 m² de parpaings (1 000 u) → lot d'inventaire (articles du lieu) → comptage de 980 u → bordereau
  * enregistré, écart de −20 u → lot validé : pièce d'inventaire, stock ramené à 980 u.
  */
@@ -14,6 +14,7 @@ test.describe.serial('Stock : inventaire d’un dépôt et écart de comptage', 
   const s = suffixe();
   let page: Page;
   let depot: Lieu;
+  let depart = 0;
 
   test.beforeAll(async ({ browser }) => {
     page = await browser.newPage();
@@ -24,11 +25,12 @@ test.describe.serial('Stock : inventaire d’un dépôt et écart de comptage', 
   test.afterAll(async () => { await page.close(); });
 
   test('Dépôt approvisionné', async () => {
-    depot = await creerDepot(page, `Dépôt inventaire e2e ${s}`);
+    depot = await depotE2e(page, 'Dépôt e2e inventaire');
+    depart = await quantiteDepot(page, depot, STOCK.PARPAING.code);
     await pieceStockValidee(page, 'S_ENTREE', {
       objet: `Entrée inventaire e2e ${s}`, lieux: { Destination: depot.code }, lignes: [{ ...STOCK.PARPAING, qte: '100' }],
     });
-    await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(/1\s000\s*u/);
+    await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(motifQuantite(depart + 1000, 'u'));
   });
 
   test('Lot d’inventaire généré sur les articles du dépôt', async () => {
@@ -41,12 +43,12 @@ test.describe.serial('Stock : inventaire d’un dépôt et écart de comptage', 
     const ligne = page.locator('section[data-bor] tr[data-i]').filter({ hasText: STOCK.PARPAING.libelle });
     await expect(ligne).toBeVisible({ timeout: 15000 });
     // Quantité théorique : le stock du dépôt à la date du comptage
-    await expect(ligne.locator('td.theorique')).toHaveText(/1\s000/);
+    await expect(ligne.locator('td.theorique')).toHaveText(motifQuantite(depart + 1000));
   });
 
   test('Comptage saisi : écart de −20 u', async () => {
     const ligne = page.locator('section[data-bor] tr[data-i]').filter({ hasText: STOCK.PARPAING.libelle });
-    await ligne.locator('[data-c="quantite"]').fill('980');
+    await ligne.locator('[data-c="quantite"]').fill(String(depart + 980));
     await ligne.locator('[data-c="quantite"]').press('Tab');
     await page.locator('section[data-bor] [data-enr]').first().click();
     await attendreMessage(page, /Bordereau enregistré/);
@@ -60,6 +62,6 @@ test.describe.serial('Stock : inventaire d’un dépôt et écart de comptage', 
     await attendreMessage(page, /Lot validé/);
     await expect(page.locator('[data-valider]')).toHaveCount(0);
     await expect(page.locator('a[data-piece]').first()).toBeVisible();
-    await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(/980\s*u/);
+    await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(motifQuantite(depart + 980, 'u'));
   });
 });

@@ -319,6 +319,7 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
 - Tâches closes (lot 14) : une note terminée à la main (hors demande de validation) garde ses notifications « Confiée à vous »
   ou « Message reçu » à traiter (seules les « à prendre » sont soldées). Widget « Mes tâches » : par défaut pour les comptes
   sans préférences d'accueil enregistrées seulement ; à contrôler à l'écran au lot 19.
+- [ ] Lot 16 : jouer sur la base de test l'outil de nettoyage des anciens dépôts e2e (`E2E_NETTOYER_DEPOTS=1 npx playwright test e2e/nettoyage-depots.spec.ts --project=chromium`) et les scénarios `e2e/stock-*`, `e2e/ordres-*` (non joués : pas d'application lancée).
 
 ## Interface
 

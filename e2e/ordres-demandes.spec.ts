@@ -3,7 +3,7 @@ import { seConnecter, TAG_API, identifiantCompte } from './outils/connexion';
 import { suffixe, patienterSurLimiteDebit, attendreStatut, attendreTotalHt, enregistrer, valider } from './outils/documents';
 import { ACHATS } from './outils/achats';
 import { validerCommandeDansMarche, SOUS_TRAITANCE } from './outils/sous-traitance';
-import { creerDepot, pieceStockValidee, quantiteEnStock, choisirLieu, STOCK, type Lieu } from './outils/stock';
+import { depotE2e, quantiteDepot, motifQuantite, pieceStockValidee, quantiteEnStock, choisirLieu, STOCK, type Lieu } from './outils/stock';
 import {
   creerOrdre, transformerVers, garderLignes, ouvrir, validerEtape, controlerEtape, attendreEtatExecution, choisirTiers, saisirPrix, transmettreEtPrendreEnCharge, validerEtAccepterPiece, accepterSiEnvoyee,
   type Piece,
@@ -29,6 +29,7 @@ test.describe.serial('Ordres : demandes sans devis', { tag: TAG_API }, () => {
 
   let page: Page;
   let depot: Lieu;
+  let depart = 0;
   let dap: Piece;
   let dac: Piece;
   let ost: Piece;
@@ -43,7 +44,8 @@ test.describe.serial('Ordres : demandes sans devis', { tag: TAG_API }, () => {
   test.afterAll(async () => { await page.close(); });
 
   test('Préparation : dépôt approvisionné en parpaings', async () => {
-    depot = await creerDepot(page, `Dépôt demandes e2e ${s}`);
+    depot = await depotE2e(page, 'Dépôt e2e demandes');
+    depart = await quantiteDepot(page, depot, STOCK.PARPAING.code);
     await pieceStockValidee(page, 'S_ENTREE', { objet: `Entrée demandes e2e ${s}`, lieux: { Destination: depot.code }, lignes: [{ ...STOCK.PARPAING, qte: '100' }] });
   });
 
@@ -108,7 +110,7 @@ test.describe.serial('Ordres : demandes sans devis', { tag: TAG_API }, () => {
     await enregistrer(page);
     await validerEtAccepterPiece(page);
     // 30 m² de parpaings = 300 unités sorties du dépôt
-    await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(/700\s*u/);
+    await expect(await quantiteEnStock(page, depot, STOCK.PARPAING.libelle)).toContainText(motifQuantite(depart + 700, 'u'));
 
     await ouvrir(page, dap.id);
     await validerEtape(page, 'Commande passée');

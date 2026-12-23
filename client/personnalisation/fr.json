@@ -3139,6 +3139,8 @@
       },
       "sortie": "Sortie",
       "retour": "Retour",
+      "disponible": "Disponible",
+      "disponible_titre": "Stock présent dans le dépôt choisi",
       "benef_salarie": "Dotation d'un salarié",
       "chantier": "Chantier",
       "commentaire": "Commentaire",
