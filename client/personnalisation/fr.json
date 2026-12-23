@@ -670,9 +670,8 @@
         "herite": "— chantier de l'entête : choisir un chantier pour l'imposer à la ligne"
       },
       "ouvrir_element": {
-        "bouton": "Ouvrir la fiche de l'élément de la bibliothèque",
-        "titre": "Bouton : ouvrir la fiche de l'élément de la bibliothèque (Ctrl ou Maj : autre fenêtre)",
-        "titre_raccourci": "Bouton ou {{raccourci}} : ouvrir la fiche de l'élément de la bibliothèque (Ctrl ou Maj : autre fenêtre)",
+        "titre": "Ouvrir la fiche de l'élément de la bibliothèque (Ctrl ou Maj : autre fenêtre)",
+        "titre_raccourci": "Ouvrir la fiche de l'élément de la bibliothèque ({{raccourci}} hors saisie ; Ctrl ou Maj : autre fenêtre)",
         "aucun": "Cette ligne ne fait référence à aucun élément de la bibliothèque",
         "menu": "Ouvrir la fiche de l'élément"
       },
