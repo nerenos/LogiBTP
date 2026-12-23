@@ -6,7 +6,7 @@ import { ExplorateurGed } from '@logibtp/ged/ui';
 import { NATURES_NOTE, ETATS_NOTE, controlerNote, MESSAGES_NOTE, LONGUEUR_OBJET, TYPES_RAPPEL, controlerRappel, MESSAGES_RAPPEL, NATURE_NOTE } from '@logibtp/crm';
 import { api } from '../api.js';
 import { choisirRattachement } from '../structure/selection.js';
-import { contexteCrm, individusCrm, saisieDepuisAdresse, saisieDeNote, versChampDate, depuisChampDate, zoneRiche, lienElement, pastilleEtat, iconeNature, libelleEtat, pastilleRappel, libelleRappel } from '../crm/crm.js';
+import { contexteCrm, individusCrm, saisieDepuisAdresse, saisieDeNote, versChampDate, depuisChampDate, zoneRiche, lienElement, pastilleEtat, iconeNature, libelleEtat, pastilleRappel, libelleRappel, RESPONSABLE_DU_SERVICE } from '../crm/crm.js';
 
 const QUOI = textesParCode('crm_btp.historique', ['CREATION', 'ETAT', 'RESPONSABLE', 'SERVICE', 'ECHEANCE']);
 const STRUCTURE = { projet: 'projets', affaire: 'affaires', chantier: 'chantiers', marche: 'marches' };
@@ -27,7 +27,9 @@ export class PageNoteCrm extends PageBase {
     [this.ctx, this.individus] = await Promise.all([contexteCrm(app), individusCrm(app)]);
     if (this.params.id === 'nouveau') {
       this.detail = null;
-      this.saisie = saisieDepuisAdresse(this.requete, this.ctx);
+      // Référentiel des services (service parent) : lu seulement pour proposer le valideur ; refusé ou injoignable : sans.
+      const services = this.requete.responsable === RESPONSABLE_DU_SERVICE && !this.requete.srv ? await api.services().catch(() => []) : [];
+      this.saisie = saisieDepuisAdresse(this.requete, this.ctx, services);
       this.liens = [];
       if (this.saisie.liens.length) this.liens = await this.decrire(this.saisie.liens);
       this.titre = texte('crm_btp.note.nouvelle');

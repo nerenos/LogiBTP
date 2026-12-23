@@ -19,7 +19,7 @@
 | 7 | Retenue de garantie : TTC net, visible en brouillon | cœur (serveur) | — | FAIT (23/12/2026) |
 | 8 | Validation des pièces d'avancement : fenêtre de contrôle ; statut annoncé | cœur (client) | 3, 7 | FAIT (23/12/2026) |
 | 9 | Règlements : retenue non exigible, libellés, dates | cœur (client) | — | FAIT (23/12/2026) |
-| 10 | Demande de validation : service et valideur du demandeur | cœur (client) | — | À FAIRE |
+| 10 | Demande de validation : service et valideur du demandeur | cœur (client) | — | FAIT (23/12/2026) |
 | 11 | Suppression d'un brouillon et clôture de ses demandes | cœur | — | À FAIRE |
 | 12 | Marge nette : pièces collées, barre sous la grille, décimal | cœur (client) | — | À FAIRE |
 | 13 | Unités : conversion absente signalée, libellé en infobulle | cœur (client) | — | À FAIRE |
@@ -226,7 +226,7 @@ n'expose pas le reste dû.
 - **Jeux de tests** : réception d'une magasinière (service Logistique, responsable connu) ; demandeur responsable de son
   service ; demandeur sans service ; ordre d'exécution (service de la pièce).
 - **Critère de fin** : `npm test --workspace client` vert.
-- **Statut** : À FAIRE.
+- **Statut** : FAIT (23/12/2026).
 
 ## Lot 11 : suppression d'un brouillon et clôture de ses demandes (cœur)
 

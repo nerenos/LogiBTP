@@ -44,7 +44,8 @@ export function etatValidation(app, { definition, document, modifiable }) {
 /**
  * Adresse de la note préremplie, rattachée au groupe d'indices de la pièce ; rien n'est créé avant « Enregistrer ». Type
  * de note VALIDATION (terminée à la validation de la pièce) ; confiée au responsable du service de la pièce s'il en a
- * un, sinon à prendre par le service (campagne T1223a, lot 8).
+ * un, sinon à prendre par le service (campagne T1223a, lot 8). Pièce sans service : service et responsable du
+ * demandeur, résolus à l'ouverture de la note (campagne T1223c, lot 10).
  */
 export function urlDemandeValidation({ document: d, type, totalHt }, maintenant = new Date()) {
   const echeance = new Date(maintenant);
