@@ -23,7 +23,7 @@ public sealed record MargeNette(decimal Vente, decimal Revient, decimal Marge, d
             if (!TL.EstChiffree(l)) return false;
             for (DocumentLigneBtp? x = l; x is not null; x = Parent(x))
             {
-                if (x.LigTypePrix != "V" || (x != l && x.LigTylId == TL.Ouvrage)) return false;
+                if ((x.LigTypePrix ?? "V") != "V" || (x != l && x.LigTylId == TL.Ouvrage)) return false;
             }
             return true;
         }

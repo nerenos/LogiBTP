@@ -46,6 +46,12 @@ public class MargeNetteTests
         Assert.Equal(0.076m, ArrondiCalcul.Arrondir(m.Taux!.Value, 12));
     }
 
+    [Fact]
+    public void Type_de_prix_absent_compte_comme_vendu()
+    {
+        Assert.Equal(20m, MargeNette.Calculer([new DocumentLigneBtp { LigId = 1, LigTylId = TL.Element, LigTypePrix = null!, LigMontantHt = 100, LigMontantPr = 80, LigCoefFa = 1, LigCoefProrata = 1 }]).Marge);
+    }
+
     /// <summary>MARGE_MIN à la validation contre la base LOGIBTP_TEST_PG (transaction annulée ; sans variable : rien).</summary>
     [Fact]
     public async Task Validation_avertit_sous_la_marge_minimale_hors_tranche_en_option()

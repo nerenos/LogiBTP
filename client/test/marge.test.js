@@ -25,4 +25,9 @@ describe('Marge nette du document (jeu 02_marge_nette.json)', () => {
     expect(m.vente.toFixed(12)).toBe('86.580086580087');
     expect(m.taux.toFixed(12)).toBe('0.076000000000');
   });
+
+  it('type de prix absent : compté comme vendu', () => {
+    const m = margeNette([{ lig_id: 1, lig_parent_id: null, lig_tyl_id: 3, lig_type_prix: null, lig_montant_ht: '100', lig_montant_pr: '80', lig_coef_fa: '1', lig_coef_prorata: '1' }]);
+    expect(Number(m.marge)).toBe(20);
+  });
 });

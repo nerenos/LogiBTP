@@ -29,12 +29,12 @@ public static class ControlesEntete
     /// </summary>
     public static EcartClient? ClientDifferent(string? famille, long? tiers, MarcheEntete? marche, ChantierEntete? chantier)
     {
-        if (famille != FamillesDocument.Vente || tiers is null) return null;
-        if (marche is { Sens: SensMarche.Vente, TiersId: long client })
+        if (famille != FamillesDocument.Vente || tiers is null or 0) return null;
+        if (marche is { Sens: SensMarche.Vente, TiersId: long client and not 0 })
         {
             return client == tiers ? null : new EcartClient(AvertissementsGestion.ClientChantier, TypesFiche.Marche, marche.Code, marche.Libelle);
         }
-        return chantier?.TiersId is not long c || c == tiers ? null
+        return chantier?.TiersId is not (long c and not 0) || c == tiers ? null
             : new EcartClient(AvertissementsGestion.ClientChantier, TypesFiche.Chantier, chantier.Code, chantier.Libelle);
     }
 }
