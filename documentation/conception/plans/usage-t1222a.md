@@ -17,7 +17,7 @@
 | 7 | Client du document différent de celui du marché ou du chantier | cœur (règle répliquée) | — | FAIT (23/12/2026) |
 | 8 | Entête : coordonnées du nouveau tiers, champ Tiers en combo | cœur (client) | 1 | FAIT (23/12/2026) |
 | 9 | Marge nette du document : règle répliquée | cœur (règle répliquée) | — | FAIT (23/12/2026) |
-| 10 | Marge nette : totaux de l'entête et confirmation de validation | cœur (client) | 9 | À FAIRE |
+| 10 | Marge nette : totaux de l'entête et confirmation de validation | cœur (client) | 9 | FAIT (23/12/2026) |
 | 11 | Aides de l'onglet Lignes | cœur (client) | 2 | FAIT (23/12/2026) |
 | 12 | « Demander la validation » | cœur (client) | 3, 6, 10 | À FAIRE |
 | 13 | Tests e2e et documentation | cœur | 1 à 12 | À FAIRE |
@@ -219,7 +219,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
   ouvrage composé, remise, frais annexes et prorata, tranche en option, vente nulle. Un cas compare la marge à celle de
   l'onglet Analyse, au centime près sur des lignes sans arrondi.
 
-## Lot 10 : marge nette affichée avant de valider (cœur, client) : À FAIRE
+## Lot 10 : marge nette affichée avant de valider (cœur, client) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `client/src/app/panneaux-btp.js` (`lignesTotaux`, `:705`), `client/src/app/documents/avertissements.js`,

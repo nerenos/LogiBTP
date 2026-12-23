@@ -926,6 +926,8 @@
         "marge": "Marge"
       },
       "coef_fa_total": "Coef. frais annexes",
+      "marge_nette": "Marge nette",
+      "marge_valeur": "{{montant}} ({{taux}} %)",
       "actions": {
         "prix_aide": "Reprendre les prix de la bibliothèque (lignes sélectionnées ou cette ligne)",
         "prix": "Prix bibliothèque",
@@ -6371,7 +6373,8 @@
     "avertissements": {
       "points_un": "{{nombre}} point à vérifier",
       "points_autre": "{{nombre}} points à vérifier",
-      "question": "{{verbe}} quand même ?"
+      "question": "{{verbe}} quand même ?",
+      "confirmation": "{{verbe}} le document ?"
     },
     "sources": {
       "aide": "Documents validés du même tiers qui ont encore des lignes ouvertes. Chaque document coché devient une section du document, avec son pied.",

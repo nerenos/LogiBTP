@@ -11,6 +11,7 @@ import { D, S } from '@logibtp/socle';
 import { TL, estChiffree, estTranche, natureObligatoire, controlesValidation } from '../calcul/index.js';
 import { naturePiece } from '../calcul/emission-fe.js';
 import { pvRecalcule } from './documents/aides-lignes.js';
+import { margeAffichee, margeHtml } from './documents/marge-affichee.js';
 import { sectionVariablesTranche, lierVariablesTranche } from './variables-tranche.js';
 import { TableIntervenants } from './structure/intervenants.js';
 import { intervenantPropre, changerNiveau } from './structure/structure.js';
@@ -765,8 +766,13 @@ export class PanneauxBtp extends PanneauxDocument {
     ];
   }
 
-  lignesTotaux(d) {
-    return Number(d.ent_coef_fa) !== 1 ? [[texte('document_btp.panneaux.coef_fa_total'), formatLibre(d.ent_coef_fa)]] : [];
+  /** Coefficient de frais annexes ; marge nette pour qui peut valider, dans l'entête seulement (pas sous la grille). */
+  lignesTotaux(d, { compact = false } = {}) {
+    const marge = compact ? null : margeAffichee(this.editeur);
+    return [
+      ...(Number(d.ent_coef_fa) !== 1 ? [[texte('document_btp.panneaux.coef_fa_total'), formatLibre(d.ent_coef_fa)]] : []),
+      ...(marge ? [[texte('document_btp.panneaux.marge_nette'), margeHtml(marge, d.ent_precision_montant ?? 2)]] : []),
+    ];
   }
 
   /**

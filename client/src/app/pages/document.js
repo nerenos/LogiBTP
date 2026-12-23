@@ -25,6 +25,7 @@ import { completerRattachement, creerFicheCodeLibre, codePrevisionnel } from '..
 import { proposerMarche } from '../structure/marche-commande.js';
 import { transformerDocument } from '../documents/transformation.js';
 import { confirmerAvertissements } from '../documents/avertissements.js';
+import { margeAffichee } from '../documents/marge-affichee.js';
 import { proposerMarcheSousTraitance } from '../structure/marche-sous-traitance.js';
 import { choisirSources } from '../documents/sources.js';
 import { choisirTiersMultiples, relationsFonction } from '../annuaire/choix.js';
@@ -1353,8 +1354,10 @@ export class PageDocument extends PageBase {
     const orphelines = messagesFrais(ed.resultat).filter((m) => m.code === 'FA_CLE_ORPHELINE' || m.code === 'FA_CLE_BLOQUEE');
     if (orphelines.length && !await confirmer(texte('document_btp.page.valider_cles', { nombre: orphelines.length, liste: orphelines.map((m) => `${icone('document_puce')} ${m.message}`).join('\n') }))) return;
     if (this.modifiee) await this.enregistrer();
-    // Contrôles de gestion (lot 6 des règles) : avertissements non bloquants, l'utilisateur choisit.
-    if (!(await confirmerAvertissements(ed.saisie.document.ent_id, 'VALIDER', texte('document_btp.page.actions.valider')))) return;
+    // Contrôles de gestion (lot 6 des règles) : avertissements non bloquants, l'utilisateur choisit ; marge nette
+    // rappelée sur une vente directe.
+    const rappel = { marge: margeAffichee(ed), precision: ed.saisie.document.ent_precision_montant ?? 2 };
+    if (!(await confirmerAvertissements(ed.saisie.document.ent_id, ACTION_DROIT.VALIDER, texte('document_btp.page.actions.valider'), rappel))) return;
     const rep = await api.valider(ed.saisie.document.ent_id, ed.saisie.document.ent_version);
     await this.chargerDocument(rep.document.document.ent_id);
     this.app.publier(SUJET_FENETRE.ENREGISTRE, { ids: [rep.document.document.ent_id] });
