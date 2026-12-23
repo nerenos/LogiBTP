@@ -20,7 +20,7 @@
 | 10 | Marge nette : totaux de l'entête et confirmation de validation | cœur (client) | 9 | FAIT (23/12/2026) |
 | 11 | Aides de l'onglet Lignes | cœur (client) | 2 | FAIT (23/12/2026) |
 | 12 | « Demander la validation » | cœur (client) | 3, 6, 10 | FAIT (23/12/2026) |
-| 13 | Tests e2e et documentation | cœur | 1 à 12 | À FAIRE |
+| 13 | Tests e2e et documentation | cœur | 1 à 12 | FAIT (23/12/2026) |
 
 Les lots 4, 7, 8, 10, 11 et 12 touchent `document.js`, `panneaux-btp.js` ou `client/personnalisation/fr.json` : les jouer
 l'un après l'autre, pas en parallèle.
@@ -277,7 +277,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
 - **Critère de fin** : `npm test --workspace client` vert. Cas : avec et sans VALIDER, CRM inactif, sans `crm/CREER`,
   APPROBATION active, pièce créée hors ligne, API perdue, adresse de la note préremplie.
 
-## Lot 13 : tests e2e et documentation (cœur) : À FAIRE
+## Lot 13 : tests e2e et documentation (cœur) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `e2e/crm-notes.spec.ts`, `e2e/commercial-devis.spec.ts`, `e2e/outils/crm.ts`, `e2e/outils/documents.ts`,

@@ -1,9 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
-import { seConnecter, TAG_API } from './outils/connexion';
+import { seConnecter, connecterCompte, compteDeTest, TAG_API } from './outils/connexion';
 import {
   TIERS, suffixe, patienterSurLimiteDebit, attendreMessage, confirmer, saisirDansDialogue, choisirDansListe, attendreDocument, idDocument, numeroDocument,
-  attendreStatut, attendreTotalHt, onglet, enregistrer, actionDocument, valider, ligneGrille, saisirCellule, texteCellule, creerDevis,
+  attendreStatut, attendreTotalHt, onglet, enregistrer, actionDocument, valider, ligneGrille, saisirCellule, texteCellule, creerDevis, totalEntete, dialogue,
 } from './outils/documents';
+import { CRM, comboNote, enregistrerNote, ligneNote, ouvrirNotes, pageNote } from './outils/crm';
+import { choisirDansCombo } from './outils/planning';
 
 /**
  * Cycle commercial, partie 1 : de la demande du CRM au devis accepté.
@@ -155,5 +157,89 @@ test.describe.serial('Cycle commercial : demande, projet et devis', { tag: TAG_A
     expect(await numeroDocument(page)).toEqual({ numero: devis.numero, indice: 'B' });
     // Un devis validé ne s'enregistre plus
     await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
+  });
+});
+
+/**
+ * Validation demandée (campagne d'usage T1222a) : la salariée (profil SAISIE, sans le droit VALIDER) crée un devis et
+ * demande sa validation par une tâche du CRM, à prendre par le service Administration (bureau) ; l'administrateur voit
+ * la marge nette dans les totaux et dans la confirmation de validation.
+ */
+test.describe.serial('Cycle commercial : demander la validation, marge nette', { tag: TAG_API }, () => {
+  test.describe.configure({ timeout: 120000 });
+
+  const s = suffixe();
+  const salariee = CRM.SALARIEE;
+  const ligne = { libelle: `Maçonnerie validation e2e ${s}`, qte: '10', unite: 'm2', pv: '40' };
+  let page: Page;
+  let salarieePage: Page;
+  let devis = { id: 0, numero: '', objet: `Devis à valider e2e ${s}` };
+
+  test.beforeAll(async ({ browser }) => {
+    page = await browser.newPage();
+    await patienterSurLimiteDebit(page);
+    await seConnecter(page, 'admin');
+    const { mdp } = await compteDeTest(page, { identifiant: salariee.compte, personne: `${salariee.prenom} ${salariee.nom}`, profil: 'SAISIE' });
+    const contexte = await browser.newContext({ serviceWorkers: 'block' });
+    salarieePage = await contexte.newPage();
+    await patienterSurLimiteDebit(salarieePage);
+    await connecterCompte(salarieePage, salariee.compte, mdp);
+  });
+
+  test.afterAll(async () => {
+    await salarieePage?.context().close();
+    await page.close();
+  });
+
+  test('Devis d’un compte SAISIE : « Valider » absent, tâche « à prendre » du service', async () => {
+    const p = salarieePage;
+    devis = await creerDevis(p, { objet: devis.objet, ligne });
+    await onglet(p, 'Entête');
+    await expect(totalEntete(p, 'Marge nette')).toHaveCount(0);
+
+    await p.locator('[data-ouvrir-actions]').click();
+    const menu = p.locator('[data-menu-actions]:not([hidden])');
+    await expect(menu.getByRole('menuitem', { name: 'Valider', exact: true })).toHaveCount(0);
+    let fenetre: Page | undefined;
+    p.once('popup', (f) => { fenetre = f; });
+    await menu.getByRole('menuitem', { name: /Demander la validation/ }).click();
+    // Document complété depuis l'enregistrement (contact repris du tiers…) : « Enregistrer puis… » accepté
+    const enregistrerAvant = p.locator('dialog[open]').filter({ hasText: /doit d'abord être enregistré/ }).getByRole('button', { name: 'OK', exact: true });
+    await expect(async () => {
+      if (await enregistrerAvant.isVisible()) await enregistrerAvant.click({ timeout: 2000 });
+      expect(fenetre).toBeDefined();
+    }).toPass({ timeout: 20000 });
+    await fenetre!.waitForURL(/\/crm\/note\/nouveau/);
+    const adresse = fenetre!.url();
+    await fenetre!.close();
+
+    // Note préremplie ouverte dans la page de l'auteur : le devis est quitté, donc son verrou libéré pour le valideur
+    await p.goto(adresse);
+    await expect(pageNote(p).getByRole('textbox', { name: 'Objet', exact: true }))
+      .toHaveValue(new RegExp(`^Validation demandée : .*${devis.numero}, 400,00 € HT$`), { timeout: 15000 });
+    await choisirDansCombo(p, comboNote(p, 'Service'), salariee.service);
+    const objet = await pageNote(p).getByRole('textbox', { name: 'Objet', exact: true }).inputValue();
+    await enregistrerNote(p);
+
+    await ouvrirNotes(p, 'a_prendre', objet);
+    await expect(ligneNote(p, objet)).toContainText(`${salariee.service} (à prendre)`);
+  });
+
+  test('Devis d’un administrateur : marge dans les totaux et dans la confirmation', async () => {
+    await page.goto(`/document/${devis.id}`);
+    await attendreDocument(page);
+    await onglet(page, 'Entête');
+    // Ligne sans prix d'achat : la marge est le montant vendu
+    await expect(totalEntete(page, 'Marge nette')).toContainText('400,00 (100');
+
+    await actionDocument(page, 'Valider');
+    const d = dialogue(page);
+    // Document complété à l'ouverture (contact repris du tiers…) : « Enregistrer puis valider ? » accepté d'abord
+    await expect(d).toBeVisible();
+    if (await d.getByText(/doit d'abord être enregistré/).count()) await d.getByRole('button', { name: 'OK', exact: true }).click();
+    await expect(d).toContainText('Marge nette');
+    await expect(d).toContainText('400,00');
+    await d.getByRole('button', { name: 'Valider', exact: true }).click();
+    await attendreStatut(page, 'Envoyé');
   });
 });

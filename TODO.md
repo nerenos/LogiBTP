@@ -247,6 +247,23 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
 - [x] Traitements longs : créer `modules/traitement/CLAUDE.md` et le lier depuis `MODULES.md` (contexte condensé du module, hors procédure des lots) : fait le 13/12/2026.
 - [ ] Traitements longs : après `npm install` (worktree d'origine sans `node_modules` propre), repasser `client/src/app/pages/planning.js` de l'import relatif du socle à `@logibtp/socle/diffusion`, et vérifier `npm run build` du client et le parcours manuel du lot 9 (traitement lancé, changement de page, panneau et message de fin).
 
+### Campagne d'usage T1222a ([plan](documentation/conception/plans/usage-t1222a.md), lots 1 à 13 faits le 23/12/2026) : restes
+
+- [ ] Scénarios e2e T1222a à lancer sur le poste (écrits sans exécution) : `e2e/crm-notes.spec.ts` (notes à prendre,
+  salarié d'agence) et `e2e/commercial-devis.spec.ts` (demander la validation, marge nette).
+- [ ] Q3 b : quand un membre prend la note, marquer traitées les notifications des autres (marquage par clé, module
+  Notifications).
+- [ ] Q11 a : proposer de retirer les intervenants repris de l'ancien chantier (mémoriser leur origine dans
+  `ent_intervenants`).
+- [ ] Q21 : adresse « / » avant « Quitter quand même ? » (module Navigation) ; premier caractère perdu après Entrée, à
+  rejouer à la prochaine campagne.
+- [ ] Onglet Analyse : la marge diffère du total réel du document pour un ouvrage à PV fixe en mode B et pour les
+  ouvrages en mode D (l'onglet additionne les composantes, `margeNette` part du montant HT de la ligne vendue).
+- [ ] Marge non affichée sur le nouvel indice d'un devis copié (`ent_copie_de_id` perdu, origines gardées).
+- [ ] `REMISE_MAX` utilise encore le type de prix de la ligne seule (tranche en option).
+- [ ] Liste des individus gardée en cache par fenêtre dans `client/src/app/execution/execution.js`.
+- [ ] Envoyer, Validé par le tiers, Rejeter proposés sans le droit VALIDER.
+
 ## Interface
 
 ### Ergonomie ([analyse du 31/10/2026](documentation/conception/ANALYSE-ERGONOMIE.md), décisions Q1–Q16 prises)

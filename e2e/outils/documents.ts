@@ -113,6 +113,9 @@ export async function attendreTotalHt(page: Page, montant: string) {
   await expect(page.locator('#vue-entete table.totaux tr').filter({ hasText: 'Total HT' }).locator('td')).toHaveText(montant);
 }
 
+/** Valeur d'une ligne du tableau des totaux de l'entête (onglet Entête affiché) : « Total HT », « Marge nette »… */
+export const totalEntete = (page: Page, libelle: string) => page.locator('#vue-entete table.totaux tr').filter({ hasText: libelle }).locator('td');
+
 export async function onglet(page: Page, nom: 'Entête' | 'Règlements' | 'Lignes' | 'Suivi') {
   const tab = nom === 'Suivi' ? page.getByRole('tab', { name: /notes, tâches et courriels/ }) : page.getByRole('tab', { name: nom, exact: true });
   await tab.click({ timeout: 10000 });

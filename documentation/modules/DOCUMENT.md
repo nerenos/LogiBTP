@@ -60,6 +60,7 @@ Référence lue à la demande (hors contexte par défaut). Le résumé des règl
 - `js/src/moteur-document.js` : `MoteurDocument`, `calculerDocument`, `VERSION_MOTEUR` (0.1.0).
 - `js/src/types.js` : `TL`, `CODES_TL`, prédicats (`estChiffree`, `estPied`, `estTypeNumerote`, `accepteEnfants`, `estTranche`), `COLONNES_*`, `MODES_PIED`, `BASES_PIED`, `union`.
 - `js/src/numerotation.js` : `numeroter`, `lireFormat`, `formaterRang`, `lireDepart` ; `comparaison.js` : `comparerResultats`, `CHAMPS_DOCUMENT/LIGNE`.
+- `js/src/insertion.js` `positionInsertion(ref, position, { memeType, limitees })` : type et position d'une ligne insérée (depuis un Titre, la ligne suivante — Tab en fin de dernière cellule — est un Élément enfant).
 - `js/ui/editeur-document.js` : `EditeurDocument` (grille), `ID_PIED`, `TYPES_DEPOT`, `LIBELLES_*`, `modifierColonne`, `insererColonnes`.
 - `js/ui/panneaux.js` : `PanneauxDocument` (entête, détail, totaux, messages, écarts) + helpers `opt`, `lier`, `valeurChamp`, `champsFormulaire`.
 - `js/ui/regles.js` `ReglesDocument` (contexte, TVA par défaut : titre, document `ent_tva_id` (`019o`), `ttv_defaut`, premier taux ; taux d'un titre modifié imposé à ses sous-titres et lignes de prix, `appliquerTauxDocument` depuis l'entête ; dépôt autorisé) ; `presse-papiers.js` `PressePapiers` (extraire, renuméroter, compléments).
