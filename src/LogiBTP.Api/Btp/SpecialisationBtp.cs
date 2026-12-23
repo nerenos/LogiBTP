@@ -315,20 +315,13 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
             }
         }
 
-        // Marge nette (onglet Analyse) : PV remisé sans frais annexes ni prorata − revient, sur le PV ; factures : directes seulement.
+        // Marge nette (onglet Analyse, règle répliquée MargeNette) ; factures : directes seulement.
         if (Seuil(regles, "MARGE_MIN") is decimal margeMin
             && await db.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM document_lien WHERE lie_cible_ent_id = {d.EntId} AND lie_type = 'TRANSFORMATION'").FirstAsync(ct) == 0)
         {
-            decimal vente = 0, revient = 0;
-            foreach (var l in vendues)
+            if (MargeNette.Calculer(document.Lignes).Taux * 100 is decimal taux && taux < margeMin)
             {
-                var coef = l.LigCoefFa * l.LigCoefProrata;
-                vente += coef == 0 ? 0 : (l.LigMontantHt ?? 0) / coef;
-                revient += l.LigMontantPr ?? 0;
-            }
-            if (vente > 0 && (vente - revient) / vente * 100 < margeMin)
-            {
-                avertissements.Add(new MessageCalcul(null, "MARGE_MIN", $"Marge nette de {Nombre((vente - revient) / vente * 100)} % sous le minimum de {Nombre(margeMin)} %"));
+                avertissements.Add(new MessageCalcul(null, "MARGE_MIN", $"Marge nette de {Nombre(taux)} % sous le minimum de {Nombre(margeMin)} %"));
             }
         }
 

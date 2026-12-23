@@ -16,7 +16,7 @@
 | 6 | Individus de la structure dans tous les choix | cœur (client) | — | FAIT (23/12/2026) |
 | 7 | Client du document différent de celui du marché ou du chantier | cœur (règle répliquée) | — | FAIT (23/12/2026) |
 | 8 | Entête : coordonnées du nouveau tiers, champ Tiers en combo | cœur (client) | 1 | FAIT (23/12/2026) |
-| 9 | Marge nette du document : règle répliquée | cœur (règle répliquée) | — | À FAIRE |
+| 9 | Marge nette du document : règle répliquée | cœur (règle répliquée) | — | FAIT (23/12/2026) |
 | 10 | Marge nette : totaux de l'entête et confirmation de validation | cœur (client) | 9 | À FAIRE |
 | 11 | Aides de l'onglet Lignes | cœur (client) | 2 | À FAIRE |
 | 12 | « Demander la validation » | cœur (client) | 3, 6, 10 | À FAIRE |
@@ -200,7 +200,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
 - **Critère de fin** : `npm test --workspace client` vert. Cas : contact de l'ancien tiers → rechargé ; autre contact →
   question ; pièce validée → rien ; F4 sur un tiers posé avec « Érables » tapé → liste filtrée sur « Érables ».
 
-## Lot 9 : marge nette du document, règle répliquée (cœur) : À FAIRE
+## Lot 9 : marge nette du document, règle répliquée (cœur) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus. Puis `revue-parite`.
 - **Fichiers** : `client/src/calcul/marge.js` (nouveau) ↔ `src/LogiBTP.Calcul/MargeNette.cs` (nouveau),
