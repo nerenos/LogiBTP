@@ -801,6 +801,8 @@
       "tiers_a_choisir": "Tiers à choisir dans l'annuaire du document",
       "payeur_identique": "Payeur identique au client",
       "coordonnees_rechargees": "Coordonnées rechargées depuis l'annuaire",
+      "coordonnees_remplacer": "Les coordonnées de l'entête sont celles de « {{actuel}} ». Les remplacer par celles de « {{tiers}} » ?",
+      "coordonnees_non_chargees": "Coordonnées du nouveau tiers non chargées, le bloc est inchangé : bouton {{icone}} « Recharger depuis l'annuaire » du bloc Coordonnées",
       "roles": {
         "payeur": "Payeur",
         "fournisseur": "Fournisseur",

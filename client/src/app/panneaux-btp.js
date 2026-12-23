@@ -1,6 +1,6 @@
 import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { TYPE_FICHE, TYPE_DOCUMENT, TYPES_ARC, NATURE_FE } from './codes.js';
-import { echapper, formatNombre, formatLibre, lireNombre, creerCombo, ListeDeroulante, activerDates } from '@logibtp/socle/ui';
+import { echapper, formatNombre, formatLibre, lireNombre, creerCombo, ListeDeroulante, activerDates, confirmer } from '@logibtp/socle/ui';
 import { rendreExecution, sectionRepartition } from './execution/execution.js';
 import { rendreEntretienOrdre } from './ressources/entretiens-ui.js';
 import { sectionLots } from './stock/lots-ligne.js';
@@ -144,20 +144,65 @@ export class PanneauxBtp extends PanneauxDocument {
     return x ? { per_id: Number(x.per_id), ind_id: x.ind_id ? Number(x.ind_id) : null } : null;
   }
 
-  /** Recharge les coordonnées d'un rôle depuis l'annuaire (instantané enregistré dans l'entête). */
-  async rechargerContact(role, { silencieux = false } = {}) {
+  /** Coordonnées non modifiables : consultation, ou document validé. */
+  coordonneesFigees() { return !!this.editeur.magasin.lectureSeule || !!this.editeur.fige; }
+
+  /**
+   * Recharge les coordonnées d'un rôle depuis l'annuaire (instantané enregistré dans l'entête). Faux si la réponse est
+   * dépassée (tiers ou contact changé, document figé, ou `encore()` faux pendant la lecture) : rien n'est écrit.
+   */
+  async rechargerContact(role, { silencieux = false, encore = () => true } = {}) {
     const source = this.sourceContact(role);
-    if (!source) { if (!silencieux) this.editeur.surMessage?.(texte(role === 'PAYEUR' ? 'document_btp.panneaux.payeur_a_choisir' : 'document_btp.panneaux.tiers_a_choisir')); return; }
+    if (!source) { if (!silencieux) this.editeur.surMessage?.(texte(role === 'PAYEUR' ? 'document_btp.panneaux.payeur_a_choisir' : 'document_btp.panneaux.tiers_a_choisir')); return true; }
     let c = await api.contactDocument(source.per_id, source.ind_id);
+    const actuelle = this.sourceContact(role);
+    if (this.coordonneesFigees() || !encore() || actuelle?.per_id !== source.per_id || actuelle.ind_id !== source.ind_id) {
+      // Remplissage d'office à refaire si ce tiers revient.
+      this.contactsRemplis?.delete(`${role}:${source.per_id}:${source.ind_id}`);
+      return false;
+    }
     // Payeur identique au client : le bloc reste vide (lot F).
     const identique = role === 'PAYEUR' && payeurIdentiqueAuClient(c, this.editeur.saisie.document.ent_contact_client);
     if (identique) c = null;
     if ((this.editeur.saisie.document[PanneauxBtp.colonneContact(role)] ?? null) === null && c === null) {
       if (!silencieux) this.editeur.surMessage?.(texte('document_btp.panneaux.payeur_identique'));
-      return;
+      return true;
     }
     this.editeur.magasin.modifier((b) => { b.document[PanneauxBtp.colonneContact(role)] = c; }, texte('document_btp.etapes.coordonnees'));
     if (!silencieux) this.editeur.surMessage?.(identique ? texte('document_btp.panneaux.payeur_identique') : texte('document_btp.panneaux.coordonnees_rechargees'));
+    return true;
+  }
+
+  /**
+   * Tiers du document changé (`ancien` : per_id précédent) : les coordonnées figées de l'ancien tiers sont remplacées
+   * d'office par celles du nouveau ; celles d'une autre personne, après confirmation. Bloc vide : rempli par
+   * rendreContact. Annuaire injoignable : bloc inchangé, message qui renvoie au bouton ⟳.
+   */
+  async suivreTiers(ancien) {
+    const contact = this.editeur.saisie.document.ent_contact_client;
+    const source = this.sourceContact('CLIENT');
+    if (this.coordonneesFigees() || !contact || !source || source.per_id === ancien) return;
+    if (Number(contact.per_id) === source.per_id) { this.suivi = null; return; }
+    // Chargement précédent encore en cours : le bloc montre toujours les coordonnées qu'il devait remplacer.
+    const suivi = { origine: Number(contact.per_id) };
+    const dOffice = suivi.origine === ancien || suivi.origine === this.suivi?.origine;
+    this.suivi = suivi;
+    const encore = () => this.suivi === suivi && !this.coordonneesFigees() && this.sourceContact('CLIENT')?.per_id === source.per_id;
+    try {
+      if (!dOffice) {
+        const nouveau = this.intervenantsDocument().find((x) => x.fonction === this.fonctionTiers())?.tiers;
+        const accord = await confirmer(texte('document_btp.panneaux.coordonnees_remplacer', {
+          actuel: contact.raison_sociale ?? '', tiers: nouveau ?? texte('structure_btp.intervenants.tiers', { id: source.per_id }),
+        }));
+        if (!accord) return;
+      }
+      // Contact de l'intervenant changé pendant la lecture : relue pour ce contact.
+      while (encore() && !(await this.rechargerContact('CLIENT', { encore })));
+    } catch {
+      if (encore()) this.editeur.surMessage?.(texte('document_btp.panneaux.coordonnees_non_chargees', { icone: icone('document_btp_recharger') }));
+    } finally {
+      if (this.suivi === suivi) this.suivi = null;
+    }
   }
 
   /**
@@ -286,14 +331,20 @@ export class PanneauxBtp extends PanneauxDocument {
     return tiers ? [tiers, ...liste] : liste;
   }
 
-  /** Enregistre la liste dans la saisie ; le tiers de la première ligne devient le tiers du document. */
+  /**
+   * Enregistre la liste dans la saisie ; le tiers de la première ligne devient le tiers du document et ses coordonnées
+   * suivent (promesse rendue : suivreTiers).
+   */
   modifierIntervenants(liste, libelle = texte('document_btp.etapes.annuaire')) {
     const fixe = this.fonctionTiers();
+    // Champ vidé puis nouveau tiers : l'ancien reste celui du document (ent_tiers_id).
+    const ancien = this.sourceContact('CLIENT')?.per_id ?? (Number(this.editeur.saisie.document.ent_tiers_id) || null);
     this.editeur.magasin.modifier((b) => {
       b.document.ent_intervenants = liste.map(intervenantPropre);
       const tiers = liste.find((x) => x.fonction === fixe);
       if (tiers?.per_id) b.document.ent_tiers_id = Number(tiers.per_id);
     }, libelle);
+    return this.suivreTiers(ancien);
   }
 
   /**
