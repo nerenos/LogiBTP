@@ -5597,6 +5597,10 @@
         "REBUT": "Rebut"
       },
       "acces_refuse": "Votre profil ne donne pas accès à ces données.",
+      "mes": {
+        "titre": "Mes tâches",
+        "description": "Notes et tâches du suivi (CRM) dont vous êtes responsable, encore ouvertes"
+      },
       "a_prendre": {
         "titre": "À prendre",
         "description": "Notes et tâches du suivi (CRM) adressées à vos services et sans responsable"

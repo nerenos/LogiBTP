@@ -23,7 +23,7 @@
 | 11 | Suppression d'un brouillon et clôture de ses demandes | cœur | — | FAIT (23/12/2026) |
 | 12 | Marge nette : pièces collées, barre sous la grille, décimal | cœur (client) | — | FAIT (23/12/2026) |
 | 13 | Unités : conversion absente signalée, libellé en infobulle | cœur (client) | — | FAIT (23/12/2026) |
-| 14 | Tâches closes hors de « À traiter » ; widget « Mes tâches » | cœur | 5, 11 | À FAIRE |
+| 14 | Tâches closes hors de « À traiter » ; widget « Mes tâches » | cœur | 5, 11 | FAIT (23/12/2026) |
 | 15 | Terrain : planifié en minutes, horaire, largeur, bouton fixé | cœur (client) | — | À FAIRE |
 | 16 | Magasin : disponible au comptoir, dépôts e2e | cœur | 6 | À FAIRE |
 | 17 | Réception : reste lisible, unités et excédent avant la création | cœur (client) | — | À FAIRE |
@@ -299,7 +299,7 @@ n'expose pas le reste dû.
   - Liste des notes rafraîchie après la clôture (« Terminé » au lieu de « À faire »).
 - **Jeux de tests** : demande validée → notifications des destinataires traitées ; widget listé avec le droit `crm`.
 - **Critère de fin** : `npm test` et `dotnet test LogiBTP.slnx` verts.
-- **Statut** : À FAIRE.
+- **Statut** : FAIT (23/12/2026).
 
 ## Lot 15 : terrain, planifié en minutes, horaire, largeur, bouton fixé (cœur, client)
 

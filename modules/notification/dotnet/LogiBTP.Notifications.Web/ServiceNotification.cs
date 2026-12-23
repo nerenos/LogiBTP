@@ -177,13 +177,14 @@ public sealed class ServiceNotification(NotificationDbContext db, IEnumerable<IS
 
     /// <summary>
     /// L'élément n'attend plus rien (demande close…) : marque traitées (donc lues) les notifications encore à traiter qui le
-    /// désignent, pour tous les destinataires ; renvoie leur nombre. Appel interne de l'application : aucune route, le droit
+    /// désignent, pour tous les destinataires (d'un seul type de notification si <paramref name="type"/>) ; renvoie leur nombre. Appel interne de l'application : aucune route, le droit
     /// sur l'élément est vérifié par l'appelant.
     /// </summary>
-    public Task<int> MarquerElementTraiteAsync(string module, string typeElement, string idElement, CancellationToken ct)
+    public Task<int> MarquerElementTraiteAsync(string module, string typeElement, string idElement, CancellationToken ct, string? type = null)
     {
         var maintenant = DateTimeOffset.UtcNow;
-        return db.Notifications.Where(n => n.NtfModule == module && n.NtfTypeElement == typeElement && n.NtfIdElement == idElement && n.NtfTraiteeLe == null)
+        return db.Notifications.Where(n => n.NtfModule == module && n.NtfTypeElement == typeElement && n.NtfIdElement == idElement && n.NtfTraiteeLe == null
+                && (type == null || n.NtfType == type))
             .ExecuteUpdateAsync(x => x.SetProperty(n => n.NtfTraiteeLe, maintenant).SetProperty(n => n.NtfLueLe, n => n.NtfLueLe ?? maintenant), ct);
     }
 

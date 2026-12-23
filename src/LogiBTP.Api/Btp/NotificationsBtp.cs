@@ -58,7 +58,8 @@ public sealed class SourceRappelsCrm(LogiBtpContext db, ModulesSociete modules) 
 /// rendu au service, une notification par membre du service actuel, sauf l'auteur de l'événement. L'événement est le
 /// dernier de crm_note_historique et fait partie de la clé : jamais notifié deux fois, notifié de nouveau au suivant.
 /// Seuls les événements récents comptent (<see cref="Anciennete"/>, sous la purge des notifications qui efface les clés) ;
-/// une note reprise garde sa date de création d'origine. Module CRM actif seulement.
+/// une note reprise garde sa date de création d'origine. À chaque passage, les notifications « à prendre » d'une note prise,
+/// close ou archivée depuis sont marquées traitées (le module CRM n'a pas d'accroche à la prise). Module CRM actif seulement.
 /// </summary>
 public sealed class SourceNotesAPrendre(LogiBtpContext db, ModulesSociete modules) : ISourceNotifications
 {
@@ -74,6 +75,7 @@ public sealed class SourceNotesAPrendre(LogiBtpContext db, ModulesSociete module
     public async Task<IEnumerable<NouvelleNotification>> ProduireAsync(IServiceProvider portee, DateTimeOffset maintenant, CancellationToken ct)
     {
         if (!await modules.EstActifAsync(ModulesFacultatifs.Crm, ct)) return [];
+        if (portee.GetService<ServiceNotification>() is { } notifications) await SolderPrisesAsync(notifications, ct);
         var lignes = await db.Database.SqlQueryRaw<Ligne>("""
             SELECT n.not_id, n.not_srv_id AS srv_id, s.srv_libelle AS service, n.not_objet AS objet, n.not_prive AS prive, n.not_rgpd AS rgpd,
                    n.not_echeance AS echeance, h.nhi_id, h.nhi_par AS auteur
@@ -103,6 +105,16 @@ public sealed class SourceNotesAPrendre(LogiBtpContext db, ModulesSociete module
             }
         }
         return res;
+    }
+
+    private async Task SolderPrisesAsync(ServiceNotification notifications, CancellationToken ct)
+    {
+        var notes = await db.Database.SqlQueryRaw<long>("""
+            SELECT DISTINCT n.not_id AS "Value" FROM notification x JOIN crm_note n ON n.not_id::text = x.ntf_id_element
+            WHERE x.ntf_module = 'crm' AND x.ntf_type = 'A_PRENDRE' AND x.ntf_type_element = 'crm_note' AND x.ntf_traitee_le IS NULL
+              AND (n.not_responsable_id IS NOT NULL OR n.not_archivee_le IS NOT NULL OR n.not_etat = ANY(@clos))
+            """, new NpgsqlParameter("clos", ReglesNote.EtatsClos)).ToListAsync(ct);
+        foreach (var note in notes) await notifications.MarquerElementTraiteAsync("crm", "crm_note", note.ToString(), ct, "A_PRENDRE");
     }
 }
 

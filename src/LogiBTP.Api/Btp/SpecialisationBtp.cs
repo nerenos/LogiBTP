@@ -3,6 +3,7 @@ using LogiBTP.Documents;
 using LogiBTP.Documents.Web;
 using LogiBTP.Domaine;
 using LogiBTP.Metres;
+using LogiBTP.Notifications.Web;
 using LogiBTP.Socle;
 using LogiBTP.Socle.Web;
 using Microsoft.EntityFrameworkCore;
@@ -582,25 +583,29 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     /// Clôture des demandes de validation (campagne T1223a, lot 7, Q14) : les notes du CRM de type
     /// <see cref="TypesNote.Validation"/> encore ouvertes et liées au groupe d'indices de la pièce passent à
     /// <see cref="LogiBTP.Crm.EtatNote.Termine"/> ; le déclencheur de la note écrit l'état dans son historique, au nom du
-    /// valideur. Dans la transaction de la validation ; module CRM inactif : rien.
+    /// valideur, et leurs notifications à traiter sont marquées traitées (campagne T1223c, lot 14). Dans la transaction de
+    /// la validation ; module CRM inactif : rien.
     /// </summary>
-    public static async Task<int> CloreDemandesValidationAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, string par, CancellationToken ct) =>
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
+    public static async Task<int> CloreDemandesValidationAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, string par, CancellationToken ct,
+        ServiceNotification? notifications = null) =>
+        await NotificationsTraiteesAsync(await db.Database.SqlQuery<long>($"""
             UPDATE crm_note n SET not_etat = {LogiBTP.Crm.EtatNote.Termine}, not_maj_par = {par}, not_maj_le = now()
             FROM crm_type_note t
             WHERE f_module_actif('crm') AND t.tno_id = n.not_tno_id AND t.tno_code = {TypesNote.Validation}
               AND n.not_etat <> ALL({LogiBTP.Crm.ReglesNote.EtatsClos})
               AND EXISTS (SELECT 1 FROM crm_note_lien l JOIN document d ON l.nli_id_element = COALESCE(d.ent_groupe_id, d.ent_id)::text
                           WHERE l.nli_not_id = n.not_id AND l.nli_type_element = 'document' AND d.ent_id = {entId})
-            """, ct);
+            RETURNING n.not_id AS "Value"
+            """).ToListAsync(ct), notifications, ct);
 
     /// <summary>
     /// Demandes de validation d'une pièce supprimée (campagne T1223c, lot 11, Q11) : closes comme à la validation, avec une
     /// ligne d'historique « pièce supprimée par … ». Les liens visent le groupe d'indices : la demande reste ouverte tant
     /// qu'un autre indice du groupe, encore en vigueur, attend sa validation. Dans la transaction de la suppression.
     /// </summary>
-    public static async Task<int> CloreDemandesPieceSupprimeeAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long groupe, string piece, string par, CancellationToken ct) =>
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
+    public static async Task<int> CloreDemandesPieceSupprimeeAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long groupe, string piece, string par, CancellationToken ct,
+        ServiceNotification? notifications = null) =>
+        await NotificationsTraiteesAsync(await db.Database.SqlQuery<long>($"""
             WITH closes AS (
                 UPDATE crm_note n SET not_etat = {LogiBTP.Crm.EtatNote.Termine}, not_maj_par = {par}, not_maj_le = now()
                 FROM crm_type_note t
@@ -612,12 +617,24 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
                 RETURNING n.not_id)
             INSERT INTO crm_note_historique (nhi_not_id, nhi_quoi, nhi_avant, nhi_par)
             SELECT not_id, {HistoriqueNote.Suppression}, {piece}, {par} FROM closes
-            """, ct);
+            RETURNING nhi_not_id AS "Value"
+            """).ToListAsync(ct), notifications, ct);
+
+    /// <summary>Notifications des notes closes marquées traitées pour tous leurs destinataires ; renvoie le nombre de notes.</summary>
+    private static async Task<int> NotificationsTraiteesAsync(List<long> notes, ServiceNotification? notifications, CancellationToken ct)
+    {
+        if (notifications is not null)
+            foreach (var note in notes) await notifications.MarquerElementTraiteAsync("crm", "crm_note", note.ToString(), ct);
+        return notes.Count;
+    }
+
+    private static ServiceNotification? Notifications => Http?.HttpContext?.RequestServices.GetService<ServiceNotification>();
+
 
     public override async Task ApresSuppressionAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp document, Utilisateur u, CancellationToken ct)
     {
         var type = await db.TypesDocument.AsNoTracking().FirstOrDefaultAsync(t => t.TydId == document.EntTydId, ct);
-        await CloreDemandesPieceSupprimeeAsync(db, document.EntGroupeId ?? document.EntId, $"{type?.TydLibelle} {document.EntNumero ?? document.EntId.ToString()}".Trim(), u.Code, ct);
+        await CloreDemandesPieceSupprimeeAsync(db, document.EntGroupeId ?? document.EntId, $"{type?.TydLibelle} {document.EntNumero ?? document.EntId.ToString()}".Trim(), u.Code, ct, Notifications);
     }
 
     /// <summary>Longueur des colonnes d'origine de l'historique (db/309).</summary>
@@ -662,7 +679,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     public override async Task ApresValidationAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, TypeDocument type, CancellationToken ct)
     {
         // Demandes de validation (CRM, campagne T1223a, lot 7) : terminées avec la validation de la pièce.
-        await CloreDemandesValidationAsync(db, entId, Http?.HttpContext is { } hu ? Utilisateur.Depuis(hu).Code : "validation", ct);
+        await CloreDemandesValidationAsync(db, entId, Http?.HttpContext is { } hu ? Utilisateur.Depuis(hu).Code : "validation", ct, Notifications);
         // Ordre (module Exécution) : « à faire » dès sa transmission ; ordre d'exécution : budget planifié figé (E16).
         if (type.TydFamille == "E")
         {

@@ -63,5 +63,9 @@ public sealed class MarquageElementBaseTests : IAsyncLifetime
 
         // Second appel : rien à marquer.
         Assert.Equal(0, await _service.MarquerElementTraiteAsync(Module, "note", "12", default));
+
+        // Limité à un type de notification : les autres types de l'élément restent.
+        Assert.Equal(0, await _service.MarquerElementTraiteAsync(Module, "note", "13", default, "AUTRE"));
+        Assert.Equal(1, await _service.MarquerElementTraiteAsync(Module, "note", "13", default, "ESSAI"));
     }
 }

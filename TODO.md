@@ -251,8 +251,8 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
 
 - [ ] Scénarios e2e T1222a à lancer sur le poste (écrits sans exécution) : `e2e/crm-notes.spec.ts` (notes à prendre,
   salarié d'agence) et `e2e/commercial-devis.spec.ts` (demander la validation, marge nette).
-- [ ] Q3 b : quand un membre prend la note, marquer traitées les notifications des autres (marquage par clé, module
-  Notifications).
+- [x] Q3 b : quand un membre prend la note, notifications « à prendre » marquées traitées au passage suivant de la source (fait,
+  T1223c lot 14).
 - [ ] Q11 a : proposer de retirer les intervenants repris de l'ancien chantier (mémoriser leur origine dans
   `ent_intervenants`).
 - [ ] Q21 : adresse « / » avant « Quitter quand même ? » (module Navigation) ; premier caractère perdu après Entrée, à
@@ -316,6 +316,9 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
 - Fenêtre de validation (lot 8) : les situations reprises par une facture d'avancement (proposition de Q7) ne sont pas
   listées (hors contenu du lot) ; la fenêtre ne concerne que les ventes (V_SITUATION, V_FACTURE_AVT). À contrôler à
   l'écran au lot 19.
+- Tâches closes (lot 14) : une note terminée à la main (hors demande de validation) garde ses notifications « Confiée à vous »
+  ou « Message reçu » à traiter (seules les « à prendre » sont soldées). Widget « Mes tâches » : par défaut pour les comptes
+  sans préférences d'accueil enregistrées seulement ; à contrôler à l'écran au lot 19.
 
 ## Interface
 

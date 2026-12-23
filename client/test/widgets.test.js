@@ -66,6 +66,18 @@ describe('widgets de l\'accueil', () => {
     expect(widget(application({ refusees: ['crm'] }), 'crm-a-prendre')).toBeUndefined();
   });
 
+  it('Mes tâches : vue « mes », widget par défaut, absent sans CRM ou sans le droit « crm » (T1223c, lot 14)', async () => {
+    api.crm.notes.mockResolvedValue({ notes: [{ id: 7, objet: 'Chiffrer', service: null, echeance: '2000-01-01T00:00:00Z', element: null }] });
+    const w = widget(application(), 'crm-mes');
+    const [e] = await w.charger();
+    expect(api.crm.notes).toHaveBeenCalledWith({ vue: 'mes', taille: 8 });
+    expect(w.url).toBe('/crm?vue=mes');
+    expect(e).toMatchObject({ niveau: 'erreur', texte: 'Chiffrer', url: '/crm/note/7' });
+    expect(WIDGETS_DEFAUT.map((d) => d.code)).toContain('crm-mes');
+    expect(widget(application({ inactifs: ['crm'] }), 'crm-mes')).toBeUndefined();
+    expect(widget(application({ refusees: ['crm'] }), 'crm-mes')).toBeUndefined();
+  });
+
   it('sans le droit « listes » : ni le titre ni les barres ne mènent à une liste (T1223a, lot 9)', async () => {
     const avec = widget(application(), 'documents-statut');
     expect(avec.url).toBe('/liste/documents?vue=1');
