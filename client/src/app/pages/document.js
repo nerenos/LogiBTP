@@ -1,6 +1,6 @@
 import { texte, texteHtml, icone, iconeHtml, pluriel } from '@logibtp/socle/dictionnaire';
 import { urlDocument, TYPE_FICHE, TYPE_DOCUMENT, TYPES_SOUS_TRAITABLES, MODULE_FACULTATIF, SUJET_FENETRE, CHAMPS_ERREUR_DOCUMENT, MODELE_EDITION, AVERTISSEMENT_GESTION } from '../codes.js';
-import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat } from '@logibtp/document';
+import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat, libelleValidationTiers } from '@logibtp/document';
 import { PageBase } from '@logibtp/navigation';
 import { ExplorateurGed } from '@logibtp/ged/ui';
 import { ArborescenceBtp } from '../ged/arborescence.js';
@@ -262,7 +262,7 @@ export class PageDocument extends PageBase {
       precedent: () => this.precedent(), suivant: () => this.suivant(),
       'demander-validation': () => this.demanderValidation(),
       envoyer: () => this.etapeCycle((id) => api.envoyer(id), texte('document_btp.page.cycle.envoye')),
-      'valider-tiers': () => this.etapeCycle((id) => api.validerTiers(id), texte('document_btp.page.cycle.valide_tiers')),
+      'valider-tiers': () => this.etapeCycle((id) => api.validerTiers(id), this.libelleTiers('fait', texte('document_btp.page.cycle.valide_tiers'))),
       devalider: async () => {
         const motif = await saisir(texte('document_btp.page.cycle.devalider_motif'), '', { obligatoire: true });
         if (!motif?.trim()) return;
@@ -764,6 +764,7 @@ export class PageDocument extends PageBase {
     const enCours = !STATUTS_HORS_VIGUEUR.includes(statut?.std_code);
     this.$('[data-action="envoyer"]').hidden = !doc.ent_approuve_le || Boolean(doc.ent_envoye_le) || !enCours;
     this.$('[data-action="valider-tiers"]').hidden = !doc.ent_envoye_le || Boolean(doc.ent_valide_tiers_le) || !enCours;
+    this.$('[data-action="valider-tiers"]').textContent = this.libelleTiers('action', texte('document_btp.page.actions.valider_tiers'));
     this.$('[data-action="rejeter"]').hidden = this.$('[data-action="valider-tiers"]').hidden;
     const droits = ed.definition.droits ?? [];
     this.$('[data-action="devalider"]').hidden = !doc.ent_verrouille || !enCours || !(droits.includes('DEVALIDER') || droits.includes('FORCER'));
@@ -1484,6 +1485,11 @@ export class PageDocument extends PageBase {
       this.app.publier(SUJET_FENETRE.ENREGISTRE, { ids: [doc.ent_id] });
       this.app.message(rep.avertissement ?? texte('document_btp.page.numero.attribue', { numero: rep.numero }), rep.avertissement ? 'avertissement' : 'succes');
     } catch (e) { this.app.erreur(e); }
+  }
+
+  /** Libellé de la validation du tiers selon la famille du type (client, fournisseur, sinon générique). */
+  libelleTiers(cle, repli) {
+    return libelleValidationTiers(this.editeur.definition.type?.tyd_famille, cle, repli);
   }
 
   async etapeCycle(appel, message) {

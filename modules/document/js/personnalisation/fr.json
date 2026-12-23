@@ -8,6 +8,16 @@
       "CB": "Carte bancaire",
       "ESPECES": "Espèces"
     },
+    "validation_tiers": {
+      "client": {
+        "action": "Accepté par le client",
+        "fait": "Document accepté par le client"
+      },
+      "fournisseur": {
+        "action": "Confirmé par le fournisseur",
+        "fait": "Document confirmé par le fournisseur"
+      }
+    },
     "familles": {
       "V": "Ventes",
       "A": "Achats",

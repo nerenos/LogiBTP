@@ -56,8 +56,8 @@ export async function saisirReferenceExterne(page: Page, reference: string) {
 export async function validerEtAccepter(page: Page) {
   await valider(page);
   await attendreStatut(page, 'Envoyé');
-  await actionDocument(page, 'Validé par le tiers');
-  await attendreMessage(page, /validé par le tiers/i);
+  await actionDocument(page, 'Confirmé par le fournisseur');
+  await attendreMessage(page, /confirmé par le fournisseur/i);
   await attendreStatut(page, 'Validé');
 }
 

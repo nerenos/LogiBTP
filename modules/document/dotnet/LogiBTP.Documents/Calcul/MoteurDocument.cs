@@ -708,7 +708,7 @@ public class MoteurDocument<TDoc, TLigne>
     }
 
     /// <summary>Poste affiché mais hors du net à payer (pour mémoire ; frais annexes ventilés en spécialisation).</summary>
-    protected virtual bool HorsCumulPied(TLigne p) => p.LigTypePrix != "V";
+    protected virtual bool HorsCumulPied(TLigne p) => (p.LigTypePrix ?? "V") != "V";
 
     /// <summary>
     /// Pied du document. Sans pied de section : un seul pied, à la racine. Avec des sections qui portent leur pied

@@ -86,7 +86,7 @@ test.describe.serial('Cycle commercial : demande, projet et devis', { tag: TAG_A
     await valider(page);
     await attendreStatut(page, 'Envoyé');
     await page.locator('[data-ouvrir-actions]').click();
-    await expect(page.getByRole('menuitem', { name: 'Validé par le tiers', exact: true })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Accepté par le client', exact: true })).toBeVisible();
     await expect(page.getByRole('menuitem', { name: 'Dévalider…', exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
   });
@@ -151,8 +151,8 @@ test.describe.serial('Cycle commercial : demande, projet et devis', { tag: TAG_A
   test('Validation du devis par le client', async () => {
     await valider(page);
     await attendreStatut(page, 'Envoyé');
-    await actionDocument(page, 'Validé par le tiers');
-    await attendreMessage(page, 'Document validé par le tiers');
+    await actionDocument(page, 'Accepté par le client');
+    await attendreMessage(page, 'Document accepté par le client');
     await attendreStatut(page, 'Validé');
     expect(await numeroDocument(page)).toEqual({ numero: devis.numero, indice: 'B' });
     // Un devis validé ne s'enregistre plus

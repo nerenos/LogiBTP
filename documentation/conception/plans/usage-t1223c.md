@@ -13,7 +13,7 @@
 | 1 | Grille : saisie perdue signalée, double rendu au `blur` | socle | — | FAIT (23/12/2026) |
 | 2 | Actions accordées hors profil (point d'accroche des droits d'un type) | `modules/document` | — | FAIT (23/12/2026) |
 | 3 | Situation : déjà facturé et reste au net HT (règle répliquée) | `modules/document` | — | FAIT (23/12/2026) |
-| 4 | Libellés du cycle par famille (« Validé par le tiers ») | `modules/document` | 3 | À FAIRE |
+| 4 | Libellés du cycle par famille (« Validé par le tiers ») | `modules/document` | 3 | FAIT (23/12/2026) |
 | 5 | Notifications d'un élément marquées traitées | `modules/notification` | — | À FAIRE |
 | 6 | Magasinier : pièces de stock et bon de réception | cœur (serveur) | 2 | À FAIRE |
 | 7 | Retenue de garantie : TTC net, visible en brouillon | cœur (serveur) | — | À FAIRE |
@@ -115,7 +115,7 @@ n'expose pas le reste dû.
   « Accepté par le client » (ventes) ; clé générique gardée en repli. Aucun code ni statut ne change.
 - **Jeux de tests** : libellé d'une commande fournisseur, d'un devis, d'un type sans famille connue.
 - **Critère de fin** : `npm test --workspace modules/document/js` vert.
-- **Statut** : À FAIRE.
+- **Statut** : FAIT (23/12/2026).
 
 ## Lot 5 : notifications d'un élément marquées traitées (module Notifications)
 

@@ -45,7 +45,7 @@ export async function vendre(page: Page, { objet, chantier, lignes, articles = [
   for (const a of articles) await ajouterArticle(page, a);
   await enregistrer(page);
   await valider(page);
-  await actionDocument(page, 'Validé par le tiers');
+  await actionDocument(page, 'Accepté par le client');
   await attendreStatut(page, 'Validé');
 
   await transformerVers(page, /Commande client/);
