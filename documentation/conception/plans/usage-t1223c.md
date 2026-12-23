@@ -1,8 +1,7 @@
-# Campagne d'usage T1223c : plan par lots (provisoire)
+# Campagne d'usage T1223c : plan par lots
 
-> **À valider ; il suit les recommandations de [usage-t1223c-questions.md](usage-t1223c-questions.md)**, dont les
-> 18 questions (7 bloquantes) sont **en attente**. Une réponse différente d'une recommandation change le lot indiqué
-> (voir « Selon les réponses » en fin de plan).
+> Validé le 23/12/2026 (« ok pour les recommandations. Lance le dev ») : il suit les recommandations de
+> [usage-t1223c-questions.md](usage-t1223c-questions.md) (18 questions, 7 bloquantes, toutes répondues).
 > Audit : [usage-2026-12-23-T1223c.md](../../audits/usage-2026-12-23-T1223c.md). Version relue : `main` au commit
 > `f3f53b5`, par recherche directe (`graphify` absent de l'environnement).
 > Ordre : socle, modules (Document, Notifications), puis cœur. Un lot = un module ou le cœur seul, une dizaine de

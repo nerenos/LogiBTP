@@ -11,8 +11,8 @@
 > retenue posée seulement sur les factures, information sur la situation ; Q6 a : magasinier = membre d'un service de
 > nature LOGISTIQUE ; Q8 : validation du bon de réception par le magasinier, reportée au TODO).
 >
-> 18 questions, dont 7 bloquantes (B). **Toutes sont en attente de réponse.** Le plan
-> [usage-t1223c.md](usage-t1223c.md) est provisoire : il suit les recommandations ci-dessous en attendant les réponses.
+> 18 questions, dont 7 bloquantes (B). Toutes sont répondues (utilisateur, 23/12/2026 : « ok pour les recommandations.
+> Lance le dev ») : la recommandation est retenue partout. Aucune question `OUVERT`. Plan : [usage-t1223c.md](usage-t1223c.md).
 
 ## 0. Ce qui change par rapport à l'audit
 
@@ -225,7 +225,7 @@ La relecture du code corrige ou précise six constats :
 ## 2. Questions
 
 Les questions marquées **(B)** bloquent le plan (découpe ou modèle de données). Chaque question a une recommandation ;
-statut : **En attente** pour toutes.
+statut : **répondues le 23/12/2026** (« ok pour les recommandations. Lance le dev ») : recommandation retenue partout.
 
 ### Stock et droits du magasinier (B2)
 
@@ -241,14 +241,14 @@ statut : **En attente** pour toutes.
   `/documents` reste refusée.
 - **Recommandation : a)**. La règle Q6 a (service LOGISTIQUE) ne s'exprime pas en profil ; a) l'applique partout (comptoir,
   pièce, agents) sans élargir SAISIE. Bloquante : lot du module Document avant le cœur.
-- Statut : En attente.
+- Statut : Répondu (23/12/2026) : recommandation retenue.
 
 **Q2 (B). Traiter maintenant la validation du bon de réception par le magasinier (Q8 de T1223a) ?**
 - a) Oui, par le point d'accroche de Q1 : VALIDER sur `A_RECEPTION` accordé au magasinier, refusé (avec proposition
   « Demander la validation ») si une ligne dépasse la commande (`RECEPTION_DEPASSEE` du lot 11) ; c'est l'option c) de Q8.
 - b) Non, rester au TODO ; la magasinière demande la validation (N4 corrigé).
 - **Recommandation : a)**. Sans elle, le stock ne bouge pas (audit, point 1) ; le contrôle du dépassement existe déjà.
-- Statut : En attente.
+- Statut : Répondu (23/12/2026) : recommandation retenue.
 
 ### Retenue de garantie (M12)
 
@@ -259,7 +259,7 @@ statut : **En attente** pour toutes.
 - **Recommandation : a)**. La retenue garantit le paiement des réserves ; elle porte, en usage courant, sur le montant
   TTC des situations, et c'est ce qui est écrit et codé. Les factures déjà validées (SI2026-00026, SI2026-00027) ne se
   recalculent pas : un éventuel écart se corrige par avoir, hors de ce plan.
-- Statut : En attente.
+- Statut : Répondu (23/12/2026) : recommandation retenue.
 
 **Q4 (B). Où corriger le calcul ?**
 - a) Cœur : `PostesMarche.Appliquer` ajoute une ligne TVA à la racine (s'il n'y en a pas) avant de placer un poste TTC,
@@ -270,14 +270,14 @@ statut : **En attente** pour toutes.
   `codes.js` ↔ `Codes.cs` du module).
 - **Recommandation : a)**. L'éditeur ajoute déjà la ligne TVA à la saisie manuelle (`editeur-document.js:238`) : seul le
   serveur l'oublie. b) et c) restent possibles si le lot trouve d'autres pièces dans ce cas.
-- Statut : En attente.
+- Statut : Répondu (23/12/2026) : recommandation retenue.
 
 **Q5. Retenue visible sur la facture d'avancement en brouillon ?**
 - a) Appliquer les postes du marché aussi à la transformation (situation → facture d'avancement) et à chaque
   enregistrement d'un brouillon de facture du marché.
 - b) Ligne d'information seulement (« retenue de 5 % appliquée à la validation »).
 - **Recommandation : a)**. La pièce montre alors son net à payer réel avant de valider (C-N4).
-- Statut : En attente.
+- Statut : Répondu (23/12/2026) : recommandation retenue.
 
 ### Avancement et validation (C-N2, C-N4)
 
@@ -291,7 +291,7 @@ statut : **En attente** pour toutes.
 - c) Les deux bases dans le bloc.
 - **Recommandation : b)**. Le gérant compare avec la fiche du marché ; un seul chiffre, la même base. Bloquante : règle
   répliquée, lot du module Document.
-- Statut : En attente.
+- Statut : Répondu (23/12/2026) : recommandation retenue.
 
 **Q7. Fenêtre de validation d'une situation ou d'une facture d'avancement : quoi ?**
 - Proposition, sur le modèle du résumé des achats (`resumeValidationAchat`) :
@@ -300,7 +300,7 @@ statut : **En attente** pour toutes.
   - facture d'avancement : période HT, TVA, TTC, retenue, net à payer, et les situations facturées ;
   - sans la marge (hors portée de `margeAffichee`).
 - **Recommandation : oui**, fenêtre toujours ouverte pour ces deux types.
-- Statut : En attente.
+- Statut : Répondu (23/12/2026) : recommandation retenue.
 
 ### Règlements (C-N3, § 5)
 
@@ -312,7 +312,7 @@ statut : **En attente** pour toutes.
 - c) La servir en dernier de tout.
 - **Recommandation : a)**. Une retenue n'est due qu'à la réception ou à la levée des réserves ; la proposer, même en
   dernier, fausse le reste dû.
-- Statut : En attente.
+- Statut : Répondu (23/12/2026) : recommandation retenue.
 
 **Q9. « Reste à payer » et « Net à payer » ; reste dû dans la liste des factures ?**
 - Proposition : « Reste à payer » devient « Reste à payer (retenue comprise) » avec une ligne « dont retenue non exigible » ;
@@ -320,7 +320,7 @@ statut : **En attente** pour toutes.
   `db/1.12_…`, ou `1.13` selon Q1).
 - **Recommandation : oui pour le libellé** ; la colonne de liste seulement si elle tient dans le lot sans script, sinon au
   TODO avec le solde client (`TODO.md:277`).
-- Statut : En attente.
+- Statut : Répondu (23/12/2026) : recommandation retenue.
 
 ### Demandes de validation et demandes d'achat (N4, C-N5)
 
@@ -330,7 +330,7 @@ statut : **En attente** pour toutes.
 - b) À un service valideur paramétré par famille de type (nouvelle colonne, script SQL).
 - c) Aux comptes qui ont VALIDER sur le type (route à créer, Q13 de T1223a).
 - **Recommandation : a)**, service et responsable préremplis et modifiables. c) reste au TODO.
-- Statut : En attente.
+- Statut : Répondu (23/12/2026) : recommandation retenue.
 
 **Q11 (B). Demande d'achat (ou toute pièce) en double : comment s'en défaire ?**
 - a) « Supprimer » dans la page d'un brouillon pour qui a SUPPRIMER sur le type ; la liste suit le droit au lieu de
@@ -341,7 +341,7 @@ statut : **En attente** pour toutes.
 - c) a) + b).
 - **Recommandation : a)**. Le module sait déjà supprimer un brouillon et en garder la trace ; b) demande une transition
   nouvelle dans le cycle. Bloquante : a) reste dans le cœur, b) ajoute un lot du module Document.
-- Statut : En attente.
+- Statut : Répondu (23/12/2026) : recommandation retenue.
 
 ### Marge, unités, notifications (M9, M4, M1)
 
@@ -350,14 +350,14 @@ statut : **En attente** pour toutes.
   (`document_lien`, type TRANSFORMATION) ou une présentation d'avancement, pas pour des lignes collées ; (2) la marge
   figure aussi dans la barre sous la grille ; (3) `panneaux-btp.js:765` passe en décimal.
 - **Recommandation : oui** pour les trois, après vérification sur DV2026-00198. La règle de visibilité (Q18 c) ne change pas.
-- Statut : En attente.
+- Statut : Répondu (23/12/2026) : recommandation retenue.
 
 **Q13. Unité changée vers une unité inconnue de l'article ?**
 - a) Avertir : « Pas de conversion connue de m2 vers u pour BA13 : prix inchangé » et proposer d'ouvrir l'article pour
   ajouter la conversion ; charger l'article s'il ne l'est pas.
 - b) Refuser une unité inconnue de l'article.
 - **Recommandation : a)**. Le garde-fou `UNITE_TRANSFORMEE` / `STK_UNITE` bloque déjà plus loin.
-- Statut : En attente.
+- Statut : Répondu (23/12/2026) : recommandation retenue.
 
 **Q14 (B). Notifications d'une tâche close, et tâches confiées à l'accueil ?**
 - a) Lot du module Notifications : marquer traitées les notifications d'un élément (`ntf_type_element`,
@@ -367,7 +367,7 @@ statut : **En attente** pour toutes.
 - b) Rester au TODO ; widget seulement.
 - **Recommandation : a)**. Le défaut est revu à chaque campagne ; pas de script (colonnes existantes). Bloquante : ajoute
   un lot du module Notifications.
-- Statut : En attente.
+- Statut : Répondu (23/12/2026) : recommandation retenue.
 
 ### Libellés et petits choix (§ 5)
 
@@ -375,26 +375,26 @@ statut : **En attente** pour toutes.
 - Proposition : « Horaire 8:00 h » (horaire du calendrier) toujours ; « Planifié … » seulement s'il y a des tâches et
   qu'il diffère (N1 corrigé).
 - **Recommandation : oui.**
-- Statut : En attente.
+- Statut : Répondu (23/12/2026) : recommandation retenue.
 
 **Q16. Copie d'un devis : comment la distinguer ?**
 - a) Mention « Copie de DV2026-00198 » dans l'entête et colonne « Copie de » dans la liste des devis (`ent_copie_de_id`),
   objet inchangé.
 - b) Objet suffixé « (variante) » à la copie.
 - **Recommandation : a)**. L'objet est une donnée de l'utilisateur ; on ne le réécrit pas.
-- Statut : En attente.
+- Statut : Répondu (23/12/2026) : recommandation retenue.
 
 **Q17. Libellé « Validé par le tiers » sur une réception ou une commande fournisseur ?**
 - Proposition : libellé par famille dans le dictionnaire du module Document : « Confirmé par le fournisseur » (achats),
   « Accepté par le client » (ventes).
 - **Recommandation : oui**, texte seulement (aucun code ni statut ne change).
-- Statut : En attente.
+- Statut : Répondu (23/12/2026) : recommandation retenue.
 
 **Q18. Unité affichée dans la grille : code (« ft ») ou libellé (« forfait ») ?**
 - a) Libellé court de l'unité dans la cellule, code en saisie.
 - b) Code dans la cellule, libellé en infobulle.
 - **Recommandation : b)**. La colonne reste étroite et la saisie au clavier se fait par code.
-- Statut : En attente.
+- Statut : Répondu (23/12/2026) : recommandation retenue.
 
 ## 3. Correctifs sans question (mis directement au plan)
 
