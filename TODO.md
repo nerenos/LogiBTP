@@ -376,3 +376,7 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
 
 
 
+- [ ] Réception (lot 17) : M6 (« À recevoir » illisible) et N5 (commande « Soldée » à tort) non rejoués, CF2026-00105 est
+  absente de la base locale et aucun navigateur n'a été lancé. N5 : le statut SOLDE (`f_document_statut`) ne compte que
+  les pièces validées et les soldes ; à reprendre sur la base demo avec les réceptions et `document_ligne_solde` de la
+  commande. Résumé de l'entête et fenêtre Transformer à contrôler à l'écran au lot 19.

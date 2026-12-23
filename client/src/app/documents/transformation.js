@@ -4,6 +4,7 @@ import { D } from '@logibtp/socle';
 import { unitesOptionnelles, FAMILLE_DOCUMENT } from '@logibtp/document';
 import { api } from '../api.js';
 import { confirmerAvertissements } from './avertissements.js';
+import { excedentReception, receptionControlee } from './receptions.js';
 
 // Transformation d'un document (devis → commande, commande → livraison, situation, facture…) : fenêtre de choix du
 // type cible, regroupée par étape (commande, livraison, situation, facturation, retour et avoir) puis ventes / achats,
@@ -151,9 +152,12 @@ export function choisirOptions({ lignes, unites, precision = 2 }) {
 /**
  * Choix des lignes à transformer et de leur quantité (hors marché) : reliquat de l'étape (le plus petit des étapes
  * couvertes par la cible) proposé, case décochée = ligne laissée en reliquat. Résout [{ lig_id, qte }] ou null.
- * suivi : suivi des lignes de prix (GET /documents/{id}/suivi) ; etapes : étapes couvertes par la cible.
+ * suivi : suivi des lignes de prix (GET /documents/{id}/suivi) ; etapes : étapes couvertes par la cible ; documentLignes :
+ * lignes du document source (unités) ; seuils : { seuilPct, seuilQte } quand la cible reçoit une commande (excédent
+ * signalé dès la saisie, sans bloquer), sinon null.
  */
-export function choisirLignes({ suivi, etapes, precision = 3 }) {
+export function choisirLignes({ suivi, etapes, documentLignes = [], seuils = null, precision = 3 }) {
+  const unite = new Map(documentLignes.map((l) => [l.lig_id, l.lig_unt_code ?? '']));
   const reliquat = (s) => s.etapes.filter((e) => etapes.includes(e.etape)).reduce((m, e) => (m === null || D(e.reliquat).lt(m) ? D(e.reliquat) : m), null) ?? D(s.qte ?? 0);
   const lignes = suivi.map((s) => ({ ...s, reliquat: reliquat(s) }));
   const dlg = document.createElement('dialog');
@@ -162,15 +166,29 @@ export function choisirLignes({ suivi, etapes, precision = 3 }) {
     <h3>${texteHtml('documents_btp.lignes.titre')}</h3>
     <p class="aide">${texteHtml('documents_btp.lignes.aide')}</p>
     <div class="options-choix"><table class="tableau-compact"><thead><tr><th><input type="checkbox" data-toutes checked title="${texteHtml('documents_btp.lignes.toutes')}"></th>
-      <th>${texteHtml('documents_btp.lignes.numero')}</th><th>${texteHtml('documents_btp.lignes.libelle')}</th><th class="nombre">${texteHtml('documents_btp.lignes.quantite')}</th><th class="nombre">${texteHtml('documents_btp.lignes.reste')}</th><th class="nombre">${texteHtml('documents_btp.lignes.a_transformer')}</th></tr></thead>
+      <th>${texteHtml('documents_btp.lignes.numero')}</th><th>${texteHtml('documents_btp.lignes.libelle')}</th><th class="nombre">${texteHtml('documents_btp.lignes.quantite')}</th><th>${texteHtml('documents_btp.lignes.unite')}</th><th class="nombre">${texteHtml('documents_btp.lignes.reste')}</th><th class="nombre">${texteHtml('documents_btp.lignes.a_transformer')}</th></tr></thead>
       <tbody>${lignes.map((l, i) => `<tr data-i="${i}"><td><input type="checkbox" data-coche ${l.reliquat.gt(0) ? 'checked' : ''}></td>
         <td>${echapper(l.numerotation ?? '')}</td><td class="libelle">${echapper(String(l.libelle ?? '').replace(/<[^>]*>/g, '').trim() || '—')}</td>
-        <td class="nombre">${formatNombre(l.qte ?? 0, precision)}</td><td class="nombre">${formatNombre(l.reliquat.toString(), precision)}</td>
-        <td class="nombre"><input data-qte size="10" inputmode="decimal" value="${echapper(formatNombre(l.reliquat.toString(), precision))}"></td></tr>`).join('')}</tbody></table></div>
+        <td class="nombre">${formatNombre(l.qte ?? 0, precision)}</td><td>${echapper(unite.get(l.lig_id) ?? '')}</td><td class="nombre">${formatNombre(l.reliquat.toString(), precision)}</td>
+        <td class="nombre"><input data-qte size="10" inputmode="decimal" value="${echapper(formatNombre(l.reliquat.toString(), precision))}">${seuils ? '<small class="erreur" data-excedent></small>' : ''}</td></tr>`).join('')}</tbody></table></div>
     <p class="erreur" data-erreur></p>
     <div class="boutons"><button value="annuler">${texteHtml('commun.annuler')}</button><button type="button" class="principal" data-valider>${texteHtml('documents_btp.options.transformer')}</button></div></form>`;
   document.body.append(dlg);
   dlg.querySelector('[data-toutes]').addEventListener('change', (e) => dlg.querySelectorAll('[data-coche]').forEach((c) => { c.checked = e.target.checked; }));
+  if (seuils) {
+    const signaler = () => {
+      for (const tr of dlg.querySelectorAll('tbody tr')) {
+        const qte = tr.querySelector('[data-coche]').checked ? lireNombre(tr.querySelector('[data-qte]').value) : null;
+        const x = qte === null || qte === undefined ? null : excedentReception(lignes[Number(tr.dataset.i)], qte, seuils);
+        tr.querySelector('[data-excedent]').textContent = x ? texte('documents_btp.lignes.excedent', {
+          recu: formatNombre(x.recu, precision), commande: formatNombre(x.commande, precision), excedent: formatNombre(x.excedent, precision),
+        }) : '';
+      }
+    };
+    dlg.addEventListener('input', signaler);
+    dlg.addEventListener('change', signaler);
+    signaler();
+  }
   return new Promise((resoudre) => {
     let fini = false;
     const finir = (r) => {
@@ -219,7 +237,13 @@ export async function transformerDocument({ entId, typeCode, numero, objet, type
   }
   let lignes = [];
   if (cible.parLignes) {
-    lignes = await choisirLignes({ suivi: await api.suivi(entId), etapes: [cible.etape, ...cible.vaut] });
+    let seuils = null;
+    if (receptionControlee(typeCode, cible.code)) {
+      // Seuils de solde de la famille (achats), comme pour les restes d'un document ; indisponibles : aucun seuil.
+      const r = await api.restes(entId).catch(() => null);
+      seuils = { seuilPct: r?.seuil_pct ?? 0, seuilQte: r?.seuil_qte ?? 0 };
+    }
+    lignes = await choisirLignes({ suivi: await api.suivi(entId), etapes: [cible.etape, ...cible.vaut], documentLignes: complet.lignes, seuils });
     if (!lignes) return null;
   }
   const rep = await api.transformer(entId, { cible_tyd_id: cible.tyd_id, lignes, choix });

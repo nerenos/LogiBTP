@@ -294,14 +294,14 @@ export class EditeurDevisBtp extends EditeurDocument {
 
   /**
    * Reçu et reste à recevoir d'une commande fournisseur validée (T1223a, lot 11, Q19), d'après le suivi des
-   * transformations (GET /documents/{id}/suivi, étape RECEPTION) : lecture seule, rien n'est écrit. Renvoie le nombre
-   * de lignes qui restent à recevoir.
+   * transformations (GET /documents/{id}/suivi, étape RECEPTION : transformé et reliquat) : lecture seule, rien n'est
+   * écrit. Renvoie le nombre de lignes qui restent à recevoir.
    */
   definirReceptions(suivi) {
     this.receptions = new Map();
     for (const l of suivi ?? []) {
       const e = (l.etapes ?? []).find((x) => x.etape === ETAPE_TRANSFORMATION.RECEPTION);
-      if (e) this.receptions.set(l.lig_id, { recu: e.transforme, reste: e.reste });
+      if (e) this.receptions.set(l.lig_id, { recu: e.transforme, reste: e.reliquat ?? e.reste });
     }
     this.grille?.definirColonnes(this.colonnesAffichees());
     return [...this.receptions.values()].filter((q) => Number(q.reste) > 0).length;

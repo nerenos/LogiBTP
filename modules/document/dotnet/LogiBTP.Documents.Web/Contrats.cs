@@ -171,7 +171,8 @@ public sealed record ResteLigne(long LigId, long SourceLigId, string Etape, deci
 /// <summary>Restes à solder d'un document et seuils de sa famille (colonnes Qté parent, Reste, Soldé de la grille).</summary>
 public sealed record RestesDocument(decimal SeuilPct, decimal SeuilQte, List<ResteLigne> Lignes);
 
-public sealed record SuiviEtape(string Etape, decimal Transforme, decimal Solde, decimal Reliquat);
+/// <summary>Suivi d'une ligne à une étape ; Brouillons : part de Transforme portée par des documents non validés.</summary>
+public sealed record SuiviEtape(string Etape, decimal Transforme, decimal Solde, decimal Reliquat, decimal Brouillons = 0);
 
 public sealed record SuiviLigne(long LigId, string? Numerotation, string? Libelle, decimal Qte, List<SuiviEtape> Etapes);
 

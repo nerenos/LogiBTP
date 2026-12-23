@@ -764,6 +764,11 @@ public class TransformationService<TDoc, TLigne, TComplet>(
             && !AncetreOuvrage(l) && l.LigTypePrix == "V").ToList();
         var ids = lignesPrix.Select(l => l.LigId).ToList();
         var liens = await db.LignesLien.AsNoTracking().Where(x => ids.Contains(x.LilSourceLigId)).ToListAsync(ct);
+        var brouillons = (await (from x in db.LignesLien.AsNoTracking()
+                                 join l in db.Lignes.AsNoTracking() on x.LilCibleLigId equals l.LigId
+                                 join doc in db.Documents.AsNoTracking() on l.LigEntId equals doc.EntId
+                                 where ids.Contains(x.LilSourceLigId) && !doc.EntVerrouille
+                                 select x.LilId).ToListAsync(ct)).ToHashSet();
         var soldes = await db.LignesSolde.AsNoTracking().Where(x => ids.Contains(x.LsoLigId)).ToListAsync(ct);
         var regles = await db.TransformationsAutorisees.AsNoTracking().Where(t => t.TraSourceTydId == d.Document.EntTydId).ToListAsync(ct);
         var etapes = regles.SelectMany(r => new[] { r.TraEtape }.Concat(r.TraVautEtapes ?? []))
@@ -774,10 +779,12 @@ public class TransformationService<TDoc, TLigne, TComplet>(
             var qte = l.LigQteVendue ?? 0;
             var parEtape = etapes.Select(e =>
             {
-                var somme = liens.Where(x => x.LilSourceLigId == l.LigId && x.LilEtape == e).Sum(x => x.LilQte);
+                var propres = liens.Where(x => x.LilSourceLigId == l.LigId && x.LilEtape == e).ToList();
+                var somme = propres.Sum(x => x.LilQte);
+                var enBrouillon = propres.Where(x => brouillons.Contains(x.LilId)).Sum(x => x.LilQte);
                 var transforme = EstNegative(e) ? -somme : somme;
                 var solde = soldes.Where(x => x.LsoLigId == l.LigId && x.LsoEtape == e).Sum(x => x.LsoQte);
-                return new SuiviEtape(e, transforme, solde, qte - transforme - solde);
+                return new SuiviEtape(e, transforme, solde, qte - transforme - solde, EstNegative(e) ? -enBrouillon : enBrouillon);
             }).ToList();
             return new SuiviLigne(l.LigId, l.LigNumerotation, l.LigLibelleBrut, qte, parEtape);
         }).ToList();

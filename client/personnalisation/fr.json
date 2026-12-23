@@ -1266,8 +1266,12 @@
         "fusionner": "Comparer et fusionner"
       },
       "receptions": {
-        "a_recevoir_un": "{{nombre}} ligne à recevoir",
-        "a_recevoir_autre": "{{nombre}} lignes à recevoir",
+        "a_recevoir_un": "{{nombre}} ligne à recevoir sur {{total}}",
+        "a_recevoir_autre": "{{nombre}} lignes à recevoir sur {{total}}",
+        "autres_un": "… et {{nombre}} autre ligne",
+        "autres_autre": "… et {{nombre}} autres lignes",
+        "ligne": "{{ligne}} : reçu {{recu}} / {{commande}} {{unite}} · reste {{reste}}",
+        "ligne_excedent": "{{ligne}} : reçu {{recu}} / {{commande}} {{unite}} · excédent {{reste}}",
         "tout_recu": "Tout est reçu"
       },
       "annulation": {
@@ -6603,6 +6607,8 @@
       "quantite": "Quantité",
       "reste": "Reste",
       "a_transformer": "À transformer",
+      "unite": "Unité",
+      "excedent": "{{recu}} reçu(s) pour {{commande}} commandé(s), soit {{excedent}} de plus que la commande",
       "quantite_invalide": "Quantité invalide",
       "aucune": "Aucune ligne à transformer"
     }

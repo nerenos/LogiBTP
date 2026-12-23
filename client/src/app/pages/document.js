@@ -24,6 +24,7 @@ import { AppelBibliotheque } from '../bibliotheque/appel.js';
 import { completerRattachement, creerFicheCodeLibre, codePrevisionnel } from '../structure/structure.js';
 import { proposerMarche } from '../structure/marche-commande.js';
 import { transformerDocument } from '../documents/transformation.js';
+import { resumeReceptions } from '../documents/receptions.js';
 import { confirmerAvertissements, resumeValidationAchat, resumeValidationAvancement } from '../documents/avertissements.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
 import { etatValidation, peutValider, proposerDemandeApresRefus, urlDemandeValidation } from '../documents/demande-validation.js';
@@ -1545,9 +1546,13 @@ export class PageDocument extends PageBase {
   async chargerReceptions() {
     const ed = this.editeur;
     const d = ed.saisie.document;
-    this.aRecevoir = null;
+    this.resumeRecu = null;
     if (ed.definition.type?.tyd_code !== TYPE_DOCUMENT.A_COMMANDE || !d.ent_verrouille) return;
-    try { this.aRecevoir = ed.definirReceptions(await api.suivi(d.ent_id)); } catch { return; }
+    try {
+      const suivi = await api.suivi(d.ent_id);
+      ed.definirReceptions(suivi);
+      this.resumeRecu = resumeReceptions(suivi, ed.saisie.lignes);
+    } catch { return; }
     this.rendreReceptions(this.$('#totaux-entete'));
   }
 
@@ -1555,10 +1560,16 @@ export class PageDocument extends PageBase {
   rendreReceptions(zone) {
     if (!zone) return;
     zone.querySelector('.bloc-receptions')?.remove();
-    if (this.aRecevoir === null || this.aRecevoir === undefined) return;
-    const bloc = document.createElement('p');
+    const r = this.resumeRecu;
+    if (!r) return;
+    const bloc = document.createElement('div');
     bloc.className = 'bloc-receptions aide';
-    bloc.textContent = this.aRecevoir ? pluriel('document_btp.page.receptions.a_recevoir', this.aRecevoir, { nombre: this.aRecevoir }) : texte('document_btp.page.receptions.tout_recu');
+    bloc.title = r.detail;
+    for (const t of [r.titre, ...r.visibles]) {
+      const p = document.createElement('p');
+      p.textContent = t;
+      bloc.append(p);
+    }
     zone.append(bloc);
   }
 
