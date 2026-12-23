@@ -1,6 +1,7 @@
 // Widgets de l'accueil (cœur) : données lues par les fournisseurs des modules (listes : comptes par segment et
 // premiers lots, appliqués par la base ; GED).
 import { texte, textesParCode, pluriel, icone, couleurTheme } from '@logibtp/socle/dictionnaire';
+import { ACTION_DROIT, ERREUR_TRAITEMENT } from '@logibtp/socle';
 import { MODULE_FACULTATIF } from '../codes.js';
 import { formatDate, formatDateHeure } from '@logibtp/socle/ui';
 
@@ -13,6 +14,16 @@ const compte = (segments, valeur) => segments.find((s) => String(s.valeur) === S
 // (couleur lue au chargement du widget : elle suit le thème choisi).
 const ETATS_MATERIEL = textesParCode('navigation_btp.widgets.etats_materiel', ['DISPO', 'CHANTIER', 'PANNE', 'REBUT']);
 const NIVEAUX_RAPPEL = { ROUGE: 'erreur', ORANGE: 'alerte', VERT: 'info' };
+
+/** Chargement d'un widget : un refus de droit du serveur est annoncé par un texte du dictionnaire. */
+const refusExplique = (charger) => async () => {
+  try {
+    return await charger();
+  } catch (e) {
+    if (e?.code !== ERREUR_TRAITEMENT.ACCES_REFUSE) throw e;
+    throw new Error(texte('navigation_btp.widgets.acces_refuse'), { cause: e });
+  }
+};
 
 export function catalogueWidgets(app) {
   const services = () => app.services();
@@ -28,6 +39,18 @@ export function catalogueWidgets(app) {
           niveau: NIVEAUX_RAPPEL[r.couleur] ?? 'info', texte: r.note?.objet ?? texte('navigation_btp.widgets.rappels.note', { id: r.note_id }),
           detail: `${r.type === 'DATE' ? texte('navigation_btp.widgets.rappels.rappel_le', { date: r.reference ? formatDateHeure(r.reference) : '' }) : texte('navigation_btp.widgets.rappels.echeance_le', { date: r.reference ? formatDateHeure(r.reference) : '' })}${r.note?.element ? ` · ${r.note.element.libelle}` : ''}`,
           url: `/crm/note/${r.note_id}`,
+        }));
+      },
+    },
+    {
+      code: 'crm-a-prendre', type: 'alertes', titre: texte('navigation_btp.widgets.a_prendre.titre'), icone: icone('navigation_btp_widget_a_prendre'), taille: 'moyen', url: '/crm?vue=a_prendre', module: MODULE_FACULTATIF.CRM, droit: ['crm'],
+      description: texte('navigation_btp.widgets.a_prendre.description'),
+      charger: async () => {
+        const { notes } = await api.crm.notes({ vue: 'a_prendre', taille: 8 });
+        return notes.slice(0, 8).map((n) => ({
+          niveau: n.echeance && new Date(n.echeance) < new Date() ? 'erreur' : 'info', texte: n.objet,
+          detail: [n.service, n.echeance ? texte('navigation_btp.widgets.rappels.echeance_le', { date: formatDateHeure(n.echeance) }) : null, n.element?.libelle].filter(Boolean).join(' · '),
+          url: `/crm/note/${n.id}`,
         }));
       },
     },
@@ -64,13 +87,15 @@ export function catalogueWidgets(app) {
       description: texte('navigation_btp.widgets.alertes.description'),
       charger: async () => {
         const { liste, ged } = await services();
+        // Catégories au coffre : paramétrage de la GED, lu seulement avec le droit (sinon alerte « hors coffre » absente).
         const [etats, contrats, docs, parametres] = await Promise.all([
-          liste.segments(demande(3), 'etat'), liste.segments(demande(2), 'statut'), ged.lister({}), ged.parametres(),
+          liste.segments(demande(3), 'etat'), liste.segments(demande(2), 'statut'), ged.lister({}),
+          app.peut('parametres', ACTION_DROIT.CONSULTER) ? ged.parametres() : null,
         ]);
         const alertes = [];
         const panne = compte(etats, 'PANNE');
         if (panne) alertes.push({ niveau: 'erreur', texte: pluriel('navigation_btp.widgets.alertes.panne', panne), detail: texte('navigation_btp.widgets.alertes.panne_detail'), url: '/liste/materiels?vue=3' });
-        const coffre = new Set(parametres.categories.filter((c) => c.coffre).map((c) => c.code));
+        const coffre = new Set((parametres?.categories ?? []).filter((c) => c.coffre).map((c) => c.code));
         const horsCoffre = docs.filter((d) => coffre.has(d.categorie) && !d.coffre);
         if (horsCoffre.length) alertes.push({ niveau: 'alerte', texte: pluriel('navigation_btp.widgets.alertes.hors_coffre', horsCoffre.length), detail: horsCoffre.slice(0, 3).map((d) => d.titre).join(' · '), url: `/ged/${horsCoffre[0].id}` });
         const precaires = compte(contrats, 'CDD') + compte(contrats, 'INTERIM');
@@ -129,7 +154,8 @@ export function catalogueWidgets(app) {
         };
       },
     },
-  ].filter((w) => (!w.module || app.moduleActif?.(w.module) !== false) && (w.droit ?? []).every((n) => app.acces?.(n) !== false));
+  ].filter((w) => (!w.module || app.moduleActif?.(w.module) !== false) && (w.droit ?? []).every((n) => app.acces?.(n) !== false))
+    .map((w) => ({ ...w, charger: refusExplique(w.charger) }));
 }
 
-export const WIDGETS_DEFAUT = [{ code: 'chiffres' }, { code: 'crm-rappels' }, { code: 'oauth-alertes' }, { code: 'alertes' }, { code: 'derniers-documents' }, { code: 'materiels-etat' }, { code: 'salaries-service' }, { code: 'documents-statut' }];
+export const WIDGETS_DEFAUT = [{ code: 'chiffres' }, { code: 'crm-rappels' }, { code: 'crm-a-prendre' }, { code: 'oauth-alertes' }, { code: 'alertes' }, { code: 'derniers-documents' }, { code: 'materiels-etat' }, { code: 'salaries-service' }, { code: 'documents-statut' }];

@@ -5530,6 +5530,11 @@
         "PANNE": "En panne",
         "REBUT": "Rebut"
       },
+      "acces_refuse": "Votre profil ne donne pas accès à ces données.",
+      "a_prendre": {
+        "titre": "À prendre",
+        "description": "Notes et tâches du suivi (CRM) adressées à vos services et sans responsable"
+      },
       "rappels": {
         "titre": "Mes rappels",
         "description": "Rappels du suivi (CRM) arrivés dans leur délai : rouge échu ou imminent, orange bientôt, vert à venir",

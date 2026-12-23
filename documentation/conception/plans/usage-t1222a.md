@@ -11,7 +11,7 @@
 | 1 | `creerCombo` : options cherchées à la demande | socle | — | FAIT (23/12/2026) |
 | 2 | Titre : la dernière cellule crée un Élément enfant | `modules/document` | — | FAIT (23/12/2026) |
 | 3 | Notification des notes à prendre | cœur (serveur) | — | FAIT (23/12/2026) |
-| 4 | Accueil et page document sans 403, widget « À prendre » | cœur (client) | — | À FAIRE |
+| 4 | Accueil et page document sans 403, widget « À prendre » | cœur (client) | — | FAIT (23/12/2026) |
 | 5 | Salarié sans agence rattaché à la société de base | cœur (serveur, SQL) | — | À FAIRE |
 | 6 | Individus de la structure dans tous les choix | cœur (client) | — | À FAIRE |
 | 7 | Client du document différent de celui du marché ou du chantier | cœur (règle répliquée) | — | À FAIRE |
@@ -101,7 +101,7 @@ Relus dans le code, ils changent le contenu des lots, pas les réponses.
   rendu → une notification par membre, aucune pour l'auteur ; second passage → aucune ; note de plus de 7 jours, note
   reprise, réponse, note close → aucune ; note privée → objet absent.
 
-## Lot 4 : widget « À prendre » et profil sans 403 (cœur, client) : À FAIRE
+## Lot 4 : widget « À prendre » et profil sans 403 (cœur, client) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `client/src/app/navigation/widgets.js`, `client/src/app/pages/document.js` (`:343`, `:361`),

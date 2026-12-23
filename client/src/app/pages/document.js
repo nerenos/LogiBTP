@@ -340,7 +340,7 @@ export class PageDocument extends PageBase {
     const s = await app.services();
     this.bibliotheques = await s.bibliotheque.bibliotheques().catch(() => []);
     // Facturation électronique active : référentiel d'émission (nature de la pièce dans l'onglet Options) ; sans droit : rien.
-    this.emissionFe = app.moduleActif?.(MODULE_FACULTATIF.FACTURE_ELECTRONIQUE) ? await api.referentielEmissionFe().catch(() => null) : null;
+    this.emissionFe = app.moduleActif?.(MODULE_FACULTATIF.FACTURE_ELECTRONIQUE) && app.peut(NOEUD_FE, ACTION_DROIT.CONSULTER) ? await api.referentielEmissionFe().catch(() => null) : null;
     // Structure des affaires : listes de choix du rattachement (entête) et marché proposé à la validation d'une commande.
     this.servicesStructure = s.structure;
     this.servicesFiche = s.fiche;
@@ -358,7 +358,7 @@ export class PageDocument extends PageBase {
     this.natures = await s.bibliotheque.natures?.().catch(() => []) ?? [];
     this.comptes = await api.comptesComptables().catch(() => []);
     // Règle de ventilation du module Comptabilité (compte hérité des lignes).
-    this.regleVentilation = await api.comptabilite.regle().catch(() => null);
+    this.regleVentilation = app.acces('comptabilite') ? await api.comptabilite.regle().catch(() => null) : null;
     this.appel = new AppelBibliotheque({
       fournisseur: s.bibliotheque, editeur: () => this.editeur, message: (t, n) => app.message(t, n),
       bibliotheque: () => this.bibliotheques.find((b) => b.id === Number(this.editeur?.saisie.document.ent_bib_id))?.code ?? null,
