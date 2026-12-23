@@ -21,7 +21,7 @@
 
 ## Conventions et pièges
 - Toute règle de `MoteurDevisBtp.cs` se reporte dans `client/src/calcul/moteur-btp.js` (cas dans `tests/cas/*.json`) ; propriétés de `DocumentBtp` / `DocumentLigneBtp` alignées sur `client/src/calcul/colonnes-btp.js` (test `Colonnes_btp_alignees_avec_le_moteur_js`).
-- Répliques JS : `ControlerValidation` ↔ `controlesValidation` ; `Intervenants.Controler` ↔ `controlerIntervenants` ; `SalariesAnnuaire.Synchroniser` ↔ `synchroniserSalarie` ; `ValiderMetier` ↔ `fiches.js` / `fiche-annuaire.js`.
+- Répliques JS : `ControlerValidation` ↔ `controlesValidation` ; `Intervenants.Controler` ↔ `controlerIntervenants` ; `ValiderMetier` ↔ `fiches.js` / `fiche-annuaire.js`.
 - Pas de migrations EF : nouvelle colonne = `ALTER TABLE` dans `db/` + propriété PascalCase (mappée en snake_case).
 - SQL brut paramétré uniquement ; noms de colonnes jamais saisis (`Intervenants.Colonnes` est une liste fermée). Cache singleton dépendant du schéma : indexé par base.
 - `TIERS_OBLIGATOIRE` et la plupart des contrôles de validation sont dans le module Document (`DocumentService`), pas ici.
