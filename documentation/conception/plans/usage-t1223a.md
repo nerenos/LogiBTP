@@ -12,7 +12,7 @@
 |---|---|---|---|---|
 | 1 | Touche Suppr : vider la cellule ; Ctrl+Suppr supprime la ligne | socle | — | FAIT (23/12/2026) |
 | 2 | Soldes : excédent au lieu d'un reste négatif « soldé » | `modules/document` (règle répliquée) | — | FAIT (23/12/2026) |
-| 3 | Avancement : libellés d'une situation (déjà facturé, reste à facturer) | `modules/document` | — | À FAIRE |
+| 3 | Avancement : libellés d'une situation (déjà facturé, reste à facturer) | `modules/document` | — | FAIT (23/12/2026) |
 | 4 | GED : référentiel lisible sans droit de paramétrage | `modules/ged` | — | À FAIRE |
 | 5 | Stock : refus de gestion expliqué | `modules/stock` | — | À FAIRE |
 | 6 | Situations : numéro à la validation, bouton renommé, retenue, brouillon existant | cœur | 3 | À FAIRE |
@@ -92,7 +92,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
 - **Critère de fin** : `npm test --workspace modules/document/js` et `dotnet test` du module verts ; `revue-parite`
   sans écart.
 
-## Lot 3 : libellés de l'avancement d'une situation (module Document)
+## Lot 3 : libellés de l'avancement d'une situation (module Document) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `modules/document/js/ui/editeur-document.js` (colonnes `:1440-1500`, totaux), `modules/document/js/personnalisation/fr.json`

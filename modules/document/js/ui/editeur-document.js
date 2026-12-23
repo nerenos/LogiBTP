@@ -56,6 +56,17 @@ export const COLONNES_RESTE = ['qte_parent', 'reste', 'solde'];
 /** Colonnes de l'avancement (situations, factures d'avancement). */
 export const COLONNES_AVANCEMENT = ['avt_pct_prec', 'avt_pct', 'avt_qte', 'avt_montant', 'avt_precedent'];
 
+/**
+ * Colonnes dont le titre change sur une situation (présentation cumulée C) : le « précédent » y est le déjà facturé
+ * (factures d'avancement validées, Q31) et la « période » le reste à facturer (campagne T1223a, lot 3).
+ */
+const CLES_SITUATION = new Set(['avt_pct_prec', 'avt_pct_periode', 'avt_qte_prec', 'avt_precedent', 'pct_prec', 'qte_prec', 'montant_prec', 'pct_periode']);
+
+/** Titre d'une colonne d'avancement (document.colonnes.<clé>, suffixe _situation sur une situation). */
+export const titreAvancement = (cle, situation) => texte(`document.colonnes.${cle}${situation && CLES_SITUATION.has(cle) ? '_situation' : ''}`);
+/** Bulle d'aide d'une colonne d'avancement (document.editeur.<clé>, suffixe _situation sur une situation). */
+const aideAvancement = (cle, situation) => texte(`document.editeur.${cle}${situation ? '_situation' : ''}`);
+
 /** Colonnes croisées : avancement d'un autre document de la même période (situation de travaux ↔ de production). */
 export const COLONNES_CROISEES = ['avt_autre_pct', 'avt_autre_qte', 'avt_autre_montant', 'avt_autre_ecart'];
 /**
@@ -1423,11 +1434,12 @@ export class EditeurDocument {
     const avt = (l) => Boolean(l?.lig_avt_mode);
     const tranche = (l) => estTranche(l) && this.lignesAvancement(l.lig_id).length > 0;
     const saisi = (r, mode, t) => (r.item.lig_avt_mode === mode ? { html: `<b>${echapper(t)}</b> ${iconeHtml('document_modifier')}` } : t);
+    const situation = this.saisie.document.ent_avt_presentation === 'C';
     return [
       {
-        cle: 'avt_pct_prec', titre: texte('document.colonnes.avt_pct_prec'), classe: 'col-coef', editable: () => false,
+        cle: 'avt_pct_prec', titre: titreAvancement('avt_pct_prec', situation), classe: 'col-coef', editable: () => false,
         valeur: (r) => (avt(r.item) ? nombre(r.item.lig_avt_pct_precedent, 2) : ''),
-        titreCellule: () => texte('document.editeur.aide_avt_pct_prec'),
+        titreCellule: () => aideAvancement('aide_avt_pct_prec', situation),
       },
       {
         cle: 'avt_pct', titre: texte('document.colonnes.avt_pct'), classe: 'col-coef', editeur: 'nombre',
@@ -1440,10 +1452,10 @@ export class EditeurDocument {
         titreCellule: (r) => (tranche(r.item) ? texte('document.editeur.aide_avt_tranche') : avt(r.item) ? texte('document.editeur.aide_avt_pct') : ''),
       },
       {
-        cle: 'avt_pct_periode', titre: texte('document.colonnes.avt_pct_periode'), classe: 'col-coef', editable: () => false,
+        cle: 'avt_pct_periode', titre: titreAvancement('avt_pct_periode', situation), classe: 'col-coef', editable: () => false,
         valeur: (r) => (avt(r.item) && r.calcule.lig_avt_pct !== null && r.calcule.lig_avt_pct !== undefined
           ? nombre(Dz(r.calcule.lig_avt_pct).minus(Dz(r.item.lig_avt_pct_precedent)).toString(), 2) : ''),
-        titreCellule: () => texte('document.editeur.aide_avt_periode'),
+        titreCellule: () => aideAvancement('aide_avt_periode', situation),
       },
       {
         cle: 'avt_qte', titre: texte('document.colonnes.avt_qte'), classe: 'col-nombre', editeur: 'nombre', editable: (l) => saisissable(l) && avt(l) && !estPied(l),
@@ -1468,14 +1480,14 @@ export class EditeurDocument {
         titreCellule: () => texte('document.editeur.aide_avt_montant_marche'),
       },
       {
-        cle: 'avt_qte_prec', titre: texte('document.colonnes.avt_qte_prec'), classe: 'col-nombre', editable: () => false,
+        cle: 'avt_qte_prec', titre: titreAvancement('avt_qte_prec', situation), classe: 'col-nombre', editable: () => false,
         valeur: (r) => (avt(r.item) ? nombre(r.item.lig_avt_qte_precedent, r.calcule.lig_precision_qte ?? 2) : ''),
-        titreCellule: () => texte('document.editeur.aide_avt_qte_prec'),
+        titreCellule: () => aideAvancement('aide_avt_qte_prec', situation),
       },
       {
-        cle: 'avt_precedent', titre: texte('document.colonnes.avt_precedent'), classe: 'col-nombre', editable: () => false,
+        cle: 'avt_precedent', titre: titreAvancement('avt_precedent', situation), classe: 'col-nombre', editable: () => false,
         valeur: (r) => (avt(r.item) ? nombre(r.item.lig_avt_montant_precedent, this.saisie.document.ent_precision_montant ?? 2) : ''),
-        titreCellule: () => texte('document.editeur.aide_avt_montant_prec'),
+        titreCellule: () => aideAvancement('aide_avt_montant_prec', situation),
       },
     ];
   }
@@ -1506,7 +1518,9 @@ export class EditeurDocument {
   colonnesVentilationAvancement(saisissable) {
     if (!this.saisie.document.ent_avt_presentation || this.restes?.parLigne.size) return [];
     const parCle = new Map(this.colonnesAvancement(saisissable).map((c) => [c.cle, c]));
-    return ALIAS_AVANCEMENT.filter(([, source]) => parCle.has(source)).map(([cle, source, titre]) => ({ ...parCle.get(source), cle, titre }));
+    const situation = this.saisie.document.ent_avt_presentation === 'C';
+    return ALIAS_AVANCEMENT.filter(([, source]) => parCle.has(source))
+      .map(([cle, source, titre]) => ({ ...parCle.get(source), cle, titre: situation ? titreAvancement(cle, true) : titre }));
   }
 
   /** Ligne calculée correspondant à une ligne saisie. */
