@@ -305,6 +305,9 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
 - Retenue (lot 7) : SI2026-00027 reproduit par les tests (base demo absente), l'absence de ligne TVA à la racine n'y a pas
   été vérifiée. SI2026-00026 et SI2026-00027, validées, gardent leur retenue sur le HT (avoir si besoin). Un brouillon
   antérieur la retrouve à son prochain enregistrement. À contrôler à l'écran au lot 19.
+- Fenêtre de validation (lot 8) : les situations reprises par une facture d'avancement (proposition de Q7) ne sont pas
+  listées (hors contenu du lot) ; la fenêtre ne concerne que les ventes (V_SITUATION, V_FACTURE_AVT). À contrôler à
+  l'écran au lot 19.
 
 ## Interface
 

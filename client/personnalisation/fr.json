@@ -1243,7 +1243,7 @@
         "demander": "Seul un document validé peut être transformé. Votre profil ne valide pas les {{type}} : demander la validation ?"
       },
       "valider_cles": "La validation fige la ventilation des frais annexes et supprime {{nombre}} clé(s) inutilisée(s) :\n\n{{liste}}\n\nValider ?",
-      "valide": "Document validé : {{numero}}",
+      "valide": "Document validé : {{numero}} · {{statut}}",
       "numero": {
         "enregistrer_avant": "Enregistrez le document avant de changer son numéro",
         "nouveau": "Nouveau numéro (format {{exemple}}) :",
@@ -6423,6 +6423,21 @@
         "effet_T_COMMANDE": "Envoyé : la commande sera marquée comme transmise au sous-traitant.",
         "effet_A_RECEPTION": "Reçu : les quantités entrent en stock (articles gérés en stock).",
         "effet_A_FACTURE": "Approuvée : la facture est prête pour la comptabilité et le règlement."
+      },
+      "avancement": {
+        "marche": "Marché : {{marche}}",
+        "numero": "Situation n° {{rang}}",
+        "numero_provisoire": "Situation n° provisoire (attribué à la validation)",
+        "cumul": "Cumul HT : {{montant}}",
+        "deja_facture": "Déjà facturé HT : {{montant}}",
+        "reste": "Reste à facturer HT : {{montant}}",
+        "retenue_situation": "Retenue de garantie {{taux}} % : appliquée à la facture d'avancement",
+        "periode": "Montant HT de la période : {{montant}}",
+        "tva": "TVA : {{montant}}",
+        "ttc": "TTC : {{montant}}",
+        "retenue_taux": "Retenue de garantie {{taux}} % : {{montant}}",
+        "retenue": "Retenue de garantie : {{montant}}",
+        "net": "Net à payer : {{montant}}"
       },
       "points_un": "{{nombre}} point à vérifier",
       "points_autre": "{{nombre}} points à vérifier",

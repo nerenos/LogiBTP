@@ -17,7 +17,7 @@
 | 5 | Notifications d'un élément marquées traitées | `modules/notification` | — | FAIT (23/12/2026) |
 | 6 | Magasinier : pièces de stock et bon de réception | cœur (serveur) | 2 | FAIT (23/12/2026) |
 | 7 | Retenue de garantie : TTC net, visible en brouillon | cœur (serveur) | — | FAIT (23/12/2026) |
-| 8 | Validation des pièces d'avancement : fenêtre de contrôle ; statut annoncé | cœur (client) | 3, 7 | À FAIRE |
+| 8 | Validation des pièces d'avancement : fenêtre de contrôle ; statut annoncé | cœur (client) | 3, 7 | FAIT (23/12/2026) |
 | 9 | Règlements : retenue non exigible, libellés, dates | cœur (client) | — | À FAIRE |
 | 10 | Demande de validation : service et valideur du demandeur | cœur (client) | — | À FAIRE |
 | 11 | Suppression d'un brouillon et clôture de ses demandes | cœur | — | À FAIRE |
@@ -191,7 +191,7 @@ n'expose pas le reste dû.
 - **Jeux de tests** : résumé d'une situation, d'une facture d'avancement avec retenue, d'un autre type (null) ; message
   avec statut.
 - **Critère de fin** : `npm test --workspace client` vert.
-- **Statut** : À FAIRE.
+- **Statut** : FAIT (23/12/2026).
 
 ## Lot 9 : règlements, retenue non exigible, libellés et dates (cœur, client)
 

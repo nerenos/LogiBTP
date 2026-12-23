@@ -1,6 +1,6 @@
 import { texte, texteHtml, icone, iconeHtml, pluriel } from '@logibtp/socle/dictionnaire';
 import { urlDocument, TYPE_FICHE, TYPE_DOCUMENT, TYPES_SOUS_TRAITABLES, MODULE_FACULTATIF, SUJET_FENETRE, CHAMPS_ERREUR_DOCUMENT, MODELE_EDITION, AVERTISSEMENT_GESTION } from '../codes.js';
-import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat, libelleValidationTiers } from '@logibtp/document';
+import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat, libelleValidationTiers, montantRetenue } from '@logibtp/document';
 import { PageBase } from '@logibtp/navigation';
 import { ExplorateurGed } from '@logibtp/ged/ui';
 import { ArborescenceBtp } from '../ged/arborescence.js';
@@ -24,7 +24,7 @@ import { AppelBibliotheque } from '../bibliotheque/appel.js';
 import { completerRattachement, creerFicheCodeLibre, codePrevisionnel } from '../structure/structure.js';
 import { proposerMarche } from '../structure/marche-commande.js';
 import { transformerDocument } from '../documents/transformation.js';
-import { confirmerAvertissements, resumeValidationAchat } from '../documents/avertissements.js';
+import { confirmerAvertissements, resumeValidationAchat, resumeValidationAvancement } from '../documents/avertissements.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
 import { etatValidation, peutValider, proposerDemandeApresRefus, urlDemandeValidation } from '../documents/demande-validation.js';
 import { proposerMarcheSousTraitance } from '../structure/marche-sous-traitance.js';
@@ -1450,11 +1450,12 @@ export class PageDocument extends PageBase {
     // Contrôles de gestion (lot 6 des règles) : avertissements non bloquants, l'utilisateur choisit ; marge nette
     // rappelée sur une vente directe.
     const precision = ed.saisie.document.ent_precision_montant ?? 2;
-    const resume = resumeValidationAchat({
+    const avancement = await this.resumeAvancement(precision);
+    const resume = avancement ?? resumeValidationAchat({
       famille: ed.definition.type?.tyd_famille, code: ed.definition.type?.tyd_code, precision, totalHt: ed.resultat.document.ent_total_ht,
       tiers: (d.ent_intervenants ?? []).find((i) => i.per_id === d.ent_tiers_id)?.tiers ?? '',
     });
-    const rappel = { marge: margeAffichee(ed), precision, resume };
+    const rappel = { marge: avancement ? null : margeAffichee(ed), precision, resume };
     if (!(await confirmerAvertissements(ed.saisie.document.ent_id, ACTION_DROIT.VALIDER, texte('document_btp.page.actions.valider'), rappel))) return;
     let rep;
     try {
@@ -1466,7 +1467,30 @@ export class PageDocument extends PageBase {
     }
     await this.chargerDocument(rep.document.document.ent_id);
     this.app.publier(SUJET_FENETRE.ENREGISTRE, { ids: [rep.document.document.ent_id] });
-    this.app.message(texte('document_btp.page.valide', { numero: rep.document.document.ent_numero }), 'succes');
+    const statut = this.editeur.definition.statuts?.find((s) => s.std_id === rep.document.document.ent_std_id)?.std_libelle ?? '';
+    this.app.message(texte('document_btp.page.valide', { numero: rep.document.document.ent_numero, statut }), 'succes');
+  }
+
+  /** Rappel de la fenêtre de validation d'une situation ou d'une facture d'avancement (null : autre type). */
+  async resumeAvancement(precision) {
+    const { definition, saisie, resultat } = this.editeur;
+    const code = definition.type?.tyd_code;
+    if (code !== TYPE_DOCUMENT.V_SITUATION && code !== TYPE_DOCUMENT.V_FACTURE_AVT) return null;
+    const d = saisie.document;
+    if (d.ent_marche_id && !this.avancement) await this.chargerAvancement();
+    let marche = null;
+    if (d.ent_marche_id && this.servicesStructure) {
+      // Libellé du marché indisponible (hors ligne) : la fenêtre s'ouvre sans lui.
+      try {
+        this.structure ??= await this.servicesStructure.referentiels();
+        const m = (this.structure.marches ?? []).find((x) => x.id === d.ent_marche_id);
+        if (m) marche = [m.code, m.libelle].filter(Boolean).join(' · ');
+      } catch { marche = null; }
+    }
+    return resumeValidationAvancement({
+      code, precision, marche, document: resultat.document, situation: resultat.situation,
+      rang: d.ent_rang_avancement, retenuePct: this.avancement?.retenue_pct, retenue: montantRetenue(resultat.lignes),
+    });
   }
 
   /** Étape du cycle de vie (envoi, validation du tiers, rejet) puis rechargement du document. */
