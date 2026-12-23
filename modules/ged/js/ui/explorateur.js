@@ -237,7 +237,8 @@ export class ExplorateurGed {
   }
 
   async #demarrer() {
-    this.parametres = await this.fournisseur.parametres();
+    // Référentiel, pas /parametres (réservé au paramétrage : 403 pour un profil de saisie, T1223a lot 4).
+    this.parametres = await this.fournisseur.referentiel();
     const racine = await this.arbo.racine();
     this.ouverts.add(racine.cle);
     await this.#aller([racine], { historique: false });
@@ -709,7 +710,7 @@ export class ExplorateurGed {
     const n = chemin.at(-1);
     if (this.resultats && chemin === this.chemin) { this.message(texte('ged.explorateur.ouvrir_pour_deposer'), 'erreur'); return; }
     if (n.groupe || n.lien || n.url) { this.message(texte('ged.explorateur.regroupement_depot', { dossier: n.libelle }), 'erreur'); return; }
-    this.parametres ??= await this.fournisseur.parametres();
+    this.parametres ??= await this.fournisseur.referentiel();
     new DialogueDepot(fichiers, {
       fournisseur: this.fournisseur, destination: this.#destination(chemin), utilisateur: this.utilisateur, parametres: this.parametres, message: this.message,
       surTermine: (crees) => this.#lancer(async () => { await this.recharger(); if (crees[0] && chemin === this.chemin) await this.selectionnerDocument(crees[0].id); }),

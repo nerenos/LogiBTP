@@ -1,5 +1,5 @@
 import { urlFiche, TYPE_FICHE, MODULE_FACULTATIF, SUJET_FENETRE } from '../codes.js';
-import { dateLocale, NIVEAU_NOTIFICATION } from '@logibtp/socle';
+import { dateLocale, NIVEAU_NOTIFICATION, ACTION_DROIT } from '@logibtp/socle';
 import { PageBase } from '@logibtp/navigation';
 import { texte, texteHtml, textesParCode, pluriel, icone, iconeHtml, couleurTheme } from '@logibtp/socle/dictionnaire';
 import { echapper, creerCombo, actionDe, activerOnglets, lirePreferences, ecrirePreferences, ouvrirMenuContextuel, libelleRaccourci, confirmer, separateur, ouvrirModale, formatDate, formatDateHeure } from '@logibtp/socle/ui';
@@ -191,7 +191,9 @@ export class PagePlanning extends PageBase {
     this.historique = [];
     this.refaire = [];
     this.attente = 0;
-    [this.vues, this.ref, this.parametres] = await Promise.all([api.planning.vues(), api.planning.referentiels(), api.planning.parametres().catch(() => null)]);
+    // Paramètres d'affichage : lus seulement avec le droit (T1223a, lot 9) ; sinon valeurs par défaut, sans refus 403.
+    const parametres = this.app.peut?.('parametres', ACTION_DROIT.CONSULTER) !== false ? api.planning.parametres().catch(() => null) : null;
+    [this.vues, this.ref, this.parametres] = await Promise.all([api.planning.vues(), api.planning.referentiels(), parametres]);
     this.vue = this.requete.vue ?? this.vues[0]?.code;
     this.couleurs = new Map(this.ref.services.map((s, i) => [s.id, COULEURS_SERVICE[i % COULEURS_SERVICE.length]]));
     const comboVue = creerCombo({ options: this.vues.map((v) => ({ valeur: v.code, libelle: v.libelle })), valeur: this.vue, vide: false, titre: texte('planning_btp.barre.vue') });

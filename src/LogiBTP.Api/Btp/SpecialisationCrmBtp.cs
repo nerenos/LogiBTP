@@ -176,7 +176,7 @@ public class SpecialisationCrmBtp(AccesPortee scopes) : SpecialisationCrm
 
     public override Task<List<ServiceEntreprise>> ServicesIndividuAsync(CrmDbContext db, long individu, CancellationToken ct) =>
         db.Database.SqlQueryRaw<ServiceEntreprise>("""
-            SELECT s.srv_id AS id, s.srv_code AS code, s.srv_libelle AS libelle, m.sme_principal AS principal
+            SELECT s.srv_id AS id, s.srv_code AS code, s.srv_libelle AS libelle, m.sme_principal AS principal, s.srv_responsable_id AS responsable_id
             FROM service_membre m JOIN service s ON s.srv_id = m.sme_srv_id WHERE m.sme_ind_id = @i AND s.srv_actif
             ORDER BY m.sme_principal DESC, s.srv_ordre
             """, new NpgsqlParameter("i", individu)).ToListAsync(ct);
@@ -184,7 +184,7 @@ public class SpecialisationCrmBtp(AccesPortee scopes) : SpecialisationCrm
     public override Task<List<ServiceEntreprise>> ServicesAsync(CrmDbContext db, CancellationToken ct) =>
         db.Database.SqlQueryRaw<ServiceEntreprise>("""
             SELECT s.srv_id AS id, s.srv_code AS code, CASE WHEN p.srv_id IS NULL THEN s.srv_libelle ELSE p.srv_libelle || ' › ' || s.srv_libelle END AS libelle,
-                   FALSE AS principal
+                   FALSE AS principal, s.srv_responsable_id AS responsable_id
             FROM service s LEFT JOIN service p ON p.srv_id = s.srv_parent_id WHERE s.srv_actif
             ORDER BY coalesce(p.srv_ordre, s.srv_ordre), s.srv_parent_id NULLS FIRST, s.srv_ordre
             """).ToListAsync(ct);

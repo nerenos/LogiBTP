@@ -36,7 +36,7 @@
 - Recherche : mots normalisés (`ServiceAnnuaire.Mots`, `f_annuaire_normaliser`), limite 30 par défaut.
 - Doublon d'établissement : `parSiret` avant création (fiche personne, reprise depuis l'annuaire des entreprises).
 - Tiers provisoire : seul un provisoire se fusionne (dans n'importe quelle autre fiche) ; doublon de nom = tous les `motsDoublon` contenus (sans accents) dans la raison sociale ou le nom commercial, 10 au plus ; un nouveau tiers saisi depuis les intervenants (bouton ＋) est toujours provisoire. Contact créé à la volée (bouton ＋ de la colonne Contact des intervenants, `creerContactRapide`, `POST /personnes/{id}/contacts`) : même modèle — individus dont le nom contient les mots saisis proposés d'abord (409 `DOUBLON_CONTACT`, déjà contact du tiers ou à rattacher), puis rattachement par `EcrireRattachements` (e-mail et téléphone sur le rattachement, usages `USAGE_CONTACT`) ; premier contact du tiers = principal ; individu déjà rattaché : rattachement rendu tel quel.
-- Salariés : chaque salarié est lié à un individu (`salarie.sal_ind_id`) rattaché à notre société ; synchronisation dans le cœur (`SalariesAnnuaire.cs`, `synchroniserSalarie`).
+- Salariés : chaque salarié est lié à un individu (`salarie.sal_ind_id`) rattaché à notre société ; synchronisation dans le cœur, côté serveur seul (`SalariesAnnuaire.cs` : agence, à défaut société de base).
 - Démo : modifier `client/src/app/annuaire/donnees.js` puis `npm run generer-vues-liste --workspace client` (régénère `db/141`).
 
 ## Textes, icônes et couleurs (module Personnalisation, lot P3g)

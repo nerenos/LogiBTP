@@ -214,6 +214,11 @@ public abstract class SpecialisationStock
         Task.FromResult(new Dictionary<long, string>());
     /// <summary>Paramètres, emplacements et réévaluations : administrateur par défaut.</summary>
     public virtual Task<bool> PeutGererAsync(StockDbContext db, Utilisateur u, CancellationToken ct) => Task.FromResult(u.EstAdmin);
+    /// <summary>Qui peut gérer le stock, dit à l'utilisateur refusé (règle de <see cref="PeutGererAsync"/>).</summary>
+    public virtual string QuiPeutGerer => "Réservé aux administrateurs";
+
+    /// <summary>Refus de la gestion du stock : 403 <see cref="ErreurStock.GestionRefusee"/>, avec la règle (T1223a, lot 5).</summary>
+    public ExceptionMetier GestionRefusee() => new(StatusCodes.Status403Forbidden, ErreurStock.GestionRefusee, $"Gestion du stock refusée : {QuiPeutGerer}");
 }
 
 public class ServiceStock(StockDbContext db, SpecialisationStock specialisation)
@@ -229,7 +234,7 @@ public class ServiceStock(StockDbContext db, SpecialisationStock specialisation)
 
     private async Task ExigerGestion(Utilisateur u, CancellationToken ct)
     {
-        if (!await specialisation.PeutGererAsync(db, u, ct)) throw ExceptionMetier.AccesRefuse("GERER_STOCK");
+        if (!await specialisation.PeutGererAsync(db, u, ct)) throw specialisation.GestionRefusee();
     }
 
     public async Task<string> MethodeAsync(CancellationToken ct) =>

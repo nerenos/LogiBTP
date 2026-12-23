@@ -48,6 +48,16 @@ const largeursDe = (colonnes) => new Map(colonnes.filter((c) => Number(c.largeur
  * (px) donne la largeur initiale ; sans aucune largeur, le tableau se dispose seul. Après chaque réglage,
  * colonnesModifiees([{ cle, largeur }]) reçoit l'ordre et les largeurs (null : automatique) ; l'hôte les mémorise.
  */
+/**
+ * Lignes dont la cellule de la colonne `c` est à vider (touche Suppr) : sélectionnées, modifiables dans cette colonne et
+ * non vides ; colonne à liste (select) ou à mise en forme : aucune.
+ */
+export function lignesAVider(lignes, ids, c, cle) {
+  if (!c || c.editeur === 'select' || c.riche) return [];
+  const voulues = new Set(ids);
+  return lignes.filter((r) => voulues.has(r.item[cle]) && c.editable?.(r.item) && String(c.lire?.(r.item) ?? '') !== '');
+}
+
 export class GrilleArbre {
   constructor(conteneur, options) {
     this.conteneur = conteneur;
@@ -697,6 +707,7 @@ export class GrilleArbre {
       coller: a.coller && (() => a.coller(this.courant)),
       dupliquer: () => a.dupliquer(this.selection),
       supprimer: () => a.supprimer(this.selection),
+      vider: () => this.#vider(),
       annuler: () => a.annuler(),
       retablir: () => a.retablir(),
       ouvrirMetre: a.ouvrirMetre && (() => a.ouvrirMetre(this.courant)),
@@ -705,6 +716,18 @@ export class GrilleArbre {
       deplier: () => { this.replies.delete(this.courant); this.rendre(); },
       menu: () => this.#menu(null),
     }[action] ?? null;
+  }
+
+  /**
+   * Suppr : vide la cellule de la colonne active sur les lignes sélectionnées où elle est modifiable (même chemin qu'une
+   * saisie vide : une étape annulable par ligne) ; la suppression de la ligne est Ctrl+Suppr.
+   */
+  #vider() {
+    const c = this.o.colonnes[this.colonne];
+    for (const r of lignesAVider(this.lignesAffichees, this.selection.length ? this.selection : [this.courant], c, this.o.cle)) {
+      this.o.actions.modifier(r.item[this.o.cle], c.champ(r.item), '', c);
+    }
+    this.rendre();
   }
 
   /** Menu contextuel de la ligne courante : fonctions et raccourcis (aide-mémoire). */
@@ -728,7 +751,7 @@ export class GrilleArbre {
     let elements = [
       element('insererApres'), element('insererAvant'), element('insererEnfant'),
       { separateur: true },
-      element('couper'), element('copier'), element('coller'), element('dupliquer'), element('supprimer'),
+      element('couper'), element('copier'), element('coller'), element('dupliquer'), element('vider'), element('supprimer'),
       { separateur: true },
       element('monter'), element('descendre'), element('indenter'), element('desindenter'),
       ...(ligne?.aEnfants ? [this.replies.has(this.courant) ? element('deplier') : element('replier')] : []),

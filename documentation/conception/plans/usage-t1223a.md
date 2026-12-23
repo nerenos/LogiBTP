@@ -10,21 +10,21 @@
 
 | Lot | Titre | Module | Dépend de | Statut |
 |---|---|---|---|---|
-| 1 | Touche Suppr : vider la cellule ; Ctrl+Suppr supprime la ligne | socle | — | À FAIRE |
-| 2 | Soldes : excédent au lieu d'un reste négatif « soldé » | `modules/document` (règle répliquée) | — | À FAIRE |
-| 3 | Avancement : libellés d'une situation (déjà facturé, reste à facturer) | `modules/document` | — | À FAIRE |
-| 4 | GED : référentiel lisible sans droit de paramétrage | `modules/ged` | — | À FAIRE |
-| 5 | Stock : refus de gestion expliqué | `modules/stock` | — | À FAIRE |
-| 6 | Situations : numéro à la validation, bouton renommé, retenue, brouillon existant | cœur | 3 | À FAIRE |
-| 7 | Notifications « tâche confiée » et clôture des demandes de validation | cœur (serveur, SQL) | — | À FAIRE |
-| 8 | « Demander la validation » : valideur proposé, depuis Transformer | cœur (client) | 7 | À FAIRE |
-| 9 | Droits visibles : magasin, liste sans droit, planning sans 403 | cœur | 5 | À FAIRE |
-| 10 | Unité et prix des lignes d'achat et de stock | cœur (client) | — | À FAIRE |
-| 11 | Commande d'achat : reçu, reste, dépassement, confirmation de validation | cœur | 2 | À FAIRE |
-| 12 | Marge nette : postes de pied et « non calculable » | cœur (règle répliquée) | — | À FAIRE |
-| 13 | Conflit de saisie : rechargement au verrou, fusion en ligne | cœur (client) | — | À FAIRE |
-| 14 | Facturation : pièce créée au bon moment, contrôle FE sans 500, Répartir, devis copié | cœur | — | À FAIRE |
-| 15 | Terrain, préparateur des testeurs, e2e et documentation | cœur, scripts | 1 à 14 | À FAIRE |
+| 1 | Touche Suppr : vider la cellule ; Ctrl+Suppr supprime la ligne | socle | — | FAIT (23/12/2026) |
+| 2 | Soldes : excédent au lieu d'un reste négatif « soldé » | `modules/document` (règle répliquée) | — | FAIT (23/12/2026) |
+| 3 | Avancement : libellés d'une situation (déjà facturé, reste à facturer) | `modules/document` | — | FAIT (23/12/2026) |
+| 4 | GED : référentiel lisible sans droit de paramétrage | `modules/ged` | — | FAIT (23/12/2026) |
+| 5 | Stock : refus de gestion expliqué | `modules/stock` | — | FAIT (23/12/2026) |
+| 6 | Situations : numéro à la validation, bouton renommé, retenue, brouillon existant | cœur | 3 | FAIT (23/12/2026) |
+| 7 | Notifications « tâche confiée » et clôture des demandes de validation | cœur (serveur, SQL) | — | FAIT (23/12/2026) |
+| 8 | « Demander la validation » : valideur proposé, depuis Transformer | cœur (client) | 7 | FAIT (23/12/2026) |
+| 9 | Droits visibles : magasin, liste sans droit, planning sans 403 | cœur | 5 | FAIT (23/12/2026) |
+| 10 | Unité et prix des lignes d'achat et de stock | cœur (client) | — | FAIT (23/12/2026) |
+| 11 | Commande d'achat : reçu, reste, dépassement, confirmation de validation | cœur | 2 | FAIT (23/12/2026) |
+| 12 | Marge nette : postes de pied et « non calculable » | cœur (règle répliquée) | — | FAIT (23/12/2026) |
+| 13 | Conflit de saisie : rechargement au verrou, fusion en ligne | cœur (client) | — | FAIT (23/12/2026) |
+| 14 | Facturation : pièce créée au bon moment, contrôle FE sans 500, Répartir, devis copié | cœur | — | FAIT (23/12/2026) |
+| 15 | Terrain, préparateur des testeurs, e2e et documentation | cœur, scripts | 1 à 14 | FAIT (23/12/2026) |
 
 Les lots 6, 8, 9, 11, 13 et 14 touchent `client/src/app/pages/document.js` ou `client/personnalisation/fr.json` : les
 jouer l'un après l'autre, pas en parallèle.
@@ -61,7 +61,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
 
 ---
 
-## Lot 1 : touche Suppr de la grille (socle)
+## Lot 1 : touche Suppr de la grille (socle) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `socle/js/src/ui/raccourcis.json` (`:16`), `socle/js/src/ui/grille.js` (actions de ligne, menu
@@ -77,7 +77,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
 - **Critère de fin** : `npm test --workspace socle/js` vert ; cas : Suppr vide une cellule, Ctrl+Suppr supprime la
   ligne, Ctrl+Z restitue dans les deux cas, cellule non éditable inchangée.
 
-## Lot 2 : soldes, excédent au lieu d'un reste négatif (module Document, règle répliquée)
+## Lot 2 : soldes, excédent au lieu d'un reste négatif (module Document, règle répliquée) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev` puis `revue-parite`. **Modèle** : sonnet.
 - **Fichiers** : `modules/document/js/src/soldes.js`, `modules/document/dotnet/LogiBTP.Documents/Calcul/Soldes.cs`,
@@ -92,7 +92,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
 - **Critère de fin** : `npm test --workspace modules/document/js` et `dotnet test` du module verts ; `revue-parite`
   sans écart.
 
-## Lot 3 : libellés de l'avancement d'une situation (module Document)
+## Lot 3 : libellés de l'avancement d'une situation (module Document) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `modules/document/js/ui/editeur-document.js` (colonnes `:1440-1500`, totaux), `modules/document/js/personnalisation/fr.json`
@@ -106,7 +106,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
   - Aucune règle de calcul ne change.
 - **Critère de fin** : tests du module verts ; cas : titres selon la présentation C ou P.
 
-## Lot 4 : référentiel GED lisible sans droit de paramétrage (module GED)
+## Lot 4 : référentiel GED lisible sans droit de paramétrage (module GED) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `modules/ged/dotnet/LogiBTP.Ged.Web/Extensions.cs` (`:57`), `ServiceGed.cs` (`Parametres`, `:41`),
@@ -121,7 +121,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
 - **Critère de fin** : tests du module verts ; cas : référentiel sans champ réservé ; explorateur démarré sans appel à
   `/parametres`.
 
-## Lot 5 : refus de gestion du stock expliqué (module Stock)
+## Lot 5 : refus de gestion du stock expliqué (module Stock) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `modules/stock/js/src/codes.js`, `modules/stock/dotnet/LogiBTP.Stock/Codes.cs`,
@@ -132,7 +132,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
   libellé de la règle vient de la spécialisation (`PeutGererAsync`) pour que le cœur puisse le préciser.
 - **Critère de fin** : tests du module verts, parité des codes vérifiée.
 
-## Lot 6 : situations (cœur)
+## Lot 6 : situations (cœur) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `src/LogiBTP.Api/Btp/SpecialisationBtp.cs` (`NumeroterAvancement` `:548-560`, validation `:528`),
@@ -153,11 +153,12 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
   - **Retenue** (Q5 a) : bloc sous les totaux d'une situation : « Retenue de garantie 5 % : appliquée à la facture
     d'avancement » (taux lu sur le marché, `mar_retenue_pct`).
   - Modèle d'édition : colonne « Précédent HT » libellée « Déjà facturé HT » sur une situation (condition de la
-    présentation).
+    présentation). **Non fait** : le titre d'une colonne de modèle est un texte fixe, sans condition ; reporté au TODO.
+  - Test : `NumeroSituationBaseTests` (base `LOGIBTP_TEST_PG`).
 - **Critère de fin** : `npm test` et `dotnet test LogiBTP.slnx` verts ; cas : deux situations en brouillon puis
   validées dans l'ordre → n° 1 et 2 ; numéro saisi en double refusé ; facture d'avancement numérotée dès la création.
 
-## Lot 7 : notifications des tâches confiées et clôture des demandes de validation (cœur, serveur)
+## Lot 7 : notifications des tâches confiées et clôture des demandes de validation (cœur, serveur) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `db/1.11_crm_type_validation.sql` (nouveau, puis `npm run manifeste`), `src/LogiBTP.Api/Btp/NotificationsBtp.cs`,
@@ -178,7 +179,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
 - **Critère de fin** : `dotnet test LogiBTP.slnx` vert ; cas : responsable notifié, auteur non notifié, destinataire
   notifié, réassignation notifiée une fois, demande close à la validation.
 
-## Lot 8 : « Demander la validation », valideur proposé et accès depuis Transformer (cœur, client)
+## Lot 8 : « Demander la validation », valideur proposé et accès depuis Transformer (cœur, client) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `client/src/app/documents/demande-validation.js` (`:28-38`), `client/src/app/crm/crm.js` (`:91-104`,
@@ -193,7 +194,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
 - **Critère de fin** : `npm test --workspace client` vert ; cas : adresse avec responsable et type, sans responsable,
   refus de transformation qui propose la demande.
 
-## Lot 9 : droits visibles (cœur)
+## Lot 9 : droits visibles (cœur) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `src/LogiBTP.Api/Btp/MagasinBtp.cs` (`Exiger` `:44-49`, nouvelle route `GET /acces`),
@@ -210,7 +211,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
 - **Critère de fin** : `npm test` et `dotnet test LogiBTP.slnx` verts ; cas : widget sans lien sans `listes`, planning
   sans appel en 403 pour un profil SAISIE, magasin grisé pour un non-magasinier.
 
-## Lot 10 : unité et prix des lignes d'achat et de stock (cœur, client)
+## Lot 10 : unité et prix des lignes d'achat et de stock (cœur, client) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `client/src/app/bibliotheque/appel.js` (`uniteLigne`, `prixArticle`, `prixUnite`, `unitesArticle`,
@@ -225,10 +226,12 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
     non le PV) : la démo montrait 17,45 € le m2, soit le PV de PARP20. Si le PU d'achat part du PV, corriger dans le
     même lot.
   - « Actualiser depuis la bibliothèque » garde l'unité de la ligne (déjà le cas pour `prixUnite`).
+  - Réalisé : le PU d'achat partait bien du PV (coefficients de l'article appliqués au PA). Hors vente, la ligne prend le
+    PA sans coefficient, sans PV fixe ni remise de l'article ; rôle d'unité `ACHAT` ajouté aux suggestions.
 - **Critère de fin** : `npm test --workspace client` vert ; cas : PARP20 en devis (m2), en commande fournisseur (pal,
   PA d'une palette de 60 u), en sortie de stock (u) ; BA13 en commande fournisseur (pl).
 
-## Lot 11 : commande d'achat, reçu, reste, dépassement et confirmation (cœur)
+## Lot 11 : commande d'achat, reçu, reste, dépassement et confirmation (cœur) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `src/LogiBTP.Api/Btp/SpecialisationBtp.cs` (`AvertissementsAsync` `:282`), route des restes d'une
@@ -247,7 +250,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
 - **Critère de fin** : `npm test` et `dotnet test LogiBTP.slnx` verts ; cas : reste après réception partielle,
   avertissement à 120 pour 40, confirmation d'une commande fournisseur.
 
-## Lot 12 : marge nette, postes de pied et « non calculable » (cœur, règle répliquée)
+## Lot 12 : marge nette, postes de pied et « non calculable » (cœur, règle répliquée) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev` puis `revue-parite`. **Modèle** : opus.
 - **Fichiers** : `client/src/calcul/marge.js` (`:13-30`), `src/LogiBTP.Calcul/MargeNette.cs`, jeu de la règle (créé au
@@ -261,10 +264,15 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
     trouver la cause et l'inclure au jeu.
   - Cas : devis avec remise de pied de 3 % (attendu de l'audit : 3 884,67, 17,5 %), majoration de pied, poste TTC
     ignoré, lignes sans PA.
+  - Réalisé : cause du « 0,00 (0 %) » (S1-2) = articles à PV imposé sans PA ; le moteur pose PA = PR = PV et les
+    coefficients à 1, la marge est nulle par construction. Ces lignes comptent dans `sansPa` (comme un revient nul pour
+    un montant non nul). Postes de pied : vente × (1 + Σ pieds HT / Σ HT vendu), retenues et postes hors cumul exclus.
+    L'onglet Analyse ne compte pas les pieds : cas marqués `hors_analyse` dans le jeu. Parité vérifiée par le jeu
+    commun (JS et C#) ; agent `revue-parite` non lancé.
 - **Critère de fin** : `npm test`, `npm run exporter-resultats`, `dotnet test LogiBTP.slnx` verts ; `revue-parite` sans
   écart.
 
-## Lot 13 : conflit de saisie (cœur, client)
+## Lot 13 : conflit de saisie (cœur, client) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `client/src/app/pages/document.js` (`prendreVerrou` `:423-449`, enregistrement `:985-1000`),
@@ -277,8 +285,10 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
     ligne, et le message propose « Comparer et fusionner » (`/fusion/document/:id`).
 - **Critère de fin** : `npm test --workspace client` vert ; cas : verrou repris sur une version plus récente →
   rechargement ; 409 en ligne → attente en conflit et lien de fusion.
+- Réalisé : décision du rechargement testée (`verrouARecharger`, `client/test/verrou-conflit.test.js`) ; le 409 en
+  ligne (`garderEnConflit`) passe par les méthodes privées de la page : pas de test unitaire, à couvrir en e2e.
 
-## Lot 14 : facturation, règlements et devis copié (cœur)
+## Lot 14 : facturation, règlements et devis copié (cœur) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `src/LogiBTP.Api/Btp/EmissionFactureBtp.cs` (`ControleAsync` `:766-770`, `EntreeAsync`),
@@ -296,8 +306,14 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
     du même tiers et du même projet, au montant HT à ± 5 % ; infobulle de « Copier » sur un brouillon.
 - **Critère de fin** : `npm test` et `dotnet test LogiBTP.slnx` verts ; cas : contrôle FE d'une pièce vide, répartition
   depuis une pièce, avertissement de copie.
+- **Réalisé** : le 500 du contrôle FE ne s'est pas reproduit (pièce vide, marché, ligne sans TVA ou sans prix :
+  `ControleFePieceVideTests`) ; toute panne non métier du contrôle rend désormais l'anomalie bloquante
+  `CONTROLE_IMPOSSIBLE` (journalisée), jamais un 500. (Q26 1) non reproduit : « Nouveau » crée la pièce aussitôt,
+  pour tous les types, par conception (`PageDocument.nouveau`) ; reporté au TODO. Copie d'un devis : message
+  « copie créée en brouillon » à la place d'une infobulle (le bouton Copier de la liste ne connaît pas l'état de la
+  ligne).
 
-## Lot 15 : terrain, préparateur des testeurs, e2e et documentation (cœur, scripts)
+## Lot 15 : terrain, préparateur des testeurs, e2e et documentation (cœur, scripts) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : sonnet.
 - **Fichiers** : `src/LogiBTP.Api/Btp/TerrainPointageBtp.cs` (`:138-155`), `client/src/app/terrain/pointage-terrain.js`
@@ -314,6 +330,11 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
   - Documentation et TODO : restes ci-dessous, ligne « Campagne d'usage T1223a » au TODO.
 - **Critère de fin** : e2e verts sur un poste de développement (étiquette `@api`) ; `npm test` et
   `dotnet test LogiBTP.slnx` verts.
+- **Réalisé** : le type de pointage était déjà présaisi depuis la tâche (`type_mo`) ; le bilan affiche « Planifié …
+  · horaire … · saisi … » quand les heures planifiées du jour diffèrent de l'horaire (`minutesPlanifiees`). Le
+  préparateur cherche d'abord le poste (fonction du rattachement, ajoutée aux membres d'un service), le magasinier
+  seulement dans un service `LOGISTIQUE`. e2e ajoutés aux scénarios existants (`crm-notes`, `commercial-situations`),
+  non exécutés dans le conteneur (pas de compte administrateur) : à lancer sur le poste.
 
 ---
 

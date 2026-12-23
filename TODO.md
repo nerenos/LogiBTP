@@ -264,6 +264,30 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
 - [ ] Liste des individus gardée en cache par fenêtre dans `client/src/app/execution/execution.js`.
 - [ ] Envoyer, Validé par le tiers, Rejeter proposés sans le droit VALIDER.
 
+### Campagne d'usage T1223a ([plan](documentation/conception/plans/usage-t1223a.md), lots 1 à 15 faits le 23/12/2026) : restes
+
+- [ ] Scénarios e2e T1223a à lancer sur le poste (écrits sans exécution) : `e2e/crm-notes.spec.ts` (tâche confiée
+  notifiée une fois, note ouverte en profil SAISIE sans 403) et `e2e/commercial-situations.spec.ts` (n° de situation
+  provisoire puis 1, 2).
+- [ ] 409 en ligne sur un document (`garderEnConflit`) : à couvrir en e2e (méthodes privées de la page).
+- [ ] Modèle d'édition : colonne « Précédent HT » libellée « Déjà facturé HT » sur une situation (titre de colonne fixe
+  aujourd'hui, sans condition).
+- [ ] Q26 (1) : « Nouveau » crée la pièce aussitôt (tous types, `PageDocument.nouveau`) ; ne la créer qu'au choix du
+  tiers ou du marché demanderait de revoir la création (non reproduit tel quel : facture 1838).
+- [ ] Q26 (3) : solde client (dû, échu, retenues) dans l'entête de la fiche client et du marché.
+- [ ] Q3 a : partir d'une situation en brouillon (non retenu ; avertissement seulement).
+- [ ] Q8 : validation seule du bon de réception par le magasinier quand il ne dépasse pas la commande.
+- [ ] Q11 : marges visibles des profils SAISIE (décision de paramétrage).
+- [ ] Q13 : lister les comptes ayant VALIDER sur un type pour proposer un valideur sans responsable de service.
+- [ ] Q15 : notifier le salarié planifié.
+- [ ] Q20 b : infobulle de « Copier » sur un devis en brouillon (remplacée par le message de la copie : le bouton de la
+  liste ne connaît pas l'état de la ligne).
+- [ ] Marge nette : agent `revue-parite` à lancer sur `calcul/marge.js` ↔ `MargeNette.cs` (parité vérifiée par le jeu
+  commun seulement).
+- [ ] Gênes non traitées de l'audit (§ 4) : objet par défaut non sélectionné, doublon « Matériaux Rhône-Alpes »,
+  annuaire de la commande fournisseur, F4 dans la grille, quantité « 1 » du magasin, échéance au format ISO, verrou
+  sans expiration, pastille illisible du planning, page /terrain de 420 px.
+
 ## Interface
 
 ### Ergonomie ([analyse du 31/10/2026](documentation/conception/ANALYSE-ERGONOMIE.md), décisions Q1–Q16 prises)

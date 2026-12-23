@@ -330,6 +330,7 @@ dialog.dialogue-structure label.large > span { display: block; }
 dialog.dialogue-structure label.large input.combo { width: 100%; }
 /* Marge nette négative (totaux de l'entête, confirmation de la validation). */
 .marge-negative { color: var(--erreur); }
+.marge-incalculable { color: var(--alerte); }
 /* Bloc de déduction d'un document d'avancement (sous les totaux de l'entête). */
 .bloc-avancement { margin-top: 10px; }
 .bloc-avancement h4 { margin: 0 0 4px; }

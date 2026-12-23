@@ -38,6 +38,20 @@ public class ServiceGed(GedDbContext db, SpecialisationGed specialisation, Stock
 
     // ------------------------------------------------------------------ paramètres et règles
 
+    /// <summary>
+    /// Référentiel de la GED pour tout utilisateur du module (explorateur, dépôt) : les paramètres sans les réglages
+    /// réservés au paramétrage (adresse de copie cachée) ; /parametres reste réservé à l'écran de paramétrage
+    /// (campagne T1223a, lot 4).
+    /// </summary>
+    public virtual async Task<ParametresGedDto> Referentiel(CancellationToken ct) => VersReferentiel(await Parametres(ct));
+
+    /// <summary>Paramètres réduits au référentiel (réglages de paramétrage vidés).</summary>
+    public static ParametresGedDto VersReferentiel(ParametresGedDto p)
+    {
+        p.AdresseCopieCachee = "";
+        return p;
+    }
+
     public virtual async Task<ParametresGedDto> Parametres(CancellationToken ct)
     {
         var r = ParametresDepuis(await db.Parametres.AsNoTracking().ToDictionaryAsync(x => x.PgeCle, x => x.PgeValeur.RootElement.Clone(), ct));

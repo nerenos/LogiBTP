@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { lundiDe, mobileAffiche, lienItineraire, liensTexte, numeroTel, presaisirJournee, actionsTache, minutesPointees, tachesGardees, jourPointage, adressesAPrecharger, plansTache, plansTacheHtml, plansAPrecharger, ligneDuPointage, champsPhotosHtml, TYPES_PHOTOS, estHeic, completerReferentiel, journeeSansReseau, chercherOrdre, preparerPhoto, decisionPhoto, DECISION_PHOTO, PhotoTropLourde } from '../src/app/terrain/terrain.js';
+import { minutesPlanifiees, lundiDe, mobileAffiche, lienItineraire, liensTexte, numeroTel, presaisirJournee, actionsTache, minutesPointees, tachesGardees, jourPointage, adressesAPrecharger, plansTache, plansTacheHtml, plansAPrecharger, ligneDuPointage, champsPhotosHtml, TYPES_PHOTOS, estHeic, completerReferentiel, journeeSansReseau, chercherOrdre, preparerPhoto, decisionPhoto, DECISION_PHOTO, PhotoTropLourde } from '../src/app/terrain/terrain.js';
 
 describe('application de terrain', () => {
   it('présaisie : heures du calendrier au prorata des tâches, équipe du chef reprise', () => {
@@ -212,5 +212,14 @@ describe('plans cochés préchargés (plan terrain-suites, lot 4)', () => {
     await expect(preparerPhoto(lourde, { limite })).rejects.toBeInstanceOf(PhotoTropLourde);
     // Sous la limite : inchangée.
     expect(await preparerPhoto(lourde, { origine: true, limite: 4 * 1024 * 1024 })).toBe(lourde);
+  });
+});
+
+describe('minutes planifiées du jour (T1223a, lot 15)', () => {
+  it('somme des heures des tâches, seulement si elle diffère de l\'horaire', () => {
+    expect(minutesPlanifiees([{ poids: 4 }, { poids: 3 }], 480)).toBe(420);
+    expect(minutesPlanifiees([{ poids: 5 }, { poids: 3 }], 480)).toBeNull();
+    expect(minutesPlanifiees([{ poids: 0 }], 480)).toBeNull();
+    expect(minutesPlanifiees([], 480)).toBeNull();
   });
 });

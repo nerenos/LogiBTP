@@ -106,7 +106,8 @@ public static class EmissionFeDonneesBtp
             Results.Ok(await ParametresAsync(http.RequestServices.GetRequiredService<LogiBtpContext>(), id, null, false, ct)));
         // Lot 22 : modèle de la facture électronique d'une pièce enregistrée, complétude (bandeau de l'éditeur) et XML écrit.
         api.MapGet("/facture-electronique/documents/{id:long}/controle", async (long id, HttpContext http, CancellationToken ct) =>
-            Results.Ok(await EmissionFactureBtp.ControleAsync(http.RequestServices.GetRequiredService<LogiBtpContext>(), id, ct)));
+            Results.Ok(await EmissionFactureBtp.ControleAsync(http.RequestServices.GetRequiredService<LogiBtpContext>(), id, ct,
+                http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("FactureElectronique"))));
         api.MapGet("/facture-electronique/documents/{id:long}/xml", async (long id, string? syntaxe, HttpContext http, CancellationToken ct) =>
         {
             var (contenu, nom) = await EmissionFactureBtp.XmlAsync(http.RequestServices.GetRequiredService<LogiBtpContext>(), id, syntaxe, ct);

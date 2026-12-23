@@ -107,6 +107,54 @@ public sealed class SourceNotesAPrendre(LogiBtpContext db, ModulesSociete module
 }
 
 /// <summary>
+/// Tâches confiées (campagne T1223a, lot 7) : une notification au responsable d'une note à la création avec un responsable
+/// et à chaque changement de responsable, et à chaque destinataire ajouté (non encore lu), sauf à l'auteur de l'événement.
+/// Mêmes ancienneté, masquage (note privée ou RGPD) et lien que <see cref="SourceNotesAPrendre"/>. Module CRM actif seulement.
+/// </summary>
+public sealed class SourceTachesConfiees(LogiBtpContext db, ModulesSociete modules) : ISourceNotifications
+{
+    public string Code => "crm-confiees";
+    public TimeSpan Periode => TimeSpan.FromMinutes(1);
+    public IReadOnlyList<TypeNotification> Types { get; } = [new("crm", "CONFIEE", "Notes et tâches qui me sont confiées")];
+
+    private sealed record Ligne(long NotId, string Utilisateur, string Objet, bool Prive, bool Rgpd, DateTimeOffset? Echeance, string Cle, string? Auteur, bool Destinataire);
+
+    public async Task<IEnumerable<NouvelleNotification>> ProduireAsync(IServiceProvider portee, DateTimeOffset maintenant, CancellationToken ct)
+    {
+        if (!await modules.EstActifAsync(ModulesFacultatifs.Crm, ct)) return [];
+        // Responsable : dernier événement qui l'a désigné (création avec responsable ou réassignation vers lui).
+        // Destinataire : ajout récent, pas encore lu ; l'auteur est le dernier à avoir enregistré la note.
+        var lignes = await db.Database.SqlQueryRaw<Ligne>("""
+            SELECT n.not_id, i.ind_utilisateur AS utilisateur, n.not_objet AS objet, n.not_prive AS prive, n.not_rgpd AS rgpd,
+                   n.not_echeance AS echeance, 'resp:' || h.nhi_id AS cle, h.nhi_par AS auteur, FALSE AS destinataire
+            FROM crm_note n JOIN individu i ON i.ind_id = n.not_responsable_id
+            JOIN LATERAL (
+                SELECT x.nhi_id, x.nhi_par, x.nhi_quoi, x.nhi_apres, CASE WHEN x.nhi_quoi = 'CREATION' THEN least(x.nhi_le, n.not_cree_le) ELSE x.nhi_le END AS le
+                FROM crm_note_historique x
+                WHERE x.nhi_not_id = n.not_id AND (x.nhi_quoi = 'CREATION' OR (x.nhi_quoi = 'RESPONSABLE' AND x.nhi_apres IS NOT NULL))
+                ORDER BY x.nhi_id DESC LIMIT 1) h ON TRUE
+            WHERE i.ind_utilisateur IS NOT NULL AND n.not_archivee_le IS NULL AND n.not_etat <> ALL(@clos) AND h.le >= @depuis
+              AND (h.nhi_quoi = 'CREATION' OR h.nhi_apres = n.not_responsable_id::text)
+            UNION ALL
+            SELECT n.not_id, i.ind_utilisateur, n.not_objet, n.not_prive, n.not_rgpd, n.not_echeance, 'dest:' || d.nde_ind_id,
+                   coalesce(n.not_maj_par, n.not_cree_par), TRUE
+            FROM crm_note_destinataire d JOIN crm_note n ON n.not_id = d.nde_not_id JOIN individu i ON i.ind_id = d.nde_ind_id
+            WHERE i.ind_utilisateur IS NOT NULL AND d.nde_lu_le IS NULL AND n.not_archivee_le IS NULL AND d.nde_ajoute_le >= @depuis
+            ORDER BY 1, 7
+            """, new NpgsqlParameter("clos", ReglesNote.EtatsClos), new NpgsqlParameter("depuis", (maintenant - SourceNotesAPrendre.Anciennete).ToUniversalTime())).ToListAsync(ct);
+        return lignes.Where(l => !string.Equals(l.Utilisateur, l.Auteur, StringComparison.OrdinalIgnoreCase)).Select(l =>
+        {
+            // Note protégée : l'objet n'est pas écrit dans la notification (même masquage que la liste des notes).
+            var objet = l.Prive ? "Note privée" : l.Rgpd ? "Données personnelles" : l.Objet;
+            var titre = l.Destinataire ? $"Message reçu : {objet}" : $"Confiée à vous : {objet}";
+            var texte = l.Echeance is { } e ? $"Échéance le {e.ToLocalTime():dd/MM/yyyy HH:mm}" : null;
+            return new NouvelleNotification(l.Utilisateur, "crm", "CONFIEE", titre, texte, NiveauNotification.Info, $"/crm/note/{l.NotId}", "crm_note",
+                l.NotId.ToString(), $"crm-confiee:{l.NotId}:{l.Cle}");
+        }).ToList();
+    }
+}
+
+/// <summary>
 /// Habilitations des salariés actifs et des matériels expirées ou à renouveler dans les 30 jours (la dernière par type et
 /// élément) : une synthèse par jour au responsable du service de la ressource (service principal du salarié, service du
 /// matériel), et aux administrateurs pour les ressources sans responsable.

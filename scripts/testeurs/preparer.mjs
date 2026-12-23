@@ -11,15 +11,39 @@ const ADRESSE = (process.argv[2] ?? process.env.TESTEURS_URL ?? 'http://demo.loc
 const ADMIN = process.env.TESTEURS_ADMIN_ID ?? process.env.E2E_ADMIN_ID;
 const DOSSIER = '.testeurs';
 
-/** Acteurs : profil du compte et services où chercher le salarié, par ordre de préférence. */
+/**
+ * Acteurs : profil du compte, postes cherchés d'abord (fonction du rattachement : campagne T1223a, lot 15, Q6), puis
+ * services par ordre de préférence. nature : seuls les services de cette nature conviennent (magasinier = LOGISTIQUE,
+ * seul membre admis à gérer le magasin).
+ */
 const ACTEURS = {
-  gerant: { profil: 'ADMIN', services: ['DIRECTION'] },
-  commerciale: { profil: 'SAISIE', services: ['VENTE', 'ADMIN'] },
-  conducteur: { profil: 'SAISIE', services: ['ADMIN', 'CHANTIER'] },
-  comptable: { profil: 'SAISIE', services: ['ADMIN'] },
-  'chef-equipe': { profil: 'CHEF_EQUIPE', services: ['CHANTIER', 'POSE'] },
-  magasinier: { profil: 'SAISIE', services: ['ATELIER', 'LOGISTIQUE'] },
+  gerant: { profil: 'ADMIN', postes: ['Directeur'], services: ['DIRECTION'] },
+  commerciale: { profil: 'SAISIE', postes: ['Commercial', 'Commerciale', 'Assistante'], services: ['VENTE', 'ADMIN'] },
+  conducteur: { profil: 'SAISIE', postes: ['Conducteur de travaux'], services: ['ADMIN', 'CHANTIER'] },
+  comptable: { profil: 'SAISIE', postes: ['Comptable'], services: ['ADMIN'] },
+  'chef-equipe': { profil: 'CHEF_EQUIPE', postes: ['Chef d\'équipe'], services: ['CHANTIER', 'POSE'] },
+  magasinier: { profil: 'SAISIE', postes: ['Magasinier'], services: ['LOGISTIQUE', 'ATELIER'], nature: 'LOGISTIQUE' },
 };
+
+/** Fonction « Magasinier (intérim) » → « magasinier » : comparaison des postes sans la mention d'intérim ni la casse. */
+const posteNormalise = (p) => (p ?? '').replace(/\s*\(.*\)\s*$/, '').trim().toLowerCase();
+
+/**
+ * Services à parcourir pour un acteur : ceux de la nature exigée, sinon tous ; ceux qu'il préfère d'abord.
+ * Candidats : d'abord les membres au poste cherché (tous services), puis, sans nature exigée, les autres membres des
+ * services préférés.
+ */
+function ordreCandidats(acteur, services, membresDe) {
+  const admis = services.filter((s) => !acteur.nature || s.nature === acteur.nature);
+  const rang = (s) => { const i = acteur.services.indexOf(s.code); return i < 0 ? acteur.services.length : i; };
+  const ordonnes = [...admis].sort((a, b) => rang(a) - rang(b));
+  const postes = new Set((acteur.postes ?? []).map(posteNormalise));
+  const auPoste = ordonnes.flatMap((s) => membresDe(s).filter((m) => postes.has(posteNormalise(m.poste))).map((m) => ({ srv: s, m })));
+  const parService = ordonnes.filter((s) => acteur.nature || acteur.services.includes(s.code))
+    .flatMap((s) => membresDe(s).map((m) => ({ srv: s, m })));
+  return [...auPoste, ...parService];
+}
+
 const identifiant = (acteur) => `test_${acteur.replace('-', '_')}`;
 
 /** Salariés employés par les scénarios e2e (e2e/outils) : jamais pris par un testeur. */
@@ -77,23 +101,25 @@ try {
       continue;
     }
     let cree = null;
-    for (const srv of souhaites.map((s) => services.find((x) => x.code === s)).filter(Boolean)) {
-      const membres = await exiger('GET', `/api/services/${srv.id}/membres`, undefined, `Membres du service ${srv.code}`);
-      for (const m of membres.filter((x) => x.actif && !RESERVES.has(x.individu) && !pris.has(x.ind_id))) {
-        const trouves = await exiger('GET', `/api/auth/personnes?recherche=${encodeURIComponent(m.individu)}`, undefined, 'Recherche du salarié');
-        const p = trouves.find((x) => String(x.personne.id) === String(m.ind_id));
-        // Salarié sans compte, autorisé, et pas intérimaire (fin de validité obligatoire, jamais ADMIN).
-        if (!p || p.compte || !p.personne.autorisee || p.personne.fin_obligatoire) continue;
-        await exiger('POST', '/api/auth/comptes', { code, type_element: p.personne.type, id_element: p.personne.id, profil }, `Création de ${code}`);
-        pris.add(m.ind_id);
-        cree = { compte: code, nom: p.personne.libelle, profil, service: srv.libelle };
-        break;
-      }
-      if (cree) break;
+    const acteurDef = ACTEURS[acteur];
+    const membres = new Map();
+    for (const srv of services.filter((x) => !acteurDef.nature || x.nature === acteurDef.nature)) {
+      membres.set(srv.id, await exiger('GET', `/api/services/${srv.id}/membres`, undefined, `Membres du service ${srv.code}`));
     }
-    if (!cree) arreter(`${code} : aucun salarié sans compte dans les services ${souhaites.join(', ')} (données de démonstration attendues)`);
+    for (const { srv, m } of ordreCandidats(acteurDef, services, (x) => membres.get(x.id) ?? [])) {
+      if (!m.actif || RESERVES.has(m.individu) || pris.has(m.ind_id)) continue;
+      const trouves = await exiger('GET', `/api/auth/personnes?recherche=${encodeURIComponent(m.individu)}`, undefined, 'Recherche du salarié');
+      const p = trouves.find((x) => String(x.personne.id) === String(m.ind_id));
+      // Salarié sans compte, autorisé, et pas intérimaire (fin de validité obligatoire, jamais ADMIN).
+      if (!p || p.compte || !p.personne.autorisee || p.personne.fin_obligatoire) continue;
+      await exiger('POST', '/api/auth/comptes', { code, type_element: p.personne.type, id_element: p.personne.id, profil }, `Création de ${code}`);
+      pris.add(m.ind_id);
+      cree = { compte: code, nom: p.personne.libelle, profil, service: srv.libelle, poste: m.poste ?? null };
+      break;
+    }
+    if (!cree) arreter(`${code} : aucun salarié sans compte au poste ${(acteurDef.postes ?? []).join(', ')} ni dans les services ${souhaites.join(', ')}${acteurDef.nature ? ` (nature ${acteurDef.nature} exigée)` : ''} (données de démonstration attendues)`);
     acteurs[acteur] = cree;
-    console.log(`${code} : créé pour ${cree.nom} (${cree.service}, ${profil})`);
+    console.log(`${code} : créé pour ${cree.nom} (${cree.poste ?? '?'}, ${cree.service}, ${profil})`);
   }
 
   mkdirSync(DOSSIER, { recursive: true });

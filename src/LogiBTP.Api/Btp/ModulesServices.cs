@@ -65,7 +65,9 @@ public static class ModulesServices
 
     private const string SqlMembres = """
         SELECT coalesce(json_agg(json_build_object('ind_id', i.ind_id, 'individu', concat_ws(' ', i.ind_prenom, i.ind_nom),
-          'principal', m.sme_principal, 'actif', i.ind_actif) ORDER BY lower(i.ind_nom), lower(i.ind_prenom)), '[]') AS "Value"
+          'principal', m.sme_principal, 'actif', i.ind_actif,
+          'poste', (SELECT r.rat_fonction FROM rattachement r WHERE r.rat_ind_id = i.ind_id AND r.rat_actif ORDER BY r.rat_debut DESC NULLS LAST, r.rat_id DESC LIMIT 1))
+          ORDER BY lower(i.ind_nom), lower(i.ind_prenom)), '[]') AS "Value"
         FROM service_membre m JOIN individu i ON i.ind_id = m.sme_ind_id WHERE m.sme_srv_id = @srv
         """;
 

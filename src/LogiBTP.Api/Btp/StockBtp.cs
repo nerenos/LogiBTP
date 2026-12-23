@@ -168,6 +168,14 @@ public sealed partial class SpecialisationStockBtp(IHttpContextAccessor http) : 
     /// <summary>Nœud de droits du stock.</summary>
     public const string NoeudStock = "stock";
 
+    /// <summary>Qui peut gérer le stock, dit dans le refus et l'infobulle du magasin (campagne T1223a, lots 5 et 9).</summary>
+    public const string QuiGere = "Réservé aux magasiniers (membres d'un service Logistique) et aux administrateurs";
+
+    public override string QuiPeutGerer => QuiGere;
+
+    /// <summary>Refus de la gestion du stock hors du module (magasin) : même code et même message que le module.</summary>
+    public static ExceptionMetier Refus() => new SpecialisationStockBtp(new HttpContextAccessor()).GestionRefusee();
+
     /// <summary>Magasinier : membre d'un service de nature LOGISTIQUE (ou son responsable).</summary>
     public static async Task<bool> MagasinierAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade db, string utilisateur, CancellationToken ct) =>
         await db.SqlQuery<bool>($"""
