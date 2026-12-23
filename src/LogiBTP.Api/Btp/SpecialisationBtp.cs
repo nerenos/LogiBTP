@@ -457,7 +457,8 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
             var message = depassement.Motif == "PIECE"
                 ? $"<p>{System.Net.WebUtility.HtmlEncode(u.Code)} ne peut valider que {depassement.Limite.Piece:0.00} € HT par pièce.</p>"
                 : $"<p>Cumul validé par {System.Net.WebUtility.HtmlEncode(u.Code)} pour ce tiers sur {depassement.Limite.Jours} jours : {depassement.Cumul + depassement.Montant:0.00} € HT pour une limite de {depassement.Limite.Cumul:0.00} €.</p>";
-            await services.GetRequiredService<LogiBTP.Crm.Web.ServiceCrm>().Enregistrer(null, new LogiBTP.Crm.Web.NoteSaisie(LogiBTP.Crm.NatureNote.Tache, LogiBTP.Crm.EtatNote.AFaire, null, srv, objet, message,
+            var tno = await db.Database.SqlQuery<int?>($"SELECT tno_id AS \"Value\" FROM crm_type_note WHERE tno_code = {TypesNote.Validation} AND tno_actif").FirstOrDefaultAsync(ct);
+            await services.GetRequiredService<LogiBTP.Crm.Web.ServiceCrm>().Enregistrer(null, new LogiBTP.Crm.Web.NoteSaisie(LogiBTP.Crm.NatureNote.Tache, LogiBTP.Crm.EtatNote.AFaire, tno, srv, objet, message,
                 null, DateTimeOffset.UtcNow.AddDays(2), null, false, false, false, [new LogiBTP.Crm.Web.LienSaisi("document", (d.EntGroupeId ?? d.EntId).ToString(), true)], null), u, ct);
         }
         catch (Exception e) when (e is not OperationCanceledException)
@@ -465,6 +466,22 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
             services.GetRequiredService<ILoggerFactory>().CreateLogger("Droits").LogWarning(e, "Demande de validation non créée pour le document {Document}", d.EntId);
         }
     }
+
+    /// <summary>
+    /// Clôture des demandes de validation (campagne T1223a, lot 7, Q14) : les notes du CRM de type
+    /// <see cref="TypesNote.Validation"/> encore ouvertes et liées au groupe d'indices de la pièce passent à
+    /// <see cref="LogiBTP.Crm.EtatNote.Termine"/> ; le déclencheur de la note écrit l'état dans son historique, au nom du
+    /// valideur. Dans la transaction de la validation ; module CRM inactif : rien.
+    /// </summary>
+    public static async Task<int> CloreDemandesValidationAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, string par, CancellationToken ct) =>
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE crm_note n SET not_etat = {LogiBTP.Crm.EtatNote.Termine}, not_maj_par = {par}, not_maj_le = now()
+            FROM crm_type_note t
+            WHERE f_module_actif('crm') AND t.tno_id = n.not_tno_id AND t.tno_code = {TypesNote.Validation}
+              AND n.not_etat <> ALL({LogiBTP.Crm.ReglesNote.EtatsClos})
+              AND EXISTS (SELECT 1 FROM crm_note_lien l JOIN document d ON l.nli_id_element = COALESCE(d.ent_groupe_id, d.ent_id)::text
+                          WHERE l.nli_not_id = n.not_id AND l.nli_type_element = 'document' AND d.ent_id = {entId})
+            """, ct);
 
     /// <summary>Longueur des colonnes d'origine de l'historique (db/309).</summary>
     private const int LongueurOrigine = 100;
@@ -507,6 +524,8 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     /// </summary>
     public override async Task ApresValidationAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, TypeDocument type, CancellationToken ct)
     {
+        // Demandes de validation (CRM, campagne T1223a, lot 7) : terminées avec la validation de la pièce.
+        await CloreDemandesValidationAsync(db, entId, Http?.HttpContext is { } hu ? Utilisateur.Depuis(hu).Code : "validation", ct);
         // Ordre (module Exécution) : « à faire » dès sa transmission ; ordre d'exécution : budget planifié figé (E16).
         if (type.TydFamille == "E")
         {

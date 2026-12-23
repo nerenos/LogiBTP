@@ -191,6 +191,7 @@ builder.Services.AddModuleCalendrier<SpecialisationCalendrierBtp>(Base);
 builder.Services.AddModuleNotifications(Base, builder.Configuration.GetSection("Notifications"));
 builder.Services.AddSourceNotifications<SourceRappelsCrm>();
 builder.Services.AddSourceNotifications<SourceNotesAPrendre>();
+builder.Services.AddSourceNotifications<SourceTachesConfiees>();
 builder.Services.AddSourceNotifications<SourceHabilitations>();
 builder.Services.AddSourceNotifications<SourceEntretiens>();
 builder.Services.AddSourceNotifications<SourceEtapesExecution>();

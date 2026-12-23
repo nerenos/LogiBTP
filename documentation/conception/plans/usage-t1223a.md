@@ -16,7 +16,7 @@
 | 4 | GED : référentiel lisible sans droit de paramétrage | `modules/ged` | — | FAIT (23/12/2026) |
 | 5 | Stock : refus de gestion expliqué | `modules/stock` | — | FAIT (23/12/2026) |
 | 6 | Situations : numéro à la validation, bouton renommé, retenue, brouillon existant | cœur | 3 | FAIT (23/12/2026) |
-| 7 | Notifications « tâche confiée » et clôture des demandes de validation | cœur (serveur, SQL) | — | À FAIRE |
+| 7 | Notifications « tâche confiée » et clôture des demandes de validation | cœur (serveur, SQL) | — | FAIT (23/12/2026) |
 | 8 | « Demander la validation » : valideur proposé, depuis Transformer | cœur (client) | 7 | À FAIRE |
 | 9 | Droits visibles : magasin, liste sans droit, planning sans 403 | cœur | 5 | À FAIRE |
 | 10 | Unité et prix des lignes d'achat et de stock | cœur (client) | — | À FAIRE |
@@ -158,7 +158,7 @@ Relus dans le code, ils précisent le contenu des lots sans changer les réponse
 - **Critère de fin** : `npm test` et `dotnet test LogiBTP.slnx` verts ; cas : deux situations en brouillon puis
   validées dans l'ordre → n° 1 et 2 ; numéro saisi en double refusé ; facture d'avancement numérotée dès la création.
 
-## Lot 7 : notifications des tâches confiées et clôture des demandes de validation (cœur, serveur)
+## Lot 7 : notifications des tâches confiées et clôture des demandes de validation (cœur, serveur) : FAIT (23/12/2026)
 
 - **Agent** : `lot-dev`. **Modèle** : opus.
 - **Fichiers** : `db/1.11_crm_type_validation.sql` (nouveau, puis `npm run manifeste`), `src/LogiBTP.Api/Btp/NotificationsBtp.cs`,

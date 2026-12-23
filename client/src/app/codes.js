@@ -113,6 +113,11 @@ export const ERREUR_AVANCEMENT = Object.freeze({
   NUMERO_SITUATION_PRIS: 'NUMERO_SITUATION_PRIS',
 });
 
+/** Types de notes du CRM utilisés par le cœur (campagne T1223a, lot 7, db/1.11). */
+export const TYPE_NOTE = Object.freeze({
+  VALIDATION: 'VALIDATION',
+});
+
 /** Avertissements de gestion du cœur à la validation d'une pièce (non bloquants). */
 export const AVERTISSEMENT_GESTION = Object.freeze({
   TVA_NON_AUTOLIQUEE: 'TVA_NON_AUTOLIQUEE',

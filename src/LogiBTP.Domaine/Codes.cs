@@ -85,13 +85,21 @@ public static class IndicateursFiche
     public const string Pointages30J = "pointages_30j";
 }
 
-/// <summary>Codes des avertissements de gestion du cœur à la validation d'une pièce (non bloquants).</summary>
 /// <summary>Erreurs de l'avancement d'un marché (campagne T1223a, lot 6).</summary>
 public static class ErreursAvancement
 {
     /// <summary>Numéro de situation saisi déjà pris par une pièce valable du même type sur le marché.</summary>
     public const string NumeroSituationPris = "NUMERO_SITUATION_PRIS";
 }
+
+/// <summary>Types de notes du CRM utilisés par le cœur (campagne T1223a, lot 7, db/1.11).</summary>
+public static class TypesNote
+{
+    /// <summary>Demande de validation d'une pièce : terminée à la validation de la pièce.</summary>
+    public const string Validation = "VALIDATION";
+}
+
+/// <summary>Codes des avertissements de gestion du cœur à la validation d'une pièce (non bloquants).</summary>
 
 public static class AvertissementsGestion
 {
