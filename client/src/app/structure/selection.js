@@ -19,9 +19,9 @@ function parent(type, x, refs) {
 /**
  * Ouvre la liste ; résout l'élément choisi ou null. type : projet | affaire | chantier | marche ; liste : éléments
  * (id, code, libelle, statut…) ; refs : référentiels (parents) ; courant : ID sélectionné ; filtre : restriction
- * proposée (chantiers de l'affaire…) { libelle, test(x) }.
+ * proposée (chantiers de l'affaire…) { libelle, test(x) }. obligatoire : pas de bouton « aucun rattachement ».
  */
-export function choisirRattachement({ type, titre, liste, refs, courant = null, filtre = null }) {
+export function choisirRattachement({ type, titre, liste, refs, courant = null, filtre = null, obligatoire = false }) {
   const dlg = document.createElement('dialog');
   dlg.className = 'dialogue-structure dialogue-selection';
   dlg.innerHTML = `<form method="dialog">
@@ -33,7 +33,7 @@ export function choisirRattachement({ type, titre, liste, refs, courant = null, 
     </div>
     <div class="selection-liste"><table class="table-selection"><thead><tr><th>${texteHtml('commun.code')}</th><th>${texteHtml('commun.libelle')}</th><th>${type === TYPE_FICHE.MARCHE ? texteHtml('structure_btp.selection.chantier') : type === TYPE_FICHE.CHANTIER ? texteHtml('structure_btp.selection.affaire_projet') : ''}</th>
       <th>${texteHtml('structure_btp.selection.statut')}</th>${type === TYPE_FICHE.MARCHE ? `<th class="col-nombre">${texteHtml('structure_btp.selection.montant')}</th>` : ''}</tr></thead><tbody></tbody></table></div>
-    <div class="boutons"><button value="annuler">${texteHtml('commun.annuler')}</button><button type="button" data-vider title="${texteHtml('structure_btp.selection.vider_aide')}">${texteHtml('structure_btp.selection.vider')}</button>
+    <div class="boutons"><button value="annuler">${texteHtml('commun.annuler')}</button>${obligatoire ? '' : `<button type="button" data-vider title="${texteHtml('structure_btp.selection.vider_aide')}">${texteHtml('structure_btp.selection.vider')}</button>`}
       <button type="button" class="principal" data-choisir>${texteHtml('structure_btp.selection.choisir')}</button></div></form>`;
   document.body.append(dlg);
   const $ = (s) => dlg.querySelector(s);
@@ -70,7 +70,7 @@ export function choisirRattachement({ type, titre, liste, refs, courant = null, 
     $('tbody').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-i]'); if (tr) { index = Number(tr.dataset.i); marquer(); } });
     $('tbody').addEventListener('dblclick', (e) => { const tr = e.target.closest('tr[data-i]'); if (tr) choisir(lignes[Number(tr.dataset.i)]); });
     $('[data-choisir]').addEventListener('click', () => { if (lignes[index]) choisir(lignes[index]); });
-    $('[data-vider]').addEventListener('click', () => choisir({ id: null }));
+    $('[data-vider]')?.addEventListener('click', () => choisir({ id: null }));
     dlg.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); index = Math.min(lignes.length - 1, Math.max(0, index + (e.key === 'ArrowDown' ? 1 : -1))); marquer(); }
       if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (lignes[index]) choisir(lignes[index]); }

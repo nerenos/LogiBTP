@@ -16,7 +16,7 @@ export async function creerDepuisMarche(app, { code, libelle, titre = null, marc
   if (!id) {
     const refs = await structure.referentiels();
     const choix = await choisirRattachement({
-      type: TYPE_FICHE.MARCHE, titre: titre ?? texte('pages_btp.liste.creation.marche_a_facturer', { type: libelle }), liste: marchesFacturables(refs), refs,
+      type: TYPE_FICHE.MARCHE, titre: titre ?? texte('pages_btp.liste.creation.marche_a_facturer', { type: libelle }), liste: marchesFacturables(refs), refs, obligatoire: true,
     });
     id = choix?.id ?? null;
   }

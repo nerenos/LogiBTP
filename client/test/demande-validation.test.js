@@ -10,7 +10,7 @@ const { confirmer } = await import('@logibtp/socle/ui');
 const { api } = await import('../src/app/api.js');
 const { PageDocument } = await import('../src/app/pages/document.js');
 const { saisieDepuisAdresse, appliquerDemande, quiRecoit } = await import('../src/app/crm/crm.js');
-const { urlDemandeValidation, proposerDemandeApresRefus } = await import('../src/app/documents/demande-validation.js');
+const { etatNouvelIndice, urlDemandeValidation, proposerDemandeApresRefus } = await import('../src/app/documents/demande-validation.js');
 const { ERREUR_RECEPTION } = await import('../src/app/codes.js');
 
 const TYPE = { tyd_code: 'V_DEVIS', tyd_famille: 'V', tyd_libelle: 'Devis' };
@@ -86,6 +86,30 @@ describe('boutons de la validation', () => {
     const p = page({ apiPerdue: true });
     await p.demanderValidation();
     expect(p.app.naviguer).not.toHaveBeenCalled();
+  });
+});
+
+describe('« Nouvel indice » d\'une pièce validée (T1223d, Q10)', () => {
+  const etat = ({ droits = [ACTION_DROIT.MODIFIER], type = {}, document = {}, enVigueur = true, ...options } = {}) =>
+    etatNouvelIndice(page(options).app, { definition: { droits, type: { ...TYPE, ...type } }, document: { ...DOCUMENT, ent_verrouille: true, ...document }, enVigueur });
+  it('avec le droit : dévalidation ; sans lui : demande', () => {
+    expect(etat({ droits: [ACTION_DROIT.DEVALIDER] })).toEqual({ devalider: true, demander: false, active: false });
+    expect(etat({ droits: [ACTION_DROIT.FORCER] }).devalider).toBe(true);
+    expect(etat()).toEqual({ devalider: false, demander: true, active: true });
+    expect(etat({ apiPerdue: true })).toEqual({ devalider: false, demander: true, active: false });
+  });
+  it.each([
+    ['brouillon', { document: { ent_verrouille: false } }],
+    ['pièce annulée ou remplacée', { enVigueur: false }],
+    ['pièce comptable', { type: { tyd_numerotation_continue: true } }],
+    ['CRM inactif', { crm: false }],
+  ])('%s : aucune demande', (_, options) => {
+    expect(etat(options)).toEqual({ devalider: false, demander: false, active: false });
+  });
+  it('note préremplie : objet propre, même chaîne', () => {
+    const { requete } = analyser(urlDemandeValidation({ document: DOCUMENT, type: TYPE, totalHt: '10', nouvelIndice: true }));
+    expect(espaces(requete.objet)).toBe('Nouvel indice demandé : Devis DV2026-00012, 10,00 € HT');
+    expect(requete).toMatchObject({ type: 'VALIDATION', demande_document: '12' });
   });
 });
 

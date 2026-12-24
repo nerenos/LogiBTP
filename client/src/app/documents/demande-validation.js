@@ -41,14 +41,26 @@ export function etatValidation(app, { definition, document, modifiable }) {
 }
 
 /**
+ * Action « Nouvel indice » d'une pièce validée en vigueur (campagne T1223d, Q10) : { devalider } avec le droit, sinon
+ * { demander } une tâche à ceux qui dévalident ce type. Pièce comptable : pas de demande, elle s'annule par avoir.
+ */
+export function etatNouvelIndice(app, { definition, document, enVigueur }) {
+  const droits = definition?.droits ?? [];
+  const validee = Boolean(document.ent_verrouille) && enVigueur;
+  const devalider = validee && (droits.includes(ACTION_DROIT.DEVALIDER) || droits.includes(ACTION_DROIT.FORCER));
+  const demander = validee && !devalider && document.ent_id > 0 && !definition?.type?.tyd_numerotation_continue && demandePossible(app);
+  return { devalider, demander, active: demander && !app.apiPerdue };
+}
+
+/**
  * Adresse de la note préremplie, rattachée au groupe d'indices de la pièce ; rien n'est créé avant « Enregistrer ». Type
  * de note VALIDATION (terminée à la validation de la pièce) ; service, responsable et destinataires sont donnés par le serveur à
- * l'ouverture de la note (`demande_document` ; campagne T1223d, plan 1, lot 3).
+ * l'ouverture de la note (`demande_document` ; campagne T1223d, plan 1, lot 3). nouvelIndice : demande de dévalidation.
  */
-export function urlDemandeValidation({ document: d, type, totalHt }, maintenant = new Date()) {
+export function urlDemandeValidation({ document: d, type, totalHt, nouvelIndice = false }, maintenant = new Date()) {
   const echeance = new Date(maintenant);
   echeance.setDate(echeance.getDate() + DELAI_VALIDATION);
-  const objet = texte('document_btp.page.demande_validation.objet', {
+  const objet = texte(`document_btp.page.demande_validation.${nouvelIndice ? 'objet_indice' : 'objet'}`, {
     type: type?.tyd_libelle ?? texte('document_btp.page.document'), numero: d.ent_numero ?? d.ent_id,
     montant: formatNombre(totalHt ?? 0, d.ent_precision_montant ?? 2),
   });

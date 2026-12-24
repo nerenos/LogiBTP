@@ -210,6 +210,40 @@ public sealed class DemandesValidationBaseTests : IAsyncLifetime
         Assert.Null(d!["en_cours"]);
     }
 
+    /// <summary>« Nouvel indice » sans le droit de dévalider (T1223d, Q10) : ceux qui dévalident reçoivent la demande, la dévalidation la termine.</summary>
+    [Fact]
+    public async Task Nouvel_indice_demande_a_ceux_qui_devalident_et_clos_par_la_devalidation()
+    {
+        if (Connexion is null || !await ScalaireAsync<bool>("SELECT f_module_actif('crm')")) return;
+        var c = await AttendreAsync(201, Demandeur, Saisie, HttpMethod.Post, "/api/documents", new { ent_tyd_id = await TypeAsync(TypesDocument.VDevis) });
+        var id = c!["document"]!["ent_id"]!.GetValue<long>();
+        _pieces.Add(id);
+        await ExecuterAsync($"""
+            UPDATE document SET ent_tiers_id = (SELECT per_id FROM personne WHERE NOT per_societe_base ORDER BY per_id LIMIT 1) WHERE ent_id = {id};
+            INSERT INTO document_ligne (lig_ent_id, lig_ordre, lig_tyl_id, lig_code, lig_libelle_html, lig_qte, lig_qte_vendue, lig_unt_code, lig_pa, lig_pv, lig_pv_fixe, lig_nat_id, lig_tva_id, lig_type_prix)
+              SELECT {id}, 1, {TL.Element}, 'ZZDEM', 'Essai', 1, 1, ele_unt_stock, 5, 10, TRUE, ele_nat_id, (SELECT ttv_id FROM taux_tva WHERE ttv_actif ORDER BY ttv_defaut DESC, ttv_id LIMIT 1), 'V'
+              FROM element WHERE ele_unt_stock IS NOT NULL ORDER BY ele_id LIMIT 1
+            """);
+        var lu = await AttendreAsync(200, Valideur, Profils.Admin, HttpMethod.Get, $"/api/documents/{id}");
+        await AttendreAsync(200, Valideur, Profils.Admin, HttpMethod.Post, $"/api/documents/{id}/valider", new { ent_version = lu!["document"]!["ent_version"]!.GetValue<long>() });
+
+        var d = await AttendreAsync(200, Demandeur, Saisie, HttpMethod.Get, $"/api/documents/{id}/demande-validation");
+        var destinataires = d!["destinataires"]!.AsArray().Select(x => x!["id"]!.GetValue<long>()).ToList();
+        Assert.Contains(await IndividuAsync(Valideur), destinataires);
+        Assert.DoesNotContain(await IndividuAsync(Demandeur), destinataires);
+        var note = await ScalaireAsync<long>($"""
+            WITH n AS (INSERT INTO crm_note (not_nature, not_etat, not_tno_id, not_objet, not_srv_id, not_cree_par)
+              SELECT 'TACHE', 'A_FAIRE', tno_id, 'Nouvel indice demandé', (SELECT srv_id FROM service WHERE srv_code = 'ZZDEM'), '{Demandeur}' FROM crm_type_note WHERE tno_code = 'VALIDATION' RETURNING not_id),
+            l AS (INSERT INTO crm_note_lien (nli_not_id, nli_type_element, nli_id_element, nli_principal) SELECT not_id, 'document', '{id}', TRUE FROM n)
+            SELECT not_id FROM n
+            """);
+
+        await AttendreAsync(403, Demandeur, Saisie, HttpMethod.Post, $"/api/documents/{id}/devalider", new { motif = "Essai" });
+        var b = await AttendreAsync(200, Valideur, Profils.Admin, HttpMethod.Post, $"/api/documents/{id}/devalider", new { motif = "Essai" });
+        _pieces.Add(b!["document"]!["ent_id"]!.GetValue<long>());
+        Assert.Equal("TERMINE", await ScalaireAsync<string>("SELECT not_etat FROM crm_note WHERE not_id = @n", ("n", note)));
+    }
+
     [Fact]
     public async Task Responsable_du_service_du_demandeur_d_abord()
     {

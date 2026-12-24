@@ -128,7 +128,7 @@ export async function enregistrer(page: Page) {
   await attendreMessage(page, /Enregistré \(version \d+\)/);
 }
 
-/** Action du menu ▾ du bouton Enregistrer (Valider, Transformer…, Dévalider…, Annuler par avoir…). */
+/** Action du menu ▾ du bouton Enregistrer (Valider, Transformer…, Nouvel indice (dévalider)…, Annuler par avoir…). */
 export async function actionDocument(page: Page, nom: string) {
   // Une page masquée (fenêtre précédente gardée par l'application) peut rester dans le DOM : menu de la page affichée.
   const menu = page.locator('[data-menu-actions]:not([hidden])');

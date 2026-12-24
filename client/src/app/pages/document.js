@@ -28,7 +28,7 @@ import { transformerDocument } from '../documents/transformation.js';
 import { resumeReceptions } from '../documents/receptions.js';
 import { confirmerAvertissements, resumeValidationAchat, resumeValidationAvancement, acompteDeduit } from '../documents/avertissements.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
-import { etatValidation, peutValider, proposerDemandeApresRefus, urlDemandeValidation } from '../documents/demande-validation.js';
+import { etatNouvelIndice, etatValidation, peutValider, proposerDemandeApresRefus, urlDemandeValidation } from '../documents/demande-validation.js';
 import { proposerMarcheSousTraitance } from '../structure/marche-sous-traitance.js';
 import { choisirSources } from '../documents/sources.js';
 import { choisirTiersMultiples, relationsFonction } from '../annuaire/choix.js';
@@ -110,6 +110,7 @@ const gabarit = () => `
         <button role="menuitem" class="mo-ligne" data-action="rejeter" title="${texteHtml('document_btp.page.actions.rejeter_aide')}" hidden>${texteHtml('document_btp.page.actions.rejeter')}</button>
         <button role="menuitem" class="mo-ligne" data-action="numero" title="${texteHtml('document_btp.page.actions.numero_aide')}" hidden>${texteHtml('document_btp.page.actions.numero')}</button>
         <button role="menuitem" class="mo-ligne" data-action="devalider" title="${texteHtml('document_btp.page.actions.devalider_aide')}" hidden>${texteHtml('document_btp.page.actions.devalider')}</button>
+        <button role="menuitem" class="mo-ligne" data-action="demander-indice" hidden>${texteHtml('document_btp.page.actions.demander_indice', { icone: icone('document_btp_demander_validation') })}</button>
         <button role="menuitem" class="mo-ligne" data-action="transformer" title="${texteHtml('document_btp.page.actions.transformer_aide')}">${texteHtml('document_btp.page.actions.transformer')}</button>
         <button role="menuitem" class="mo-ligne" data-action="annuler-avoir" title="${texteHtml('document_btp.page.actions.annuler_avoir_aide')}" hidden>${texteHtml('document_btp.page.actions.annuler_avoir')}</button>
         <button role="menuitem" class="mo-ligne" data-action="consultation" title="${texteHtml('document_btp.page.actions.consultation_aide')}" hidden>${texteHtml('document_btp.page.actions.consultation', { icone: icone('document_btp_consultation') })}</button>
@@ -268,6 +269,7 @@ export class PageDocument extends PageBase {
       enregistrer: () => this.enregistrer(), valider: () => this.valider(), transformer: () => this.transformer(),
       precedent: () => this.precedent(), suivant: () => this.suivant(),
       'demander-validation': () => this.demanderValidation(),
+      'demander-indice': () => this.app.naviguer(urlDemandeValidation({ ...this.pieceDemandee(), nouvelIndice: true }), { nouvelleFenetre: true }),
       envoyer: () => this.etapeCycle((id) => api.envoyer(id), texte('document_btp.page.cycle.envoye')),
       'valider-tiers': () => this.etapeCycle((id) => api.validerTiers(id), this.libelleTiers('fait', texte('document_btp.page.cycle.valide_tiers'))),
       devalider: async () => {
@@ -775,7 +777,12 @@ export class PageDocument extends PageBase {
     this.$('[data-action="valider-tiers"]').textContent = this.libelleTiers('action', texte('document_btp.page.actions.valider_tiers'));
     this.$('[data-action="rejeter"]').hidden = this.$('[data-action="valider-tiers"]').hidden;
     const droits = ed.definition.droits ?? [];
-    this.$('[data-action="devalider"]').hidden = !doc.ent_verrouille || !enCours || !(droits.includes('DEVALIDER') || droits.includes('FORCER'));
+    const indice = etatNouvelIndice(this.app, { definition: ed.definition, document: doc, enVigueur: enCours });
+    this.$('[data-action="devalider"]').hidden = !indice.devalider;
+    const demanderIndice = this.$('[data-action="demander-indice"]');
+    demanderIndice.hidden = !indice.demander;
+    demanderIndice.disabled = !indice.active;
+    demanderIndice.title = texte(indice.active ? 'document_btp.page.actions.demander_indice_aide' : 'document_btp.page.demande_validation.indice_hors_ligne');
     // Changement de numéro : droit de déverrouillage (administrateur), et FORCER en numérotation continue (contrôlés par le serveur).
     // Brouillon enregistré (T1223c, lot 11, Q11) : « Supprimer » à qui en a le droit sur le type ; le serveur garde ses refus.
     this.$('[data-action="supprimer"]').hidden = !this.peutSupprimer();
@@ -1459,7 +1466,13 @@ export class PageDocument extends PageBase {
       if (this.attente) { horsLigne(); return; }
       if (this.modifiee) return;
     }
-    this.app.naviguer(urlDemandeValidation({ document: ed.saisie.document, type: ed.definition.type, totalHt: ed.resultat.document.ent_total_ht }), { nouvelleFenetre: true });
+    this.app.naviguer(urlDemandeValidation(this.pieceDemandee()), { nouvelleFenetre: true });
+  }
+
+  /** Pièce ouverte, telle que la décrit une demande (validation, nouvel indice). */
+  pieceDemandee() {
+    const ed = this.editeur;
+    return { document: ed.saisie.document, type: ed.definition.type, totalHt: ed.resultat.document.ent_total_ht };
   }
 
   async valider() {

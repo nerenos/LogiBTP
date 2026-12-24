@@ -1024,8 +1024,8 @@
         "rejeter": "Rejeté…",
         "numero_aide": "Changer le numéro du document (brouillon ; un document validé se dévalide d'abord) : tous les indices sont renommés, le compteur repart du premier numéro libre",
         "numero": "N°…",
-        "devalider_aide": "Dévalider : l'indice suivant devient la référence, en brouillon ; cette version est remplacée (droit de haut niveau, motif tracé)",
-        "devalider": "Dévalider…",
+        "devalider_aide": "Dévalider : l'indice suivant devient la référence, en brouillon ; cette version est remplacée (motif tracé)",
+        "devalider": "Nouvel indice (dévalider)…",
         "transformer_aide": "Transformer le reliquat en un autre document",
         "transformer": "Transformer…",
         "annuler_avoir_aide": "Annuler cette pièce par un avoir (dans un marché : aussi les pièces d'avancement suivantes)",
@@ -1042,7 +1042,9 @@
         "precharger": "{{icone}} Reprendre l'autre situation",
         "precharger_S": "{{icone}} Reprendre la situation de production du mois",
         "precharger_D": "{{icone}} Reprendre la situation de travaux du mois",
-        "precharger_aide": "Reprend l'avancement saisi de la situation de travaux (ou de production) du même mois, sinon de la dernière validée, sur les lignes de ce brouillon"
+        "precharger_aide": "Reprend l'avancement saisi de la situation de travaux (ou de production) du même mois, sinon de la dernière validée, sur les lignes de ce brouillon",
+        "demander_indice": "{{icone}} Demander un nouvel indice",
+        "demander_indice_aide": "Pièce validée à modifier : créer une tâche du CRM pour ceux qui peuvent la dévalider (elle s'ouvre préremplie, rien n'est créé avant de l'enregistrer)"
       },
       "dock": {
         "gauche": "Ancrer à gauche",
@@ -1246,7 +1248,9 @@
         "hors_ligne": "Serveur injoignable : la validation pourra être demandée à son retour",
         "sans_droit": "Vous n'avez pas le droit de valider ce type de document",
         "apres_refus": "{{refus}}. Préparer la demande de validation ?",
-        "demander": "Demander la validation"
+        "demander": "Demander la validation",
+        "objet_indice": "Nouvel indice demandé : {{type}} {{numero}}, {{montant}} € HT",
+        "indice_hors_ligne": "Serveur injoignable : le nouvel indice pourra être demandé à son retour"
       },
       "suppression": {
         "confirmer": "Supprimer définitivement ce brouillon ({{piece}}) ?",
@@ -1785,10 +1789,10 @@
       "enregistree": "Note enregistrée",
       "demande": {
         "responsable": "Cette demande sera confiée à {{responsable}}.",
-        "responsable_et": "Cette demande sera confiée à {{responsable}}, qui ne peut pas valider cette pièce, et adressée à ceux qui le peuvent : {{noms}}.",
-        "valideurs": "Aucun responsable de service désigné : cette demande sera adressée à ceux qui peuvent valider cette pièce ({{noms}}). La première validation la termine.",
-        "personne": "Personne ne peut valider cette pièce : choisissez un responsable.",
-        "en_cours": "Une demande de validation est déjà ouverte pour cette pièce :"
+        "responsable_et": "Cette demande sera confiée à {{responsable}}, qui ne peut pas la traiter, et adressée à ceux qui le peuvent : {{noms}}.",
+        "valideurs": "Aucun responsable de service désigné : cette demande sera adressée à ceux qui peuvent la traiter ({{noms}}). La première réponse la termine.",
+        "personne": "Personne ne peut traiter cette demande : choisissez un responsable.",
+        "en_cours": "Une demande est déjà ouverte pour cette pièce :"
       }
     },
     "plan": {

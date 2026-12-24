@@ -247,7 +247,7 @@ test.describe.serial('Cycle commercial : remise de pied, retenue de garantie et 
     await attendreTotalHt(page, totalHt);
     await expect(totaux()).toContainText(net);
     await actionDocument(page, 'Valider');
-    await expect(dialogue(page)).toContainText(`Retenue de garantie 5,00 % : ${retenue}`);
+    await expect(dialogue(page)).toContainText(`5,00 % du TTC : ${retenue}`);
     await expect(dialogue(page)).toContainText(`Net à payer : ${net}`);
     await dialogue(page).getByRole('button', { name: 'Valider', exact: true }).click();
     await attendreStatut(page, 'Validé');

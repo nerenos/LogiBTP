@@ -829,6 +829,8 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE marche_acompte SET mac_demande_ent_id = {nouveau} WHERE mac_demande_ent_id = {ancien}", ct);
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE marche_acompte SET mac_piece_ent_id = {nouveau} WHERE mac_piece_ent_id = {ancien}", ct);
         await RevisionPrix.ReporterVersionAsync(db, ancien, nouveau, ct);
+        // Demande de nouvel indice (T1223d, Q10) : terminée par la dévalidation.
+        await CloreDemandesValidationAsync(db, nouveau, Http?.HttpContext is { } h ? Utilisateur.Depuis(h).Code : "devalidation", ct, Notifications);
     }
 
     /// <summary>Délai de paiement (mêmes codes que les conditions de paiement) et mode de règlement du tiers (annuaire).</summary>

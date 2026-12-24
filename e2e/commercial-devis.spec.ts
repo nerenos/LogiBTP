@@ -87,12 +87,12 @@ test.describe.serial('Cycle commercial : demande, projet et devis', { tag: TAG_A
     await attendreStatut(page, 'Envoyé');
     await page.locator('[data-ouvrir-actions]').click();
     await expect(page.getByRole('menuitem', { name: 'Accepté par le client', exact: true })).toBeVisible();
-    await expect(page.getByRole('menuitem', { name: 'Dévalider…', exact: true })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Nouvel indice (dévalider)…', exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
   });
 
   test('Création d’une révision du devis (indice B)', async () => {
-    await actionDocument(page, 'Dévalider…');
+    await actionDocument(page, 'Nouvel indice (dévalider)…');
     await saisirDansDialogue(page, 'Révision demandée par le client');
     await attendreMessage(page, /Nouvelle version \(indice B\)/);
     await attendreDocument(page);
