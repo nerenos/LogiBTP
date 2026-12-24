@@ -11,15 +11,15 @@ import { DOSSIER, adresseLocale, arreter, ouvrir } from './commun.mjs';
 /** Acteurs : profil, postes convenables par préférence, service à rejoindre en plus (droits et tâches par service). */
 const ACTEURS = {
   gerant: { profil: 'ADMIN', postes: ['Directeur'], service: 'DIRECTION' },
-  comptable: { profil: 'SAISIE', postes: ['Comptable'], service: 'ADMIN' },
-  conducteur: { profil: 'SAISIE', postes: ['Conducteur de travaux'], service: 'CHANTIER' },
+  comptable: { profil: 'COMPTABLE', postes: ['Comptable'], service: 'ADMIN' },
+  conducteur: { profil: 'CONDUCTEUR', postes: ['Conducteur de travaux'], service: 'CHANTIER' },
   'chef-equipe': { profil: 'CHEF_EQUIPE', postes: ['Chef d\'équipe'], service: 'CHANTIER' },
   // Magasinier : reconnu par un service de nature LOGISTIQUE (StockBtp.MagasinierAsync), pas par son profil.
   magasinier: { profil: 'SAISIE', postes: ['Magasinier'], service: 'LOGISTIQUE' },
   metreur: { profil: 'SAISIE', postes: ['Métreur'], service: 'BE' },
   commerciale: { profil: 'SAISIE', postes: ['Commercial', 'Chargé d\'affaires', 'Assistante'], service: 'VENTE' },
   acheteur: { profil: 'SAISIE', postes: ['Acheteur', 'Assistante'], service: 'ACHAT' },
-  rh: { profil: 'SAISIE', postes: ['Responsable RH', 'Assistante direction', 'Assistante'], service: 'ADMIN' },
+  rh: { profil: 'RH', postes: ['Responsable RH', 'Assistante direction', 'Assistante'], service: 'ADMIN' },
   technicien: { profil: 'SAISIE', postes: ['Technicien SAV', 'Mécanicien'], service: 'POSE' },
   integrateur: { profil: 'ADMIN', postes: ['Responsable QSE'], service: null },
   'touche-a-tout': { profil: 'ADMIN', postes: ['Responsable QSE'], service: null },
@@ -74,7 +74,11 @@ try {
     let compte = comptes.find((c) => c.code === code);
     if (compte) {
       if (compte.actif === false) console.warn(`${code} : compte désactivé, à réactiver dans Paramètres > Comptes`);
-      if (compte.profil !== profil) console.warn(`${code} : profil ${compte.profil} au lieu de ${profil}, laissé tel quel`);
+      if (compte.profil !== profil) {
+        await modifier(compte, { profil });
+        console.log(`${code} : profil ${compte.profil} remplacé par ${profil}`);
+        compte = { ...compte, profil };
+      }
       console.log(`${code} : existant (${compte.libelle}, ${posteDe(compte.libelle) || 'sans poste'})`);
     } else {
       const candidats = postes.flatMap((p) => salaries.filter((s) => s.poste === p && !s.interimaire && !RESERVES.has(s.nom) && nombre.get(s.nom) === 1));

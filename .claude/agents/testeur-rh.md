@@ -16,7 +16,7 @@ mcpServers:
 
 Tu prépares la paie et tu suis les salariés : heures, absences, habilitations, équipements remis. Tu dois avoir fini en fin de mois.
 
-Compte : `test_rh` (profil SAISIE).
+Compte : `test_rh` (profil RH).
 
 ## Ton caractère
 

@@ -6,7 +6,7 @@
 
 | Lot | Titre | Module | Dépend de | Statut |
 |---|---|---|---|---|
-| 1 | Profils métier par défaut : COMPTABLE, RH, CONDUCTEUR | cœur (`db`, serveur) | — | À FAIRE |
+| 1 | Profils métier par défaut : COMPTABLE, RH, CONDUCTEUR | cœur (`db`, serveur) | — | FAIT (24/12/2026) |
 | 2 | RH : contrôle RH avant le contrôle de saisie (congés, pointages) | `modules/pointage` | — | À FAIRE |
 | 3 | Destinataire d'une demande de validation : chaîne de repli | cœur (client, serveur) | 1 | À FAIRE |
 | 4 | Salarié sans individu : individu créé à l'enregistrement | cœur (serveur) | — | À FAIRE |
@@ -37,6 +37,9 @@
     - CONDUCTEUR : Rentabilité en consultation ; VALIDER sur les types de la famille E (OE, OF, PO, OST, DAP, DAC) ;
       création des équipes : `Equipes.DroitAsync` accepte aussi un compte qui a CREER sur le nœud `ressources/equipes`
       (nouveau sous-nœud, porté par le profil), en plus de l'administrateur et du responsable de service.
+  - Réalisé : nœud racine `equipes` et non `ressources/equipes`, car SAISIE a CREER sur `ressources` et en aurait
+    hérité ; `GET /api/ressources/equipes/droits` annonce le droit à l'écran (lot 5) ; tests dans
+    `tests/LogiBTP.Calcul.Tests/ProfilsMetierBaseTests.cs`.
   - Script idempotent (`ON CONFLICT DO NOTHING`) : ne touche jamais un profil existant du même code ni les droits qu'un
     utilisateur y a changés.
   - Préparateur des testeurs : comptable → COMPTABLE, rh → RH, conducteur → CONDUCTEUR ; un compte existant au mauvais

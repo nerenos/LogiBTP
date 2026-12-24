@@ -36,7 +36,7 @@ Un texte libre (« le module stock ») devient un scénario court, sur le même 
 - Étapes d'un scénario à la suite. Étapes marquées `ENSEMBLE` : lancées dans le même message, pour tourner en même temps.
 - Trois agents en même temps au plus, jamais deux fois le même acteur (un navigateur par acteur).
 - **L'intégrateur joue seul** : aucun autre agent pendant qu'il modifie un paramétrage.
-- **Parapheur** : le profil SAISIE ne valide pas. Quand une étape a besoin de pièces validées, intercale un `testeur-gerant` dont la mission est de traiter tout ce qui l'attend. Regroupe les pièces de plusieurs scénarios dans un même parapheur.
+- **Parapheur** : le profil SAISIE ne valide pas (COMPTABLE valide les factures et avoirs d’achat et les acomptes, CONDUCTEUR les ordres, RH les pointages et les congés). Quand une étape a besoin de pièces validées, intercale un `testeur-gerant` dont la mission est de traiter tout ce qui l'attend. Regroupe les pièces de plusieurs scénarios dans un même parapheur.
 - Étape BLOQUE : ne la relance pas à l'identique. Si la suite peut partir d'une autre pièce, continue et note-le ; sinon arrête ce scénario et passe au suivant.
 - Un rapport absent ou sans gestes précis : relance l'agent une seule fois. Un rapport avec des « gestes hors interface » : garde les constats, écarte ses mesures de temps et de facilité.
 
