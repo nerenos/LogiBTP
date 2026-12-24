@@ -22,6 +22,9 @@ export async function confirmerAvertissements(entId, action, verbe, { marge = nu
   } catch {
     if (!toujours) return true;
   }
+  if (margePerdue(marge) && !(liste ?? []).some((m) => m.code === 'MARGE_MIN')) {
+    liste = [...(liste ?? []), { message: texte(marge.marge.lt(0) ? 'documents_btp.avertissements.marge_negative' : 'documents_btp.avertissements.marge_nulle') }];
+  }
   const rappel = (resume?.length ? `<ul class="dialogue-message">${resume.map((t) => `<li>${echapper(t)}</li>`).join('')}</ul>` : '')
     + (marge ? `<p class="dialogue-message">${texteHtml('document_btp.panneaux.marge_nette')} : <strong>${margeHtml(marge, precision)}</strong></p>` : '');
   if (!liste?.length) return toujours ? await confirmer('', { titre: texte('documents_btp.avertissements.confirmation', { verbe }), html: rappel, ok: verbe }) : true;
@@ -33,6 +36,12 @@ export async function confirmerAvertissements(entId, action, verbe, { marge = nu
     ok: verbe,
   });
 }
+
+/**
+ * Vente sans marge nette (nulle ou négative) alors qu'elle a un prix (T1223d, Q17) : point à vérifier, pour qui voit la
+ * marge (droit VALIDER : margeAffichee). Marge incalculable (lignes sans prix d'achat) ou sans total vendu : non signalée.
+ */
+const margePerdue = (marge) => Boolean(marge) && !marge.sansPa && marge.taux !== null && marge.marge.lte(0);
 
 /**
  * Rappel de la validation d'une pièce d'achat ou de sous-traitance (T1223a, lot 11, Q24) : fournisseur, montant HT et

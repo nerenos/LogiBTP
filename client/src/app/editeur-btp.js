@@ -758,8 +758,9 @@ export class EditeurDevisBtp extends EditeurDocument {
         ${qteModifiable ? `<p class="aide">${texteHtml('document_btp.editeur.unites.qte', { avant: formatLibre(l.lig_qte, 6), apres: formatLibre(conv.qte, 6), unite_avant: l.lig_unt_code, unite_apres: unite })}</p>` : ''}
         <label class="case"><input type="checkbox" data-memoriser> ${texteHtml('document_btp.editeur.unites.memoriser')}</label>`,
       boutons: [
-        { libelle: texte('document_btp.editeur.unites.convertir'), valeur: lire('PRIX'), principal: true },
-        ...(qteModifiable ? [{ libelle: texte('document_btp.editeur.unites.convertir_qte'), valeur: lire('PRIX_QTE') }] : []),
+        // Même quantité physique par défaut (T1223d, M4) : 3 m² deviennent 1 plaque, pas 3 plaques.
+        ...(qteModifiable ? [{ libelle: texte('document_btp.editeur.unites.convertir_qte'), valeur: lire('PRIX_QTE'), principal: true }] : []),
+        { libelle: texte('document_btp.editeur.unites.convertir'), valeur: lire('PRIX'), principal: !qteModifiable },
         { libelle: texte('document_btp.editeur.unites.aucun'), valeur: lire('AUCUN') },
       ],
       valeurAnnulation: null,

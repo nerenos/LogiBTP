@@ -276,6 +276,7 @@ export class AnalyseCoefficients {
         <label class="coche" title="${texteHtml('analyse_btp.barre.hors_total_aide')}">
           <input type="checkbox" data-hors-total ${this.horsTotal ? 'checked' : ''}> ${texteHtml('analyse_btp.barre.hors_total')}</label>
         <span class="analyse-fa">${texteHtml('analyse_btp.barre.coef_fa')} <strong>${formatLibre(this.coefFa)}</strong></span>
+        <span class="aide" title="${texteHtml('analyse_btp.barre.hors_pied_aide')}">${texteHtml('analyse_btp.barre.hors_pied')}</span>
         <button type="button" data-vue-analyse="frais" title="${texteHtml('analyse_btp.barre.frais_aide')}">${texteHtml('analyse_btp.barre.frais')}</button>
       </div>
       <div class="analyse-parties">

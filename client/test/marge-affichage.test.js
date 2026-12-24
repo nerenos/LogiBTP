@@ -96,6 +96,21 @@ describe('marge nette à la confirmation', () => {
     const { html } = confirmer.mock.calls[0][1];
     expect(html.indexOf('270,00')).toBeLessThan(html.indexOf('Remise &lt;forte&gt;'));
   });
+  // T1223d, Q17 : la marge perdue est un point à vérifier, pas une simple couleur.
+  it('marge négative ou nulle : point à vérifier, sans doubler MARGE_MIN', async () => {
+    const points = async (m, serveur = []) => {
+      confirmer.mockClear();
+      api.avertissements.mockResolvedValue(serveur);
+      await demander({ marge: m });
+      return confirmer.mock.calls[0][1];
+    };
+    const negative = { marge: D('-12.5'), taux: D('-0.05') };
+    expect(await points(negative)).toMatchObject({ titre: expect.stringContaining('1'), html: expect.stringContaining(texte('documents_btp.avertissements.marge_negative')) });
+    expect((await points({ marge: D(0), taux: D(0) })).html).toContain(texte('documents_btp.avertissements.marge_nulle'));
+    expect((await points({ marge: D(0), taux: null })).html).not.toContain('liste-avertissements');
+    expect((await points({ ...negative, sansPa: 2 })).html).not.toContain('liste-avertissements');
+    expect((await points(negative, [{ code: 'MARGE_MIN', message: 'Marge nette de -5 % sous le minimum' }])).html).not.toContain(texte('documents_btp.avertissements.marge_negative'));
+  });
   it('contrôle indisponible : la marge est tout de même rappelée', async () => {
     api.avertissements.mockRejectedValue(new Error('hors ligne'));
     await demander({ marge });

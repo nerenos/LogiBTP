@@ -14,7 +14,7 @@
 | 5 | Mode de calcul propre à chaque ouvrage (règle répliquée) | cœur (`calcul` JS + C#, `db`) | — | FAIT (24/12/2026) |
 | 6 | Précision du PV unitaire reprise de la bibliothèque | cœur (serveur, `calcul`) | 5 | FAIT (24/12/2026) |
 | 7 | Ctrl+S : champ actif validé avant l'enregistrement | cœur (client) | — | FAIT (24/12/2026) |
-| 8 | Unité changée, marge négative, mention de l'onglet Analyse | cœur (client) | — | À FAIRE |
+| 8 | Unité changée, marge négative, mention de l'onglet Analyse | cœur (client) | — | FAIT (24/12/2026) |
 | 9 | Avoirs en négatif, échéance « à imputer » (vente et achat) | cœur (`db`, client) | — | À FAIRE |
 | 10 | Solde client : onglet de la fiche tiers, reste dû des factures | cœur | 9 | À FAIRE |
 | 11 | Avenant au marché ; transformations proposées à tort | cœur | — | À FAIRE |

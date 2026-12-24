@@ -6484,7 +6484,9 @@
       "points_un": "{{nombre}} point à vérifier",
       "points_autre": "{{nombre}} points à vérifier",
       "question": "{{verbe}} quand même ?",
-      "confirmation": "{{verbe}} le document ?"
+      "confirmation": "{{verbe}} le document ?",
+      "marge_negative": "Marge nette négative",
+      "marge_nulle": "Marge nette nulle"
     },
     "sources": {
       "aide": "Documents validés du même tiers qui ont encore des lignes ouvertes. Chaque document coché devient une section du document, avec son pied.",
@@ -8253,7 +8255,9 @@
       "hors_total": "Options et pour mémoire",
       "coef_fa": "Coef. frais annexes moyen :",
       "frais_aide": "Répartition des frais annexes par tranche de frais, nature, élément et ligne ; clés de ventilation",
-      "frais": "Frais annexes"
+      "frais": "Frais annexes",
+      "hors_pied": "Hors remises et postes du pied",
+      "hors_pied_aide": "L'analyse porte sur les lignes du corps : les remises, retenues et autres postes du pied n'y sont pas comptés"
     },
     "coefs_titre": "Coefficients par nature",
     "coefs_aide": "Coefficient ou montant saisi écrit sur les lignes (Ctrl+Z pour annuler) ; les montants restent les vraies valeurs, l'arrondi est absorbé par les plus fortes lignes, en dernier recours par une ligne d'écart d'arrondi dans la nature. Moyennes pondérées.",

@@ -3,6 +3,8 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+import { texte } from '@logibtp/socle/dictionnaire';
+
 const dialogues = [];
 vi.mock('@logibtp/socle/ui', async (original) => ({
   ...await original(),
@@ -39,6 +41,8 @@ describe('changement d\'unité d\'une ligne liée à un article', () => {
     const { ed, messages } = editeur();
     expect(ed.changerUnite(1, 'pl')).toBe(true);
     expect(dialogues).toHaveLength(1);
+    // Par défaut, la quantité suit le prix (T1223d, M4).
+    expect(dialogues[0].boutons.filter((b) => b.principal).map((b) => b.libelle)).toEqual([texte('document_btp.editeur.unites.convertir_qte')]);
     expect(messages).toEqual([]);
   });
 
