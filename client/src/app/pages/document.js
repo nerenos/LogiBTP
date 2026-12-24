@@ -25,7 +25,7 @@ import { completerRattachement, creerFicheCodeLibre, codePrevisionnel } from '..
 import { proposerMarche } from '../structure/marche-commande.js';
 import { transformerDocument } from '../documents/transformation.js';
 import { resumeReceptions } from '../documents/receptions.js';
-import { confirmerAvertissements, resumeValidationAchat, resumeValidationAvancement } from '../documents/avertissements.js';
+import { confirmerAvertissements, resumeValidationAchat, resumeValidationAvancement, acompteDeduit } from '../documents/avertissements.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
 import { etatValidation, peutValider, proposerDemandeApresRefus, urlDemandeValidation } from '../documents/demande-validation.js';
 import { proposerMarcheSousTraitance } from '../structure/marche-sous-traitance.js';
@@ -1508,7 +1508,7 @@ export class PageDocument extends PageBase {
     }
     return resumeValidationAvancement({
       code, precision, marche, document: resultat.document, situation: resultat.situation,
-      rang: d.ent_rang_avancement, retenuePct: this.avancement?.retenue_pct, retenue: montantRetenue(resultat.lignes),
+      rang: d.ent_rang_avancement, retenuePct: this.avancement?.retenue_pct, retenue: montantRetenue(resultat.lignes), acompte: acompteDeduit(resultat.lignes),
     });
   }
 

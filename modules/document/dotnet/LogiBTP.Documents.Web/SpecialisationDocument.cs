@@ -74,12 +74,12 @@ public class SpecialisationDocument<TDoc, TLigne, TComplet>
         Task.CompletedTask;
 
     /// <summary>
-    /// Brouillon complété avant son calcul, à la création d'une copie ou d'une transformation et à chaque enregistrement
-    /// (lignes système à montrer avant la validation) ; nouvelles lignes en identifiants négatifs. La méthode doit
-    /// pouvoir être rejouée sans rien changer.
+    /// Brouillon complété à la création d'une copie ou d'une transformation et à chaque enregistrement (lignes système à
+    /// montrer avant la validation) ; calcul : résultat du brouillon tel qu'il est ; nouvelles lignes en identifiants
+    /// négatifs. Vrai si le brouillon a changé : il est recalculé et la méthode rejouée, elle doit alors ne plus rien changer.
     /// </summary>
-    public virtual Task CompleterBrouillonAsync(DocumentDbContext<TDoc, TLigne> db, TComplet brouillon, TypeDocument type, CancellationToken ct) =>
-        Task.CompletedTask;
+    public virtual Task<bool> CompleterBrouillonAsync(DocumentDbContext<TDoc, TLigne> db, TComplet brouillon, ResultatDocument<TDoc, TLigne> calcul, TypeDocument type, CancellationToken ct) =>
+        Task.FromResult(false);
 
     /// <summary>
     /// Saisie complétée avant le calcul de la validation (lignes système : postes de pied d'un marché…) ; nouvelles

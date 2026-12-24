@@ -19,7 +19,7 @@ public sealed record ModeAcomptes(string Mode);
 /// <summary>
 /// Acomptes des marchés (CONCEPTION-MARCHES-REGLEMENTS.md, Q10 à Q13, 11.1, 11.2 ; db/174) : mode de la société, demande
 /// d'acompte (document V_DEMANDE_ACOMPTE au tiers du marché), émission de la facture (mode CA, avec TVA) ou du reçu
-/// (trésorerie, sans TVA), déductions des factures d'avancement à leur validation (lignes système
+/// (trésorerie, sans TVA), déductions des factures d'avancement dès leur brouillon, confirmées à la validation (lignes système
 /// lig_proprietes.poste_marche = « A&lt;mac_id&gt; ») : PREMIERE (en entier sur la première facture, plafonné à sa
 /// période), DERNIERE (sur la facture qui atteint 100 % du marché), LINEAIRE (acompte × avancement cumulé − déjà
 /// déduit). Trésorerie : poste TTC du pied global ; CA : poste HT dans le pied de chaque commande, au prorata de sa période.
@@ -245,18 +245,51 @@ public static class Acomptes
     }
 
     /// <summary>
-    /// Déductions des acomptes émis du marché posées dans une facture d'avancement avant le calcul de sa validation
-    /// (montants de la période et du cumul lus sur les lignes enregistrées).
+    /// Déductions des acomptes émis du marché posées dans une facture d'avancement (montants de la période et du cumul lus
+    /// sur calcul : résultat du moteur, ou pièce enregistrée). Les lignes déjà posées gardent leur identifiant ; vrai si
+    /// une déduction ou sa place a changé.
     /// </summary>
-    public static async Task Appliquer(LogiBtpContext db, DocumentCompletBtp d, CancellationToken ct)
+    public static async Task<bool> Appliquer(LogiBtpContext db, DocumentCompletBtp d, DocumentCompletBtp calcul, CancellationToken ct)
     {
-        foreach (var l in d.Lignes.Where(l => (CleDe(l) ?? "").StartsWith('A')).ToList()) d.Lignes.Remove(l);
-        var (deductions, periode) = await CalculerAsync(db, d, ct);
-        if (deductions.Count == 0) return;
-        var avancees = d.Lignes.Where(l => l.LigAvtMode is not null && !TL.EstPied(l)).ToList();
-        var prochainId = Math.Min(0, d.Lignes.Count == 0 ? 0 : d.Lignes.Min(l => l.LigId)) - 1;
-        foreach (var (a, montant) in deductions)
+        var (deductions, periode) = await CalculerAsync(db, calcul, ct);
+        return Poser(d, [.. deductions.Select(x => new DeductionAPoser(x.Acompte.Id, x.Acompte.Rang, x.Acompte.Mode, x.Montant))], calcul, periode);
+    }
+
+    /// <summary>Déduction d'un acompte à poser dans une facture d'avancement (positive : à déduire).</summary>
+    public sealed record DeductionAPoser(int Id, short Rang, string Mode, decimal Montant);
+
+    /// <summary>Lignes système des déductions synchronisées (règle pure, testable) ; vrai si le document a changé.</summary>
+    public static bool Poser(DocumentCompletBtp d, IReadOnlyList<DeductionAPoser> deductions, DocumentCompletBtp calcul, decimal periode)
+    {
+        var anciennes = d.Lignes.Where(l => (CleDe(l) ?? "").StartsWith('A')).ToList();
+        var avant = Empreinte(d);
+        foreach (var l in anciennes) d.Lignes.Remove(l);
+        PoserLignes(d, deductions, calcul, periode);
+        foreach (var l in d.Lignes.Where(l => (CleDe(l) ?? "").StartsWith('A')))
         {
+            if (anciennes.FirstOrDefault(x => CleDe(x) == CleDe(l) && x.LigParentId == l.LigParentId) is { } ancienne) l.LigId = ancienne.LigId;
+        }
+        return !avant.SequenceEqual(Empreinte(d));
+    }
+
+    /// <summary>Déductions posées et leur place parmi leurs sœurs, pour reconnaître un document inchangé.</summary>
+    private static List<(long? Parent, long Id, string? Libelle, short? Sens, decimal? Valeur, long? Precedente)> Empreinte(DocumentCompletBtp d) =>
+        [.. d.Lignes.GroupBy(l => l.LigParentId).SelectMany(g =>
+        {
+            var soeurs = g.OrderBy(l => l.LigOrdre).ToList();
+            return soeurs.Select((l, i) => (Ligne: l, Precedente: i == 0 ? (long?)null : soeurs[i - 1].LigId));
+        }).Where(x => (CleDe(x.Ligne) ?? "").StartsWith('A'))
+        .Select(x => (x.Ligne.LigParentId, x.Ligne.LigId, x.Ligne.LigLibelleHtml, x.Ligne.LigPiedSens, x.Ligne.LigPiedValeur, x.Precedente))
+        .OrderBy(x => x.LigId)];
+
+    private static void PoserLignes(DocumentCompletBtp d, IReadOnlyList<DeductionAPoser> deductions, DocumentCompletBtp calcul, decimal periode)
+    {
+        if (deductions.Count == 0) return;
+        var avancees = calcul.Lignes.Where(l => l.LigAvtMode is not null && !TL.EstPied(l)).ToList();
+        var prochainId = Math.Min(0, d.Lignes.Count == 0 ? 0 : d.Lignes.Min(l => l.LigId)) - 1;
+        foreach (var a in deductions)
+        {
+            var montant = a.Montant;
             if (montant == 0) continue;
             var libelle = $"Déduction de l'acompte n° {a.Rang}";
             if (a.Mode != "CA")

@@ -6223,8 +6223,8 @@
     "reglements_aide_chantier": "Échéances des pièces validées du chantier, pointé et reste, tous tiers",
     "reglements_aide_marche": "Échéances des pièces validées du marché, pointé et reste, tous tiers",
     "acomptes": {
-      "mode_ca": "Mode de la société : chiffre d'affaires (facture d'acompte avec TVA, déduction HT par commande) ; montants HT. La déduction est calculée à la validation de chaque facture d'avancement, une fois la facture ou le reçu de l'acompte validé.",
-      "mode_tresorerie": "Mode de la société : avance de trésorerie (reçu sans TVA, déduction TTC au pied global) ; montants TTC. La déduction est calculée à la validation de chaque facture d'avancement, une fois la facture ou le reçu de l'acompte validé.",
+      "mode_ca": "Mode de la société : chiffre d'affaires (facture d'acompte avec TVA, déduction HT par commande) ; montants HT. La déduction est posée dès le brouillon de chaque facture d'avancement, une fois la facture ou le reçu de l'acompte validé.",
+      "mode_tresorerie": "Mode de la société : avance de trésorerie (reçu sans TVA, déduction TTC au pied global) ; montants TTC. La déduction est posée dès le brouillon de chaque facture d'avancement, une fois la facture ou le reçu de l'acompte validé.",
       "facturer": "Facturer",
       "recu": "Reçu",
       "montant_ht": "Montant HT",
@@ -6476,7 +6476,8 @@
         "ttc": "TTC : {{montant}}",
         "retenue_taux": "Retenue de garantie {{taux}} % du TTC : {{montant}}",
         "retenue": "Retenue de garantie : {{montant}}",
-        "net": "Net à payer : {{montant}}"
+        "net": "Net à payer : {{montant}}",
+        "acompte": "Acompte déduit : {{montant}}"
       },
       "points_un": "{{nombre}} point à vérifier",
       "points_autre": "{{nombre}} points à vérifier",
@@ -6772,7 +6773,7 @@
         "ttc": "(TTC)",
         "aucun": "Aucun acompte émis à déduire.",
         "marche": "Acomptes du marché",
-        "apercu": "(aperçu : posées à la validation, sur la saisie enregistrée)",
+        "apercu": "(brouillon : mises à jour à chaque enregistrement)",
         "rang": "n° {{rang}}"
       },
       "montant_invalide": "Montant invalide",

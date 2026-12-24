@@ -50,11 +50,12 @@ export function resumeValidationAchat({ famille, code, tiers, totalHt, precision
 
 /**
  * Rappel de la validation d'une situation ou d'une facture d'avancement (T1223c, lot 8, Q7) : marché, numéro et montants
- * du résultat du moteur (situation : cumul, déjà facturé, reste ; facture : période, TVA, TTC, retenue, net à payer) ;
+ * du résultat du moteur (situation : cumul, déjà facturé, reste ; facture : période, TVA, TTC, retenue, acompte déduit, net à payer) ;
  * sans la marge. Autre type : null.
- * document : entête calculée ; situation : bloc du moteur (precedent, periode) ; retenue : montant retenu (positif).
+ * document : entête calculée ; situation : bloc du moteur (precedent, periode) ; retenue : montant retenu
+ * (positif) ; acompte : déductions d'acompte du pied (positif).
  */
-export function resumeValidationAvancement({ code, document: d, situation = null, marche = null, rang = null, retenuePct = null, retenue = null, precision = 2 }) {
+export function resumeValidationAvancement({ code, document: d, situation = null, marche = null, rang = null, retenuePct = null, retenue = null, acompte = null, precision = 2 }) {
   const estSituation = code === TYPE_DOCUMENT.V_SITUATION;
   if (!estSituation && code !== TYPE_DOCUMENT.V_FACTURE_AVT) return null;
   const t = (cle, params) => texte(`documents_btp.avertissements.avancement.${cle}`, params);
@@ -69,10 +70,16 @@ export function resumeValidationAvancement({ code, document: d, situation = null
   } else {
     lignes.push(montant('periode', d.ent_total_ht), montant('tva', d.ent_total_tva), montant('ttc', d.ent_total_ttc));
     if (!D(retenue ?? 0).isZero()) lignes.push(taux ? t('retenue_taux', { taux, montant: formatNombre(retenue, precision) }) : montant('retenue', retenue));
+    if (!D(acompte ?? 0).isZero()) lignes.push(montant('acompte', acompte));
     lignes.push(montant('net', d.ent_net_a_payer));
   }
   return lignes;
 }
+
+/** Déductions d'acompte posées par le serveur au pied d'une facture d'avancement (lignes système « A… » de Acomptes.cs) : montant positif. */
+export const acompteDeduit = (lignes) => (lignes ?? [])
+  .filter((l) => String(l.lig_proprietes?.poste_marche ?? '').startsWith('A'))
+  .reduce((t, l) => t.minus(D(l.lig_montant_ht ?? 0)), D(0)).toString();
 
 /** Types d'achat dont la validation a un effet propre décrit (sinon l'effet générique). */
 const EFFETS_VALIDATION_ACHAT = Object.freeze([TYPE_DOCUMENT.A_COMMANDE, TYPE_DOCUMENT.T_COMMANDE, TYPE_DOCUMENT.A_RECEPTION, TYPE_DOCUMENT.A_FACTURE]);

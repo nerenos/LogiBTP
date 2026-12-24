@@ -447,8 +447,6 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         saisie.Document = e;
         // Avancement : précédents relus (un autre document d'avancement a pu être validé entre-temps).
         if (RelirePrecedents(e)) await AppliquerPrecedents(saisie.Lignes, id, ct);
-        await specialisation.CompleterBrouillonAsync(db, saisie, type, ct);
-        var entree = await Entree(saisie, ct);
         var handler = handlers.Pour(type);
         var controles = new List<MessageCalcul>();
         // Type de ligne connu (serveur seul : sinon refus de la clé étrangère, sans la ligne en cause).
@@ -456,16 +454,31 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         controles.AddRange(saisie.Lignes.Where(l => !typesLigne.Contains(l.LigTylId))
             .Select(l => new MessageCalcul(l.LigId, "TYPE_LIGNE", $"Type de ligne {l.LigTylId} inconnu")));
         if (controles.Count > 0) throw ExceptionMetier.Invalide(ErreursEnregistrement.Validation, "Lignes incorrectes", controles);
+        // Écarts client / serveur relevés sur la saisie du client, avant les lignes système que le serveur seul pose ou met à jour.
+        var r = handler.Calculer(await Entree(saisie, ct));
+        var ecarts = specialisation.Comparateur.Comparer(d.Document, d.Lignes, r.Document, r.Lignes);
+        r = await CompleterBrouillon(saisie, r, type, ct);
+        var entree = await Entree(saisie, ct);
         handler.Controler(new ContexteDocument<TDoc, TLigne> { Type = type, Proprietes = await Proprietes(type.TydId, ct), Entree = entree }, controles);
         if (controles.Count > 0) throw ExceptionMetier.Invalide("CONTROLES", "Le document ne respecte pas le paramétrage", controles);
-
-        var r = handler.Calculer(entree);
-        var ecarts = specialisation.Comparateur.Comparer(d.Document, d.Lignes, r.Document, r.Lignes);
 
         await Historiser(avant, "MODIFICATION", u, ct);
         var reponse = await Persister(id, r, u, ct, d.Zones);
         reponse.Ecarts = ecarts.Select(x => x with { LigId = x.LigId is long l ? reponse.CorrespondanceLignes.GetValueOrDefault(l, l) : null }).ToList();
         return reponse;
+    }
+
+    /// <summary>
+    /// Lignes système du brouillon posées par la spécialisation, recalculé tant qu'elle change quelque chose (une ligne
+    /// peut dépendre des totaux que les autres modifient ; trois passages au plus).
+    /// </summary>
+    private async Task<ResultatDocument<TDoc, TLigne>> CompleterBrouillon(TComplet brouillon, ResultatDocument<TDoc, TLigne> calcul, TypeDocument type, CancellationToken ct)
+    {
+        for (var passage = 0; passage < 3 && await specialisation.CompleterBrouillonAsync(db, brouillon, calcul, type, ct); passage++)
+        {
+            calcul = handlers.Pour(type).Calculer(await Entree(brouillon, ct));
+        }
+        return calcul;
     }
 
     /// <summary>Contrôle des zones d'entête d'un document (règle commune ZonesEntete.ErreursSaisie ↔ erreursSaisieZones) : un message par erreur, code ZONE_*.</summary>
@@ -1270,8 +1283,7 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         }
         contenu.Document = doc;
         var type = await Type(doc.EntTydId, ct);
-        await specialisation.CompleterBrouillonAsync(db, contenu, type, ct);
-        var r = handlers.Pour(type).Calculer(await Entree(contenu, ct));
+        var r = await CompleterBrouillon(contenu, handlers.Pour(type).Calculer(await Entree(contenu, ct)), type, ct);
         // Zones d'entête reprises si elles existent dans le type de la copie (copie, indice, transformation, avoir).
         var reprises = ZonesEntete.Reprises(await ZonesEnteteDocument<TDoc, TLigne>.LireRegistre(db, ct), source.Zones, type.TydFamille, type.TydCode);
         var reponse = await Persister(doc.EntId, r, u, ct, reprises);

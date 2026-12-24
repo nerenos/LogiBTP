@@ -6,7 +6,7 @@ vi.mock('@logibtp/socle/ui', async (original) => ({ ...await original(), confirm
 vi.mock('../src/app/api.js', () => ({ api: { avertissements: vi.fn(async () => []) } }));
 
 const { confirmer } = await import('@logibtp/socle/ui');
-const { confirmerAvertissements, resumeValidationAvancement } = await import('../src/app/documents/avertissements.js');
+const { acompteDeduit, confirmerAvertissements, resumeValidationAvancement } = await import('../src/app/documents/avertissements.js');
 
 beforeEach(() => { vi.clearAllMocks(); });
 
@@ -33,6 +33,18 @@ describe('rappel de la validation d\'une pièce d\'avancement', () => {
     ]);
     // Sans retenue : pas de ligne.
     expect(resumeValidationAvancement({ code: 'V_FACTURE_AVT', document, retenue: '0' })).toHaveLength(4);
+  });
+
+  // T1223d, S10-1 : l'acompte est au pied du brouillon, le net annoncé est celui de la pièce validée.
+  it('facture d\'avancement : acompte déduit rappelé avant le net', () => {
+    const lignes = [
+      { lig_montant_ht: '4000' }, { lig_montant_ht: '-240', lig_proprietes: { poste_marche: 'R' } },
+      { lig_montant_ht: '-800', lig_proprietes: { poste_marche: 'A12' } },
+    ];
+    expect(acompteDeduit(lignes)).toBe('800');
+    const document = { ent_total_ht: '4000', ent_total_tva: '800', ent_total_ttc: '4800', ent_net_a_payer: '3760' };
+    expect(resumeValidationAvancement({ code: 'V_FACTURE_AVT', document, retenue: '240', acompte: acompteDeduit(lignes) }).slice(-2))
+      .toEqual([t('acompte', { montant: n('800') }), t('net', { montant: n('3760') })]);
   });
 
   it('autre type : pas de rappel', () => {

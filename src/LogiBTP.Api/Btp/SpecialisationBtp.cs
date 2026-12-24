@@ -760,12 +760,22 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
 
     /// <summary>
     /// Brouillon de facture d'un marché : retenue de garantie et postes du pied global visibles avant la validation
-    /// (campagne T1223c, lot 7). Le modèle de pied des commandes n'est posé qu'à la validation.
+    /// (campagne T1223c, lot 7), déductions d'acompte d'une facture d'avancement (T1223d, S10-1) : le net du brouillon est
+    /// celui de la validation. Le modèle de pied des commandes n'est posé qu'à la validation.
     /// </summary>
-    public override async Task CompleterBrouillonAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentCompletBtp brouillon, TypeDocument type, CancellationToken ct)
+    public override async Task<bool> CompleterBrouillonAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentCompletBtp brouillon,
+        ResultatDocument<DocumentBtp, DocumentLigneBtp> calcul, TypeDocument type, CancellationToken ct)
     {
-        if (await PostesMarche.Portee(db, type, brouillon.Document, ct) is "G") await PostesMarche.Appliquer(db, brouillon, "G", ct);
+        var change = await PostesMarche.Portee(db, type, brouillon.Document, ct) is "G" && await PostesMarche.Appliquer(db, brouillon, "G", ct);
+        if (AcomptesADeduire(type, brouillon.Document))
+        {
+            change |= await Acomptes.Appliquer((LogiBtpContext)db, brouillon, new DocumentCompletBtp { Document = calcul.Document, Lignes = calcul.Lignes }, ct);
+        }
+        return change;
     }
+
+    /// <summary>Facture d'avancement d'un marché, hors avoir : elle déduit les acomptes émis (Q12, 11.2).</summary>
+    private static bool AcomptesADeduire(TypeDocument type, DocumentBtp d) => type.TydAvancement == "F" && d.EntMarcheId is not null && d.EntNatureAvoir is null;
 
     /// <summary>
     /// Pièce d'un marché : postes de pied du marché synchronisés avant le calcul de la validation (retenue de garantie et
@@ -797,11 +807,8 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         await ContactsDocument.Completer(db, saisie.Document, type.TydFamille, ct);
         // Adresse des travaux ou de livraison : celle du chantier si elle manque ; ventes : vidée si identique au client.
         await AdressesDocument.Completer(db, saisie.Document, type.TydFamille, ct);
-        // Facture d'avancement d'un marché : déductions des acomptes émis (Q12, 11.2).
-        if (type.TydAvancement == "F" && saisie.Document.EntMarcheId is not null && saisie.Document.EntNatureAvoir is null)
-        {
-            await Acomptes.Appliquer((LogiBtpContext)db, saisie, ct);
-        }
+        // Déductions des acomptes émis, confirmées (un autre brouillon a pu être validé depuis l'enregistrement).
+        if (AcomptesADeduire(type, saisie.Document)) await Acomptes.Appliquer((LogiBtpContext)db, saisie, saisie, ct);
         // Révision des prix du marché (lot G1) : poste de la période et régularisation des périodes précédentes.
         await RevisionPrix.Appliquer(db, saisie, type, ct);
         // Sous-traitance : marché en autoliquidation, TVA autoliquidée sur les lignes de prix (CGI 283-2 nonies).
