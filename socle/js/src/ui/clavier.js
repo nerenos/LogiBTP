@@ -207,3 +207,21 @@ export function activerLignesCliquables(racine = document.body, selecteur = 'tr.
     }
   }).observe(racine, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
 }
+
+/** Champs dont la valeur n'est écrite qu'à la fin de la saisie (`change`, sortie du champ). */
+const CHAMPS_SAISIE = 'input, textarea, select, [contenteditable]';
+
+/**
+ * Termine la saisie du champ actif avant une action lancée au clavier (Ctrl+S…), comme le fait un clic sur le bouton
+ * (T1223d, U-1) : la sortie du champ émet `change` puis `blur` (cellule de grille validée). Le curseur revient dans le
+ * champ s'il est toujours affiché, sinon sur son conteneur focalisable (grille, la cellule étant redessinée).
+ */
+export function terminerSaisie(doc = document) {
+  const champ = doc.activeElement;
+  if (!champ?.matches?.(CHAMPS_SAISIE)) return;
+  const hotes = [];
+  for (let h = champ.parentElement?.closest('[tabindex]'); h; h = h.parentElement?.closest('[tabindex]')) hotes.push(h);
+  champ.blur();
+  const cible = [champ, ...hotes].find((x) => x.isConnected);
+  if (cible && doc.activeElement !== cible) cible.focus({ preventScroll: true });
+}
