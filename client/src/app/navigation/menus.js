@@ -1,4 +1,4 @@
-import { texte, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
+import { texte, icone, iconeHtml, motifRefus } from '@logibtp/socle/dictionnaire';
 import { TYPE_FICHE, MODULE_FACULTATIF } from '../codes.js';
 import { ACTION_DROIT } from '@logibtp/socle';
 import { Bandeau, DISPOSITION_MENU } from '@logibtp/navigation/ui';
@@ -74,7 +74,7 @@ export const MENUS_METIER = [
       { code: 'marches', libelle: texte('navigation_btp.menus.affaires.marches.libelle'), iconeHtml: iconeHtml('navigation_btp_marches'), url: L('marches'), info: texte('navigation_btp.menus.affaires.marches.info'), creation: F(TYPE_FICHE.MARCHE, texte('navigation_btp.menus.affaires.marches.creation')) },
       { separateur: true },
       { code: 'revision-prix', libelle: texte('navigation_btp.menus.affaires.revision_prix.libelle'), iconeHtml: iconeHtml('navigation_btp_revision_prix'), url: '/parametres/revision', info: texte('navigation_btp.menus.affaires.revision_prix.info') },
-      { code: 'rentabilite', libelle: texte('navigation_btp.menus.affaires.rentabilite.libelle'), iconeHtml: iconeHtml('navigation_btp_rentabilite'), url: '/rentabilite', info: texte('navigation_btp.menus.affaires.rentabilite.info'), module: MODULE_FACULTATIF.RENTABILITE, droit: 'rentabilite' },
+      { code: 'rentabilite', libelle: texte('navigation_btp.menus.affaires.rentabilite.libelle'), iconeHtml: iconeHtml('navigation_btp_rentabilite'), url: '/rentabilite', info: texte('navigation_btp.menus.affaires.rentabilite.info'), module: MODULE_FACULTATIF.RENTABILITE, droit: 'rentabilite', reserve: 'structure' },
       { code: 'rentabilite-facturation', libelle: texte('navigation_btp.menus.affaires.rentabilite_facturation.libelle'), iconeHtml: iconeHtml('navigation_btp_rentabilite_facturation'), url: '/rentabilite/facturation', info: texte('navigation_btp.menus.affaires.rentabilite_facturation.info'), module: MODULE_FACULTATIF.RENTABILITE, droit: 'rentabilite' },
       { separateur: true },
       { code: 'parametrage-rentabilite', libelle: texte('navigation_btp.menus.affaires.parametrage_rentabilite.libelle'), iconeHtml: iconeHtml('navigation_btp_parametrage_rentabilite'), url: '/parametres/rentabilite', module: MODULE_FACULTATIF.RENTABILITE, droit: 'rentabilite' },
@@ -206,7 +206,7 @@ export const MENUS_METIER = [
     ],
   },
   {
-    code: 'comptabilite', libelle: texte('navigation_btp.menus.comptabilite.libelle'), court: texte('navigation_btp.menus.comptabilite.court'), droit: 'comptabilite', elements: [
+    code: 'comptabilite', libelle: texte('navigation_btp.menus.comptabilite.libelle'), court: texte('navigation_btp.menus.comptabilite.court'), droit: 'comptabilite', reserve: 'documents/V', elements: [
       { code: 'compta-plan', libelle: texte('navigation_btp.menus.comptabilite.compta_plan.libelle'), iconeHtml: iconeHtml('navigation_btp_compta_plan'), url: '/comptabilite/plan', info: texte('navigation_btp.menus.comptabilite.compta_plan.info') },
       { code: 'compta-tiers', libelle: texte('navigation_btp.menus.comptabilite.compta_tiers.libelle'), iconeHtml: iconeHtml('navigation_btp_compta_tiers'), url: '/comptabilite/tiers', info: texte('navigation_btp.menus.comptabilite.compta_tiers.info') },
       { code: 'compta-ventilation', libelle: texte('navigation_btp.menus.comptabilite.compta_ventilation.libelle'), iconeHtml: iconeHtml('navigation_btp_compta_ventilation'), url: '/comptabilite/ventilation', info: texte('navigation_btp.menus.comptabilite.compta_ventilation.info') },
@@ -278,15 +278,28 @@ export function groupesThemes() {
  * une action sur le nœud ou ses descendants). Une page de paramétrage (`url` /parametres…) exige en plus le nœud
  * « parametres » (Consulter ou Modifier) ; les pages administrateur (comptes, profils, installation) gardent leur droit.
  */
-const visible = (app, x) => (!x.module || app.moduleActif?.(x.module) !== false) && (!x.type || app.typeActif?.(x.type) !== false)
+const actif = (app, x) => (!x.module || app.moduleActif?.(x.module) !== false) && (!x.type || app.typeActif?.(x.type) !== false);
+const visible = (app, x) => actif(app, x)
   && (!x.droit || app.acces?.(x.droit) !== false)
   && (!x.url?.startsWith('/parametres') || x.droit || app.acces?.('parametres') !== false);
+
+/**
+ * Menu ou élément grisé avec son motif au lieu d'être absent (T1223d, S16-1, S16-3) : droit refusé, mais le profil a
+ * accès au nœud voisin `reserve` (il s'attend donc à trouver l'entrée). Rend l'élément grisé, ou null.
+ */
+function grise(app, x) {
+  if (!x.reserve || !actif(app, x) || app.acces?.(x.droit) !== false || app.acces(x.reserve) === false) return null;
+  const { creation, elements, droit, ...reste } = x;
+  return { ...reste, desactive: true, info: motifRefus(droit) };
+}
 
 /**
  * Éléments visibles d'un menu : un élément `independant` ne dépend que de ses propres conditions ; sans les conditions
  * du menu, seuls ceux-là restent (menu Pointage réduit à Mon terrain, Q16).
  */
 export function elementsMenu(app, m) {
+  const menuGrise = grise(app, m);
+  if (menuGrise) return [{ ...menuGrise, libelle: Bandeau.libelle(m.libelle), iconeHtml: iconeHtml('verrou') }];
   const menuVisible = visible(app, m);
   return elementsVisibles(app, (m.elements ?? []).filter((e) => menuVisible || e.independant));
 }
@@ -294,7 +307,7 @@ export function elementsMenu(app, m) {
 /** Éléments visibles, sans séparateur en tête, en fin ni en double (le dernier des deux est gardé). */
 export function elementsVisibles(app, elements) {
   const res = [];
-  for (const e of elements.filter((x) => visible(app, x))) {
+  for (const e of elements.map((x) => (visible(app, x) ? x : grise(app, x))).filter(Boolean)) {
     if (e.separateur && !res.length) continue;
     // Deux séparateurs de suite (éléments masqués entre eux) : le second, qui porte le titre de ce qui suit.
     if (e.separateur && res.at(-1).separateur) res.pop();
@@ -421,7 +434,7 @@ export function menusTerrain(app) {
 /** Raccourcis proposés à l'accueil : éléments de menu métier ayant une URL. */
 export function catalogueRaccourcis(app = null) {
   return [
-    ...MENUS_METIER.flatMap((m) => (app ? elementsMenu(app, m) : m.elements).filter((e) => e.url && e.code).map((e) => ({ code: e.code, libelle: e.libelle, icone: e.icone, iconeHtml: e.iconeHtml, url: e.url, groupe: Bandeau.libelle(m.libelle), creation: e.creation })),),
+    ...MENUS_METIER.flatMap((m) => (app ? elementsMenu(app, m) : m.elements).filter((e) => e.url && e.code && !e.desactive).map((e) => ({ code: e.code, libelle: e.libelle, icone: e.icone, iconeHtml: e.iconeHtml, url: e.url, groupe: Bandeau.libelle(m.libelle), creation: e.creation })),),
     { code: 'preferences', libelle: texte('navigation_btp.menus.parametres.preferences.libelle'), iconeHtml: iconeHtml('navigation_btp_preferences'), url: '/parametres', groupe: Bandeau.libelle(texte('navigation_btp.menus.parametres.libelle')) },
   ];
 }

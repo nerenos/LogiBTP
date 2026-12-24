@@ -1,4 +1,4 @@
-import { texte, texteHtml, pluriel, iconeHtml } from '@logibtp/socle/dictionnaire';
+import { texte, texteHtml, pluriel, iconeHtml, motifRefus } from '@logibtp/socle/dictionnaire';
 import { echapper, creerCombo, confirmer, formatDateHeure, formatDate, ouvrirModale } from '@logibtp/socle/ui';
 import { controlerConge, MESSAGES_CONGES, ETATS_CONGE, ETAT_CONGE } from '@logibtp/pointage';
 import { api } from '../api.js';
@@ -57,6 +57,8 @@ export function ouvrirConge(app, { conge = null, initial = {}, salarieLibelle = 
       <p class="erreur" data-erreur></p>
       <p class="boutons">
         ${traitable ? `<button type="button" data-enregistrer title="${texteHtml(nouveau ? 'pointage.conge.demander_aide' : 'pointage.conge.enregistrer_aide')}">${nouveau ? `${iconeHtml('courriel')} ${texteHtml('pointage.conge.demander')}` : `${iconeHtml('enregistrer')} ${texteHtml('commun.enregistrer')}`}</button>` : ''}
+        ${!rh && !nouveau && c.etat === ETAT_CONGE.DEMANDE ? `<button type="button" data-reserve disabled title="${echapper(motifRefus('VALIDER_CONGES'))}">${iconeHtml('pointage_conge_valider')} ${texteHtml('commun.valider')}</button>
+          <button type="button" data-reserve disabled title="${echapper(motifRefus('VALIDER_CONGES'))}">${iconeHtml('erreur')} ${texteHtml('pointage.conge.refuser')}</button>` : ''}
         ${rh && (nouveau || c.etat === 'DEMANDE') ? `<button type="button" data-valider title="${texteHtml('pointage.conge.valider_aide')}">${iconeHtml('pointage_conge_valider')} ${texteHtml('commun.valider')}</button>` : ''}
         ${rh && !nouveau && c.etat === 'DEMANDE' ? `<button type="button" data-refuser title="${texteHtml('pointage.conge.refuser_aide')}">${iconeHtml('erreur')} ${texteHtml('pointage.conge.refuser')}</button>` : ''}
         ${!nouveau && (c.etat === ETAT_CONGE.DEMANDE || (rh && c.etat === ETAT_CONGE.VALIDE)) ? `<button type="button" data-annuler title="${texteHtml('pointage.conge.annuler_aide')}">${iconeHtml('supprimer')} ${texteHtml('pointage.conge.annuler')}</button>` : ''}
@@ -90,7 +92,7 @@ export function ouvrirConge(app, { conge = null, initial = {}, salarieLibelle = 
     const agir = async (f) => {
       erreur();
       dlg.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-      try { finir(await f()); } catch (e) { erreur(e.message); } finally { dlg.querySelectorAll('button').forEach((b) => { b.disabled = false; }); }
+      try { finir(await f()); } catch (e) { erreur(e.message); } finally { dlg.querySelectorAll('button:not([data-reserve])').forEach((b) => { b.disabled = false; }); }
     };
     dlg.addEventListener('close', () => finir(null));
     q('[data-fermer]').addEventListener('click', () => finir(null));

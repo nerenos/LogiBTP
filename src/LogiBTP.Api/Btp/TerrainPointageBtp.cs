@@ -268,17 +268,17 @@ public static partial class TerrainBtp
                 if (!taches.TryGetValue(t, out var tache)) throw ExceptionMetier.Invalide("TERRAIN_TACHE", "Tâche absente de votre journée");
                 var autorises = JsonDocument.Parse(tache.Membres).RootElement.EnumerateArray().Select(e => e.GetProperty("id").GetInt32()).ToHashSet();
                 if (membres.Count > 0 && (!tache.Chef || membres.Any(m => !autorises.Contains(m))))
-                    throw ExceptionMetier.AccesRefuse("pointage de l'équipe de la tâche (chef de l'équipe affectée seulement)");
+                    throw ExceptionMetier.AccesRefuse("POINTAGE_EQUIPE");
             }
             else if (l.Id is null)
             {
-                if (libre is null) throw ExceptionMetier.AccesRefuse("saisie libre");
-                if (membres.Count > 0 && membres.Any(m => !equipiers.Contains(m))) throw ExceptionMetier.AccesRefuse("saisie libre en équipe");
+                if (libre is null) throw ExceptionMetier.AccesRefuse("SAISIE_LIBRE");
+                if (membres.Count > 0 && membres.Any(m => !equipiers.Contains(m))) throw ExceptionMetier.AccesRefuse("SAISIE_LIBRE_EQUIPE");
                 nouvellesLibres.Add((l, i));
             }
             // Saisie d'équipe modifiée pour tous : chef de l'équipe de la tâche, ou droit de saisie libre en équipe.
             if (l.Equipe && l.Id is long ex && !(avant[ex].PoiTacId is long pt && taches.TryGetValue(pt, out var tj) && tj.Chef) && equipiers.Count == 0)
-                throw ExceptionMetier.AccesRefuse("modification de la saisie d'équipe (chef de l'équipe seulement)");
+                throw ExceptionMetier.AccesRefuse("POINTAGE_EQUIPE");
         }
 
         // Saisie libre : une tâche réalisée non planifiée par ligne nouvelle (avant la transaction des pointages, retirée en cas d'échec).

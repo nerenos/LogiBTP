@@ -558,6 +558,7 @@ export const api = {
   },
   // Référentiel des ressources (db/195) : habilitations, missions d'intérim, motifs, natures MO, équipes.
   ressources: {
+    droitsEquipes: () => appel('GET', '/ressources/equipes/droits'),
     typesHabilitation: () => appel('GET', '/ressources/types-habilitation'),
     enregistrerTypesHabilitation: (l) => appel('PUT', '/ressources/types-habilitation', l),
     habilitations: (element, id) => appel('GET', `/ressources/habilitations/${element}/${id}`),

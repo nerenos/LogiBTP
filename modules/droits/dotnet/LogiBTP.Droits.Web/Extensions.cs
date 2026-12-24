@@ -51,10 +51,11 @@ public static class Extensions
         return services;
     }
 
-    private static Task Refuser(HttpContext http, string code, string titre)
+    /// <summary>403 ; `noeud` refusé : sa racine part dans les détails, l'interface en tire le motif métier (« refus.{racine} » du dictionnaire).</summary>
+    private static Task Refuser(HttpContext http, string code, string titre, string? noeud = null)
     {
         http.Response.StatusCode = StatusCodes.Status403Forbidden;
-        return http.Response.WriteAsJsonAsync(new { status = 403, code, title = titre }, JsonCalcul.Options);
+        return http.Response.WriteAsJsonAsync(new { status = 403, code, title = titre, details = noeud is null ? null : new { refus = noeud.Split('/')[0] } }, JsonCalcul.Options);
     }
 
     /// <summary>
@@ -108,7 +109,7 @@ public static class Extensions
                 var ecrit = !HttpMethods.IsGet(http.Request.Method) && !HttpMethods.IsHead(http.Request.Method);
                 if (!(ecrit ? utilisateur.PeutModifierParametres : utilisateur.PeutConsulterParametres) && !utilisateur.EstAdmin)
                 {
-                    await Refuser(http, "ACCES_REFUSE", $"Droit refusé : parametres/{(ecrit ? ActionsDroits.Modifier : ActionsDroits.Consulter)}");
+                    await Refuser(http, "ACCES_REFUSE", $"Droit refusé : parametres/{(ecrit ? ActionsDroits.Modifier : ActionsDroits.Consulter)}", "parametres");
                     return;
                 }
             }
@@ -119,7 +120,7 @@ public static class Extensions
                 if (!permis && !(utilisateur.Agent is null
                     && await specialisation.RouteAccordeeAsync(http, utilisateur, RoutesDroits.Normaliser(gabarit), http.RequestAborted)))
                 {
-                    await Refuser(http, "ACCES_REFUSE", $"Droit refusé : {noeud}");
+                    await Refuser(http, "ACCES_REFUSE", $"Droit refusé : {noeud}", noeud);
                     return;
                 }
             }
