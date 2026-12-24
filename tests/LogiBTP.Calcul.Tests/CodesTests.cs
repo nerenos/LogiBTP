@@ -59,6 +59,7 @@ public class CodesTests
     public void Listes_identiques_au_js()
     {
         Assert.Equal(Constantes.ListeJs(Fichier, "TYPES_ARC"), TypesDocument.Arc);
+        Assert.Equal(Constantes.ListeJs(Fichier, "TYPES_AVOIR"), TypesDocument.Avoirs);
         Assert.Equal(Constantes.ListeJs(Fichier, "TYPES_SOUS_TRAITABLES"), TypesDocument.SousTraitables);
     }
 }

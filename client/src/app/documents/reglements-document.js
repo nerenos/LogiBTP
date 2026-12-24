@@ -1,5 +1,5 @@
 import { texte, texteHtml, iconeHtml, textesParCode } from '@logibtp/socle/dictionnaire';
-import { urlDocument, TYPE_FICHE, urlFiche } from '../codes.js';
+import { urlDocument, TYPE_FICHE, TYPES_AVOIR, urlFiche } from '../codes.js';
 import { estFamilleAchat, montantRetenue } from '@logibtp/document';
 import { MODE_REGLEMENT_SYSTEME, SOURCE_POINTAGE, maximumImputation } from '@logibtp/reglement';
 import { echapper, formatNombre, formatDate, lireNombre, creerCombo, confirmer, ouvrirDialogue } from '@logibtp/socle/ui';
@@ -63,7 +63,9 @@ export async function afficherReglements(racine, { app, page, modes }) {
   const ed = page.editeur;
   const doc = ed.saisie.document;
   racine.innerHTML = '<section class="panneau reglement-conditions"></section><div class="reglements-corps"></div>';
-  page.panneaux?.rendreReglement(racine.querySelector('.reglement-conditions'), { apercu: !(ed.saisie.echeances ?? []).length });
+  // Avoir : rien à encaisser, son montant s'impute sur une facture (T1223d, S10-6) ; pas d'aperçu d'échéancier.
+  const typeAvoir = TYPES_AVOIR.includes(ed.definition.type?.tyd_code);
+  page.panneaux?.rendreReglement(racine.querySelector('.reglement-conditions'), { apercu: !typeAvoir && !(ed.saisie.echeances ?? []).length });
   const zone = racine.querySelector('.reglements-corps');
   if (!doc.ent_id) { zone.innerHTML = `<p class="aide">${texteHtml('reglements_btp.document.non_enregistre')}</p>`; return; }
   zone.innerHTML = `<p class="aide">${texteHtml('reglements_btp.document.chargement')}</p>`;
@@ -83,7 +85,7 @@ export async function afficherReglements(racine, { app, page, modes }) {
   const libelleMode = (v) => (v === MODE_REGLEMENT_SYSTEME.IMPUTATION ? texte('reglements_btp.document.imputation') : modes.find(([c]) => c === v)?.[1] ?? v ?? '');
   const netAPayer = doc.ent_net_a_payer ?? ed.resultat?.document?.ent_net_a_payer ?? 0;
   // Avoir : ses échéances sont négatives pour le module Règlements (signe de la pièce, db/306), son net à payer reste positif.
-  const estAvoir = etat.some((e) => e.nature === NATURE.NORMALE && D(e.montant).isNegative()) || D(netAPayer).isNegative();
+  const estAvoir = typeAvoir || etat.some((e) => e.nature === NATURE.NORMALE && D(e.montant).isNegative()) || D(netAPayer).isNegative();
   const retenuePiece = montantRetenue(ed.resultat?.lignes ?? ed.saisie.lignes ?? []);
 
   // Saisie de l'échéancier (copie modifiable de l'échéancier enregistré).
@@ -99,7 +101,7 @@ export async function afficherReglements(racine, { app, page, modes }) {
         <button type="button" data-ech="ajouter" title="${texteHtml('reglements_btp.document.ajouter_aide')}">${iconeHtml('ajouter')} ${texteHtml('reglements_btp.document.ajouter')}</button>
         <button type="button" data-ech="rafraichir" title="${texteHtml('reglements_btp.document.rafraichir_aide')}">${iconeHtml('reglements_btp_rafraichir')} ${texteHtml('reglements_btp.document.rafraichir')}</button>
         <button type="button" class="principal" data-ech="enregistrer">${texteHtml('reglements_btp.document.enregistrer')}</button></span>` : ''}</div>
-      ${!echeancesDoc.length ? `<p class="aide">${texteHtml('reglements_btp.document.sans_echeancier')}</p>` : `
+      ${!echeancesDoc.length ? `<p class="aide">${texteHtml(estAvoir ? 'reglements_btp.document.sans_echeancier_avoir' : 'reglements_btp.document.sans_echeancier')}</p>` : `
       <table class="tableau-compact echeancier-document"><thead><tr><th>${texteHtml('reglements_btp.document.col.numero')}</th><th>${texteHtml('reglements_btp.document.col.nature')}</th><th>${texteHtml('reglements_btp.colonnes.echeance')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.montant')}</th><th>${texteHtml('reglements_btp.colonnes.mode')}</th>
         ${moduleReglement ? `<th class="nombre" title="${texteHtml('reglements_btp.colonnes.cautionne_aide')}">${texteHtml('reglements_btp.colonnes.cautionne')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.pointe')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.reste')}</th>` : ''}<th class="cellule-boutons"></th></tr></thead>
       <tbody>${saisie.map((e, i) => {
@@ -108,7 +110,7 @@ export async function afficherReglements(racine, { app, page, modes }) {
         // Retenue d'un marché : datée par sa libération (onglet Retenue du marché), jamais à la main.
         const dateMarche = retenueLigne && Boolean(doc.ent_marche_id);
         return `<tr data-i="${i}"${x?.reglee ? ' class="discret"' : ''}><td>${i + 1}${e.manuel ? ` ${iconeHtml('reglements_btp_manuel')}` : ''}</td>
-          <td>${retenueLigne ? texteHtml('reglements_btp.retenue') : texteHtml('reglements_btp.document.echeance')}</td>
+          <td>${retenueLigne ? texteHtml('reglements_btp.retenue') : texteHtml(estAvoir ? 'reglements_btp.document.a_imputer' : 'reglements_btp.document.echeance')}</td>
           <td><input type="date" data-champ="date" value="${echapper(e.date ?? '')}" ${modifiable && !dateMarche ? '' : 'disabled'}
             title="${retenueLigne ? texteHtml(dateMarche ? 'reglements_btp.document.date_retenue_aide' : 'reglements_btp.document.retenue_libre_aide') : texteHtml('reglements_btp.document.date_aide')}">
             ${retenueLigne && !e.date && retenue ? `<small class="aide">${echapper(texteLiberation(retenue.liberation))}</small>` : ''}

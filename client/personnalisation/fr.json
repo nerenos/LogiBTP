@@ -6808,7 +6808,9 @@
       "impute": "Imputation enregistrée",
       "chargement": "Chargement…",
       "retenue_marche": "Libérer depuis le marché",
-      "retenue_libre_aide": "Vide : retenue non exigible ; une date la rend exigible"
+      "retenue_libre_aide": "Vide : retenue non exigible ; une date la rend exigible",
+      "a_imputer": "À imputer",
+      "sans_echeancier_avoir": "Un avoir ne s'encaisse pas : validé, son montant est à imputer sur une facture du tiers."
     }
   },
   "relances_btp": {

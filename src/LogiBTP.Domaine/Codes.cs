@@ -39,6 +39,7 @@ public static class TypesDocument
     public const string TAo = "T_AO";
     public const string TCommande = "T_COMMANDE";
     public const string TFactureAvt = "T_FACTURE_AVT";
+    public const string TAvoir = "T_AVOIR";
     public const string EOe = "E_OE";
     public const string EOf = "E_OF";
     public const string EPo = "E_PO";
@@ -54,6 +55,8 @@ public static class TypesDocument
     public const string SDemande = "S_DEMANDE";
     public const string SInventaire = "S_INVENTAIRE";
 
+    /// <summary>Avoirs : montants affichés en négatif dans les listes, à imputer sur une facture (T1223d).</summary>
+    public static readonly string[] Avoirs = [VAvoir, AAvoir, TAvoir];
     /// <summary>Commandes qui reçoivent un accusé de réception (ARC).</summary>
     public static readonly string[] Arc = [ACommande, TCommande];
     /// <summary>Documents d'où l'on sous-traite (assistant « Sous-traiter »).</summary>

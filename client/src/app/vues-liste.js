@@ -23,8 +23,8 @@ export const SOURCES_LISTE = {
       ['derniere_relance', 'date'],
       // db/300 : facture électronique de la pièce (statut du cycle de vie affiché, sinon état de l'émission).
       ['statut_fe', 'text'],
-      // db/300 : code du lot de consultation (demandes de prix, appels d'offres).
-      ['lot', 'text'],
+      // db/300 : code du lot de consultation (demandes de prix, appels d'offres) ; reste à régler (T1223d).
+      ['lot', 'text'], ['reste_du', 'numeric'],
     ],
   },
   // Ordres du module Exécution (db/197 : v_liste_ordres = documents de la famille E + exécution ; db/1.8 : v_liste_ordres_zones
@@ -448,6 +448,9 @@ const COLONNE_STATUT_FE = col('statut_fe', 'Facture\nélectronique', { format: '
 // Demandes de prix et appels d'offres : code du lot de consultation (db/300), après le numéro, pour filtrer les offres d'un lot.
 const COLONNE_LOT = col('lot', 'Lot', { ...fixe(110), bulle: 'Code du lot de consultation : les demandes de la même consultation (menu du document, Lot de consultation)' });
 const COLONNE_DERNIERE_RELANCE = col('derniere_relance', 'Dernière\nrelance', { format: 'date', ...fixe(96), recherche: false, bulle: 'Date de la dernière relance faite (module Relances)' });
+// Factures (ventes, achats, sous-traitance) : reste à régler, après le net à payer (T1223d, S10-4).
+const COLONNE_RESTE_DU = col('reste_du', 'Reste\ndû', { ...nombre(), ...fixe(100), recherche: false, total: 'somme',
+  bulle: 'Reste à régler, retenue de garantie comprise (négatif : avoir à imputer) ; vide sans échéancier' });
 const vueDocuments = (vli_id, vli_nom, theme, indicateurs = []) => {
   const definition = { ...structuredClone(documents.definition), theme, segments: [{ colonne: 'etat', titre: 'Statut' }], indicateurs };
   // Ligne de total (L3) : montants d'un même type de pièces (pas dans la vue Documents, qui mélange les familles).
@@ -467,6 +470,10 @@ const vueDocuments = (vli_id, vli_nom, theme, indicateurs = []) => {
   if (theme === 'factures') {
     const i = definition.colonnes.findIndex((c) => c.code === 'derniere_relance');
     definition.colonnes.splice(i + 1, 0, structuredClone(COLONNE_STATUT_FE));
+  }
+  if (['factures', 'achats_factures', 'st_factures'].includes(theme)) {
+    const i = definition.colonnes.findIndex((c) => c.code === 'net_a_payer');
+    definition.colonnes.splice(i + 1, 0, structuredClone(COLONNE_RESTE_DU));
   }
   return { ...structuredClone(documents), vli_id, vli_nom, definition };
 };

@@ -37,6 +37,7 @@ export const TYPE_DOCUMENT = Object.freeze({
   T_AO: 'T_AO',
   T_COMMANDE: 'T_COMMANDE',
   T_FACTURE_AVT: 'T_FACTURE_AVT',
+  T_AVOIR: 'T_AVOIR',
   E_OE: 'E_OE',
   E_OF: 'E_OF',
   E_PO: 'E_PO',
@@ -52,6 +53,9 @@ export const TYPE_DOCUMENT = Object.freeze({
   S_DEMANDE: 'S_DEMANDE',
   S_INVENTAIRE: 'S_INVENTAIRE',
 });
+
+/** Avoirs : montants affichés en négatif dans les listes, à imputer sur une facture (T1223d). */
+export const TYPES_AVOIR = Object.freeze([TYPE_DOCUMENT.V_AVOIR, TYPE_DOCUMENT.A_AVOIR, TYPE_DOCUMENT.T_AVOIR]);
 
 /** Commandes qui reçoivent un accusé de réception (ARC). */
 export const TYPES_ARC = Object.freeze([TYPE_DOCUMENT.A_COMMANDE, TYPE_DOCUMENT.T_COMMANDE]);

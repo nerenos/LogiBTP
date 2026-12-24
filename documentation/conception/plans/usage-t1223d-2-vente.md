@@ -15,7 +15,7 @@
 | 6 | Précision du PV unitaire reprise de la bibliothèque | cœur (serveur, `calcul`) | 5 | FAIT (24/12/2026) |
 | 7 | Ctrl+S : champ actif validé avant l'enregistrement | cœur (client) | — | FAIT (24/12/2026) |
 | 8 | Unité changée, marge négative, mention de l'onglet Analyse | cœur (client) | — | FAIT (24/12/2026) |
-| 9 | Avoirs en négatif, échéance « à imputer » (vente et achat) | cœur (`db`, client) | — | À FAIRE |
+| 9 | Avoirs en négatif, échéance « à imputer » (vente et achat) | cœur (`db`, client) | — | FAIT (24/12/2026) |
 | 10 | Solde client : onglet de la fiche tiers, reste dû des factures | cœur | 9 | À FAIRE |
 | 11 | Avenant au marché ; transformations proposées à tort | cœur | — | À FAIRE |
 | 12 | Situations : création par le marché, cumul TTC, libellés, déjà facturé unique | cœur | 11 | À FAIRE |
