@@ -5897,7 +5897,8 @@
         "logo": "Logo",
         "tarifs": "Tarifs",
         "pieces": "Pièces",
-        "photo": "Photo"
+        "photo": "Photo",
+        "solde": "Solde"
       },
       "graphe_nouvelle": "Enregistrez la fiche pour voir ses relations.",
       "tiers_valide": "Création du tiers validée",
@@ -5952,6 +5953,20 @@
       "particulier_cree": "Compte particulier créé : coordonnées personnelles partagées",
       "erreurs": {
         "propre_parent": "Une personne ne peut pas être son propre niveau supérieur"
+      },
+      "solde": {
+        "sens": {
+          "E": "Ce que le tiers nous doit",
+          "D": "Ce que nous devons au tiers"
+        },
+        "reglements": "Ouvrir ses règlements",
+        "du": "Dû",
+        "echu": "Dont échu",
+        "non_exigible": "Dont retenues non exigibles",
+        "aucun": "Rien à régler : toutes les pièces sont soldées.",
+        "relance_due": "{{nombre}} pièce(s) à relancer dès aujourd’hui.",
+        "relance_le": "Aucune relance due avant le {{date}}.",
+        "relance_aucune": "Aucune relance prévue."
       }
     },
     "structure": {

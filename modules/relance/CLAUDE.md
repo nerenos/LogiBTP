@@ -11,6 +11,7 @@
 
 ## Repères
 - `js/src/regles.js` ↔ `dotnet/LogiBTP.Relances/ReglesRelance.cs` : `regleParDefaut` / `RegleParDefaut` (15, 30, 60 jours ; dernier niveau d'une facture en recommandé), `controlerRegle` / `Controler` (1 à `NIVEAUX_MAX` = 5 niveaux, rangs 1..n, délais entiers croissants, mode connu, TACHE pour les devis seulement, intervalle si répéter), `niveauAtteint` / `Niveau`, `relanceDue` / `Due`, `relancesDues` / `Dues`, `regrouper` / `Regrouper` ; jeu `tests/cas/01_niveaux.json`.
+- Prochaine relance (T1223d) : `prochaineRelance` / `Prochaine` (première date après la date donnée où la pièce sera due, sans règlement ni relance d'ici là ; section `prochaines` du jeu 01) ; `GET /relances/prochaine?tiers=&date=` → `{ dues, date }`, lu par la liste vide et par l'onglet Solde du cœur.
 - Départ : date d'envoi du devis ; échéance échue (date < date du calcul) la plus ancienne non soldée (reste > seuil) de la facture ; retenue de garantie : l'échéance porte sa date de libération (null : jamais échue).
 - Délais comptés depuis le départ ; seul le niveau atteint est proposé, s'il dépasse la dernière relance faite (même rang : seulement pour une répétition du dernier niveau dont le palier suit cette relance).
 - Pièce arrêtée ou suspendue jusqu'à la date comprise : rien. Montant : montant du devis, reste échu de la facture ; échéances futures listées.

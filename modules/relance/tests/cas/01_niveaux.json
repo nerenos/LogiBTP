@@ -133,6 +133,16 @@
       "piece": { "id": 16, "nature": "FACTURE", "tiers": 2, "echeances": [
         { "id": 161, "date": "2026-08-01", "reste": "0" }, { "id": 162, "date": "2026-10-20", "reste": "400" } ], "derniere": { "niveau": 3, "date": "2026-10-05" } }, "attendu": null }
   ],
+  "prochaines": [
+    { "nom": "devis : premier niveau à venir", "regle": "standard", "date": "2026-11-08", "piece": { "id": 1, "nature": "DEVIS", "tiers": 1, "depart": "2026-10-30", "montant": "5000" }, "attendu": "2026-11-14" },
+    { "nom": "facture non échue : quinze jours après l'échéance", "regle": "facture", "date": "2026-11-08", "piece": { "id": 2, "nature": "FACTURE", "tiers": 1, "echeances": [ { "id": 21, "date": "2026-11-30", "reste": "100" }, { "id": 22, "date": null, "reste": "5", "retenue": true } ] }, "attendu": "2026-12-15" },
+    { "nom": "relance due aujourd'hui : niveau suivant", "regle": "standard", "date": "2026-11-08", "piece": { "id": 3, "nature": "DEVIS", "tiers": 1, "depart": "2026-10-20", "montant": "800" }, "attendu": "2026-11-19" },
+    { "nom": "dernier niveau fait, sans répétition : aucune", "regle": "standard", "date": "2026-11-08", "piece": { "id": 4, "nature": "DEVIS", "tiers": 1, "depart": "2026-07-01", "montant": "800", "derniere": { "niveau": 3, "date": "2026-09-01" } }, "attendu": null },
+    { "nom": "dernier niveau répété", "regle": "repete", "date": "2026-11-08", "piece": { "id": 5, "nature": "DEVIS", "tiers": 1, "depart": "2026-07-01", "montant": "800", "derniere": { "niveau": 3, "date": "2026-10-30" } }, "attendu": "2026-11-28" },
+    { "nom": "suspendue : lendemain de la suspension", "regle": "standard", "date": "2026-11-08", "piece": { "id": 6, "nature": "DEVIS", "tiers": 1, "depart": "2026-10-20", "montant": "800", "suspendue_jusqu_au": "2026-11-12" }, "attendu": "2026-11-13" },
+    { "nom": "arrêtée : aucune", "regle": "standard", "date": "2026-11-08", "piece": { "id": 7, "nature": "DEVIS", "tiers": 1, "depart": "2026-10-20", "montant": "800", "arretee": true }, "attendu": null },
+    { "nom": "facture soldée : aucune", "regle": "facture", "date": "2026-11-08", "piece": { "id": 8, "nature": "FACTURE", "tiers": 1, "echeances": [ { "id": 81, "date": "2026-10-01", "reste": "0" } ] }, "attendu": null }
+  ],
   "groupes": [
     { "nom": "regroupement à niveaux mêlés, règle propre d'un tiers", "date": "2026-11-08", "regles": { "DEVIS": "standard", "FACTURE": "facture" },
       "pieces": [

@@ -1,0 +1,76 @@
+import { Dz, aujourdhui } from '@logibtp/socle';
+import { texteHtml } from '@logibtp/socle/dictionnaire';
+import { echapper, formatDate, formatNombre } from '@logibtp/socle/ui';
+import { MODULE_FACULTATIF, urlDocument } from '../codes.js';
+import { aRepartir, retenueNonExigible } from '../documents/exigibilite.js';
+import { api } from '../api.js';
+
+// Onglet « Solde » de la fiche tiers (campagne T1223d, S10-4) : reste à régler par pièce et au total, part échue,
+// retenues de garantie non exigibles, prochaine relance. Lu dans les échéances ouvertes du module Règlements ; un avoir
+// se déduit (échéances négatives).
+
+/** Part échue d'une échéance ouverte : son reste exigible (part cautionnée d'une retenue comprise) quand sa date est passée. */
+function echu(e, jour) {
+  const x = aRepartir(e);
+  const date = x?.date ?? e.date_piece;
+  return x && date && String(date).slice(0, 10) < jour ? Dz(x.reste) : Dz(0);
+}
+
+/**
+ * Solde des échéances ouvertes d'un sens (E : le tiers nous doit, D : nous lui devons) : { du, echu, non_exigible,
+ * pieces [{ id, piece, type, date, du, echu, non_exigible }] }, pièces par échéance la plus ancienne, sans date en dernier.
+ */
+export function soldeTiers(echeances, sens, jour) {
+  const pieces = new Map();
+  for (const e of echeances.filter((x) => x.sens === sens)) {
+    if (!pieces.has(e.piece_id)) pieces.set(e.piece_id, []);
+    pieces.get(e.piece_id).push(e);
+  }
+  const bilan = (l) => ({
+    du: l.reduce((t, e) => t.plus(Dz(e.reste)), Dz(0)).toString(),
+    echu: l.reduce((t, e) => t.plus(echu(e, jour)), Dz(0)).toString(),
+    non_exigible: retenueNonExigible(l),
+  });
+  const lignes = [...pieces.values()].map((l) => ({
+    id: l[0].piece_id, piece: l[0].piece, type: l[0].type, date: l.map((e) => e.date).filter(Boolean).sort()[0] ?? null, ...bilan(l),
+  }));
+  lignes.sort((a, b) => (a.date ?? '9999-12-31').localeCompare(b.date ?? '9999-12-31') || a.id - b.id);
+  return { ...bilan([...pieces.values()].flat()), pieces: lignes };
+}
+
+const f = (v) => formatNombre(v ?? 0, 2);
+
+function htmlSolde(s, sens, tiers) {
+  return `<section><div class="entete-page"><h3>${texteHtml(`fiches_btp.annuaire.solde.sens.${sens}`)}</h3>
+    <a href="/reglements?sens=${sens}&tiers=${Number(tiers)}" data-lien>${texteHtml('fiches_btp.annuaire.solde.reglements')}</a></div>
+    <p class="ligne">${['du', 'echu', 'non_exigible'].map((c) => `<span class="info${c === 'echu' && Dz(s.echu).gt(0) ? ' alerte' : ''}"><small>${texteHtml(`fiches_btp.annuaire.solde.${c}`)}</small>${f(s[c])}</span>`).join('')}</p>
+    ${s.pieces.length ? `<table class="tableau-compact largeur-contenu"><thead><tr><th>${texteHtml('reglements_btp.colonnes.piece')}</th><th>${texteHtml('reglements_btp.colonnes.type')}</th><th>${texteHtml('reglements_btp.colonnes.echeance')}</th>
+      ${['du', 'echu', 'non_exigible'].map((c) => `<th class="nombre">${texteHtml(`fiches_btp.annuaire.solde.${c}`)}</th>`).join('')}</tr></thead><tbody>
+      ${s.pieces.map((p) => `<tr><td><a href="${urlDocument(p.id)}" data-lien>${echapper(p.piece ?? `#${p.id}`)}</a></td><td>${echapper(p.type)}</td><td>${formatDate(p.date)}</td>
+        <td class="nombre">${f(p.du)}</td><td class="nombre">${f(p.echu)}</td><td class="nombre">${f(p.non_exigible)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><th colspan="3">${texteHtml('commun.total')}</th><th class="nombre">${f(s.du)}</th><th class="nombre">${f(s.echu)}</th><th class="nombre">${f(s.non_exigible)}</th></tr></tfoot></table>`
+    : `<p class="aide">${texteHtml('fiches_btp.annuaire.solde.aucun')}</p>`}</section>`;
+}
+
+/** Phrase de la prochaine relance ({ dues, date } de /relances/prochaine). */
+function htmlRelance(r) {
+  const cle = r.dues ? 'relance_due' : r.date ? 'relance_le' : 'relance_aucune';
+  return `<p class="aide">${texteHtml(`fiches_btp.annuaire.solde.${cle}`, { nombre: r.dues, date: r.date ? formatDate(r.date) : '' })}</p>`;
+}
+
+/** Affiche le solde du tiers ; relances : module Relances actif et accessible ; ouvrir(url, e) ouvre un lien. */
+export async function rendreSolde(corps, { tiers, client = true, relances = false, ouvrir }) {
+  corps.innerHTML = `<p class="aide">${texteHtml('reglements_btp.document.chargement')}</p>`;
+  const [echeances, prochaine] = await Promise.all([
+    api.echeancesReglement({ tiers, ouvertes: true }),
+    relances ? api.relances.prochaine({ tiers }).catch(() => null) : null,
+  ]);
+  const soldes = ['E', 'D'].map((sens) => ({ sens, s: soldeTiers(echeances, sens, aujourdhui()) }));
+  const visibles = soldes.filter(({ s }) => s.pieces.length);
+  corps.innerHTML = `<div class="page-parametres">${(visibles.length ? visibles : [soldes[client ? 0 : 1]])
+    .map(({ sens, s }) => htmlSolde(s, sens, tiers) + (sens === 'E' && prochaine ? htmlRelance(prochaine) : '')).join('')}</div>`;
+  corps.querySelectorAll('[data-lien]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); ouvrir(a.getAttribute('href'), e); }));
+}
+
+/** Onglet proposé : tiers enregistré, module Règlements actif et accessible. */
+export const soldeVisible = (fiche) => fiche.id !== null && fiche.moduleActif(MODULE_FACULTATIF.REGLEMENT) && fiche.acces(MODULE_FACULTATIF.REGLEMENT);

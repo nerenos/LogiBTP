@@ -117,6 +117,7 @@ export const api = {
   // Module Relances (routes du module, plans/relances.md) et libellés des pièces et des tiers (cœur, lot 4).
   relances: {
     dues: (date) => appel('GET', `/relances${date ? `?${new URLSearchParams({ date })}` : ''}`),
+    prochaine: (f = {}) => appel('GET', `/relances/prochaine?${new URLSearchParams(Object.entries(f).filter(([, v]) => v !== undefined && v !== null && v !== ''))}`),
     regles: () => appel('GET', '/relances/regles'),
     enregistrerRegle: (nature, r) => appel('PUT', `/relances/regles/${encodeURIComponent(nature)}`, r),
     lots: (etat) => appel('GET', `/relances/lots${etat ? `?${new URLSearchParams({ etat })}` : ''}`),

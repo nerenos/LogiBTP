@@ -29,6 +29,7 @@ export class ListeRelances {
   #o;
   #date = aujourdhui();
   #dues = [];
+  #prochaine = null;
   #lots = [];
   #lot = null;
   #sel = new Map();
@@ -50,6 +51,8 @@ export class ListeRelances {
       const { api } = this.#o;
       const [dues, lots] = await Promise.all([api.dues(this.#date), api.lots()]);
       this.#dues = dues ?? [];
+      // Aucune relance due : la liste dit jusqu'à quand (T1223d).
+      this.#prochaine = this.#dues.length || !api.prochaine ? null : (await api.prochaine({ date: this.#date }))?.date ?? null;
       this.#lots = lots ?? [];
       const ouvert = this.#lots.filter((l) => lotOuvert(l)).sort((a, b) => b.id - a.id);
       this.#lot = ouvert.length ? await api.lot((this.#lot && ouvert.find((l) => l.id === this.#lot.id) ? this.#lot : ouvert[0]).id) : null;
@@ -106,7 +109,7 @@ export class ListeRelances {
   }
 
   #htmlDues() {
-    if (!this.#dues.length) return `<p class="aide">${texteHtml('relance.liste.aucune_due')}</p>`;
+    if (!this.#dues.length) return `<p class="aide">${this.#prochaine ? texteHtml('relance.liste.aucune_due_jusqu_au', { date: formatDate(this.#prochaine) }) : texteHtml('relance.liste.aucune_due')}</p>`;
     const tiers = regrouperParTiers(this.#dues);
     const piece = (p) => `<tr><td>${echapper(p.numero ?? this.#o.libellePiece(p.id))}</td><td class="relance-niveau">${echapper(texte('relance.niveau_n', { niveau: p.niveau }))}</td>
       <td class="montant">${echapper(texte('relance.jours', { jours: p.jours }))}</td><td class="montant">${montant(p.montant)}</td>

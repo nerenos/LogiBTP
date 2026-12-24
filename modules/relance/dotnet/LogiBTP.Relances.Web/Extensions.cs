@@ -26,6 +26,8 @@ public static class Extensions
     {
         var g = api.MapGroup("/relances");
         g.MapGet("", (DateOnly? date, HttpContext http, ServiceRelance s, CancellationToken ct) => s.Dues(date, Utilisateur.Depuis(http), ct));
+        g.MapGet("/prochaine", (long? tiers, DateOnly? date, HttpContext http, ServiceRelance s, CancellationToken ct) =>
+            s.Prochaine(tiers, date, Utilisateur.Depuis(http), ct));
         g.MapGet("/regles", (ServiceRelance s, CancellationToken ct) => s.Regles(ct));
         g.MapPut("/regles/{nature}", (string nature, RegleRelance r, HttpContext http, ServiceRelance s, CancellationToken ct) =>
             s.EnregistrerRegle(nature, r, Utilisateur.Depuis(http), ct));

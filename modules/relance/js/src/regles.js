@@ -119,6 +119,28 @@ export function relanceDue(regle, piece, date, seuil = 0) {
   };
 }
 
+/**
+ * Première date après `date` où une relance de la pièce sera due, si rien n'est réglé ni relancé d'ici là, ou null (pièce
+ * arrêtée, soldée, sans échéance datée ou dernier niveau fait). Une facture part de sa première échéance datée non
+ * soldée ; dates essayées : chaque niveau, les deux prochaines répétitions du dernier et la fin de la suspension.
+ */
+export function prochaineRelance(regle, piece, date, seuil = 0) {
+  if (!regle || piece.arretee) return null;
+  const depart = piece.nature === NATURE_RELANCE.FACTURE
+    ? (piece.echeances ?? []).filter((e) => e.date != null && Dz(e.reste).gt(Dz(seuil))).map((e) => e.date).sort()[0]
+    : piece.depart;
+  if (!depart) return null;
+  const essais = regle.niveaux.map((n) => plus(depart, n.delai));
+  const depuis = [date, piece.derniere?.date, piece.suspendue_jusqu_au].filter(Boolean).sort().at(-1);
+  if (regle.repeter && regle.intervalle >= 1) {
+    const delai = Math.max(...regle.niveaux.map((n) => n.delai));
+    const k = Math.max(0, Math.floor((ecart(depart, depuis) - delai) / regle.intervalle));
+    essais.push(plus(depart, delai + (k + 1) * regle.intervalle), plus(depart, delai + (k + 2) * regle.intervalle));
+  }
+  if (piece.suspendue_jusqu_au) essais.push(plus(piece.suspendue_jusqu_au, 1));
+  return essais.filter((d) => d > date).sort().find((d) => relanceDue(regle, piece, d, seuil)) ?? null;
+}
+
 /** Relances dues des pièces à une date (règle propre de la pièce, sinon règle de sa nature : regles { DEVIS, FACTURE }). */
 export function relancesDues(regles, pieces, date, seuil = 0) {
   return pieces.map((p) => relanceDue(p.regle ?? regles?.[p.nature], p, date, seuil)).filter((r) => r !== null);

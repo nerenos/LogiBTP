@@ -111,6 +111,13 @@ public class ReglesRelanceTests
     }
 
     [Fact]
+    public void Prochaines_relances_identiques_au_js()
+    {
+        foreach (var c in Cas("prochaines"))
+            Assert.True(Date(c["attendu"]) == ReglesRelance.Prochaine(Regle(c["regle"]!), Piece(c["piece"]!), Date(c["date"])!.Value), c["nom"]!.GetValue<string>());
+    }
+
+    [Fact]
     public void Regroupements_identiques_au_js()
     {
         foreach (var c in Cas("groupes"))
