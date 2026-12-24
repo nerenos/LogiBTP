@@ -302,9 +302,6 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
   réception en excédent ; widget « Mes tâches » ; entête « Copie de », liste sans droit, erreur technique.
 
 Scénarios e2e (rejoués le 23/12/2026 : commercial, achats, stock, ordres, sous-traitance, terrain et `crm-notes`, 102 sur 103) :
-- [ ] `crm-notes`, « Salarié d'une agence » : un salarié créé par sa fiche sans le champ « Individu (annuaire) » n'a pas
-  d'individu (`sal_ind_id` vide) et n'est proposé ni comme Responsable ni comme Destinataire. À décider : créer
-  l'individu à l'enregistrement du salarié, ou faire choisir l'individu par le scénario.
 - [ ] `ordres-demandes`, « Nacelle » : fenêtre « Document modifié entre-temps » par-dessus la validation, vue une fois
   sur quatre passages (à reproduire).
 - [ ] Non joué : nettoyage des anciens dépôts (`E2E_NETTOYER_DEPOTS=1 npx playwright test e2e/nettoyage-depots.spec.ts`).

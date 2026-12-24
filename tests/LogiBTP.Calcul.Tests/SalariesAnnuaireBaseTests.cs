@@ -136,6 +136,30 @@ public sealed class SalariesAnnuaireBaseTests : IAsyncLifetime
         Assert.Equal((depot, _depot, "Avant", true), Assert.Single(await RattachementsAsync(_individu)));
     }
 
+    private Task<long?> TrouverAsync(string? naissance = null, string nom = "ZZRAT", bool actif = true) =>
+        SalariesAnnuaire.TrouverOuCreer(_sp, new Dictionary<string, object?> { ["nom"] = nom, ["prenom"] = "Essai", ["date_naissance"] = naissance, ["actif"] = actif }, default);
+
+    [Fact]
+    public async Task Salarie_sans_individu_retrouve_ou_cree()
+    {
+        if (Connexion is null) return;
+        // Homonyme hors de la structure (contact d'un client) : pas repris, un individu est créé.
+        var cree = await TrouverAsync("1990-05-04");
+        Assert.NotNull(cree);
+        Assert.NotEqual(_individu, cree);
+        Assert.Equal(new DateOnly(1990, 5, 4), await ScalaireAsync<DateOnly>("SELECT ind_date_naissance FROM individu WHERE ind_id = @i", ("i", cree)));
+        // De la structure, sans salarié : repris, casse indifférente ; naissance différente : une autre personne.
+        await RattacherAsync(_individu, _agence);
+        Assert.Equal(_individu, await TrouverAsync("1990-05-04", "zzrat"));
+        await ScalaireAsync<long>("UPDATE individu SET ind_date_naissance = DATE '1970-01-01' WHERE ind_id = @i RETURNING ind_id", ("i", _individu));
+        Assert.NotEqual(_individu, await TrouverAsync("1990-05-04"));
+        Assert.Equal(_individu, await TrouverAsync());
+        // Déjà lié à un salarié : jamais partagé.
+        await SalarieAsync("ZZRAT6", _individu, null);
+        Assert.NotEqual(_individu, await TrouverAsync());
+        Assert.Null(await TrouverAsync(actif: false));
+    }
+
     [Fact]
     public async Task Reprise_rattache_les_salaries_actifs_sans_rattachement_une_seule_fois()
     {

@@ -9,7 +9,7 @@
 | 1 | Profils métier par défaut : COMPTABLE, RH, CONDUCTEUR | cœur (`db`, serveur) | — | FAIT (24/12/2026) |
 | 2 | RH : contrôle RH avant le contrôle de saisie (congés, pointages) | `modules/pointage` | — | FAIT (24/12/2026) |
 | 3 | Destinataire d'une demande de validation : chaîne de repli | cœur (client, serveur) | 1 | FAIT (24/12/2026) |
-| 4 | Salarié sans individu : individu créé à l'enregistrement | cœur (serveur) | — | À FAIRE |
+| 4 | Salarié sans individu : individu créé à l'enregistrement | cœur (serveur) | — | FAIT (24/12/2026) |
 | 5 | Actions grisées avec leur motif, refus lisibles | cœur (client) | 1 | À FAIRE |
 
 **Fichiers partagés** : `client/personnalisation/fr.json` (lots 3, 5) ; `scripts/testeurs/preparer.mjs` (lots 1, 3).
