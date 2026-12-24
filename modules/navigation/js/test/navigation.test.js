@@ -77,6 +77,19 @@ describe('routeur', () => {
     expect(journal).toEqual(['ouvrir liste salaries', 'ouvrir fiche 12', 'fermer fiche 12', 'reprendre liste']);
   });
 
+  it('garde d\'accès : une autre page à la place de celle de la route, sur la même route', async () => {
+    journal.length = 0;
+    class PageReservee extends PageBase {}
+    const { h, emplacement } = historiqueSimule('/fiche/salarie/1');
+    const r = new Routeur({ routes, conteneur: conteneurSimule(), historique: h, emplacement, garde: ({ route }) => (route.nom === 'fiche' ? PageReservee : null) });
+    await r.demarrer();
+    expect(r.page).toBeInstanceOf(PageReservee);
+    expect(r.page.route.nom).toBe('fiche');
+    expect(journal).toEqual([]);
+    await r.aller('/liste');
+    expect(r.page).toBeInstanceOf(PageListe);
+  });
+
   it('garde : une fiche modifiée refuse la navigation', async () => {
     journal.length = 0;
     const { h, emplacement } = historiqueSimule('/fiche/salarie/1');

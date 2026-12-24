@@ -11,7 +11,8 @@ public class ExceptionMetier(int statut, string code, string message, object? de
     public object? Details { get; } = details;
 
     public static ExceptionMetier Introuvable(string quoi) => new(StatusCodes.Status404NotFound, "INTROUVABLE", $"{quoi} introuvable");
-    public static ExceptionMetier AccesRefuse(string action) => new(StatusCodes.Status403Forbidden, "ACCES_REFUSE", $"Droit {action} refusé");
+    /// <summary>Refus d'un droit (403 ACCES_REFUSE) ; `refus` dans les détails : l'interface en tire le motif métier (« refus.{action} » du dictionnaire).</summary>
+    public static ExceptionMetier AccesRefuse(string action) => new(StatusCodes.Status403Forbidden, "ACCES_REFUSE", $"Droit {action} refusé", new { refus = action });
 
     /// <summary>Refus du paramétrage (403 ACCES_REFUSE, droit PARAMETRER).</summary>
     public static ExceptionMetier ParametrageRefuse() => AccesRefuse(ActionsDroits.Parametrer);

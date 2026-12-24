@@ -9,7 +9,7 @@ vi.mock('@logibtp/socle/ui', async (original) => ({ ...await original(), confirm
 const { confirmer } = await import('@logibtp/socle/ui');
 const { api } = await import('../src/app/api.js');
 const { PageDocument } = await import('../src/app/pages/document.js');
-const { saisieDepuisAdresse } = await import('../src/app/crm/crm.js');
+const { saisieDepuisAdresse, appliquerDemande, quiRecoit } = await import('../src/app/crm/crm.js');
 const { urlDemandeValidation, proposerDemandeApresRefus } = await import('../src/app/documents/demande-validation.js');
 const { ERREUR_RECEPTION } = await import('../src/app/codes.js');
 
@@ -158,8 +158,8 @@ describe('note préremplie', () => {
     expect(saisieDepuisAdresse({ nature: NATURE_NOTE.TACHE }, ctx).responsable_id).toBe(7);
     expect(saisieDepuisAdresse({}, ctx)).toMatchObject({ nature: NATURE_NOTE.ACTION, responsable_id: null, objet: '', srv_id: null, echeance: null });
   });
-  it('service avec un responsable : la demande lui est confiée (T1223a, lot 8)', () => {
-    expect(saisie({ ent_srv_id: 4 })).toMatchObject({ tno_id: 5, srv_id: 4, responsable_id: 21 });
+  it('la pièce est donnée à la note, qui demande au serveur à qui l’adresser (T1223d, lot 1.3)', () => {
+    expect(requete().demande_document).toBe('12');
   });
   it('type inconnu ou retiré : sans type', () => {
     expect(saisieDepuisAdresse({ type: 'INCONNU' }, ctx).tno_id).toBeNull();
@@ -167,35 +167,32 @@ describe('note préremplie', () => {
   });
 });
 
-describe('pièce sans service : service du demandeur (T1223c, lot 10)', () => {
-  const services = [{ id: 1, responsable_id: 30 }, { id: 8, parent_id: 1, responsable_id: 7 }];
-  const logistique = { id: 8, libelle: 'Logistique', responsable_id: 21 };
-  const ctx = (mes, plus = {}) => ({ individu_id: 7, services: mes, tous_services: [{ id: 3, responsable_id: 40 }, ...mes], types: [], ...plus });
-  const saisie = (c, document = { ent_srv_id: null }, refs = services) => {
-    const { requete } = analyser(urlDemandeValidation({ document: { ...DOCUMENT, ...document }, type: TYPE, totalHt: '10' }));
-    return saisieDepuisAdresse(requete, c, refs);
-  };
-  const proposes = (...a) => { const s = saisie(...a); return [s.srv_id, s.responsable_id]; };
+describe('destinataires proposés par le serveur (T1223d, lot 1.3)', () => {
+  const saisie = () => ({ srv_id: 3, responsable_id: null, destinataires: [] });
+  const paul = { id: 21, libelle: 'Paul Roux' };
+  const lea = { id: 30, libelle: 'Léa Blanc' };
 
-  it('réception d’une magasinière : son service et le responsable de celui-ci', () => {
-    expect(proposes(ctx([logistique]))).toEqual([8, 21]);
+  it('responsable qui peut valider : la tâche lui est confiée, sans autre destinataire', () => {
+    const d = { srv_id: 8, responsable: paul, destinataires: [], en_cours: null };
+    expect(appliquerDemande(saisie(), d)).toEqual({ srv_id: 8, responsable_id: 21, destinataires: [] });
+    expect(quiRecoit(d)).toBe(texte('crm_btp.note.demande.responsable', { responsable: 'Paul Roux' }));
   });
-  it('plusieurs services : le premier par libellé', () => {
-    expect(proposes(ctx([logistique, { id: 9, libelle: 'Études', responsable_id: 22 }]))).toEqual([9, 22]);
+  it('responsable qui ne peut pas valider : les valideurs en plus, nommés', () => {
+    const d = { srv_id: 8, responsable: paul, destinataires: [lea], en_cours: null };
+    expect(appliquerDemande(saisie(), d)).toEqual({ srv_id: 8, responsable_id: 21, destinataires: [30] });
+    expect(quiRecoit(d)).toBe(texte('crm_btp.note.demande.responsable_et', { responsable: 'Paul Roux', noms: 'Léa Blanc' }));
   });
-  it('demandeur responsable de son service : responsable du service parent', () => {
-    expect(proposes(ctx([{ ...logistique, responsable_id: 7 }]))).toEqual([8, 30]);
+  it('aucun responsable : tous les valideurs, et la note est complète', () => {
+    const d = { srv_id: 8, responsable: null, destinataires: [paul, lea], en_cours: null };
+    const s = appliquerDemande(saisie(), d);
+    expect(s).toEqual({ srv_id: 8, responsable_id: null, destinataires: [21, 30] });
+    expect(quiRecoit(d)).toBe(texte('crm_btp.note.demande.valideurs', { noms: 'Paul Roux, Léa Blanc' }));
+    expect(controlerNote({ nature: NATURE_NOTE.TACHE, etat: 'A_FAIRE', objet: 'x', echeance: '2026-12-26T10:00:00Z', ...s })).toEqual([]);
   });
-  it('sans parent connu, ou parent au même responsable : à prendre par le service', () => {
-    const mien = ctx([{ ...logistique, responsable_id: 7 }]);
-    expect(proposes(mien, undefined, [])).toEqual([8, null]);
-    expect(proposes(mien, undefined, [{ id: 1, responsable_id: 7 }, services[1]])).toEqual([8, null]);
-  });
-  it('demandeur sans service : note à compléter', () => {
-    expect(proposes(ctx([]))).toEqual([null, null]);
-  });
-  it('pièce d’exécution : son service est gardé', () => {
-    expect(proposes(ctx([logistique]), { ent_srv_id: 3 })).toEqual([3, 40]);
+  it('personne ne peut valider : dit, service de la note gardé', () => {
+    const d = { srv_id: null, responsable: null, destinataires: [], en_cours: null };
+    expect(appliquerDemande(saisie(), d).srv_id).toBe(3);
+    expect(quiRecoit(d)).toBe(texte('crm_btp.note.demande.personne'));
   });
 });
 

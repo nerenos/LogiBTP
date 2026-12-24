@@ -40,6 +40,7 @@ public static class TypesDocument
     public const string TCommande = "T_COMMANDE";
     public const string TFactureAvt = "T_FACTURE_AVT";
     public const string EOe = "E_OE";
+    public const string EOf = "E_OF";
     public const string EPo = "E_PO";
     public const string EDap = "E_DAP";
     public const string ESav = "E_SAV";

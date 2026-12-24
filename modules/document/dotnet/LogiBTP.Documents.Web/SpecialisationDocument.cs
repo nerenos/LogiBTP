@@ -117,6 +117,13 @@ public class SpecialisationDocument<TDoc, TLigne, TComplet>
         Task.CompletedTask;
 
     /// <summary>
+    /// Après la création d'un document par transformation (une ou plusieurs sources), une fois écrit avec ses liens : le cœur
+    /// prévient ceux qui ont à le traiter. Par défaut : rien.
+    /// </summary>
+    public virtual Task ApresTransformationAsync(DocumentDbContext<TDoc, TLigne> db, long entId, TypeDocument type, Utilisateur u, CancellationToken ct) =>
+        Task.CompletedTask;
+
+    /// <summary>
     /// Avant la suppression d'un document, après le contrôle du droit et avant les contrôles d'écriture : le cœur peut la
     /// refuser en levant une <see cref="ExceptionMetier"/> (403 ou 409), sans suppression ni historique. Par défaut : rien.
     /// </summary>

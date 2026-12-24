@@ -1,5 +1,6 @@
 using System.Globalization;
 using LogiBTP.Domaine.Ressources;
+using LogiBTP.Socle;
 using LogiBTP.Socle.Web;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -24,11 +25,17 @@ public sealed record DemandeVerrouEquipe(Guid Jeton);
 /// Équipes du référentiel des ressources (db/204, db/205) : liste, compositions datées par leur début (plus récentes
 /// d'abord, par lots), verrou de modification (table verrou_fiche du module Fiche, type « equipe » : battement, expiration
 /// au bout de deux minutes), contrôle de version, création et modification. Règles : <see cref="ReglesEquipes"/>
-/// (↔ client/src/app/ressources/equipes.js). Droit : administrateur, ou responsable du service de l'équipe.
-/// Routes : <c>/api/ressources/equipes/*</c>.
+/// (↔ client/src/app/ressources/equipes.js). Droit : administrateur, profil qui a le nœud « equipes » (toutes les équipes),
+/// ou responsable du service de l'équipe. Routes : <c>/api/ressources/equipes/*</c>.
 /// </summary>
 public static class Equipes
 {
+    /// <summary>
+    /// Nœud de droits des équipes. À la racine de l'arbre : sous « ressources », les profils qui créent des ressources en
+    /// hériteraient, alors qu'il est refusé par défaut.
+    /// </summary>
+    public const string Noeud = "equipes";
+
     private const string TypeVerrou = "equipe";
     private const int ExpirationVerrou = 120;
 
@@ -55,18 +62,19 @@ public static class Equipes
         var g = api.MapGroup("/ressources/equipes");
         g.MapGet("/liste", async (LogiBtpContext db, CancellationToken ct) =>
             Results.Content(await db.Database.SqlQueryRaw<string>(SqlListe).FirstAsync(ct), "application/json"));
+        g.MapGet("/droits", async (HttpContext http, LogiBtpContext db, IDroits? droits, CancellationToken ct) => await DroitsAsync(db, Utilisateur.Depuis(http), droits, ct));
         g.MapGet("/{id:int}/composition", (int id, DateOnly? avant, int? nombre, LogiBtpContext db, CancellationToken ct) => CompositionAsync(db, id, avant, nombre ?? 10, ct));
-        g.MapPost("/{id:int}/verrou", (int id, DemandeVerrouEquipe d, HttpContext http, LogiBtpContext db, CancellationToken ct) => VerrouillerAsync(db, id, d.Jeton, Utilisateur.Depuis(http), ct));
+        g.MapPost("/{id:int}/verrou", (int id, DemandeVerrouEquipe d, HttpContext http, LogiBtpContext db, IDroits? droits, CancellationToken ct) => VerrouillerAsync(db, id, d.Jeton, Utilisateur.Depuis(http), droits, ct));
         g.MapDelete("/{id:int}/verrou", async (int id, Guid jeton, LogiBtpContext db, CancellationToken ct) =>
         {
             await db.Database.ExecuteSqlRawAsync("DELETE FROM verrou_fiche WHERE vef_type = @t AND vef_id = @id AND vef_jeton = @j",
                 [new NpgsqlParameter("t", TypeVerrou), new NpgsqlParameter("id", id.ToString(CultureInfo.InvariantCulture)), new NpgsqlParameter("j", jeton)], ct);
             return Results.NoContent();
         });
-        g.MapPost("", async (EquipeSaisie s, HttpContext http, LogiBtpContext db, CancellationToken ct) =>
-            await CompositionAsync(db, await EnregistrerAsync(db, null, s, Utilisateur.Depuis(http), ct), null, 10, ct));
-        g.MapPut("/{id:int}", async (int id, EquipeSaisie s, HttpContext http, LogiBtpContext db, CancellationToken ct) =>
-            await CompositionAsync(db, await EnregistrerAsync(db, id, s, Utilisateur.Depuis(http), ct), null, 10, ct));
+        g.MapPost("", async (EquipeSaisie s, HttpContext http, LogiBtpContext db, IDroits? droits, CancellationToken ct) =>
+            await CompositionAsync(db, await EnregistrerAsync(db, null, s, Utilisateur.Depuis(http), droits, ct), null, 10, ct));
+        g.MapPut("/{id:int}", async (int id, EquipeSaisie s, HttpContext http, LogiBtpContext db, IDroits? droits, CancellationToken ct) =>
+            await CompositionAsync(db, await EnregistrerAsync(db, id, s, Utilisateur.Depuis(http), droits, ct), null, 10, ct));
         return api;
     }
 
@@ -123,10 +131,10 @@ public static class Equipes
     /// Prise ou renouvellement (battement) du verrou de modification : pris s'il est libre, expiré, détenu par ce jeton ou
     /// par le même utilisateur ; renvoie aussi la version de l'équipe (la page la compare avec celle qu'elle affiche).
     /// </summary>
-    private static async Task<object> VerrouillerAsync(LogiBtpContext db, int id, Guid jeton, Utilisateur u, CancellationToken ct)
+    private static async Task<object> VerrouillerAsync(LogiBtpContext db, int id, Guid jeton, Utilisateur u, IDroits? droits, CancellationToken ct)
     {
         var e = await db.Database.SqlQueryRaw<EquipeLue>(SqlEquipe, new NpgsqlParameter("id", id)).FirstOrDefaultAsync(ct) ?? throw ExceptionMetier.Introuvable($"Équipe {id}");
-        await DroitAsync(db, u, e.SrvId is int s ? [s] : [], ct);
+        await DroitAsync(db, u, droits, ActionsDroits.Modifier, e.SrvId is int s ? [s] : [], ct);
         var cle = id.ToString(CultureInfo.InvariantCulture);
         var pris = await db.Database.ExecuteSqlRawAsync($"""
             INSERT INTO verrou_fiche (vef_type, vef_id, vef_utilisateur, vef_jeton, vef_depuis, vef_renouvele)
@@ -149,7 +157,7 @@ public static class Equipes
     /// droit ; modification : verrou détenu et version inchangée), puis équipe, compositions et lignes réécrites ; le verrou
     /// est libéré et la version augmentée.
     /// </summary>
-    public static async Task<int> EnregistrerAsync(LogiBtpContext db, int? id, EquipeSaisie s, Utilisateur u, CancellationToken ct)
+    public static async Task<int> EnregistrerAsync(LogiBtpContext db, int? id, EquipeSaisie s, Utilisateur u, IDroits? droits, CancellationToken ct)
     {
         var saisies = s.Periodes.Select(p => new PeriodeEquipe(p.Du, p.Membres.Select(m => new MembreEquipe(m.Type, m.Id.Trim(), m.Chef)).ToList())).ToList();
         var erreurs = ReglesEquipes.Controler(id, s.Code, s.Libelle, saisies);
@@ -161,7 +169,7 @@ public static class Equipes
             string? sSQL = SqlEquipe.Trim() + " FOR UPDATE";
             var lue = await db.Database.SqlQueryRaw<EquipeLue>(sSQL, new NpgsqlParameter("id", e0)).ToListAsync(ct);
             if (lue.Count == 0) throw ExceptionMetier.Introuvable($"Équipe {e0}");
-            await DroitAsync(db, u, new[] { s.SrvId, lue[0].SrvId }.OfType<int>().ToArray(), ct);
+            await DroitAsync(db, u, droits, ActionsDroits.Modifier, new[] { s.SrvId, lue[0].SrvId }.OfType<int>().ToArray(), ct);
             var verrou = await db.Database.SqlQueryRaw<bool>($"""
                 SELECT EXISTS (SELECT 1 FROM verrou_fiche WHERE vef_type = @t AND vef_id = @id AND vef_jeton = @j AND vef_renouvele >= now() - make_interval(secs => @ExpirationVerrou)) AS "Value"
                 """, new NpgsqlParameter("ExpirationVerrou", ExpirationVerrou),new NpgsqlParameter("t", TypeVerrou), new NpgsqlParameter("id", e0.ToString(CultureInfo.InvariantCulture)),
@@ -177,7 +185,7 @@ public static class Equipes
                 if (gardees.Count > 0 && saisies.Any(p => p.Du <= gardees.Max(g => g.Periode.Du))) throw ExceptionMetier.Invalide("EQU_ORDRE", Message("EQU_ORDRE"));
             }
         }
-        else await DroitAsync(db, u, s.SrvId is int sv ? [sv] : [], ct);
+        else await DroitAsync(db, u, droits, ActionsDroits.Creer, s.SrvId is int sv ? [sv] : [], ct);
         if (await db.Database.SqlQueryRaw<bool>("SELECT EXISTS (SELECT 1 FROM equipe WHERE upper(equ_code) = upper(@c) AND equ_id <> coalesce(@id, 0)) AS \"Value\"",
                 new NpgsqlParameter("c", s.Code.Trim()), SqlBtp.P("id", id, NpgsqlDbType.Integer)).FirstAsync(ct))
         {
@@ -245,10 +253,26 @@ public static class Equipes
         return equipe;
     }
 
-    /// <summary>Administrateur, ou responsable (par son compte) d'un des services de l'équipe.</summary>
-    private static async Task DroitAsync(LogiBtpContext db, Utilisateur u, int[] services, CancellationToken ct)
+    /// <summary>
+    /// Équipes que l'utilisateur peut écrire, pour griser l'écran avant la saisie : toutes (administrateur, nœud « equipes »),
+    /// ou celles des services dont il est responsable.
+    /// </summary>
+    private static async Task<object> DroitsAsync(LogiBtpContext db, Utilisateur u, IDroits? droits, CancellationToken ct) => new
     {
-        if (u.EstAdmin) return;
+        creer = await ToutesAsync(u, droits, ActionsDroits.Creer, ct),
+        modifier = await ToutesAsync(u, droits, ActionsDroits.Modifier, ct),
+        services = await db.Database.SqlQueryRaw<int>("""
+            SELECT s.srv_id AS "Value" FROM service s JOIN individu i ON i.ind_id = s.srv_responsable_id WHERE i.ind_utilisateur = @u ORDER BY s.srv_id
+            """, new NpgsqlParameter("u", u.Code)).ToListAsync(ct),
+    };
+
+    private static async Task<bool> ToutesAsync(Utilisateur u, IDroits? droits, string action, CancellationToken ct) =>
+        u.EstAdmin || (droits is not null && await droits.AutoriseAsync(u, Noeud, action, ct));
+
+    /// <summary>Administrateur, nœud « equipes », ou responsable (par son compte) d'un des services de l'équipe.</summary>
+    private static async Task DroitAsync(LogiBtpContext db, Utilisateur u, IDroits? droits, string action, int[] services, CancellationToken ct)
+    {
+        if (await ToutesAsync(u, droits, action, ct)) return;
         var responsable = await ComptesBtp.EstResponsableAsync(db, u.Code, services, ct);
         if (!responsable) throw ExceptionMetier.AccesRefuse("EQUIPE");
     }

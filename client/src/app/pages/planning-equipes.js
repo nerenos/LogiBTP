@@ -1,10 +1,10 @@
-import { texte, texteHtml, textesParCode, pluriel, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
+import { texte, texteHtml, textesParCode, pluriel, icone, iconeHtml, motifRefus } from '@logibtp/socle/dictionnaire';
 import { ajouterJours, aujourdhui } from '@logibtp/socle';
 import { PageBase } from '@logibtp/navigation';
 import { echapper, creerCombo, lirePreferences, ecrirePreferences, confirmer, formatHeure } from '@logibtp/socle/ui';
 import { api } from '../api.js';
 import { choisirRessources } from '../planning/ressources-tache.js';
-import { finsPeriodes, controlerEquipe, periodeA, MESSAGES_EQUIPES, TYPES_CHEF } from '../ressources/equipes.js';
+import { finsPeriodes, controlerEquipe, periodeA, peutModifierEquipe, peutCreerEquipe, servicesCreation, MESSAGES_EQUIPES, TYPES_CHEF } from '../ressources/equipes.js';
 
 // Planning (cœur) : équipes et compositions. Une composition est datée par son seul début et vaut jusqu'à la veille de la
 // suivante (ni trou ni chevauchement). Membres : salariés, intérimaires, matériels, sous-traitants et autres équipes
@@ -38,12 +38,15 @@ export class PageEquipes extends PageBase {
           <button type="button" class="bouton-icone" data-nouvelle title="${texteHtml('planning_btp.equipes.nouvelle')}" aria-label="${texteHtml('planning_btp.equipes.nouvelle')}">${iconeHtml('ajouter')}</button></div><div data-liste></div></aside>
         <section class="equipes-detail" data-detail><p class="aide">${texteHtml('planning_btp.equipes.choisir', { ajouter: icone('ajouter') })}</p></section></div></div>`;
     const c = this.conteneur;
-    [this.ressources, this.ref] = await Promise.all([api.planning.ressources({}).catch(() => []), api.planning.referentiels().catch(() => ({ services: [] }))]);
+    [this.droits, this.ressources, this.ref] = await Promise.all([api.ressources.droitsEquipes().catch(() => null), api.planning.ressources({}).catch(() => []), api.planning.referentiels().catch(() => ({ services: [] }))]);
     this.libelles = new Map(this.ressources.map((r) => [`${r.type}:${r.id}`, r.libelle]));
     c.querySelector('[data-inactives]').checked = Boolean(lirePreferences().equipesInactives);
     c.querySelector('[data-filtre]').addEventListener('input', () => this.#rendreListe());
     c.querySelector('[data-inactives]').addEventListener('change', (e) => { ecrirePreferences({ equipesInactives: e.target.checked }); this.#rendreListe(); });
-    c.querySelector('[data-nouvelle]').addEventListener('click', () => this.#choisir(null));
+    const nouvelle = c.querySelector('[data-nouvelle]');
+    nouvelle.addEventListener('click', () => this.#choisir(null));
+    // Grisée avant la saisie, avec son motif (T1223d, S13-1) ; le serveur reste seul juge.
+    if (!peutCreerEquipe(this.droits)) { nouvelle.disabled = true; nouvelle.title = motifRefus('EQUIPE'); }
     this.liberation = () => this.#liberer();
     window.addEventListener('pagehide', this.liberation);
     await this.#chargerListe();
@@ -87,7 +90,7 @@ export class PageEquipes extends PageBase {
       this.mode = 'consultation';
     } else {
       this.id = null;
-      this.equipe = { id: null, code: '', libelle: '', srv_id: null, actif: true, commentaire: '', version: null };
+      this.equipe = { id: null, code: '', libelle: '', srv_id: servicesCreation(this.droits)?.[0] ?? null, actif: true, commentaire: '', version: null };
       this.periodes = [{ du: aujourdhui(), commentaire: '', membres: [] }];
       this.plusAnciennes = false;
       this.depuis = null;
@@ -237,6 +240,17 @@ export class PageEquipes extends PageBase {
       }).join('') || `<p class="aide">${texteHtml('planning_btp.equipes.aucune_composition', { ajouter: icone('ajouter') })}</p>`}</div>
       ${this.plusAnciennes ? `<p><button type="button" data-historique title="${texteHtml('planning_btp.equipes.plus_anciennes')}">${iconeHtml('planning_btp_historique')} ${texteHtml('planning_btp.equipes.precedentes', { nombre: LOT })}</button></p>` : ''}`;
     this.#brancher(zone);
+    if (!this.#modifiable()) this.#griser(zone);
+  }
+
+  /** L'équipe affichée peut-elle être modifiée par ce compte (nouvelle : créée) ? */
+  #modifiable() { return this.equipe.id ? peutModifierEquipe(this.droits, this.equipe) : peutCreerEquipe(this.droits); }
+
+  /** Équipe d'un autre service : champs et boutons grisés avec leur motif, l'historique reste ouvert. */
+  #griser(zone) {
+    const motif = motifRefus('EQUIPE');
+    zone.querySelectorAll('input, textarea, button:not([data-historique])').forEach((x) => { x.disabled = true; x.title = motif; });
+    zone.querySelector('[data-entete-equipe]').insertAdjacentHTML('afterend', `<p class="aide">${iconeHtml('info')} ${echapper(motif)}</p>`);
   }
 
   /** Titre, mode (consultation / modification) et boutons : redessinés seuls au passage en modification (la saisie en cours reste). */
@@ -262,7 +276,9 @@ export class PageEquipes extends PageBase {
     zone.addEventListener('input', (ev) => {
       if (this.mode !== 'modification' && !ev.target.classList.contains('combo')) this.#entrer();
     });
-    const service = creerCombo({ options: (this.ref.services ?? []).map((s) => ({ valeur: s.id, libelle: s.parent_id ? `${icone('sous_niveau')} ${s.libelle}` : s.libelle })), valeur: e.srv_id ?? '', vide: true, titre: texte('planning_btp.equipes.service') });
+    // Création par un responsable de service : ses services seulement.
+    const permis = e.id ? null : servicesCreation(this.droits);
+    const service = creerCombo({ options: (this.ref.services ?? []).filter((s) => !permis || permis.includes(s.id)).map((s) => ({ valeur: s.id, libelle: s.parent_id ? `${icone('sous_niveau')} ${s.libelle}` : s.libelle })), valeur: e.srv_id ?? '', vide: !permis, titre: texte('planning_btp.equipes.service') });
     v('[data-service]').append(service);
     service.addEventListener('change', () => this.#modifier(() => { e.srv_id = service.valeurCombo === '' ? null : Number(service.valeurCombo); }));
     const champ = (sel, f) => v(sel).addEventListener('change', (ev) => this.#modifier(() => f(ev.target)));

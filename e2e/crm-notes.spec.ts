@@ -306,6 +306,8 @@ test.describe('CRM : demande de validation d’une réception', { tag: TAG_API }
     // Responsable : seulement si le service en a un (la démonstration de base n'en désigne pas).
     const services = (await (await salarieePage.request.get('/api/services')).json()) as { libelle: string; responsable_id: number | null }[];
     if (services.find((x) => x.libelle === salariee.service)?.responsable_id) await expect(comboNote(fenetre, 'Responsable')).not.toHaveValue('');
+    // La note dit qui recevra la demande, même sans responsable désigné (T1223d, plan 1, lot 3).
+    await expect(fenetre.locator('[data-demande]')).not.toBeEmpty();
     await fenetre.close();
   });
 });

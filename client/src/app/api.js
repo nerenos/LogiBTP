@@ -558,6 +558,7 @@ export const api = {
   },
   // Référentiel des ressources (db/195) : habilitations, missions d'intérim, motifs, natures MO, équipes.
   ressources: {
+    droitsEquipes: () => appel('GET', '/ressources/equipes/droits'),
     typesHabilitation: () => appel('GET', '/ressources/types-habilitation'),
     enregistrerTypesHabilitation: (l) => appel('PUT', '/ressources/types-habilitation', l),
     habilitations: (element, id) => appel('GET', `/ressources/habilitations/${element}/${id}`),
@@ -887,6 +888,7 @@ export const api = {
   enregistrerSeuilsSolde: (seuils) => appel('PUT', '/parametres-documents/seuils-solde', seuils),
   historique: (id) => appel('GET', `/documents/${id}/historique`),
   // Origine des lignes de l'historique (agents IA, plans/mcp.md lot 11 ; Btp/OriginesHistoriqueBtp.cs).
+  demandeValidation: (id) => appel('GET', `/documents/${id}/demande-validation`),
   originesHistorique: (id) => appel('GET', `/documents/${id}/origines`),
   // Version enregistrée d'un document (instantané de l'état avant une action) : écran de restauration.
   versionDocument: (hisId) => appel('GET', `/historique/${hisId}`),

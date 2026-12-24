@@ -549,9 +549,9 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     }
 
     /// <summary>
-    /// Montant de validation dépassé (module Droits, D12) : demande de validation = tâche du CRM (module actif) à prendre
-    /// par le service du document, sinon du type, sinon le premier service administratif ; rattachée au document.
-    /// Une tâche impossible à créer est journalisée sans changer le refus.
+    /// Montant de validation dépassé (module Droits, D12) : demande de validation = tâche du CRM (module actif) du service
+    /// du document, sinon du type, sinon du premier service administratif, adressée par la chaîne de
+    /// <see cref="DemandesValidationBtp"/> ; rattachée au document. Une tâche impossible à créer est journalisée sans changer le refus.
     /// </summary>
     public override async Task MontantDepasseAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentCompletBtp document, TypeDocument type,
         Utilisateur u, DepassementValidation depassement, CancellationToken ct)
@@ -569,9 +569,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
             var message = depassement.Motif == "PIECE"
                 ? $"<p>{System.Net.WebUtility.HtmlEncode(u.Code)} ne peut valider que {depassement.Limite.Piece:0.00} € HT par pièce.</p>"
                 : $"<p>Cumul validé par {System.Net.WebUtility.HtmlEncode(u.Code)} pour ce tiers sur {depassement.Limite.Jours} jours : {depassement.Cumul + depassement.Montant:0.00} € HT pour une limite de {depassement.Limite.Cumul:0.00} €.</p>";
-            var tno = await db.Database.SqlQuery<int?>($"SELECT tno_id AS \"Value\" FROM crm_type_note WHERE tno_code = {TypesNote.Validation} AND tno_actif").FirstOrDefaultAsync(ct);
-            await services.GetRequiredService<LogiBTP.Crm.Web.ServiceCrm>().Enregistrer(null, new LogiBTP.Crm.Web.NoteSaisie(LogiBTP.Crm.NatureNote.Tache, LogiBTP.Crm.EtatNote.AFaire, tno, srv, objet, message,
-                null, DateTimeOffset.UtcNow.AddDays(2), null, false, false, false, [new LogiBTP.Crm.Web.LienSaisi("document", (d.EntGroupeId ?? d.EntId).ToString(), true)], null), u, ct);
+            await DemandesValidationBtp.CreerAsync(db, services, type, d.EntGroupeId ?? d.EntId, srv, objet, message, u, ct);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
@@ -630,6 +628,12 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
 
     private static ServiceNotification? Notifications => Http?.HttpContext?.RequestServices.GetService<ServiceNotification>();
 
+
+    /// <summary>Ordre créé par une transformation et à valider par un autre : demande de validation (campagne T1223d, plan 1, lot 3).</summary>
+    public override async Task ApresTransformationAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, TypeDocument type, Utilisateur u, CancellationToken ct)
+    {
+        if (Http?.HttpContext?.RequestServices is { } services) await DemandesValidationBtp.ApresTransformationAsync(db, services, entId, type, u, ct);
+    }
 
     public override async Task ApresSuppressionAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp document, Utilisateur u, CancellationToken ct)
     {

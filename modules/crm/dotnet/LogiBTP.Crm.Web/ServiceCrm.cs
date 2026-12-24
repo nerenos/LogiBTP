@@ -191,7 +191,9 @@ public partial class ServiceCrm(CrmDbContext db, SpecialisationCrm specialisatio
         var services = c.Services.ToList();
         q = (f.Vue ?? "toutes") switch
         {
-            "mes" => q.Where(n => n.NotResponsableId == ind && !clos.Contains(n.NotEtat)),
+            // Une tâche sans responsable est aussi à ceux à qui elle est adressée.
+            "mes" => q.Where(n => !clos.Contains(n.NotEtat) && (n.NotResponsableId == ind
+                || (n.NotResponsableId == null && n.NotNature == NatureNote.Tache && db.Destinataires.Any(d => d.NdeNotId == n.NotId && d.NdeIndId == ind)))),
             "a_prendre" => q.Where(n => n.NotResponsableId == null && n.NotSrvId != null && services.Contains(n.NotSrvId.Value) && !clos.Contains(n.NotEtat)),
             "creees" => q.Where(n => n.NotCreePar == u.Code),
             "recues" => q.Where(n => db.Destinataires.Any(d => d.NdeNotId == n.NotId && d.NdeIndId == ind)),

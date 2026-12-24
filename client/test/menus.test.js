@@ -31,6 +31,21 @@ describe('menus et droits du profil', () => {
     expect(codes).not.toContain('stock');
     expect(codes).toContain('parametres');
   });
+  it('Compta et Rentabilité grisées avec leur motif quand le profil a le nœud voisin (T1223d, S16-1, S16-3)', () => {
+    const saisie = { ...mobile, acces: (n) => !['comptabilite', 'rentabilite'].includes(n) };
+    const compta = menus(saisie).find((m) => m.code === 'comptabilite').elements();
+    expect(compta).toHaveLength(1);
+    expect(compta[0]).toMatchObject({ desactive: true, info: expect.stringContaining('« Comptabilité »') });
+    const affaires = menus(saisie).find((m) => m.code === 'affaires').elements();
+    expect(affaires.find((e) => e.code === 'rentabilite')).toMatchObject({ desactive: true, info: expect.stringContaining('« Rentabilité »') });
+    expect(affaires.map((e) => e.code)).not.toContain('rentabilite-facturation');
+    expect(catalogueRaccourcis(saisie).map((e) => e.code)).not.toContain('rentabilite');
+    // Sans le nœud voisin : rien ; module désactivé : rien.
+    expect(menus(mobile).map((m) => m.code)).not.toContain('comptabilite');
+    const sansModule = { ...saisie, moduleActif: (c) => c !== 'rentabilite' };
+    expect(menus(sansModule).find((m) => m.code === 'affaires').elements().map((e) => e.code)).not.toContain('rentabilite');
+    expect(menus({ ...saisie, acces: () => true }).find((m) => m.code === 'comptabilite').elements().length).toBeGreaterThan(3);
+  });
   it("raccourcis et widgets de l'accueil filtrés par les droits", () => {
     const raccourcis = catalogueRaccourcis(mobile).map((e) => e.code);
     expect(raccourcis).toContain('pointage-saisie');

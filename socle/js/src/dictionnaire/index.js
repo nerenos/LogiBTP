@@ -135,15 +135,22 @@ export const existe = (cle) => valeurBrute(etat.libelles, cle) !== undefined;
 /**
  * Message d'une erreur par son code (lot P2) : « erreurs.<CODE> » du dictionnaire s'il existe, interpolé par les valeurs
  * (les détails objet de l'erreur), sinon le message fourni (title du serveur, message du moteur) : aucune perte.
+ * Droit refusé (détails `{ refus }` : action ou nœud du module Droits) : motif métier « refus.<action ou nœud> ».
  */
 export function messageErreur(code, message, valeurs) {
   const brut = code ? valeurBrute(etat.libelles, `erreurs.${code}`) : undefined;
-  if (typeof brut !== 'string') return message;
+  if (typeof brut !== 'string') return motifRefus(valeurs?.refus) ?? message;
   const v = valeurs && typeof valeurs === 'object' && !Array.isArray(valeurs) ? valeurs : {};
   // Une variable que l'erreur ne fournit pas : le message reçu, plus juste qu'un texte à trou.
   const texte = developper(etat.libelles, brut);
   if (variablesDe(texte).some((n) => v[n] === undefined || v[n] === null)) return message;
   return interpoler(texte, v);
+}
+
+/** Motif métier d'un droit refusé (action ou nœud du module Droits, sa racine) : « refus.<clé> » du dictionnaire, null sans texte. */
+export function motifRefus(refus) {
+  const cle = `refus.${String(refus ?? '').split('/')[0]}`;
+  return refus && existe(cle) ? texte(cle) : null;
 }
 
 /** Langue des formats (dates, nombres) : _meta.langue du dictionnaire, « fr-FR » par défaut. */

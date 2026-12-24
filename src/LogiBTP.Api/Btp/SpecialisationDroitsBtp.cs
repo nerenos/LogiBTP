@@ -52,6 +52,8 @@ public sealed class SpecialisationDroitsBtp : SpecialisationDroits
             new("ged", "GED", Simple, Icone: "🗄"),
             new("editions", "Éditions", Simple, Icone: "🖨"),
             new("ressources", "Ressources", Simple, Icone: "🧰", Aide: "Habilitations, équipes, missions d'intérim, services"),
+            new(Equipes.Noeud, "Équipes (toutes)", [ActionsDroits.Consulter, ActionsDroits.Modifier, ActionsDroits.Creer], Icone: "👷",
+                Aide: "Refusé par défaut : composer les équipes de tous les services ; sans lui, chaque responsable de service compose celles de son service"),
             new("calendriers", "Calendriers", Simple, Icone: "📅"),
             new("crm", "CRM", [.. Simple, ActionsDroits.Superviser, ActionsDroits.Rgpd], Icone: "💬",
                 Aide: "Superviser : voir les notes de tous ; RGPD : lever le masquage des notes privées"),

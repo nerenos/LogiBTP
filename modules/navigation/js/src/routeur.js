@@ -157,7 +157,7 @@ export class PageBase {
  * window.location, stockage : window.sessionStorage (remplaçables pour les tests).
  */
 export class Routeur {
-  constructor({ routes, conteneur, app = null, historique = globalThis.history, emplacement = globalThis.location, stockage = globalThis.sessionStorage, surPage = null, maxConservees = 3 }) {
+  constructor({ routes, conteneur, app = null, historique = globalThis.history, emplacement = globalThis.location, stockage = globalThis.sessionStorage, surPage = null, maxConservees = 3, garde = null }) {
     this.routes = routes;
     this.conteneur = conteneur;
     this.app = app;
@@ -165,6 +165,8 @@ export class Routeur {
     this.emplacement = emplacement;
     this.stockage = stockage;
     this.surPage = surPage;
+    // garde(cible) → classe de page à ouvrir à la place de celle de la route (accès refusé), ou null.
+    this.garde = garde;
     this.maxConservees = maxConservees;
     this.page = null;
     this.cle = null;
@@ -311,7 +313,7 @@ export class Routeur {
       const element = this.conteneur.ownerDocument.createElement('div');
       element.className = `page page-${cible.route.nom}`;
       this.conteneur.append(element);
-      const Page = cible.route.page;
+      const Page = this.garde?.(cible) ?? cible.route.page;
       // Entrée d'historique déjà affichée (rechargement, précédent / suivant) : onglet et défilement retrouvés.
       const memo = this.historique.state?.affichage;
       const affichage = memo?.url === cible.url ? memo : null;

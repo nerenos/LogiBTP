@@ -7,7 +7,7 @@ Référence lue à la demande (hors contexte par défaut). Les règles que le co
 - Utilisé par : le client seul (`client/src/app/application.js`, `navigation/menus.js`, toutes les pages de `client/src/app/pages/`). Aucun autre module ne l'importe.
 
 ## Structure
-- `js/src/routeur.js` : `Routeur`, `PageBase`, `correspondre` / `construire` / `analyser` (chemins `/fiche/:type/:id`, `:x?` facultatif).
+- `js/src/routeur.js` : `Routeur`, `PageBase`, `correspondre` / `construire` / `analyser` (chemins `/fiche/:type/:id`, `:x?` facultatif) ; option `garde(cible)` du routeur : classe de page à ouvrir à la place (accès refusé), ou null.
 - `js/src/fenetres.js` : `GestionFenetres` (BroadcastChannel `CANAL` = `logibtp-fenetres`, battement 5 s, expiration 20 s), `sessionAProposer`, `optionsFenetre`, `nouvelId`, clés `CLE_SESSION` / `CLE_PRECEDENTE` (localStorage).
 - `js/src/preferences.js` : `Preferences(cle, defauts, stockage)` (`get` / `set` / `reinitialiser`, localStorage), `deplacer(liste, depuis, vers)`, `inserer(liste, x, position)`.
 - `js/src/menus.js` : règles du bandeau sans interface : `LARGEUR_TELEPHONE` (700) / `MEDIA_TELEPHONE`, `menusAffiches(menus, simplifie, complet)`, `basculeProposee(simplifie)`.

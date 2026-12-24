@@ -54,7 +54,15 @@ public sealed class SpecialisationFicheBtp(AccesPortee scopes) : SpecialisationF
             await ElementsBibliotheque.AvantEcriture(scope.ServiceProvider, id, aEcrire, valeurs, proprietes, u, ct);
             return;
         }
-        if (type == TypesFiche.Salarie) await SalariesAnnuaire.Synchroniser(scope.ServiceProvider, valeurs, ct);
+        if (type == TypesFiche.Salarie)
+        {
+            if (ValidationFiche.Nombre(valeurs.GetValueOrDefault("ind_id")) is null && await SalariesAnnuaire.TrouverOuCreer(scope.ServiceProvider, valeurs, ct) is long individu)
+            {
+                aEcrire["ind_id"] = individu.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                valeurs = new Dictionary<string, object?>(valeurs) { ["ind_id"] = individu };
+            }
+            await SalariesAnnuaire.Synchroniser(scope.ServiceProvider, valeurs, ct);
+        }
         // Matériel (db/252) : l'auteur d'un changement de disponibilité ou de condition est tracé dans materiel_etat.
         if (type == TypesFiche.Materiel && (creation || aEcrire.ContainsKey("etat") || aEcrire.ContainsKey("condition"))) aEcrire["etat_par"] = u.Code;
         // Conducteur de travaux, chargé d'affaires, chef d'équipe d'un chantier, responsable et métreur d'un projet (lot 6) :

@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   resoudre, resoudrePluriel, fusionner, cles, variablesDe,
   initialiserDictionnaire, chargerDictionnaire, texte, pluriel, texteHtml, existe, langue, icone, iconeHtml, image, clesManquantes,
-  messageErreur, textesParCode, pairesParCode,
+  messageErreur, motifRefus, textesParCode, pairesParCode,
 } from '../src/dictionnaire/index.js';
 import { ErreurApi } from '../src/api.js';
 
@@ -53,6 +53,15 @@ describe('dictionnaire courant', () => {
     texte('z.absente');
     expect(surManquante).toHaveBeenCalledTimes(1);
     expect(clesManquantes()).toEqual(['z.absente']);
+  });
+
+  it('droit refusé : motif métier de l\'action ou de la racine du nœud, sinon le message du serveur', () => {
+    initialiserDictionnaire({ libelles: { refus: { VALIDER_CONGES: 'Réservé aux RH', rentabilite: 'Réservé : Rentabilité' } } });
+    expect(new ErreurApi(403, 'ACCES_REFUSE', 'Droit VALIDER_CONGES refusé', { refus: 'VALIDER_CONGES' }).message).toBe('Réservé aux RH');
+    expect(motifRefus('rentabilite/facturation')).toBe('Réservé : Rentabilité');
+    expect(new ErreurApi(403, 'ACCES_REFUSE', 'Droit X refusé', { refus: 'X' }).message).toBe('Droit X refusé');
+    expect(new ErreurApi(403, 'ACCES_REFUSE', 'Purge réservée').message).toBe('Purge réservée');
+    expect(motifRefus(null)).toBeNull();
   });
 
   it('message d\'erreur par code (lot P2) : dictionnaire, sinon message fourni', () => {

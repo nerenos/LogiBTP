@@ -51,6 +51,7 @@ public class TransformationService<TDoc, TLigne, TComplet>(
             cibleId = await TransformerDans(sourceId, dem, u, ct);
         }
         await tx.CommitAsync(ct);
+        await specialisation.ApresTransformationAsync(db, cibleId, await documents.Type(dem.CibleTydId, ct), u, ct);
         return await documents.Charger(cibleId, ct);
     }
 
@@ -406,6 +407,7 @@ public class TransformationService<TDoc, TLigne, TComplet>(
         }, u, ct, _ => Fusionner(contenus));
         foreach (var p in preparations) await EcrireLiens(p, cible.Document.Document.EntId, cible.Document.Lignes, ct);
         await tx.CommitAsync(ct);
+        await specialisation.ApresTransformationAsync(db, cible.Document.Document.EntId, typeCible, u, ct);
         return await documents.Charger(cible.Document.Document.EntId, ct);
     }
 

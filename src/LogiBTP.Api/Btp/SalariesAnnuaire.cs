@@ -9,7 +9,7 @@ namespace LogiBTP.Api.Btp;
 /// Lien entre les salariés du cœur (salarie.sal_ind_id) et l'annuaire. Fiche individu : résumé du salarié lié
 /// (champ géré « salarie »). Salarié enregistré : l'individu reprend l'identité (nom, prénom, naissance, actif), le
 /// rôle salarié ou intérimaire et son rattachement à l'agence, à défaut à la société de base (fonction = poste, service,
-/// date d'entrée). Règle côté serveur seulement ; reprise des salariés déjà enregistrés : db/1.10.
+/// date d'entrée) ; salarié actif sans individu : le sien est retrouvé dans la structure, sinon créé (T1223d). Règle côté serveur seulement ; reprise des salariés déjà enregistrés : db/1.10.
 /// </summary>
 public static class SalariesAnnuaire
 {
@@ -43,6 +43,33 @@ public static class SalariesAnnuaire
     }, ct);
 
     private static string? Texte(object? v) => v?.ToString() is { Length: > 0 } s ? s : null;
+
+    /// <summary>
+    /// Individu d'un salarié actif enregistré sans « Individu (annuaire) » (campagne T1223d, plan 1, lot 4) : l'homonyme de
+    /// notre structure lié à aucun salarié, si sa naissance ne le contredit pas, sinon un individu créé. Sans lui, le salarié
+    /// ne serait ni responsable ni destinataire d'une note. Null : salarié sorti ou sans nom.
+    /// </summary>
+    public static Task<long?> TrouverOuCreer(IServiceProvider sp, IReadOnlyDictionary<string, object?> v, CancellationToken ct) => Executer<long?>(sp, async cnx =>
+    {
+        var nom = Texte(v.GetValueOrDefault("nom"))?.Trim();
+        if (string.IsNullOrEmpty(nom) || v.GetValueOrDefault("actif") is false) return null;
+        var naissance = Texte(v.GetValueOrDefault("date_naissance"));
+        await using var cmd = Commande(cnx, """
+            WITH connu AS (
+                SELECT i.ind_id FROM individu i
+                WHERE lower(trim(i.ind_nom)) = lower(@nom) AND lower(trim(coalesce(i.ind_prenom, ''))) = lower(@prenom)
+                  AND (i.ind_date_naissance IS NULL OR CAST(@naissance AS date) IS NULL OR i.ind_date_naissance = CAST(@naissance AS date))
+                  AND NOT EXISTS (SELECT 1 FROM salarie s WHERE s.sal_ind_id = i.ind_id)
+                  AND EXISTS (SELECT 1 FROM rattachement r JOIN v_agences_societe a ON a.per_id = r.rat_per_id WHERE r.rat_ind_id = i.ind_id)
+                ORDER BY i.ind_date_naissance IS NOT DISTINCT FROM CAST(@naissance AS date) DESC, i.ind_actif DESC, i.ind_id LIMIT 1),
+            cree AS (
+                INSERT INTO individu (ind_nom, ind_prenom, ind_date_naissance)
+                SELECT @nom, nullif(@prenom, ''), CAST(@naissance AS date) WHERE NOT EXISTS (SELECT 1 FROM connu)
+                RETURNING ind_id)
+            SELECT ind_id FROM connu UNION ALL SELECT ind_id FROM cree
+            """, ("nom", nom), ("prenom", Texte(v.GetValueOrDefault("prenom"))?.Trim() ?? ""), ("naissance", naissance?[..10]));
+        return (long?)await cmd.ExecuteScalarAsync(ct);
+    }, ct);
 
     /// <summary>Individu du salarié mis à jour avec les valeurs de la fiche salarié (ligne complète après modification).</summary>
     public static Task Synchroniser(IServiceProvider sp, IReadOnlyDictionary<string, object?> v, CancellationToken ct) => Executer(sp, async cnx =>

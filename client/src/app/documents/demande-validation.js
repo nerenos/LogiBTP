@@ -4,7 +4,6 @@ import { confirmer, formatNombre } from '@logibtp/socle/ui';
 import { construire } from '@logibtp/navigation';
 import { NATURE_NOTE, LONGUEUR_OBJET } from '@logibtp/crm';
 import { ERREUR_RECEPTION, MODULE_FACULTATIF, TYPE_NOTE } from '../codes.js';
-import { RESPONSABLE_DU_SERVICE } from '../crm/crm.js';
 
 // « Demander la validation » (plan usage-t1222a, lot 12) : sans le droit VALIDER sur le type de la pièce, une tâche du
 // CRM préremplie, à prendre par un service, remplace « Valider » (ou « Approuver », même route et même droit).
@@ -43,9 +42,8 @@ export function etatValidation(app, { definition, document, modifiable }) {
 
 /**
  * Adresse de la note préremplie, rattachée au groupe d'indices de la pièce ; rien n'est créé avant « Enregistrer ». Type
- * de note VALIDATION (terminée à la validation de la pièce) ; confiée au responsable du service de la pièce s'il en a
- * un, sinon à prendre par le service (campagne T1223a, lot 8). Pièce sans service : service et responsable du
- * demandeur, résolus à l'ouverture de la note (campagne T1223c, lot 10).
+ * de note VALIDATION (terminée à la validation de la pièce) ; service, responsable et destinataires sont donnés par le serveur à
+ * l'ouverture de la note (`demande_document` ; campagne T1223d, plan 1, lot 3).
  */
 export function urlDemandeValidation({ document: d, type, totalHt }, maintenant = new Date()) {
   const echeance = new Date(maintenant);
@@ -57,6 +55,6 @@ export function urlDemandeValidation({ document: d, type, totalHt }, maintenant 
   return construire('/crm/note/nouveau', {}, {
     nature: NATURE_NOTE.TACHE, type_element: 'document', id_element: d.ent_groupe_id ?? d.ent_id,
     objet: objet.slice(0, LONGUEUR_OBJET), srv: d.ent_srv_id, echeance: echeance.toISOString(), a_prendre: 1,
-    type: TYPE_NOTE.VALIDATION, responsable: RESPONSABLE_DU_SERVICE,
+    type: TYPE_NOTE.VALIDATION, demande_document: d.ent_id,
   });
 }

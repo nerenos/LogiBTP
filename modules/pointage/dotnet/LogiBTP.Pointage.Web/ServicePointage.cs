@@ -386,11 +386,16 @@ public sealed class ServicePointage(PointageDbContext db, SpecialisationPointage
         });
     }
 
+    /// <summary>
+    /// Salarié dont l'utilisateur peut saisir les pointages, les repas et les congés : administrateur, portée de son droit de
+    /// saisie, ou RH (toute la société). Un agent IA n'hérite pas de la qualité de RH : la portée de sa délégation suffit.
+    /// </summary>
     internal async Task<SalariePointage> SalarieAsync(int salarie, Utilisateur u, CancellationToken ct)
     {
         var s = (await specialisation.SalariesAsync(db, new FiltreSalaries(null, null, [salarie]), ct)).FirstOrDefault()
             ?? throw ExceptionMetier.Introuvable($"Salarié {salarie}");
-        if (!u.EstAdmin && !await specialisation.PeutSaisirAsync(db, u, salarie, ct)) throw ExceptionMetier.AccesRefuse("POINTER");
+        if (!u.EstAdmin && !await specialisation.PeutSaisirAsync(db, u, salarie, ct) && !(u.Agent is null && await specialisation.EstRhAsync(db, u, ct)))
+            throw ExceptionMetier.AccesRefuse("POINTER");
         return s;
     }
 

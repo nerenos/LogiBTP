@@ -81,3 +81,16 @@ export function controlerEquipe({ id = null, code, libelle, periodes }) {
 
 /** Composition qui couvre une date (compositions datées : `au` renseigné), null sinon. */
 export const periodeA = (periodes, date) => periodes.find((p) => p.du <= date && (!p.au || p.au >= date)) ?? null;
+
+// ---------------------------------------------------------------- droits (GET /api/ressources/equipes/droits)
+// { creer, modifier, services } : toutes les équipes, ou celles des services dont on est responsable ; null (droits non
+// lus) : rien de grisé, le serveur reste seul juge.
+
+/** Modification d'une équipe : toutes, ou celles de ses services. */
+export const peutModifierEquipe = (droits, equipe) => !droits || droits.modifier || (equipe.srv_id != null && droits.services.includes(equipe.srv_id));
+
+/** Création d'une équipe : partout, ou dans ses services. */
+export const peutCreerEquipe = (droits) => !droits || droits.creer || droits.services.length > 0;
+
+/** Services d'une nouvelle équipe : null (tous), ou les siens. */
+export const servicesCreation = (droits) => (!droits || droits.creer ? null : droits.services);

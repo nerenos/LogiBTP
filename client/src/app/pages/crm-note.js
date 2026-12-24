@@ -6,7 +6,7 @@ import { ExplorateurGed } from '@logibtp/ged/ui';
 import { NATURES_NOTE, ETATS_NOTE, controlerNote, MESSAGES_NOTE, LONGUEUR_OBJET, TYPES_RAPPEL, controlerRappel, MESSAGES_RAPPEL, NATURE_NOTE } from '@logibtp/crm';
 import { api } from '../api.js';
 import { choisirRattachement } from '../structure/selection.js';
-import { contexteCrm, individusCrm, saisieDepuisAdresse, saisieDeNote, versChampDate, depuisChampDate, zoneRiche, lienElement, pastilleEtat, iconeNature, libelleEtat, pastilleRappel, libelleRappel, RESPONSABLE_DU_SERVICE } from '../crm/crm.js';
+import { contexteCrm, individusCrm, saisieDepuisAdresse, saisieDeNote, versChampDate, depuisChampDate, zoneRiche, lienElement, pastilleEtat, iconeNature, libelleEtat, pastilleRappel, libelleRappel, appliquerDemande, quiRecoit } from '../crm/crm.js';
 
 const QUOI = textesParCode('crm_btp.historique', ['CREATION', 'ETAT', 'RESPONSABLE', 'SERVICE', 'ECHEANCE', HISTORIQUE_NOTE.SUPPRESSION]);
 const STRUCTURE = { projet: 'projets', affaire: 'affaires', chantier: 'chantiers', marche: 'marches' };
@@ -27,9 +27,10 @@ export class PageNoteCrm extends PageBase {
     [this.ctx, this.individus] = await Promise.all([contexteCrm(app), individusCrm(app)]);
     if (this.params.id === 'nouveau') {
       this.detail = null;
-      // Référentiel des services (service parent) : lu seulement pour proposer le valideur ; refusé ou injoignable : sans.
-      const services = this.requete.responsable === RESPONSABLE_DU_SERVICE && !this.requete.srv ? await api.services().catch(() => []) : [];
-      this.saisie = saisieDepuisAdresse(this.requete, this.ctx, services);
+      this.saisie = saisieDepuisAdresse(this.requete, this.ctx);
+      // Demande de validation : à qui l'adresser ; refusé ou injoignable : note à compléter à la main.
+      this.demande = this.requete.demande_document ? await api.demandeValidation(Number(this.requete.demande_document)).catch((e) => { app.erreur(e); return null; }) : null;
+      if (this.demande) appliquerDemande(this.saisie, this.demande);
       this.liens = [];
       if (this.saisie.liens.length) this.liens = await this.decrire(this.saisie.liens);
       this.titre = texte('crm_btp.note.nouvelle');
@@ -76,6 +77,7 @@ export class PageNoteCrm extends PageBase {
       ${masquee ? `<p class="aide">${iconeHtml('verrou')} ${masquee === 'PRIVEE' ? texteHtml('crm_btp.note.privee_aide') : texteHtml('crm_btp.note.rgpd_aide')}</p>` : ''}
       <div class="crm-note-grille">
         <section class="crm-note-principal">
+          ${this.demande && !d ? this.rendreDemande() : ''}
           <div class="formulaire crm-formulaire">
             <label>${texteHtml('crm_btp.liste.nature')} <span data-c="nature"></span></label>
             <label>${texteHtml('crm_btp.liste.etat')} <span data-c="etat"></span></label>
@@ -109,6 +111,12 @@ export class PageNoteCrm extends PageBase {
     this.brancher(lecture, masquee);
   }
 
+  /** Demande de validation à créer : qui la recevra, et celle déjà ouverte sur la pièce. */
+  rendreDemande() {
+    const { en_cours: enCours } = this.demande;
+    return `<p class="aide" data-demande>${iconeHtml('info')} ${echapper(quiRecoit(this.demande))}</p>${enCours ? `<p class="aide" data-demande-en-cours>${iconeHtml('avertissement')} ${texteHtml('crm_btp.note.demande.en_cours')} <a href="/crm/note/${enCours.id}">${echapper(enCours.objet)}</a></p>` : ''}`;
+  }
+
   brancher(lecture, masquee) {
     const $ = (s) => this.conteneur.querySelector(s);
     const n = this.saisie;
@@ -122,7 +130,8 @@ export class PageNoteCrm extends PageBase {
     combo('etat', ETATS_NOTE, false);
     combo('tno_id', this.ctx.types.filter((t) => t.actif || t.id === n.tno_id).map((t) => ({ valeur: t.id, libelle: `${t.icone ?? ''} ${t.libelle}`.trim() })));
     combo('srv_id', this.ctx.tous_services.map((s) => ({ valeur: s.id, libelle: s.libelle })));
-    combo('responsable_id', this.individus);
+    const propose = this.demande?.responsable;
+    combo('responsable_id', propose && !this.individus.some((x) => Number(x.valeur) === propose.id) ? [{ valeur: propose.id, libelle: propose.libelle }, ...this.individus] : this.individus);
     this.conteneur.querySelectorAll('input[data-c]').forEach((i) => i.addEventListener('input', () => {
       const c = i.dataset.c;
       n[c] = i.type === 'checkbox' ? i.checked : c === 'echeance' ? depuisChampDate(i.value) : i.value;
@@ -208,7 +217,7 @@ export class PageNoteCrm extends PageBase {
 
   rendreDestinataires(lecture) {
     const zone = this.conteneur.querySelector('[data-destinataires]');
-    const noms = new Map([...this.individus.map((x) => [Number(x.valeur), x.libelle]), ...(this.detail?.destinataires ?? []).map((x) => [x.ind_id, x.individu])]);
+    const noms = new Map([...this.individus.map((x) => [Number(x.valeur), x.libelle]), ...(this.demande?.destinataires ?? []).map((x) => [x.id, x.libelle]), ...(this.detail?.destinataires ?? []).map((x) => [x.ind_id, x.individu])]);
     const lus = new Map((this.detail?.destinataires ?? []).map((x) => [x.ind_id, x.lu_le]));
     const liste = this.saisie.destinataires;
     zone.innerHTML = `${liste.length ? `<ul class="crm-liens">${liste.map((id, i) => `<li>${iconeHtml('annuaire_individu')} ${echapper(noms.get(Number(id)) ?? `#${id}`)}

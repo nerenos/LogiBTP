@@ -28,6 +28,7 @@ import { CLE_PREFERENCES_NAVIGATION, urlDocument, urlFiche, TYPE_DOCUMENT, TYPE_
 import { texte, texteHtml, pluriel, icone, iconeHtml, messageErreur } from '@logibtp/socle/dictionnaire';
 import { logoApplication } from '../personnalisation.js';
 import { messageAffiche } from './erreurs.js';
+import { PageReservee } from './pages/reservee.js';
 
 // Application web LogiBTP (cœur) : services partagés par les pages, routeur (navigation classique dans la
 // fenêtre), fenêtres séparées et session (module Navigation), bandeau à menus.
@@ -118,7 +119,8 @@ export class Application {
     });
     await this.fenetres.demarrer();
 
-    this.routeur = new Routeur({ routes: ROUTES, conteneur: document.querySelector('#pages'), app: this, surPage: () => this.majPage() });
+    this.routeur = new Routeur({ routes: ROUTES, conteneur: document.querySelector('#pages'), app: this, surPage: () => this.majPage(),
+      garde: ({ route }) => (route.droit && !this.acces(route.droit) ? PageReservee : null) });
     window.addEventListener('beforeunload', (e) => {
       if (this.routeur.page?.modifiee && !this.fenetres.fermetureSession && !this.fermetureForcee) { e.preventDefault(); e.returnValue = ''; }
     });

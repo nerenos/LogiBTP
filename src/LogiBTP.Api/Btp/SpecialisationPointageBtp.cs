@@ -17,7 +17,7 @@ namespace LogiBTP.Api.Btp;
 /// `service_membre`), chantiers ouverts et internes (`cha_interne`, db/199), types de main-d'œuvre = natures du
 /// regroupement MO, services, ordres de la famille E (module Exécution actif) ; droit de saisie : le salarié lui-même,
 /// le responsable de son service (ou du service parent). Synthèse (lot 2) : RH = membre d'un service de nature
-/// ADMINISTRATIF ; chef = responsable du service principal du salarié ou de son parent ; demande de correction : tâche
+/// ADMINISTRATIF ou profil qui valide les pointages de tous ; chef = responsable du service principal du salarié ou de son parent ; demande de correction : tâche
 /// du CRM au service administratif (module CRM actif). Jours travaillés : calendrier effectif du salarié (fériés et
 /// fermetures exclus). Congés : tâche du CRM au service administratif à la demande, absence tenue dans le planning
 /// (module Planning actif ; tâche gérée d'origine « conge »).
@@ -279,8 +279,13 @@ public class SpecialisationPointageBtp(IHttpContextAccessor http) : Specialisati
             new NpgsqlParameter("equipe", portee is "EQUIPE" or "SERVICE"), new NpgsqlParameter("jour", DateOnly.FromDateTime(DateTime.Today))).FirstAsync(ct);
     }
 
+    /// <summary>
+    /// RH : membre d'un service administratif, ou profil qui valide les pointages de tous (nœud « pointage », Valider,
+    /// portée TOUT : profil RH livré par db/1.12).
+    /// </summary>
     public override async Task<bool> EstRhAsync(PointageDbContext db, Utilisateur u, CancellationToken ct) =>
-        await db.Database.SqlQueryRaw<bool>("""
+        (http.HttpContext?.RequestServices.GetService<IDroits>() is { } droits && await droits.PorteeAsync(u, "pointage", ActionsDroits.Valider, ct) == PorteesDroits.Tout)
+        || await db.Database.SqlQueryRaw<bool>("""
             SELECT EXISTS (SELECT 1 FROM individu i JOIN service_membre sm ON sm.sme_ind_id = i.ind_id JOIN service s ON s.srv_id = sm.sme_srv_id
                            WHERE i.ind_utilisateur = @u AND s.srv_nature = 'ADMINISTRATIF' AND s.srv_actif) AS "Value"
             """, new NpgsqlParameter("u", u.Code)).FirstAsync(ct);
