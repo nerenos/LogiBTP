@@ -9,7 +9,7 @@ import { D, aujourdhui, texteDate, ACTION_DROIT } from '@logibtp/socle';
 import { ONGLETS_DOCUMENT } from '../raccourcis.js';
 import { Disposition, GestionVuesDocument, PlanDocument, RechercheLignes, NotificationsDocument } from '@logibtp/document/ui';
 import { PanneauMetre, messagesMetres } from '@logibtp/metre/ui';
-import { VERSION_MOTEUR, controleClientEntete, controlesSaisie, controlesValidation, LIBELLES_CONTROLE_SAISIE } from '../../calcul/index.js';
+import { VERSION_MOTEUR, controleClientEntete, controlesSaisie, controlesValidation, LIBELLES_CONTROLE_SAISIE, modeOuvrage } from '../../calcul/index.js';
 import { api } from '../api.js';
 import { lireAttente, ecrireAttente, retirerAttente, marquerAttente, estHorsLigne, ETATS_ATTENTE, urlAttente, ETAT_ATTENTE } from '../hors-ligne/attente.js';
 import { envoyerDocument, SUJET_ATTENTE } from '../hors-ligne/synchro.js';
@@ -633,7 +633,7 @@ export class PageDocument extends PageBase {
         {
           cle: 'saisie', libelle: texte('document_btp.page.notifications.saisie'),
           messages: () => [...this.controlesEntete(), ...controlesSaisie(lignes(), {
-            famille: ed.definition.type?.tyd_famille ?? 'V', modeOuvrage: ed.saisie.document.ent_mode_calcul_ouvrage ?? 'V',
+            famille: ed.definition.type?.tyd_famille ?? 'V', modeOuvrage: (l) => modeOuvrage(ed.saisie.document, l),
             typePrix: (l) => ed.typePrixEffectif(l), qteNulle: !ed.transforme,
             achat: estFamilleAchat(ed.definition.type?.tyd_famille), chantier: ed.saisie.document.ent_chantier_id ?? null,
           })],

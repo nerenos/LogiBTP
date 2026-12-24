@@ -323,6 +323,7 @@ db/1.9_facture_electronique_code_service.sql
 db/1.10_salaries_rattachement.sql
 db/1.11_crm_type_validation.sql
 db/1.12_profils_metier.sql
+db/1.13_mode_calcul_ouvrage_ligne.sql
 modules/rentabilite/db/1.1_rentabilite_fait_facture.sql
 modules/traitement/db/1.1_traitement.sql
 

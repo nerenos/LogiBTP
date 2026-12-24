@@ -1,0 +1,156 @@
+{
+  "nom": "Mode de calcul propre à un ouvrage : ignoré en bordereau",
+  "description": "Document en bordereau (B) : le mode D de la ligne ne joue pas, l'ouvrage reste la somme de ses composantes ; le PV fixe est gardé sans ventilation.",
+  "entree": {
+    "document": {
+      "ent_id": 1,
+      "ent_mode_calcul_ouvrage": "B",
+      "ent_precision_montant": 2
+    },
+    "taux_tva": [
+      {
+        "ttv_id": 1,
+        "ttv_code": "T20",
+        "ttv_libelle": "TVA 20 %",
+        "ttv_taux": 20,
+        "ttv_categorie": "N"
+      }
+    ],
+    "lignes": [
+      {
+        "lig_id": 1,
+        "lig_parent_id": null,
+        "lig_ordre": 1,
+        "lig_tyl_id": 2,
+        "lig_libelle_html": "Ouvrage au déboursé",
+        "lig_qte": 1,
+        "lig_coef_fg": 1.1,
+        "lig_coef_benef": 1.2,
+        "lig_tva_id": 1,
+        "lig_mode_calcul_ouvrage": "D"
+      },
+      {
+        "lig_id": 2,
+        "lig_parent_id": 1,
+        "lig_ordre": 1,
+        "lig_tyl_id": 3,
+        "lig_libelle_html": "Fourniture",
+        "lig_nat_id": 1,
+        "lig_qte": 2,
+        "lig_pa": 12.5,
+        "lig_coef_fg": 1.1,
+        "lig_coef_benef": 1.25
+      },
+      {
+        "lig_id": 3,
+        "lig_parent_id": 1,
+        "lig_ordre": 2,
+        "lig_tyl_id": 3,
+        "lig_libelle_html": "Pose",
+        "lig_nat_id": 2,
+        "lig_qte": 0.4,
+        "lig_pa": 38.24,
+        "lig_coef_fg": 1.35,
+        "lig_coef_benef": 1.15
+      },
+      {
+        "lig_id": 11,
+        "lig_parent_id": null,
+        "lig_ordre": 2,
+        "lig_tyl_id": 2,
+        "lig_libelle_html": "Ouvrage sans mode",
+        "lig_qte": 1,
+        "lig_coef_fg": 1.1,
+        "lig_coef_benef": 1.2,
+        "lig_tva_id": 1
+      },
+      {
+        "lig_id": 12,
+        "lig_parent_id": 11,
+        "lig_ordre": 1,
+        "lig_tyl_id": 3,
+        "lig_libelle_html": "Fourniture",
+        "lig_nat_id": 1,
+        "lig_qte": 2,
+        "lig_pa": 12.5,
+        "lig_coef_fg": 1.1,
+        "lig_coef_benef": 1.25
+      },
+      {
+        "lig_id": 13,
+        "lig_parent_id": 11,
+        "lig_ordre": 2,
+        "lig_tyl_id": 3,
+        "lig_libelle_html": "Pose",
+        "lig_nat_id": 2,
+        "lig_qte": 0.4,
+        "lig_pa": 38.24,
+        "lig_coef_fg": 1.35,
+        "lig_coef_benef": 1.15
+      },
+      {
+        "lig_id": 21,
+        "lig_parent_id": null,
+        "lig_ordre": 3,
+        "lig_tyl_id": 2,
+        "lig_libelle_html": "Ouvrage au déboursé, PV fixe",
+        "lig_qte": 1,
+        "lig_coef_fg": 1.1,
+        "lig_coef_benef": 1.2,
+        "lig_tva_id": 1,
+        "lig_mode_calcul_ouvrage": "D",
+        "lig_pv_fixe": true,
+        "lig_pv": 60
+      },
+      {
+        "lig_id": 22,
+        "lig_parent_id": 21,
+        "lig_ordre": 1,
+        "lig_tyl_id": 3,
+        "lig_libelle_html": "Fourniture",
+        "lig_nat_id": 1,
+        "lig_qte": 2,
+        "lig_pa": 12.5,
+        "lig_coef_fg": 1.1,
+        "lig_coef_benef": 1.25
+      },
+      {
+        "lig_id": 23,
+        "lig_parent_id": 21,
+        "lig_ordre": 2,
+        "lig_tyl_id": 3,
+        "lig_libelle_html": "Pose",
+        "lig_nat_id": 2,
+        "lig_qte": 0.4,
+        "lig_pa": 38.24,
+        "lig_coef_fg": 1.35,
+        "lig_coef_benef": 1.15
+      }
+    ]
+  },
+  "attendu": {
+    "document": {
+      "ent_total_ht": 176.24
+    },
+    "lignes": {
+      "1": {
+        "lig_pr": 48.1496,
+        "lig_pv": 58.12204,
+        "lig_montant_ht": 58.12
+      },
+      "11": {
+        "lig_montant_ht": 58.12
+      },
+      "21": {
+        "lig_pv": 60,
+        "lig_montant_ht": 60
+      },
+      "22": {
+        "lig_pv": 17.1875
+      },
+      "23": {
+        "lig_pv": 59.3676
+      }
+    }
+  }
+}

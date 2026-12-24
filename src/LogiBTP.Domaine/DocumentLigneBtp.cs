@@ -55,4 +55,7 @@ public class DocumentLigneBtp : DocumentLigne
 
     /// <summary>Chantier de la ligne (documents d'achat, db/248) : repris de l'entête ou du document source, modifiable.</summary>
     public int? LigChaId { get; set; }
+
+    /// <summary>Mode de calcul propre à un ouvrage (db/1.13) : D déboursé, V somme des PV ; null : mode du document.</summary>
+    public string? LigModeCalculOuvrage { get; set; }
 }

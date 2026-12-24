@@ -161,10 +161,25 @@ export function valeursPoste(e, bibDocument, taux = []) {
   };
 }
 
+/**
+ * Mode de calcul des ouvrages d'une composition posé sur leurs lignes (D ou V, T1223d) : le prix du document est celui de
+ * la bibliothèque, quel que soit le mode du document. Hors vente (prix = PA) : mode du document.
+ */
+function poserMode(lignes, mode, famille) {
+  if (!estVente(famille)) return lignes;
+  for (const l of lignes) {
+    if (l.lig_tyl_id === TL.OUVRAGE) l.lig_mode_calcul_ouvrage = l.lig_mode_calcul_ouvrage || modeComposition(mode);
+  }
+  return lignes;
+}
+
+/** Mode d'une composition reporté sur une ligne : V sans mode (comme le calcul de la bibliothèque), null en bordereau. */
+const modeComposition = (mode) => (mode === 'B' ? null : mode || 'V');
+
 /** Contenu à insérer pour un ouvrage (format du presse-papiers) : la racine reçoit l'appel, les composantes suivent. */
-export function contenuOuvrage(e, bibDocument, { quantite = 1 } = {}) {
+export function contenuOuvrage(e, bibDocument, { quantite = 1, famille = null } = {}) {
   const c = e.composition ?? { lignes: [] };
-  const lignes = structuredClone(c.lignes ?? []).map((l) => ({ ...l, lig_origine_id: null }));
+  const lignes = poserMode(structuredClone(c.lignes ?? []).map((l) => ({ ...l, lig_origine_id: null })), c.mode, famille);
   const racine = lignes.find((l) => l.lig_parent_id === null && l.lig_tyl_id === TL.OUVRAGE);
   if (!racine) return null;
   Object.assign(racine, {
@@ -184,9 +199,9 @@ export function contenuOuvrage(e, bibDocument, { quantite = 1 } = {}) {
  * suivent. `quantite` (quantité saisie sur la ligne d'appel) : posée sur la tranche, qui multiplie ses lignes (une
  * tranche dont la quantité vient de son métré la garde).
  */
-export function contenuEnsemble(e, bibDocument, { quantite = null } = {}) {
+export function contenuEnsemble(e, bibDocument, { quantite = null, famille = null } = {}) {
   const c = e.composition ?? { lignes: [] };
-  const lignes = structuredClone(c.lignes ?? []).map((l) => ({ ...l, lig_origine_id: null }));
+  const lignes = poserMode(structuredClone(c.lignes ?? []).map((l) => ({ ...l, lig_origine_id: null })), c.mode, famille);
   const racine = lignes.find((l) => l.lig_parent_id === null && l.lig_tyl_id === TL.TITRE);
   if (!racine) return null;
   // Le libellé de la tranche est celui de la composition (il peut citer les paramètres : {{$largeur}}…).
@@ -299,11 +314,11 @@ export class AppelBibliotheque {
       ed.insererContenu(contenuTexte(ed, e, bib), ligId, texte('bibliotheque_btp.appel.etapes.TEXTE', { code: e.code }), { remplacer: Boolean(l) && !aEnfants && ligneVide(l) });
     } else if (e.type === 'ENSEMBLE') {
       // Ensemble : sa tranche et ses lignes, après la ligne (ou à sa place si elle est vide).
-      const contenu = contenuEnsemble(e, bib, { quantite: surPlace && l.lig_qte ? l.lig_qte : null });
+      const contenu = contenuEnsemble(e, bib, { quantite: surPlace && l.lig_qte ? l.lig_qte : null, famille: familleDe(ed) });
       if (!contenu) { this.message(texte('bibliotheque_btp.appel.sans_tranche', { code: e.code }), 'avertissement'); return; }
       ed.insererContenu(contenu, ligId, texte('bibliotheque_btp.appel.etapes.ENSEMBLE', { code: e.code }), { remplacer: surPlace && ligneVide(l) });
     } else if (e.type === 'OUVRAGE') {
-      const contenu = contenuOuvrage(e, bib, { quantite: surPlace && l.lig_qte ? l.lig_qte : 1 });
+      const contenu = contenuOuvrage(e, bib, { quantite: surPlace && l.lig_qte ? l.lig_qte : 1, famille: familleDe(ed) });
       if (!contenu) { this.message(texte('bibliotheque_btp.appel.sans_composition', { code: e.code }), 'avertissement'); return; }
       ed.insererContenu(contenu, ligId, texte('bibliotheque_btp.appel.etapes.OUVRAGE', { code: e.code }), { remplacer: surPlace });
     } else if (surPlace) {
@@ -364,8 +379,8 @@ export class AppelBibliotheque {
   /** Contenu à insérer pour un élément (format du presse-papiers) : article, ouvrage ou ensemble. */
   contenuElement(e, bib) {
     const ed = this.editeur();
-    if (e.type === 'OUVRAGE') return contenuOuvrage(e, bib);
-    if (e.type === 'ENSEMBLE') return contenuEnsemble(e, bib);
+    if (e.type === 'OUVRAGE') return contenuOuvrage(e, bib, { famille: familleDe(ed) });
+    if (e.type === 'ENSEMBLE') return contenuEnsemble(e, bib, { famille: familleDe(ed) });
     if (e.type === 'TEXTE') return contenuTexte(ed, e, bib);
     const ligne = { ...ed.nouvelleLigne(1, TL.ELEMENT, ed.saisie.document.ent_id), ...valeursArticle(e, bib, {}, familleDe(ed)), lig_qte: 1 };
     return { racines: [1], lignes: [ligne], metres: [], variables: [] };
@@ -417,10 +432,14 @@ export class AppelBibliotheque {
   }
 
 
-  /** Reprend les prix et les données techniques de la bibliothèque (articles) pour les lignes choisies ; quantités et libellés conservés. */
+  /**
+   * Reprend les prix et les données techniques de la bibliothèque (articles) pour les lignes choisies ; quantités et
+   * libellés conservés. Ouvrage d'une vente : mode de calcul et coefficients de la bibliothèque, composantes gardées.
+   */
   async actualiser(ids) {
     const ed = this.editeur();
-    const lignes = ed.saisie.lignes.filter((l) => ids.includes(l.lig_id) && l.lig_art_id && l.lig_tyl_id === TL.ELEMENT);
+    const lignes = ed.saisie.lignes.filter((l) => ids.includes(l.lig_id) && l.lig_art_id
+      && (l.lig_tyl_id === TL.ELEMENT || (l.lig_tyl_id === TL.OUVRAGE && estVente(familleDe(ed)))));
     if (!lignes.length) { this.message(texte('bibliotheque_btp.appel.sans_article'), 'avertissement'); return; }
     const elements = new Map();
     for (const l of lignes) {
@@ -429,6 +448,10 @@ export class AppelBibliotheque {
     ed.magasin.modifier((d) => {
       for (const [id, e] of elements) {
         const x = d.lignes.find((y) => y.lig_id === id);
+        if (x.lig_tyl_id === TL.OUVRAGE) {
+          Object.assign(x, { lig_mode_calcul_ouvrage: modeComposition(e.composition?.mode), lig_coef_fg: nombre(e.coef_fg ?? 1), lig_coef_benef: nombre(e.coef_benef ?? 1) });
+          continue;
+        }
         // Unité de la ligne gardée quand l'article la connaît (T1223a, lot 10).
         const { ratio: r, ...p } = prixArticle(e, familleDe(ed), x.lig_unt_code);
         Object.assign(x, p, techniquesLigne(e), { lig_proprietes: { ...(x.lig_proprietes ?? {}), element: lien(e, { unite: p.lig_unt_code, ratio: r }) } });

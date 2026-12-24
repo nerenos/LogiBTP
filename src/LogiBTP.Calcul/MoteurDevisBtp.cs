@@ -290,6 +290,13 @@ public sealed partial class MoteurDevisBtp : MoteurDocument<DocumentBtp, Documen
 
     // ------------------------------------------------------------------ passe 2 : prix, PV fixes
 
+    /// <summary>
+    /// Mode de calcul effectif d'un ouvrage : le sien (<c>lig_mode_calcul_ouvrage</c>, repris de la bibliothèque), sinon
+    /// celui du document. Un document en bordereau (B) et un ouvrage à PV fixe suivent toujours le document (T1223d, Q5).
+    /// </summary>
+    private string ModeOuvrage(DocumentLigneBtp l, bool pvFixe) =>
+        _mode == "B" || pvFixe || string.IsNullOrEmpty(l.LigModeCalculOuvrage) ? _mode : l.LigModeCalculOuvrage;
+
     private PrixBtp PxBtp(long id) => (PrixBtp)Px[id];
 
     protected override void PrixLigne(DocumentLigneBtp l)
@@ -312,7 +319,7 @@ public sealed partial class MoteurDevisBtp : MoteurDocument<DocumentBtp, Documen
             pvNat += q * x.PvNat;
         }
         PrixBtp res;
-        if (_mode == "D")
+        if (ModeOuvrage(l, fixe == Blocage.Pv) == "D")
         {
             pa = Arr6(pa);
             var prD = Arr6(pa * l.LigCoefFg);

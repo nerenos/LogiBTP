@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { valeursArticle, contenuOuvrage, prixArticle, unitesArticle, conversionUnite, AppelBibliotheque } from '../src/app/bibliotheque/appel.js';
 import { calculerOuvrage } from '../src/app/bibliotheque/bibliotheque.js';
 import { bibliothequeDemo } from './bibliotheque-demo.js';
-import { valeursDepuisLigne } from '../src/app/bibliotheque/envoi.js';
+import { calculerDocument } from '../src/calcul/index.js';
+import { compositionDepuisContenu, valeursDepuisLigne } from '../src/app/bibliotheque/envoi.js';
 
 // Appel de la bibliothèque dans les documents : valeurs d'une ligne d'article, contenu d'un ouvrage, codes d'appel.
 describe('appel de la bibliothèque', () => {
@@ -39,6 +40,22 @@ describe('appel de la bibliothèque', () => {
     expect(c.metres).toHaveLength(1);
     expect(c.metres[0].mtr_script).toContain('Renvoyer');
     expect(racine.lig_pv_fixe).toBe(false);
+  });
+
+  // T1223d, S7-2 : le prix de l'ouvrage inséré est celui de la bibliothèque, quel que soit le mode du document.
+  it('ouvrage : mode de calcul de la composition posé sur la ligne (vente), prix de la bibliothèque gardé', async () => {
+    const e = await biblio.appelCode('DAL15');
+    const racineDe = (c) => c.lignes.find((l) => l.lig_parent_id === null);
+    const c = contenuOuvrage(e, 'GEN', { famille: 'V' });
+    expect(racineDe(c).lig_mode_calcul_ouvrage).toBe('D');
+    expect(racineDe(contenuOuvrage({ ...e, composition: { ...e.composition, mode: 'B' } }, 'GEN')).lig_mode_calcul_ouvrage).toBeNull();
+    expect(racineDe(contenuOuvrage(e, 'GEN', { famille: 'A' })).lig_mode_calcul_ouvrage).toBeUndefined();
+    const prix = (mode) => calculerDocument({ document: { ent_id: 1, ent_mode_calcul_ouvrage: mode, ent_precision_montant: 2 }, lignes: c.lignes, metres: c.metres, variables: c.variables, taux_tva: [] })
+      .lignes.find((l) => l.lig_parent_id === null).lig_pv;
+    const attendu = Number(calculerOuvrage(e.composition, e).pv);
+    expect([Number(prix('V')), Number(prix('D'))]).toEqual([attendu, attendu]);
+    // Renvoi en bibliothèque : le mode est celui de la composition, pas répété sur sa ligne racine.
+    expect(racineDe(compositionDepuisContenu({ ...c, metres: [], variables: [] }, 'D')).lig_mode_calcul_ouvrage).toBeNull();
   });
 
   it("ouvrage à PV fixe : prix imposé, coefficient de bénéfice déduit, repris à l'appel et à l'envoi", async () => {

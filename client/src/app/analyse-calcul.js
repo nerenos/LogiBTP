@@ -84,7 +84,7 @@ export const MONTANTS_FORCABLES = {
 /** Feuille dont le coefficient pilote le montant (pas d'écart d'arrondi, pas de prix imposé, base non nulle). */
 function ajustable(f, cle, modeDebourse) {
   if (f.ligne.lig_is_ecart_arrondi) return false;
-  if (modeDebourse && f.prix !== f.ligne) return false;
+  if ((typeof modeDebourse === 'function' ? modeDebourse(f) : modeDebourse) && f.prix !== f.ligne) return false;
   if (MONTANTS_FORCABLES[cle].base(f).isZero()) return false;
   if (cle !== 'rev') {
     // PV imposé (saisi, affiché ou ventilé) : le bénéfice est recalculé par le moteur.
@@ -95,6 +95,7 @@ function ajustable(f, cle, modeDebourse) {
 
 /**
  * Coefficients à écrire pour que le montant `cle` du groupe vaille `cible` (au centime), et ligne d'écart éventuelle.
+ * `modeDebourse` : vrai, ou fonction (feuille) → vrai quand l'ouvrage de la feuille est calculé au déboursé.
  * Renvoie { coefs: Map(lig_id → coefficient), ecart: montant résiduel ou null, nature, erreur }.
  */
 export function forcerMontant(feuilles, cle, cible, { coefFa = 1, modeDebourse = false } = {}) {

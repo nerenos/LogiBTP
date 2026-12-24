@@ -790,6 +790,8 @@ public static class OperationsLignesBtp
         var c = e.Composition is { ValueKind: JsonValueKind.Object } x ? x : default;
         List<T> Liste<T>(string cle) => c.ValueKind == JsonValueKind.Object && c.TryGetProperty(cle, out var v) && v.ValueKind == JsonValueKind.Array
             ? v.Deserialize<List<T>>(Json) ?? [] : [];
+        var mode = c.ValueKind == JsonValueKind.Object && c.TryGetProperty("mode", out var m0) && m0.ValueKind == JsonValueKind.String ? m0.GetString() : "V";
+        if (mode == "B") mode = null;
         var lignes = Liste<DocumentLigneBtp>("lignes");
         var metres = Liste<Metre>("metres");
         var variables = Liste<VariableDefinition>("variables");
@@ -810,6 +812,8 @@ public static class OperationsLignesBtp
             l.LigVarianteDeId = Map(lig, l.LigVarianteDeId);
             l.LigPiedBaseId = Map(lig, l.LigPiedBaseId);
             l.LigOrigineId = null;
+            // Mode de calcul de la composition (T1223d) : prix du document = prix de la bibliothèque.
+            if (l.LigTylId == TL.Ouvrage && string.IsNullOrEmpty(l.LigModeCalculOuvrage)) l.LigModeCalculOuvrage = mode;
             l.LigMtrId = Map(mtr, l.LigMtrId);
             if (!l.LigNumManuelle) l.LigNumerotation = null;
         }

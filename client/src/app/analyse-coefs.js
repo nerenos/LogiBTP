@@ -2,7 +2,7 @@ import { texte, texteHtml, icone, iconeHtml, textesParCode } from '@logibtp/socl
 import { echapper, formatNombre, formatLibre, lireNombre, lirePreferences, ecrirePreferences, ouvrirModale } from '@logibtp/socle/ui';
 import { correspond, filtreActif } from '@logibtp/liste';
 import { ouvrirMenuFiltre, fermerMenuFiltre } from '@logibtp/liste/ui';
-import { TL, estPied, estTranche } from '../calcul/index.js';
+import { TL, estPied, estTranche, modeOuvrage } from '../calcul/index.js';
 import {
   feuillesAnalyse, agreger, forcerMontant, paEcart, MONTANTS_FORCABLES, elementsAnalyse, modificationsElement, VALEURS_ELEMENT, repartirQuantite,
   rechargementPrix,
@@ -771,6 +771,11 @@ export class AnalyseCoefficients {
     else this.appliquerCoef(g, t.dataset.cle, Number(v));
   }
 
+  /** Feuille d'un ouvrage calculé au déboursé (mode propre de l'ouvrage, sinon du document). */
+  auDebourse(f) {
+    return modeOuvrage(this.editeur.saisie.document, f.prix) === 'D';
+  }
+
   /** Coefficient écrit sur les feuilles du groupe (prorata : lignes vendues seulement). */
   appliquerCoef(groupe, cle, valeur) {
     const ed = this.editeur;
@@ -780,7 +785,7 @@ export class AnalyseCoefficients {
     else {
       ids = new Set(groupe.feuilles.filter((f) => !f.ligne.lig_is_ecart_arrondi).map((f) => f.ligne.lig_id));
       // Mode déboursé : le coefficient d'un ouvrage s'applique à l'ouvrage lui-même.
-      if (ed.saisie.document.ent_mode_calcul_ouvrage === 'D') for (const f of groupe.feuilles) ids.add(f.prix.lig_id);
+      for (const f of groupe.feuilles) if (this.auDebourse(f)) ids.add(f.prix.lig_id);
     }
     if (!ids.size) return;
     ed.magasin.modifier((d) => { for (const l of d.lignes) if (ids.has(l.lig_id)) l[champ] = valeur; }, texte('analyse_btp.etapes.coef', { coef: LIBELLES_COEF[cle], valeur: formatLibre(valeur) }));
@@ -793,7 +798,7 @@ export class AnalyseCoefficients {
    */
   forcer(groupe, cle, cible) {
     const ed = this.editeur;
-    const res = forcerMontant(groupe.feuilles, cle, cible, { coefFa: this.coefFa, modeDebourse: ed.saisie.document.ent_mode_calcul_ouvrage === 'D' });
+    const res = forcerMontant(groupe.feuilles, cle, cible, { coefFa: this.coefFa, modeDebourse: (f) => this.auDebourse(f) });
     if (res.erreur) { this.message(res.erreur, 'erreur'); this.rendre(); return; }
     const champ = MONTANTS_FORCABLES[cle].champ;
     const nature = groupe.nature !== undefined ? groupe.nature : res.nature;

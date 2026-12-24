@@ -703,7 +703,12 @@ export class PanneauxBtp extends PanneauxDocument {
         f.sel('lig_qte_source', texteHtml('document_btp.panneaux.detail.qte_source'), [['S', texte('document_btp.panneaux.detail.qte_saisie')], ['M', texte('document_btp.panneaux.detail.qte_metre')]]),
         f.txt('lig_coef_perte', texteHtml('document_btp.panneaux.detail.coef_perte'), true));
       const j = champs.findIndex((c) => c.includes('data-champ="lig_code"'));
-      const blocages = [f.coche('lig_pv_fixe', texteHtml('document_btp.panneaux.detail.pv_fixe'))];
+      // Mode de calcul propre à l'ouvrage (T1223d) : sans effet en bordereau ni sous un PV fixe, qui suivent le document.
+      const doc = this.editeur.saisie.document;
+      const modes = l.lig_tyl_id !== TL.OUVRAGE ? [] : [f.sel('lig_mode_calcul_ouvrage', texteHtml('document_btp.panneaux.detail.mode_ouvrage'), [
+        ['', texte('document_btp.panneaux.detail.mode_document', { mode: texte(`document_btp.panneaux.modes_calcul.${doc.ent_mode_calcul_ouvrage ?? 'V'}`) })],
+        ...['V', 'D'].map((m) => [m, texte(`document_btp.panneaux.modes_calcul.${m}`)])])];
+      const blocages = [...modes, f.coche('lig_pv_fixe', texteHtml('document_btp.panneaux.detail.pv_fixe'))];
       if (this.regles.estLigneDePrix(this.editeur.saisie.lignes, l)) {
         blocages.push(f.coche('lig_pv_affiche_fixe', texteHtml('document_btp.panneaux.detail.pv_affiche_fixe')), f.txt('lig_pv_affiche', texteHtml('document_btp.panneaux.detail.pv_affiche'), true));
       }
