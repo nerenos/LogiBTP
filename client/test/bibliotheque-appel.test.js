@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { valeursArticle, contenuOuvrage, prixArticle, unitesArticle, conversionUnite, AppelBibliotheque } from '../src/app/bibliotheque/appel.js';
+import { valeursArticle, contenuOuvrage, prixArticle, precisionPv, unitesArticle, conversionUnite, AppelBibliotheque } from '../src/app/bibliotheque/appel.js';
 import { calculerOuvrage } from '../src/app/bibliotheque/bibliotheque.js';
 import { bibliothequeDemo } from './bibliotheque-demo.js';
 import { calculerDocument } from '../src/calcul/index.js';
@@ -29,6 +29,16 @@ describe('appel de la bibliothèque', () => {
   it('PV fixe et remise repris dans l\'unité de la ligne', () => {
     const p = prixArticle({ unite_stock: 'u', unite_vente: 'pal', unites: [{ unite: 'pal', formule: '60' }], donnees: {}, pa: '1.5', coef_fg: '1', coef_benef: '1', pv: '2', pv_fixe: true, coef_remise: '0.9' });
     expect(p).toMatchObject({ lig_unt_code: 'pal', lig_pa: 90, lig_pv: 120, lig_pv_fixe: true, lig_coef_remise: 0.9 });
+  });
+
+  // T1223d, S7-8 : 250 vis à 0,0648 valent 16,20, pas 15,00.
+  it('précision du PV : décimales utiles du prix de la bibliothèque, de 2 à 4', () => {
+    expect([null, '12.50', '12.505', '0.0648', '0.0661', '53.19072', '15.00001'].map(precisionPv)).toEqual([2, 2, 3, 4, 4, 4, 2]);
+    const vis = { unite_stock: 'u', unites: [], donnees: {}, pa: '0.05', coef_fg: '1.08', coef_benef: '1.2', pv: '0.0648', coef_remise: '1' };
+    expect(prixArticle(vis).lig_precision_pv).toBe(4);
+    expect(prixArticle({ ...vis, pv: '12.50' }).lig_precision_pv).toBe(2);
+    // Achat : le prix de la ligne est le PA.
+    expect(prixArticle({ ...vis, pa: '0.045' }, 'A').lig_precision_pv).toBe(3);
   });
 
   it('ouvrage : racine appelée, composantes et métrés copiés', async () => {
@@ -107,7 +117,7 @@ describe('unité et prix selon la famille de la pièce', () => {
     expect(prixArticle(parp20).lig_unt_code).toBe('m2');
   });
   it('commande fournisseur : unité d\'achat, prix = PA de la palette, sans coefficients', () => {
-    expect(prixArticle(parp20, 'A')).toEqual({ lig_unt_code: 'pal', lig_pa: 90, lig_coef_fg: 1, lig_coef_benef: 1, lig_pv_fixe: false, lig_coef_remise: 1, ratio: '60' });
+    expect(prixArticle(parp20, 'A')).toEqual({ lig_unt_code: 'pal', lig_pa: 90, lig_coef_fg: 1, lig_coef_benef: 1, lig_pv_fixe: false, lig_coef_remise: 1, lig_precision_pv: 2, ratio: '60' });
     expect(prixArticle(ba13, 'A')).toMatchObject({ lig_unt_code: 'pl', lig_pa: 6, lig_coef_fg: 1 });
     expect(prixArticle(ba13, 'T').lig_unt_code).toBe('pl');
     expect(valeursArticle(parp20, 'BIB', {}, 'A').lig_proprietes.element).toMatchObject({ unite: 'pal', ratio: '60' });

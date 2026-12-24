@@ -753,6 +753,7 @@ public static class OperationsLignesBtp
                 racine.LigCoefRemise = ArrondiCalcul.Arr6(e.CoefRemise);
                 // PV fixe de l'ouvrage de la bibliothèque : imposé à la ligne (sinon, prix de la composition).
                 racine.LigPvFixe = e.PvFixe;
+                racine.LigPrecisionPv = PrecisionPv(e.Pv);
                 if (e.PvFixe) racine.LigPv = e.Pv is decimal pv ? ArrondiCalcul.Arr6(pv) : null;
             }
             else
@@ -771,6 +772,7 @@ public static class OperationsLignesBtp
                 LigPa = e.Pa is decimal pa ? ArrondiCalcul.Arr6(pa * ratio) : null,
                 LigCoefFg = ArrondiCalcul.Arr6(e.CoefFg), LigCoefBenef = ArrondiCalcul.Arr6(e.CoefBenef), LigCoefRemise = ArrondiCalcul.Arr6(e.CoefRemise),
                 LigPvFixe = e.PvFixe, LigPv = e.PvFixe && e.Pv is decimal pv ? ArrondiCalcul.Arr6(pv * ratio) : null,
+                LigPrecisionPv = PrecisionPv(e.Pv * ratio),
                 LigCode = CalculElement.CodeAppel(e.BibCode, e.Code, bibDocument), LigArtId = e.Id, LigNatId = e.NatId, LigLibelleHtml = e.LibelleHtml,
                 LigProprietes = Proprietes(null, Lien(e, unite, ratio)),
             };
@@ -834,6 +836,17 @@ public static class OperationsLignesBtp
         d.Metres.AddRange(metres);
         d.Variables.AddRange(variables);
         return lignes.First(l => l.LigId == racine);
+    }
+
+    /// <summary>
+    /// Précision du PV d'une ligne (T1223d, S7-8) : décimales utiles du prix de la bibliothèque dans l'unité de la ligne, de
+    /// 2 à 4 ; les montants restent à la précision du document. Réplique de precisionPv (bibliotheque/appel.js).
+    /// </summary>
+    public static short PrecisionPv(decimal? pv)
+    {
+        if (pv is not decimal v) return 2;
+        var v4 = ArrondiCalcul.Arrondir(v, 4);
+        return ArrondiCalcul.Arrondir(v, 2) == v4 ? (short)2 : ArrondiCalcul.Arrondir(v, 3) == v4 ? (short)3 : (short)4;
     }
 
     /// <summary>Unité de la ligne d'un article (unité de vente, sinon de stock) et quantité en unité de stock pour 1 unité.</summary>
