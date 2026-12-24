@@ -1293,7 +1293,7 @@
         "titre_rang": "Avancement — situation n° {{rang}}",
         "titre": "Avancement",
         "titre_provisoire": "Avancement — situation n° provisoire (donné à la validation)",
-        "retenue_situation": "Retenue de garantie de {{taux}} % : appliquée à la facture d'avancement, pas à la situation",
+        "retenue_situation": "Retenue de garantie de {{taux}} % du TTC : appliquée à la facture d'avancement, pas à la situation",
         "brouillons": "Autre situation en brouillon sur ce marché ({{pieces}}) : validez-la d'abord, la saisie part de la dernière situation validée",
         "cumul": "Cumul HT",
         "a_deduire": "À déduire :",
@@ -3617,9 +3617,9 @@
       "en_cours": "réserves en cours",
       "sans": "sans réserves",
       "echeance": "échéance {{date}}",
-      "liberer_titre": "Dater les échéances de retenue au jour : le module Règlements les propose au pointage",
-      "liberer": "Libérer",
-      "aide": "Réception, réserves et levée se saisissent dans l'onglet du marché (groupe Conditions).",
+      "liberer_titre": "Dater les échéances de retenue du marché : elles deviennent exigibles et se pointent dans les Règlements",
+      "liberer": "Libérer la retenue",
+      "aide": "Réception et réserves se saisissent dans l'onglet du marché (groupe Conditions).",
       "piece": "Pièce",
       "retenue": "Retenue",
       "echeance_titre": "Échéance",
@@ -3638,7 +3638,13 @@
       "consomme": "Consommé",
       "portee": "Portée",
       "portee_marche": "Ce marché",
-      "portee_tiers": "Toutes les retenues du tiers"
+      "portee_tiers": "Toutes les retenues du tiers",
+      "base": "Retenue de garantie de {{taux}} % du TTC de chaque facture",
+      "liberer_confirmer": "Libérer la retenue de garantie ({{montant}}) ? Ses échéances sont datées du {{date}}.",
+      "liberer_reserves": "Réserves levées le",
+      "liberer_reserves_aide": "La réception a été faite avec réserves : la date de leur levée est portée sur le marché, puis les échéances de retenue sont datées.",
+      "liberer_reserves_date": "Date de levée des réserves obligatoire",
+      "datee_ok": "Échéances de retenue datées du {{date}}"
     },
     "pieces": {
       "a_renouveler_un": "{{nombre}} pièce à renouveler",
@@ -6464,11 +6470,11 @@
         "cumul": "Cumul HT : {{montant}}",
         "deja_facture": "Déjà facturé HT : {{montant}}",
         "reste": "Reste à facturer HT : {{montant}}",
-        "retenue_situation": "Retenue de garantie {{taux}} % : appliquée à la facture d'avancement",
+        "retenue_situation": "Retenue de garantie {{taux}} % du TTC : appliquée à la facture d'avancement",
         "periode": "Montant HT de la période : {{montant}}",
         "tva": "TVA : {{montant}}",
         "ttc": "TTC : {{montant}}",
-        "retenue_taux": "Retenue de garantie {{taux}} % : {{montant}}",
+        "retenue_taux": "Retenue de garantie {{taux}} % du TTC : {{montant}}",
         "retenue": "Retenue de garantie : {{montant}}",
         "net": "Net à payer : {{montant}}"
       },
@@ -6740,7 +6746,7 @@
         "origine": "Origine"
       },
       "echeance": "Échéance",
-      "date_retenue_aide": "Vide : à la libération (marché) ; une date rend la retenue exigible",
+      "date_retenue_aide": "Date posée par « Libérer la retenue » sur l'onglet Retenue du marché",
       "date_aide": "Date d'échéance",
       "retirer": "Retirer l'échéance",
       "ecart_normal": "La somme des échéances diffère du net à payer ({{net}}) de {{ecart}}.",
@@ -6795,7 +6801,9 @@
       },
       "montant_positif": "Montant positif à saisir",
       "impute": "Imputation enregistrée",
-      "chargement": "Chargement…"
+      "chargement": "Chargement…",
+      "retenue_marche": "Libérer depuis le marché",
+      "retenue_libre_aide": "Vide : retenue non exigible ; une date la rend exigible"
     }
   },
   "relances_btp": {

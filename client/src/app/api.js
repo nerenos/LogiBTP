@@ -697,7 +697,7 @@ export const api = {
   gestionMarche: (marche) => appel('GET', `/structure/marches/${marche}/gestion`),
   // Réception et retenue de garantie d'un marché (vente ou sous-traitance).
   retenueMarche: (marche) => appel('GET', `/structure/marches/${marche}/retenue`),
-  libererRetenue: (marche, le) => appel('POST', `/structure/marches/${marche}/retenue/liberer`, { le }),
+  libererRetenue: (marche, { le = null, reservesLeveesLe = null } = {}) => appel('POST', `/structure/marches/${marche}/retenue/liberer`, { le, reserves_levees_le: reservesLeveesLe }),
   // Coordonnées figées d'un document : instantané d'une personne et de son contact dans l'annuaire.
   adressesLivraison: ({ chantier = null, fournisseur = null } = {}) => appel('GET', `/structure/adresses-livraison?${new URLSearchParams({ ...(chantier ? { chantier } : {}), ...(fournisseur ? { fournisseur } : {}) })}`),
   contactDocument: (perId, indId) => appel('GET', `/structure/contact?per_id=${perId}${indId ? `&ind_id=${indId}` : ''}`),

@@ -1,7 +1,7 @@
 import { texte, texteHtml, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { urlDocument } from '../codes.js';
 import { D, aujourdhui } from '@logibtp/socle';
-import { echapper, formatNombre, lireNombre, creerCombo, confirmer } from '@logibtp/socle/ui';
+import { echapper, formatNombre, lireNombre, creerCombo, confirmer, ouvrirDialogue } from '@logibtp/socle/ui';
 import { ETATS_PAIEMENT_DIRECT, MESSAGES_PAIEMENT_DIRECT, MESSAGES_RETENUE, controlerAcceptation } from '@logibtp/sous-traitance';
 import { api } from '../api.js';
 
@@ -16,11 +16,11 @@ const jour = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') :
 const f = (v) => formatNombre(v, 2);
 
 /** Onglet complet d'un marché de sous-traitance : paiements puis retenue. */
-export async function rendrePaiements(corps, { marche, message }) {
+export async function rendrePaiements(corps, { marche, message, surLiberee = null }) {
   corps.innerHTML = `<div class="paiements-st"><section data-paiements><p class="aide">${texteHtml('sous_traitance_btp.paiements.chargement')}</p></section><section data-retenue></section></div>`;
   await Promise.all([
     rendreDemandes(corps.querySelector('[data-paiements]'), { marche, message }),
-    rendreRetenue(corps.querySelector('[data-retenue]'), { marche, message }),
+    rendreRetenue(corps.querySelector('[data-retenue]'), { marche, message, surLiberee }),
   ]);
 }
 
@@ -107,8 +107,32 @@ async function rendreDemandes(zone, { marche, message }) {
   });
 }
 
-/** Réception, réserves, retenue de garantie et cautions d'un marché (vente ou sous-traitance). */
-export async function rendreRetenue(zone, { marche, message }) {
+/**
+ * Libération demandée : date de levée des réserves si la réception en avait, sinon simple confirmation. Renvoie les
+ * paramètres de l'appel, ou null si l'utilisateur renonce.
+ */
+async function demanderLiberation(r) {
+  const montant = f(r.retenues.filter((x) => !x.date).reduce((t, x) => t.plus(D(x.montant)), D(0)).toString());
+  if (!r.reserves || r.levees_le) {
+    const date = jour(r.liberation.liberable ? aujourdhui() : r.liberation.date);
+    return (await confirmer(texte('sous_traitance_btp.retenue.liberer_confirmer', { montant, date }))) ? { le: aujourdhui() } : null;
+  }
+  return ouvrirDialogue({
+    titre: texte('sous_traitance_btp.retenue.liberer'),
+    html: `<div class="formulaire"><p class="aide">${texteHtml('sous_traitance_btp.retenue.liberer_reserves_aide')}</p>
+      <label>${texteHtml('sous_traitance_btp.retenue.liberer_reserves')} <input type="date" data-levee value="${aujourdhui()}"></label></div>`,
+    boutons: [{ libelle: texte('commun.annuler'), valeur: null }, {
+      libelle: texte('sous_traitance_btp.retenue.liberer'), principal: true,
+      valeur: (d) => ({ le: aujourdhui(), reservesLeveesLe: d.querySelector('[data-levee]').value || null }),
+    }],
+  });
+}
+
+/**
+ * Réception, réserves, retenue de garantie et cautions d'un marché (vente ou sous-traitance). surLiberee : l'appelant
+ * relit le marché (levée des réserves portée par la libération).
+ */
+export async function rendreRetenue(zone, { marche, message, surLiberee = null }) {
   const r = await api.retenueMarche(marche);
   const lib = r.liberation;
   const etat = r.liberee_le ? `${iconeHtml('sous_traitance_btp_liberee')} ${texteHtml('sous_traitance_btp.retenue.liberee', { date: jour(r.liberee_le) })}`
@@ -119,7 +143,8 @@ export async function rendreRetenue(zone, { marche, message }) {
     <p class="ligne">${texteHtml('sous_traitance_btp.retenue.reception')} ${r.reception ? `<strong>${texteHtml('sous_traitance_btp.retenue.reception_le', { date: jour(r.reception) })}</strong>` : `<strong>${texteHtml('sous_traitance_btp.retenue.non_faite')}</strong>`}
       · ${r.reserves ? (r.levees_le ? texteHtml('sous_traitance_btp.retenue.levees', { date: jour(r.levees_le) }) : texteHtml('sous_traitance_btp.retenue.en_cours')) : texteHtml('sous_traitance_btp.retenue.sans')}
       ${lib.echeance ? ` · ${texteHtml('sous_traitance_btp.retenue.echeance', { date: jour(lib.echeance) })}` : ''} · ${etat}
-      ${!r.liberee_le && lib.liberable && nonDatees.length ? `<button type="button" data-liberer title="${texteHtml('sous_traitance_btp.retenue.liberer_titre')}">${iconeHtml('sous_traitance_btp_liberable')} ${texteHtml('sous_traitance_btp.retenue.liberer')}</button>` : ''}</p>
+      ${nonDatees.length ? `<button type="button" data-liberer title="${texteHtml('sous_traitance_btp.retenue.liberer_titre')}">${iconeHtml('sous_traitance_btp_liberable')} ${texteHtml('sous_traitance_btp.retenue.liberer')}</button>` : ''}</p>
+    ${Number(r.retenue_pct) > 0 ? `<p class="ligne">${texteHtml('sous_traitance_btp.retenue.base', { taux: formatNombre(r.retenue_pct, 2) })}</p>` : ''}
     <p class="aide">${texteHtml('sous_traitance_btp.retenue.aide')}</p>
     <table class="tableau-compact"><thead><tr><th>${texteHtml('sous_traitance_btp.retenue.piece')}</th><th>${texteHtml('sous_traitance_btp.paiements.date')}</th><th class="nombre">${texteHtml('sous_traitance_btp.retenue.retenue')}</th><th class="nombre" title="${texteHtml('sous_traitance_btp.retenue.cautionne_aide')}">${texteHtml('sous_traitance_btp.retenue.cautionne')}</th><th>${texteHtml('sous_traitance_btp.retenue.echeance_titre')}</th></tr></thead><tbody>
     ${r.retenues.length ? r.retenues.map((x) => `<tr><td><a href="${urlDocument(Number(x.ent_id))}">${echapper(x.numero ?? `#${x.ent_id}`)}</a> <small class="aide">${echapper(x.type)}</small></td>
@@ -132,10 +157,14 @@ export async function rendreRetenue(zone, { marche, message }) {
         <td>${c.objet_id ? texteHtml('sous_traitance_btp.retenue.portee_marche') : texteHtml('sous_traitance_btp.retenue.portee_tiers')}</td><td>${jour(c.date)}</td>
         <td>${jour(c.date_fin)}</td><td>${jour(c.mainlevee)}</td></tr>`).join('')}</tbody></table>` : ''}`;
   zone.querySelector('[data-liberer]')?.addEventListener('click', async () => {
+    const demande = await demanderLiberation(r);
+    if (!demande) return;
+    if ('reservesLeveesLe' in demande && !demande.reservesLeveesLe) { message(texte('sous_traitance_btp.retenue.liberer_reserves_date'), 'erreur'); return; }
     try {
-      await api.libererRetenue(marche, aujourdhui());
-      message(texte('sous_traitance_btp.retenue.liberee_ok'), 'succes');
-      await rendreRetenue(zone, { marche, message });
+      const lue = await api.libererRetenue(marche, demande);
+      message(lue.liberee_le ? texte('sous_traitance_btp.retenue.liberee_ok') : texte('sous_traitance_btp.retenue.datee_ok', { date: jour(lue.liberation.date) }), 'succes');
+      if (surLiberee) await surLiberee();
+      else await rendreRetenue(zone, { marche, message });
     } catch (e) { message(e.message, 'erreur'); }
   });
 }

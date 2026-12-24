@@ -105,11 +105,14 @@ export async function afficherReglements(racine, { app, page, modes }) {
       <tbody>${saisie.map((e, i) => {
         const x = e.id ? etatParId.get(e.id) : null;
         const retenueLigne = e.nature === NATURE.RETENUE;
+        // Retenue d'un marché : datée par sa libération (onglet Retenue du marché), jamais à la main.
+        const dateMarche = retenueLigne && Boolean(doc.ent_marche_id);
         return `<tr data-i="${i}"${x?.reglee ? ' class="discret"' : ''}><td>${i + 1}${e.manuel ? ` ${iconeHtml('reglements_btp_manuel')}` : ''}</td>
           <td>${retenueLigne ? texteHtml('reglements_btp.retenue') : texteHtml('reglements_btp.document.echeance')}</td>
-          <td><input type="date" data-champ="date" value="${echapper(e.date ?? '')}" ${modifiable ? '' : 'disabled'}
-            title="${retenueLigne ? texteHtml('reglements_btp.document.date_retenue_aide') : texteHtml('reglements_btp.document.date_aide')}">
-            ${retenueLigne && !e.date && retenue ? `<small class="aide">${echapper(texteLiberation(retenue.liberation))}</small>` : ''}</td>
+          <td><input type="date" data-champ="date" value="${echapper(e.date ?? '')}" ${modifiable && !dateMarche ? '' : 'disabled'}
+            title="${retenueLigne ? texteHtml(dateMarche ? 'reglements_btp.document.date_retenue_aide' : 'reglements_btp.document.retenue_libre_aide') : texteHtml('reglements_btp.document.date_aide')}">
+            ${retenueLigne && !e.date && retenue ? `<small class="aide">${echapper(texteLiberation(retenue.liberation))}</small>` : ''}
+            ${dateMarche && !e.date ? `<a href="${urlFiche(TYPE_FICHE.MARCHE, doc.ent_marche_id)}?onglet=${sens === 'D' ? 'paiements' : 'retenue'}" data-lien>${texteHtml('reglements_btp.document.retenue_marche')}</a>` : ''}</td>
           <td class="nombre"><input data-champ="montant" size="12" inputmode="decimal" value="${echapper(formatNombre(e.montant, pm))}" ${modifiable ? '' : 'disabled'}></td>
           <td><span data-mode="${i}"></span></td>
           ${moduleReglement ? `<td class="nombre">${x && !D(x.cautionne ?? 0).isZero() ? f(x.cautionne) : ''}</td><td class="nombre">${x ? f(x.pointe) : ''}</td><td class="nombre">${x ? f(x.reste) : ''}</td>` : ''}

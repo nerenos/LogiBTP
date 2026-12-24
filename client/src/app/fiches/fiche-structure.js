@@ -62,6 +62,12 @@ export class FicheStructure extends FicheLogiBTP {
     return controlerIntervenants(v.intervenants ?? [], this.refs.fonctions ?? [], 'S').map((message) => ({ champ: 'intervenants', message }));
   }
 
+  /** Retenue libérée depuis son onglet : la levée des réserves portée sur le marché est relue (saisie en cours gardée). */
+  retenueLiberee = async () => {
+    if (!this.modifiee) await this.recharger();
+    this.rendre();
+  };
+
   /** Recharge les référentiels (après une création liée). */
   async rechargerReferentiels() { this.refs = await this.services.structure.referentiels(); }
 
@@ -470,12 +476,12 @@ export class FicheMarche extends FicheStructure {
       }, {
         // Lot 4 : paiement direct ou délégation, réception et retenue de garantie.
         code: 'paiements', titre: texte('fiches_btp.structure.onglets.paiements'),
-        rendre: (corps) => rendrePaiements(corps, { marche: Number(this.id), message: this.message }).catch((e) => this.message(e.message, 'erreur')),
+        rendre: (corps) => rendrePaiements(corps, { marche: Number(this.id), message: this.message, surLiberee: this.retenueLiberee }).catch((e) => this.message(e.message, 'erreur')),
       }]
       : [];
     // Marché de vente : réception et retenue de garantie (en ligne).
     const retenue = this.valeur('sens') !== 'ST' && this.id !== null && this.services.structure.gestion
-      ? [{ code: 'retenue', titre: texte('fiches_btp.structure.onglets.retenue'), rendre: (corps) => rendreRetenue(corps, { marche: Number(this.id), message: this.message }).catch((e) => this.message(e.message, 'erreur')) }]
+      ? [{ code: 'retenue', titre: texte('fiches_btp.structure.onglets.retenue'), rendre: (corps) => rendreRetenue(corps, { marche: Number(this.id), message: this.message, surLiberee: this.retenueLiberee }).catch((e) => this.message(e.message, 'erreur')) }]
       : [];
     // Révision des prix (lots G1 et G3) : paramètres du marché et périodes révisées, vente et sous-traitance.
     const revision = this.id !== null && this.services.structure.gestion

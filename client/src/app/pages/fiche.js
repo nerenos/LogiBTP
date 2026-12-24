@@ -135,6 +135,8 @@ export class PageFiche extends PageBase {
     });
     // Rechargement ou retour : onglet de la fiche retrouvé (ignoré s'il n'existe plus).
     if (this.affichage?.section) this.fiche.section = this.affichage.section;
+    // Onglet demandé par un lien (?onglet=retenue) : code d'un onglet spécifique de la fiche.
+    else if (this.requete.onglet) this.fiche.section = `+${this.requete.onglet}`;
     await this.fiche.ouvrir();
     // Copie demandée par une liste (/fiche/<type>/<id>?copie=1) : nouvelle fiche à partir de celle-ci.
     if (!nouveau && this.requete.copie === '1') {

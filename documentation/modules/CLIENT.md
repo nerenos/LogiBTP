@@ -92,6 +92,7 @@ Référence lue à la demande (hors contexte par défaut). Les règles que le co
 - Campagne d'usage T1223c (23/12/2026, [plan](../conception/plans/usage-t1223c.md)) :
   - Fenêtre de validation des situations et factures d'avancement (`resumeValidationAvancement`) ; message après validation avec le statut obtenu.
   - Règlements : une retenue non exigible (`documents/exigibilite.js`) n'est jamais proposée par « Répartir ».
+  - Retenue d'un marché (T1223d) : « Libérer la retenue » (onglet Retenue ou Paiements, `sous-traitance/paiements.js`, `POST /structure/marches/{id}/retenue/liberer`) pose la levée des réserves et date les échéances, au plus tôt à la réception + 1 an ; date en lecture seule dans l'échéancier ; lien `?onglet=<code>` vers un onglet spécifique d'une fiche.
   - Suppression d'un brouillon (droit SUPPRIMER) ; « Copie de … » dans l'entête ; « Demander la validation » proposée après le refus d'une réception en excédent.
   - Réception : reçu et reste lisibles sur la commande (`documents/receptions.js`), unités et excédent dans « Transformer ».
   - Terrain : planifié en minutes ; magasin : disponible du dépôt au comptoir ; liste sans droit sans lecture ; erreur technique au message générique (`erreurs.js`).
