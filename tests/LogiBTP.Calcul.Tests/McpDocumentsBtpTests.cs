@@ -691,7 +691,7 @@ public class McpDocumentsBtpTests
         var put = JsonNode.Parse(s.Appels.Single(a => a.Methode == "PUT").Corps!)!;
         var l = put["lignes"]!.AsArray().Single(x => x!["lig_id"]!.GetValue<long>() < 0)!;
         Assert.Equal(5, l["lig_parent_id"]!.GetValue<long>());
-        Assert.Equal(System.Net.WebUtility.HtmlEncode("Joint <spécial>"), l["lig_libelle_html"]!.GetValue<string>());
+        Assert.Equal(LogiBTP.Socle.Libelles.EchapperHtml("Joint <spécial>"), l["lig_libelle_html"]!.GetValue<string>());
         Assert.Equal("M2", l["lig_unt_code"]!.GetValue<string>());
         Assert.Equal(7, l["lig_nat_id"]!.GetValue<int>());
         Assert.Equal(2, l["lig_tva_id"]!.GetValue<int>());

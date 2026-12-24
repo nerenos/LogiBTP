@@ -209,7 +209,7 @@ public static class OperationsLignesBtp
         new(422, code, message, new JsonObject { ["taux_disponibles"] = tauxDisponibles });
 
     /// <summary>
-    /// Ligne libre (outil <c>ajouter_ligne_libre</c>) : ELEMENT sans article, prix de vente fixé. Désignation encodée (<c>HtmlEncode</c>),
+    /// Ligne libre (outil <c>ajouter_ligne_libre</c>) : ELEMENT sans article, prix de vente fixé. Désignation encodée (<c>EchapperHtml</c>),
     /// unité du référentiel des unités actives (code ou synonyme, refus sinon), nature obligatoire parmi les natures actives (code),
     /// PV fixé obligatoire. Déboursé (<c>pa</c>) et coefficients (<c>coef_fg</c>, <c>coef_benef</c>) facultatifs, refusés sous le
     /// garde-fou COUTS (<paramref name="couts"/>) ; le serveur recalcule. TVA : <paramref name="tva"/> désignée, sinon <see cref="TauxParDefaut"/> à la pose.
@@ -251,7 +251,7 @@ public static class OperationsLignesBtp
     }
 
     /// <summary>
-    /// Titre (outil <c>ajouter_titre</c>) : tranche sans quantité ni prix, libellé encodé (<c>HtmlEncode</c>). Sous-titre par <c>parent_id</c>
+    /// Titre (outil <c>ajouter_titre</c>) : tranche sans quantité ni prix, libellé encodé (<c>EchapperHtml</c>). Sous-titre par <c>parent_id</c>
     /// (titre ou section), sinon par <c>apres_id</c> ou en fin de corps (<see cref="Inserer"/>). TVA facultative <paramref name="tva"/> portée
     /// par le titre : les lignes de prix posées dessous l'héritent (<see cref="TauxParDefaut"/>).
     /// </summary>
@@ -263,7 +263,7 @@ public static class OperationsLignesBtp
     }
 
     /// <summary>
-    /// Ligne de texte (outil <c>ajouter_texte</c>), sans prix : texte libre (<c>texte</c>, encodé par <c>HtmlEncode</c> comme la désignation) ou texte de
+    /// Ligne de texte (outil <c>ajouter_texte</c>), sans prix : texte libre (<c>texte</c>, encodé par <c>EchapperHtml</c> comme la désignation) ou texte de
     /// la bibliothèque (<paramref name="element"/>, type TEXTE actif seulement, libellé et lien posés comme <c>contenuTexte</c> du client). L'un ou l'autre, jamais les deux.
     /// </summary>
     public static DocumentLigneBtp LigneTexte(DocumentCompletBtp d, IReadOnlyDictionary<string, JsonNode?> a, ElementDetailDto? element)

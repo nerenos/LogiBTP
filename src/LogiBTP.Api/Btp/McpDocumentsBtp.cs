@@ -194,8 +194,8 @@ public static class McpDocumentsBtp
                 : throw EnteteRefus($"validite_jours invalide (1 à {ValiditeMaxJours})");
         }
         if (a.ContainsKey("tva")) e.EntTvaId = a["tva"] is null ? null : OperationsLignesBtp.ResoudreTaux(taux, a["tva"]);
-        if (a.ContainsKey("texte_intro")) e.EntTexteIntroHtml = Encoder("texte_intro", TexteEnteteMax) is { } i ? System.Net.WebUtility.HtmlEncode(i) : null;
-        if (a.ContainsKey("texte_fin")) e.EntTexteFinHtml = Encoder("texte_fin", TexteEnteteMax) is { } f ? System.Net.WebUtility.HtmlEncode(f) : null;
+        if (a.ContainsKey("texte_intro")) e.EntTexteIntroHtml = Encoder("texte_intro", TexteEnteteMax) is { } i ? Libelles.EchapperHtml(i) : null;
+        if (a.ContainsKey("texte_fin")) e.EntTexteFinHtml = Encoder("texte_fin", TexteEnteteMax) is { } f ? Libelles.EchapperHtml(f) : null;
         if (a.ContainsKey("reference_client")) e.EntReferenceExterne = Encoder("reference_client", ReferenceClientMax);
     }
 
