@@ -216,4 +216,30 @@ public sealed class ProfilsMetierBaseTests : IAsyncLifetime
         var (statut, corps) = await EnvoyerAsync(Isole, profil, HttpMethod.Post, $"/api/documents/{id}/valider", new { ent_version = c["document"]!["ent_version"]!.GetValue<long>() });
         Assert.True(permis ? statut is 200 or 400 or 409 or 422 : statut == 403, $"{type} {profil} : HTTP {statut} {corps}");
     }
+
+    private object Conge(bool valider = false) => new { salarie = _salarie, du = Lundi, au = Lundi, debut_midi = false, fin_midi = false, commentaire = "essai", valider };
+
+    [Theory]
+    [InlineData(Administratif, Saisie)]
+    [InlineData(Isole, Rh)]
+    public async Task Rh_traite_les_conges_et_les_pointages_de_tous(string compte, string profil)
+    {
+        if (Connexion is null) return;
+        var nature = await ScalaireAsync<string>("SELECT pna_code FROM poi_nature_absence WHERE pna_actif ORDER BY pna_ordre LIMIT 1");
+        var c = await AttendreAsync(200, compte, profil, HttpMethod.Post, "/api/pointage/conges", Conge());
+        c = await AttendreAsync(200, compte, profil, HttpMethod.Post, $"/api/pointage/conges/{c!["id"]}/valider", new { version = c["version"]!.GetValue<int>(), nature });
+        Assert.Equal("VALIDE", c!["etat"]!.GetValue<string>());
+        await AttendreAsync(200, compte, profil, HttpMethod.Get, $"/api/pointage/semaine/{_salarie}/{Lundi}");
+        await AttendreAsync(200, compte, profil, HttpMethod.Put, $"/api/pointage/semaine/{_salarie}/{Lundi}", new { pointages = Array.Empty<object>() });
+    }
+
+    [Fact]
+    public async Task Hors_rh_les_salaries_des_autres_restent_refuses()
+    {
+        if (Connexion is null) return;
+        var r = await AttendreAsync(403, Isole, Saisie, HttpMethod.Post, "/api/pointage/conges", Conge());
+        Assert.Equal("ACCES_REFUSE", r!["code"]!.GetValue<string>());
+        await AttendreAsync(403, Isole, Saisie, HttpMethod.Get, $"/api/pointage/semaine/{_salarie}/{Lundi}");
+        await AttendreAsync(403, Isole, Conducteur, HttpMethod.Post, "/api/pointage/conges", Conge());
+    }
 }

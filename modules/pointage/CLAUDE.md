@@ -10,7 +10,7 @@ Heures de main-d'œuvre des salariés et des intérimaires : saisie (bureau, bor
 - Deux couches : la SAISIE n'est jamais altérée par la validation ; la couche VALIDE (`poi_semaine`) la remplace quand elle existe. Un jour validé est bloqué (409 `POI_VALIDE`), y compris depuis la borne.
 - Jamais de calcul de salaire : uniquement des variables de paie.
 - Borne : routes publiques sans session, jeton d'appareil `X-Borne-Jeton` (empreinte SHA-256 en base), PIN haché PBKDF2 (5 essais, 15 min de blocage), jeton de saisie glissant de 5 min en mémoire.
-- Droits : saisie = le salarié, le responsable de son service ou un administrateur (`PeutSaisirAsync`) ; RH = `EstRhAsync` ; chef = `ChefDeAsync`.
+- Droits : saisie = le salarié, le responsable de son service un administrateur (`PeutSaisirAsync`) ou la RH pour tous les salariés (`ServicePointage.SalarieAsync`, jamais pour un agent IA) ; RH = `EstRhAsync` ; chef = `ChefDeAsync`.
 - Scripts SQL rejouables, pas de migrations EF.
 - Textes et icônes (module Personnalisation, lot P3a) : jamais en dur ; libellés et messages par code lus par `textesParCode` du socle (`js/personnalisation/fr.json`, préfixe `pointage.*`), icônes dans `js/personnalisation/images/icones.json` ; tests : `test/preparation.js` compose socle + module (clé manquante = échec). Textes des pages (cœur) : `pointage.<zone>.*` de `client/personnalisation/fr.json`.
 
