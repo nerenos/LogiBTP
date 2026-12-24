@@ -8,7 +8,7 @@
 | Lot | Titre | Module | Dépend de | Statut |
 |---|---|---|---|---|
 | 1 | Copie d'un document sans origine de lignes (tiers modifiable) | `modules/document` | — | FAIT (24/12/2026) |
-| 2 | Retenue non libérée : pointage refusé | `modules/reglement` | — | À FAIRE |
+| 2 | Retenue non libérée : pointage refusé | `modules/reglement` | — | FAIT (24/12/2026) |
 | 3 | Retenue : bouton Libérer, base affichée, échéance de retenue | cœur | 2 | À FAIRE |
 | 4 | Acompte déduit dès le brouillon de la facture d'avancement | cœur (serveur, client) | — | À FAIRE |
 | 5 | Mode de calcul propre à chaque ouvrage (règle répliquée) | cœur (`calcul` JS + C#, `db`) | — | À FAIRE |

@@ -39,7 +39,7 @@ public sealed class ServeurDocumentsEssai : IAsyncDisposable
 
     private ServeurDocumentsEssai(WebApplication app, HttpClient http) => (_app, _http) = (app, http);
 
-    public static async Task<ServeurDocumentsEssai?> DemarrerAsync(Action<IEndpointRouteBuilder>? routes = null, Action<IServiceCollection>? services = null)
+    public static async Task<ServeurDocumentsEssai?> DemarrerAsync(Action<RouteGroupBuilder>? routes = null, Action<IServiceCollection>? services = null)
     {
         if (string.IsNullOrEmpty(Connexion)) return null;
         var b = WebApplication.CreateBuilder();

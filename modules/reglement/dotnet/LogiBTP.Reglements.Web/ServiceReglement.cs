@@ -351,5 +351,21 @@ public class ServiceReglement(ReglementDbContext db, SpecialisationReglement spe
         var nonPointe = ResteAPayer.NonPointe(disponible, pointages.Select(p => p.Montant));
         if (nonPointe * Math.Sign(disponible) < 0) erreurs.Add("Les pointages dépassent le montant du règlement");
         if (erreurs.Count > 0) throw ExceptionMetier.Invalide("POINTAGE", string.Join(" ; ", erreurs.Distinct()));
+        await ControlerRetenues(tiers, pointages.Where(p => p.Montant != 0 && echeances[p.EcheanceId] is { Nature: NatureRetenue, Date: null }).ToList(), autres, regId, ct);
+    }
+
+    /// <summary>Retenue de garantie sans date (non libérée) : seule sa part cautionnée, exigible avec la pièce, se pointe.</summary>
+    private async Task ControlerRetenues(long tiers, List<PointageSaisi> retenues, Dictionary<long, decimal> autres, long? regId, CancellationToken ct)
+    {
+        if (retenues.Count == 0) return;
+        var ids = retenues.Select(p => p.EcheanceId).ToList();
+        var deja = regId is null ? [] : await db.Pointages.AsNoTracking().Where(p => p.PoiRegId == regId && ids.Contains(p.PoiEcheanceId))
+            .GroupBy(p => p.PoiEcheanceId).Select(g => new { Id = g.Key, Total = g.Sum(p => p.PoiMontant) }).ToDictionaryAsync(x => x.Id, x => x.Total, ct);
+        var cautionne = (await ConsommationAsync(tiers, ct)).Retenues.ToDictionary(r => r.Id, r => r.Cautionne);
+        if (ResteAPayer.PointeNonExigible(retenues.Select(p => new PointageRetenue(p.Montant, deja.GetValueOrDefault(p.EcheanceId),
+                autres.GetValueOrDefault(p.EcheanceId), cautionne.GetValueOrDefault(p.EcheanceId)))) > 0)
+        {
+            throw ExceptionMetier.Invalide(ErreursReglement.RetenueNonExigible, "Retenue de garantie non libérée : levez les réserves sur le marché, puis libérez la retenue");
+        }
     }
 }

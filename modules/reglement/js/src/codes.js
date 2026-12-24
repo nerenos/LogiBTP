@@ -5,6 +5,11 @@ export const MODE_REGLEMENT_SYSTEME = Object.freeze({
   IMPUTATION: 'IMPUTATION',
 });
 
+/** Refus d'un pointage reconnus par l'interface. */
+export const ERREUR_REGLEMENT = Object.freeze({
+  RETENUE_NON_EXIGIBLE: 'RETENUE_NON_EXIGIBLE',
+});
+
 /** Origine d'un pointage d'échéance : règlement, caution, imputation d'un avoir sur une autre pièce. */
 export const SOURCE_POINTAGE = Object.freeze({
   REGLEMENT: 'REGLEMENT',

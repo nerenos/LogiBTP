@@ -10,6 +10,7 @@ public class CodesTests
 
     [Theory]
     [InlineData("MODE_REGLEMENT_SYSTEME", typeof(ModeReglementSysteme))]
+    [InlineData("ERREUR_REGLEMENT", typeof(ErreursReglement))]
     [InlineData("SOURCE_POINTAGE", typeof(SourcePointage))]
     public void Parite_avec_le_js(string nom, Type type) => Assert.Empty(Constantes.Ecarts(Fichier, nom, type));
 }
