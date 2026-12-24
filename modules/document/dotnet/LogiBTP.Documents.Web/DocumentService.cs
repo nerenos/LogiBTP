@@ -1179,6 +1179,7 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         }
         var indices = await db.Documents.Where(d => d.EntGroupeId == source.Document.EntGroupeId).Select(d => d.EntIndice).ToListAsync(ct);
         var suivant = Numerotation.FormaterRang(indices.Select(i => Numerotation.LireDepart(i) ?? 0).Max() + 1, "A");
+        var origines = source.Lignes.ToDictionary(l => l.LigId, l => l.LigOrigineId);
         // Révision : l'ancienne référence cède sa place avant l'insertion (une seule référence par groupe).
         if (revision)
         {
@@ -1192,7 +1193,7 @@ public class DocumentService<TDoc, TLigne, TComplet>(
             d.EntGroupeId = source.Document.EntGroupeId;
             d.EntNumero = source.Document.EntNumero;
             d.EntRangAvancement = source.Document.EntRangAvancement;
-        }, u, ct);
+        }, u, ct, contenu => PoserOrigines(contenu, origines)); // mêmes parents que la version précédente
         await tx.CommitAsync(ct);
         return revision ? await persistance.Charger(copie.Document.Document.EntId, ct) : copie.Document;
     }
@@ -1228,7 +1229,7 @@ public class DocumentService<TDoc, TLigne, TComplet>(
             d.EntDate = DateOnly.FromDateTime(DateTime.Today);
             // Copie d'une pièce transférée en comptabilité : la copie, brouillon, n'est pas transférée.
             d.EntEtatCompta = null;
-        }, u, ct);
+        }, u, ct, contenu => PoserOrigines(contenu)); // aucune ligne parente : le lien est porté par ent_copie_de_id, le tiers reste libre
         db.DocumentsLien.Add(new DocumentLien { LieSourceEntId = id, LieCibleEntId = copie.Document.Document.EntId, LieType = "COPIE" });
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
@@ -1301,6 +1302,16 @@ public class DocumentService<TDoc, TLigne, TComplet>(
             l.LigPiedBaseId = Map(l.LigPiedBaseId);
         }
         specialisation.RenumeroterComplements(d, lig, ref n);
+        return d;
+    }
+
+    /// <summary>
+    /// Lignes parentes d'un contenu renuméroté (lig_origine_id = ligne source) : celles de la ligne source (indice), ou
+    /// aucune (copie). Seule une transformation garde la ligne source comme origine : c'est elle qui fige le tiers.
+    /// </summary>
+    public static TComplet PoserOrigines(TComplet d, IReadOnlyDictionary<long, long?>? origines = null)
+    {
+        foreach (var l in d.Lignes) l.LigOrigineId = l.LigOrigineId is long source ? origines?.GetValueOrDefault(source) : null;
         return d;
     }
 

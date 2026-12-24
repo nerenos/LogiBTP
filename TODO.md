@@ -259,7 +259,6 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
   rejouer à la prochaine campagne.
 - [ ] Onglet Analyse : la marge diffère du total réel du document pour un ouvrage à PV fixe en mode B et pour les
   ouvrages en mode D (l'onglet additionne les composantes, `margeNette` part du montant HT de la ligne vendue).
-- [ ] Marge non affichée sur le nouvel indice d'un devis copié (`ent_copie_de_id` perdu, origines gardées).
 - [ ] `REMISE_MAX` utilise encore le type de prix de la ligne seule (tranche en option).
 - [ ] Liste des individus gardée en cache par fenêtre dans `client/src/app/execution/execution.js`.
 - [ ] Envoyer, Validé par le tiers, Rejeter proposés sans le droit VALIDER.
