@@ -568,7 +568,7 @@ export class FicheMarche extends FicheStructure {
     const B = (type) => (creation ? [CREATIONS_MARCHE[type]] : []);
 
     corps.innerHTML = `<div class="gestion-marche">
-      ${groupe('recapitulatif', texteHtml('fiches_btp.structure.gestion.recapitulatif'), [...B(TYPE_DOCUMENT.V_RECEPTION), ...(this.moduleActif(MODULE_FACULTATIF.EXECUTION) ? B(TYPE_DOCUMENT.E_OE) : [])], `
+      ${groupe('recapitulatif', texteHtml('fiches_btp.structure.gestion.recapitulatif'), [...(this.valeur('sens') !== 'ST' ? B(TYPE_DOCUMENT.V_COMMANDE) : []), ...B(TYPE_DOCUMENT.V_RECEPTION), ...(this.moduleActif(MODULE_FACULTATIF.EXECUTION) ? B(TYPE_DOCUMENT.E_OE) : [])], `
       <table class="tableau-gestion"><thead><tr><th>${texteHtml('fiches_btp.structure.colonnes.commande')}</th><th>${texteHtml('fiches_btp.structure.colonnes.numero')}</th><th>${texteHtml('fiches_btp.structure.colonnes.objet')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.ht_net')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.ttc_net')}</th>
         <th class="nombre">${texteHtml('fiches_btp.structure.colonnes.travaux_ht')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.situe')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.avancement')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.facture_ht')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.reste_a_facturer')}</th></tr></thead>
       <tbody>${g.commandes.map((c) => `<tr><td>${c.role === 'BASE' ? texteHtml('fiches_btp.structure.gestion.marche') : texteHtml('fiches_btp.structure.gestion.ts', { rang: c.rang })}</td><td>${lien(c)}</td><td>${echapper(c.objet ?? '')}</td>
@@ -578,6 +578,7 @@ export class FicheMarche extends FicheStructure {
       <tfoot><tr><th colspan="3">${texteHtml('commun.total')}</th><th class="nombre">${f(prevu)}</th><th class="nombre">${f(total('prevu_ttc'))}</th><th class="nombre">${f(total('travaux_ht'))}</th>
         <th class="nombre">${f(total('situe_ht'))}</th><th class="nombre">${pct(total('situe_ht'), total('travaux_ht'))}</th>
         <th class="nombre">${f(g.facture_ht)}</th><th class="nombre">${f(Dz(g.montant_ht).minus(Dz(g.facture_ht)).toString())}</th></tr></tfoot></table>
+      ${g.avenants_brouillon?.length ? `<p class="ligne">${texteHtml('fiches_btp.structure.gestion.avenants_brouillon')} ${g.avenants_brouillon.map((c) => `${lien(c)} ${echapper(c.objet ?? '')} <small>${texteHtml('fiches_btp.structure.montant_ht', { montant: f(c.total_ht) })}</small>`).join(' · ')}</p>` : ''}
       <p class="aide">${texteHtml('fiches_btp.structure.gestion.recapitulatif_aide')}</p>`)}
 
       ${groupe('situations', texteHtml('fiches_btp.structure.gestion.situations'), [...B(TYPE_DOCUMENT.V_SITUATION), ...B(TYPE_DOCUMENT.V_PRODUCTION)], g.situations.length ? `<table class="tableau-gestion"><thead><tr><th>${texteHtml('fiches_btp.structure.colonnes.n_de_situation')}</th><th>${texteHtml('fiches_btp.structure.colonnes.document')}</th><th>${texteHtml('fiches_btp.structure.colonnes.indice')}</th><th>${texteHtml('fiches_btp.structure.colonnes.date')}</th><th>${texteHtml('fiches_btp.structure.colonnes.statut')}</th>
@@ -794,7 +795,8 @@ export class FicheMarche extends FicheStructure {
   async creerDocumentMarche(type, e) {
     const c = CREATIONS_MARCHE[type];
     if (type === TYPE_DOCUMENT.A_FACTURE) { this.ouvrirUrl(`/document/nouveau?type=A_FACTURE&marche=${Number(this.id)}`, e); return; }
-    const r = await this.services.structure.documentMarche(Number(this.id), type);
+    // Commande client depuis le marché : avenant en brouillon, compté à sa validation (T1223d).
+    const r = type === TYPE_DOCUMENT.V_COMMANDE ? await this.services.structure.creerAvenant(Number(this.id)) : await this.services.structure.documentMarche(Number(this.id), type);
     this.message(texte('fiches_btp.structure.document_cree', { nom: c.nom, numero: r.document.ent_numero ?? '' }), 'succes');
     this.ouvrirUrl(urlDocument(r.document.ent_id), e);
   }
@@ -815,6 +817,7 @@ export class FicheMarche extends FicheStructure {
 
 /** Boutons de création des regroupements de l'onglet Gestion du marché. */
 const CREATIONS_MARCHE = {
+  V_COMMANDE: { type: TYPE_DOCUMENT.V_COMMANDE, get libelle() { return `${icone('ajouter')} ${texte('fiches_btp.structure.creations.V_COMMANDE.libelle')}`; }, get nom() { return texte('fiches_btp.structure.creations.V_COMMANDE.nom'); }, get titre() { return texte('fiches_btp.structure.creations.V_COMMANDE.titre'); } },
   V_RECEPTION: { type: TYPE_DOCUMENT.V_RECEPTION, get libelle() { return `${icone('fiches_btp_bl')} ${texte('fiches_btp.structure.creations.V_RECEPTION.libelle')}`; }, get nom() { return texte('fiches_btp.structure.creations.V_RECEPTION.nom'); }, get titre() { return texte('fiches_btp.structure.creations.V_RECEPTION.titre'); } },
   E_OE: { type: TYPE_DOCUMENT.E_OE, get libelle() { return `${icone('fiches_btp_ordre')} ${texte('fiches_btp.structure.creations.E_OE.libelle')}`; }, get nom() { return texte('fiches_btp.structure.creations.E_OE.nom'); }, get titre() { return texte('fiches_btp.structure.creations.E_OE.titre'); } },
   V_SITUATION: { type: TYPE_DOCUMENT.V_SITUATION, get libelle() { return `${icone('fiches_btp_situation')} ${texte('fiches_btp.structure.creations.V_SITUATION.libelle')}`; }, get nom() { return texte('fiches_btp.structure.creations.V_SITUATION.nom'); }, get titre() { return texte('fiches_btp.structure.creations.V_SITUATION.titre'); } },

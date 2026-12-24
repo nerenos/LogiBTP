@@ -3,6 +3,7 @@ import { echapper, formatNombre, ouvrirModale, lireNombre } from '@logibtp/socle
 import { D } from '@logibtp/socle';
 import { unitesOptionnelles, FAMILLE_DOCUMENT } from '@logibtp/document';
 import { api } from '../api.js';
+import { TYPE_DOCUMENT, TYPES_DEPUIS_MARCHE, urlFiche, TYPE_FICHE } from '../codes.js';
 import { confirmerAvertissements } from './avertissements.js';
 import { excedentReception, receptionControlee } from './receptions.js';
 
@@ -39,11 +40,16 @@ export function ciblesTransformation(definition, types) {
   }).filter(Boolean).sort((a, b) => rang(a.etape) - rang(b.etape) || (a.famille === b.famille ? 0 : a.famille === FAMILLE_DOCUMENT.VENTE ? -1 : 1) || a.libelle.localeCompare(b.libelle, 'fr'));
 }
 
+/** Commande client d'un marché : ses situations, BL et factures d'avancement se créent depuis le marché (refus MARCHE_CREATION du serveur). */
+export const ciblesHorsMarche = (cibles, { typeCode, marche }) =>
+  (typeCode === TYPE_DOCUMENT.V_COMMANDE && marche ? cibles.filter((c) => !TYPES_DEPUIS_MARCHE.includes(c.code)) : cibles);
+
 /**
- * Fenêtre de choix ; résout la cible choisie ou null. source : { numero, libelle_type, objet } ; ligneALigne : case
+ * Fenêtre de choix ; résout la cible choisie ou null. marche : identifiant du marché dont la commande ne propose pas
+ * toutes les cibles (lien vers sa fiche). source : { numero, libelle_type, objet } ; ligneALigne : case
  * « Choisir les lignes et les quantités » proposée (la cible résolue porte alors parLignes).
  */
-export function choisirTransformation({ source, cibles, ligneALigne = false }) {
+export function choisirTransformation({ source, cibles, ligneALigne = false, marche = null }) {
   const dlg = document.createElement('dialog');
   dlg.className = 'dialogue-structure dialogue-transformation';
   const groupes = ETAPES.map((e) => ({ ...e, cibles: cibles.filter((c) => c.etape === e.code) }))
@@ -53,6 +59,7 @@ export function choisirTransformation({ source, cibles, ligneALigne = false }) {
   dlg.innerHTML = `<form method="dialog">
     <h3>${texteHtml('documents_btp.transformation.titre', { type: source.libelle_type ?? texte('documents_btp.transformation.le_document'), numero: source.numero ?? '' })}</h3>
     ${source.objet ? `<p class="aide">${echapper(source.objet)}</p>` : ''}
+    ${marche ? `<p class="aide">${texteHtml('documents_btp.transformation.depuis_marche')} <a href="${urlFiche(TYPE_FICHE.MARCHE, marche)}?onglet=gestion">${texteHtml('documents_btp.transformation.ouvrir_marche')}</a></p>` : ''}
     <div class="transformation-choix">${groupes.map((g) => `<section><h4>${echapper(g.titre)}${g.aide ? ` <small>${echapper(g.aide)}</small>` : ''}</h4>
       ${g.cibles.map((c) => `<button type="button" class="transformation-cible" data-i="${i++}">
         <span class="transformation-icone">${ICONES[c.code] ?? iconeHtml('documents_btp_document')}</span>
@@ -221,13 +228,16 @@ export function choisirLignes({ suivi, etapes, documentLignes = [], seuils = nul
 export async function transformerDocument({ entId, typeCode, numero, objet, types = null, definition = null, message = () => {} }) {
   const lesTypes = types ?? await api.typesDocument();
   const def = definition ?? await api.definition(typeCode);
-  const cibles = ciblesTransformation(def, lesTypes);
+  const complet = await api.document(entId);
+  const marche = complet.document?.ent_marche_id ?? null;
+  const toutes = ciblesTransformation(def, lesTypes);
+  const cibles = ciblesHorsMarche(toutes, { typeCode, marche });
+  if (toutes.length && !cibles.length) { message(texte('documents_btp.transformation.depuis_marche'), 'avertissement'); return null; }
   if (!cibles.length) { message(texte('documents_btp.transformation.aucune_cible'), 'avertissement'); return null; }
   // Validité dépassée, document rejeté : avertissement, l'utilisateur choisit (R3, P25).
   if (!(await confirmerAvertissements(entId, 'TRANSFORMER', texte('documents_btp.options.transformer')))) return null;
-  const complet = await api.document(entId);
   // Ligne à ligne : hors marché (les documents d'un marché se créent depuis le marché, avec toutes ses commandes).
-  const cible = await choisirTransformation({ source: { numero, objet, libelle_type: def.type?.tyd_libelle }, cibles, ligneALigne: !complet.document?.ent_marche_id });
+  const cible = await choisirTransformation({ source: { numero, objet, libelle_type: def.type?.tyd_libelle }, cibles, ligneALigne: !marche, marche: cibles.length < toutes.length ? marche : null });
   if (!cible) return null;
   const unites = unitesOptionnelles(complet.lignes);
   let choix = [];

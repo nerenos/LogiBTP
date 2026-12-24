@@ -100,6 +100,7 @@ export function creerFournisseurStructure() {
     documents: (perimetre) => api.structureDocuments(perimetre),
     descendants: (id) => api.structureDescendants(id),
     documentMarche: (marche, type) => api.documentMarche(marche, type),
+    creerAvenant: (marche) => api.creerAvenant(marche),
     // Onglet Gestion du marché : lecture, facturation d'une situation, révision, annulation par avoir.
     gestion: (marche) => api.gestionMarche(marche),
     avancementReel: (marche) => api.liaisons.avancementMarche(marche),

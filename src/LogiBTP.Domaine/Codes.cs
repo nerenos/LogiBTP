@@ -57,6 +57,8 @@ public static class TypesDocument
 
     /// <summary>Avoirs : montants affichés en négatif dans les listes, à imputer sur une facture (T1223d).</summary>
     public static readonly string[] Avoirs = [VAvoir, AAvoir, TAvoir];
+    /// <summary>Documents d'une commande de marché créés depuis le marché, avec toutes ses commandes, jamais par transformation d'une seule.</summary>
+    public static readonly string[] DepuisMarche = [VReception, VSituation, VFactureAvt, VRepriseAvt];
     /// <summary>Commandes qui reçoivent un accusé de réception (ARC).</summary>
     public static readonly string[] Arc = [ACommande, TCommande];
     /// <summary>Documents d'où l'on sous-traite (assistant « Sous-traiter »).</summary>

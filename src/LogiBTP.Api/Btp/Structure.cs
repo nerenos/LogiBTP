@@ -211,6 +211,10 @@ public static class Structure
             }
             return cree;
         });
+        // Avenant du marché (T1223d) : commande client en brouillon, même client, à valider pour s'inscrire au marché.
+        g.MapPost("/marches/{id:int}/avenants", (int id, HttpContext http, LogiBtpContext db,
+            DocumentService<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp> documents, CancellationToken ct) =>
+            AvenantsMarche.CreerAsync(db, documents, id, Utilisateur.Depuis(http), ct));
         // Marchés à facturer d'un mois (13.9, lot E) et « pas d'avancement » d'un marché pour un mois.
         g.MapGet("/marches/a-facturer", (DateOnly mois, LogiBtpContext db, CancellationToken ct) => MarchesAFacturer.ListeAsync(db, mois, ct));
         g.MapPut("/marches/{id:int}/sans-avancement", (int id, SansAvancement s, HttpContext http, LogiBtpContext db, CancellationToken ct) =>
@@ -445,6 +449,11 @@ public static class Structure
                 'numero', c.ent_numero, 'date', c.ent_date, 'objet', c.ent_objet, 'prevu_ht', c.ent_total_ht, 'prevu_ttc', c.ent_total_ttc, 'travaux_ht', w.mt,
                 'situe_ht', s.mt, 'facture_ht', coalesce(f.mt, 0)) ORDER BY c.mdo_rang), '[]')
               FROM cmd c LEFT JOIN travaux w ON w.cmd_id = c.ent_id LEFT JOIN facture f ON f.cmd_id = c.ent_id LEFT JOIN situe s ON s.cmd_id = c.ent_id),
+          -- Avenants en brouillon : pas encore inscrits au marché, comptés à leur validation (T1223d).
+          'avenants_brouillon', (SELECT coalesce(json_agg(json_build_object('ent_id', d.ent_id, 'numero', d.ent_numero, 'objet', d.ent_objet, 'total_ht', d.ent_total_ht)
+                ORDER BY d.ent_id), '[]')
+              FROM doc d WHERE d.tyd_code = '{TypesDocument.VCommande}' AND d.ent_is_reference AND NOT d.ent_verrouille AND NOT d.ent_intermediaire
+                AND d.std_code <> '{StatutsDocument.Annule}'),
           'situations', (SELECT coalesce(json_agg(json_build_object('ent_id', d.ent_id, 'numero', d.ent_numero, 'indice', d.ent_indice,
                 'rang', d.ent_rang_avancement, 'date', d.ent_date, 'statut', d.std_libelle, 'valide', d.ent_verrouille, 'total_ht', d.ent_total_ht,
                 'facturee', EXISTS (SELECT 1 FROM document_lien k JOIN doc f ON f.ent_id = k.lie_cible_ent_id

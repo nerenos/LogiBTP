@@ -6136,6 +6136,11 @@
           "libelle": "Facture sous-traitant",
           "nom": "Facture fournisseur",
           "titre": "Facture fournisseur rattachée au marché (choisir le sous-traitant dans l’annuaire du document)"
+        },
+        "V_COMMANDE": {
+          "libelle": "Avenant",
+          "nom": "Avenant",
+          "titre": "Commande client rattachée au marché, en brouillon : validée, elle s'ajoute au récapitulatif et à la situation suivante"
         }
       },
       "document": "Document {{id}}",
@@ -6222,7 +6227,8 @@
         "annulation": "Annulation par avoir",
         "avoirs_crees_un": "{{nombre}} avoir d'annulation créé",
         "avoirs_crees_autre": "{{nombre}} avoirs d'annulation créés",
-        "situation_remise": "dernière situation remise en cours"
+        "situation_remise": "dernière situation remise en cours",
+        "avenants_brouillon": "Avenants à valider, pas encore comptés :"
       },
       "numero_rang": "n° {{rang}}",
       "document_cree": "{{nom}} {{numero}} créé",
@@ -6617,7 +6623,9 @@
       "aucune_cible": "Ce type de document ne se transforme pas",
       "le_document": "le document",
       "par_lignes": "Choisir les lignes et les quantités",
-      "par_lignes_aide": "Les lignes décochées restent à transformer ; la quantité de chaque ligne se modifie"
+      "par_lignes_aide": "Les lignes décochées restent à transformer ; la quantité de chaque ligne se modifie",
+      "depuis_marche": "Commande d'un marché : ses situations, BL et factures d'avancement se créent depuis la fiche du marché, avec toutes ses commandes.",
+      "ouvrir_marche": "Ouvrir le marché"
     },
     "options": {
       "gardee": "Gardée",

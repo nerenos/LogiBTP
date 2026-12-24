@@ -42,7 +42,7 @@ public static class EcrituresBtp
         new("/api/documents/{id}/indices", Document), new("/api/documents/{id}/transformer", Document),
         new("/api/documents/{id}/*", Action),
         new("/api/documents/plusieurs", Lot), new("/api/cas-test", Action), new("/api/structure/documents/{id}", Action),
-        new("/api/structure/marches/{id}/documents", Document), new("/api/lignes", Action),
+        new("/api/structure/marches/{id}/documents", Document), new("/api/structure/marches/{id}/avenants", Document), new("/api/lignes", Action),
 
         // Paramétrage : tables et listes de valeurs enregistrées entières.
         new("/api/annuaire", Parametrage), new("/api/annuaire/coordonnees", Action), new("/api/annuaire/individus", Action),

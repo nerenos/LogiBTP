@@ -1206,7 +1206,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         // Type d'ordre désactivé (E39) : plus de nouvel ordre de ce type.
         if (!typeCible.TydActif) throw LogiBTP.Socle.Web.ExceptionMetier.Invalide("TYPE_INACTIF", $"{typeCible.TydLibelle} : type de document désactivé");
         if (!depuisPlusieurs && typeSource.TydCode == TypesDocument.VCommande && source.Document.EntMarcheId is not null
-            && typeCible.TydCode is TypesDocument.VReception or TypesDocument.VSituation or TypesDocument.VFactureAvt or TypesDocument.VRepriseAvt)
+            && TypesDocument.DepuisMarche.Contains(typeCible.TydCode))
         {
             throw LogiBTP.Socle.Web.ExceptionMetier.Invalide("MARCHE_CREATION", "Commande d'un marché : créez ce document depuis la fiche du marché (toutes ses commandes)");
         }

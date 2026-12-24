@@ -816,6 +816,7 @@ export const api = {
   // Révision des prix (lot G1) : paramètres et périodes d'un marché, facture de régularisation ; index, valeurs et modèles.
   revisionMarche: (marche) => appel('GET', `/structure/marches/${marche}/revision`),
   enregistrerRevisionMarche: (marche, r) => appel('PUT', `/structure/marches/${marche}/revision`, r),
+  creerAvenant: (marche) => appel('POST', `/structure/marches/${marche}/avenants`),
   factureRevision: (marche) => appel('POST', `/structure/marches/${marche}/revision/facture`),
   indexRevision: () => appel('GET', '/structure/revision/index'),
   enregistrerIndexRevision: (index) => appel('PUT', '/structure/revision/index', index),
