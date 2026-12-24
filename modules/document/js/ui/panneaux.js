@@ -421,6 +421,8 @@ export class PanneauxDocument {
       titre = s.document.ent_cpa_code ? texteHtml('document.panneaux.echeancier_condition', { condition: condition?.libelle ?? s.document.ent_cpa_code }) : texteHtml('document.panneaux.echeancier');
     } else {
       if (!r?.document || !s.document.ent_date) { div.innerHTML = ''; return; }
+      // Situation : la facture d'avancement de la période porte l'échéancier.
+      if (r.situation) { div.innerHTML = `<p class="aide">${texteHtml('document.panneaux.sans_echeance_situation')}</p>`; return; }
       lignes = calculerEcheances({
         date: s.document.ent_date, montant: r.document.ent_net_a_payer ?? 0, lignes: condition?.lignes ?? [],
         retenue: montantRetenue(r.lignes), mode, precision: s.document.ent_precision_montant ?? 2,
@@ -689,6 +691,8 @@ export class PanneauxDocument {
       ? [[texte('document.panneaux.situation_precedent'), formatNombre(r.situation.precedent, pm)], [texte('document.panneaux.situation_periode'), formatNombre(r.situation.periode, pm)]]
       : [];
     const extra = [...this.lignesTotaux(d, { compact }), ...situation];
+    // Situation : un état cumulé, rien à payer ; son TTC est le cumul (T1223d, RT-N2).
+    const net = r.situation ? { cle: 'document.panneaux.cumul_ttc', montant: d.ent_total_ttc } : { cle: 'document.panneaux.net', montant: d.ent_net_a_payer };
     if (compact) {
       const detailTva = r.tva.map((t) => texte('document.panneaux.tva_detail', { code: t.tva_code, montant: formatNombre(t.tva_montant_net, pm), base: formatNombre(t.tva_base_ht, pm) })).join(' · ');
       // Erreur de calcul : totaux signalés en attention (D5).
@@ -698,9 +702,9 @@ export class PanneauxDocument {
       zone.innerHTML = `
         <span><small>${texteHtml('document.panneaux.total_ht')}</small> ${formatNombre(d.ent_total_ht, pm)}</span>
         <span title="${echapper(detailTva)}"><small>${texteHtml('document.panneaux.tva')}</small> ${formatNombre(d.ent_total_tva, pm)}</span>
-        <span><small>${texteHtml('document.panneaux.ttc')}</small> ${formatNombre(d.ent_total_ttc, pm)}</span>
-        ${this.postesApresTva(r).map((p) => `<span><small>${echapper(p.libelle)}</small> ${formatNombre(p.montant, pm)}</span>`).join('')}
-        <span class="net"><small>${texteHtml('document.panneaux.net')}</small> ${formatNombre(d.ent_net_a_payer, pm)}</span>
+        ${r.situation ? '' : `<span><small>${texteHtml('document.panneaux.ttc')}</small> ${formatNombre(d.ent_total_ttc, pm)}</span>
+        ${this.postesApresTva(r).map((p) => `<span><small>${echapper(p.libelle)}</small> ${formatNombre(p.montant, pm)}</span>`).join('')}`}
+        <span class="net"><small>${texteHtml(net.cle)}</small> ${formatNombre(net.montant, pm)}</span>
         ${extra.map(([t, v]) => `<span><small>${echapper(t)}</small> ${v}</span>`).join('')}`;
       return;
     }
@@ -712,9 +716,9 @@ export class PanneauxDocument {
           ${Number(t.tva_montant_annulation) !== 0 ? `<tr class="tva annulation"><th>${texteHtml('document.panneaux.tva_annulation', { code: t.tva_code })}</th><td>${formatNombre(t.tva_montant_annulation, pm)}</td></tr>` : ''}
           ${t.tva_mention ? `<tr class="mention"><td colspan="2">${echapper(t.tva_mention)}</td></tr>` : ''}`).join('')}
         <tr><th>${texteHtml('document.panneaux.total_tva')}</th><td>${formatNombre(d.ent_total_tva, pm)}</td></tr>
-        <tr><th>${texteHtml('document.panneaux.total_ttc')}</th><td>${formatNombre(d.ent_total_ttc, pm)}</td></tr>
-        ${this.postesApresTva(r).map((p) => `<tr class="poste-pied"><th>${echapper(p.libelle)}</th><td>${formatNombre(p.montant, pm)}</td></tr>`).join('')}
-        <tr class="net"><th>${texteHtml('document.panneaux.net')}</th><td>${formatNombre(d.ent_net_a_payer, pm)}</td></tr>
+        ${r.situation ? '' : `<tr><th>${texteHtml('document.panneaux.total_ttc')}</th><td>${formatNombre(d.ent_total_ttc, pm)}</td></tr>
+        ${this.postesApresTva(r).map((p) => `<tr class="poste-pied"><th>${echapper(p.libelle)}</th><td>${formatNombre(p.montant, pm)}</td></tr>`).join('')}`}
+        <tr class="net"><th>${texteHtml(net.cle)}</th><td>${formatNombre(net.montant, pm)}</td></tr>
         ${extra.map(([t, v]) => `<tr class="mention"><th>${echapper(t)}</th><td>${v}</td></tr>`).join('')}
       </table>`;
   }

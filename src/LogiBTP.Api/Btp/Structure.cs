@@ -447,8 +447,11 @@ public static class Structure
           'derniere_situation', (SELECT ent_id FROM sit),
           'commandes', (SELECT coalesce(json_agg(json_build_object('ent_id', c.ent_id, 'role', c.mdo_role, 'rang', c.mdo_rang,
                 'numero', c.ent_numero, 'date', c.ent_date, 'objet', c.ent_objet, 'prevu_ht', c.ent_total_ht, 'prevu_ttc', c.ent_total_ttc, 'travaux_ht', w.mt,
-                'situe_ht', s.mt, 'facture_ht', coalesce(f.mt, 0)) ORDER BY c.mdo_rang), '[]')
-              FROM cmd c LEFT JOIN travaux w ON w.cmd_id = c.ent_id LEFT JOIN facture f ON f.cmd_id = c.ent_id LEFT JOIN situe s ON s.cmd_id = c.ent_id),
+                'situe_ht', s.mt, 'facture_ht', coalesce(f.mt, 0),
+                -- Au net de la commande (remise de pied comprise), comme les situations et le total du marché (T1223d, C-N2).
+                'situe_net_ht', round(s.mt * n.net, 2), 'facture_net_ht', round(coalesce(f.mt, 0) * n.net, 2)) ORDER BY c.mdo_rang), '[]')
+              FROM cmd c LEFT JOIN travaux w ON w.cmd_id = c.ent_id LEFT JOIN facture f ON f.cmd_id = c.ent_id LEFT JOIN situe s ON s.cmd_id = c.ent_id
+              CROSS JOIN LATERAL (SELECT CASE WHEN coalesce(w.mt, 0) = 0 THEN 1 ELSE c.ent_total_ht / w.mt END AS net) n),
           -- Avenants en brouillon : pas encore inscrits au marché, comptés à leur validation (T1223d).
           'avenants_brouillon', (SELECT coalesce(json_agg(json_build_object('ent_id', d.ent_id, 'numero', d.ent_numero, 'objet', d.ent_objet, 'total_ht', d.ent_total_ht)
                 ORDER BY d.ent_id), '[]')

@@ -1,5 +1,5 @@
 import { texte, texteHtml, icone, iconeHtml, pluriel } from '@logibtp/socle/dictionnaire';
-import { urlDocument, TYPE_FICHE, TYPE_DOCUMENT, TYPES_SOUS_TRAITABLES, MODULE_FACULTATIF, SUJET_FENETRE, CHAMPS_ERREUR_DOCUMENT, MODELE_EDITION, AVERTISSEMENT_GESTION } from '../codes.js';
+import { urlDocument, TYPE_FICHE, TYPE_DOCUMENT, TYPES_AVANCEMENT_MARCHE, TYPES_SOUS_TRAITABLES, MODULE_FACULTATIF, SUJET_FENETRE, CHAMPS_ERREUR_DOCUMENT, MODELE_EDITION, AVERTISSEMENT_GESTION } from '../codes.js';
 import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat, libelleValidationTiers, montantRetenue } from '@logibtp/document';
 import { PageBase } from '@logibtp/navigation';
 import { ExplorateurGed } from '@logibtp/ged/ui';
@@ -22,6 +22,7 @@ import { messagesFrais } from '../frais-annexes.js';
 import { EnvoiBibliotheque } from '../bibliotheque/envoi.js';
 import { AppelBibliotheque } from '../bibliotheque/appel.js';
 import { completerRattachement, creerFicheCodeLibre, codePrevisionnel } from '../structure/structure.js';
+import { creerDepuisMarche } from '../structure/document-marche.js';
 import { proposerMarche } from '../structure/marche-commande.js';
 import { transformerDocument } from '../documents/transformation.js';
 import { resumeReceptions } from '../documents/receptions.js';
@@ -405,7 +406,7 @@ export class PageDocument extends PageBase {
     // Création depuis les listes : /document/nouveau?type=<code> ; depuis un marché : &marche=<id> (rattachement).
     if (id === 'nouveau') {
       await this.nouveau(this.requete.type ?? TYPE_DOCUMENT.V_DEVIS);
-      if (this.requete.marche) await this.rattacher({ ...this.editeur.saisie.document, ent_marche_id: Number(this.requete.marche) });
+      if (this.requete.marche && !TYPES_AVANCEMENT_MARCHE.includes(this.requete.type)) await this.rattacher({ ...this.editeur.saisie.document, ent_marche_id: Number(this.requete.marche) });
     } else if (id === 'import') {
       await ouvrirImport(this, this.requete.jeton);
     } else await this.chargerDocument(Number(id));
@@ -957,6 +958,16 @@ export class PageDocument extends PageBase {
   async nouveau(code) {
     const type = this.types.find((t) => t.tyd_code === code);
     if (!type) throw new Error(texte('document_btp.page.type_inconnu', { code }));
+    // Situation, facture d'avancement (menu des ventes) : créée depuis le marché choisi ; abandon : retour à la liste.
+    if (TYPES_AVANCEMENT_MARCHE.includes(code)) {
+      const d = await creerDepuisMarche(this.app, { code, libelle: type.tyd_libelle, marche: Number(this.requete.marche) || null });
+      if (!d) { await this.app.naviguer(`/liste/${code === TYPE_DOCUMENT.V_FACTURE_AVT ? 'factures' : 'situations'}`); return; }
+      this.app.routeur.remplacerUrl(urlDocument(d.ent_id));
+      await this.chargerDocument(d.ent_id);
+      this.app.publier(SUJET_FENETRE.ENREGISTRE, { type: code, ids: [d.ent_id], cree: true });
+      this.app.message(texte('document_btp.page.cree', { type: type.tyd_libelle, numero: d.ent_numero ?? '' }));
+      return;
+    }
     if (this.app.apiPerdue) { await this.#nouveauHorsLigne(type); return; }
     // Tiers choisi ensuite dans l'annuaire du document (obligatoire à la validation).
     const cree = await api.creer({ ent_tyd_id: type.tyd_id, ent_tiers_id: null, ent_objet: texte('document_btp.page.objet_nouveau', { type: type.tyd_libelle.toLowerCase() }) });

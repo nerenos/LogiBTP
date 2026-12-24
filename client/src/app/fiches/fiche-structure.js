@@ -572,11 +572,11 @@ export class FicheMarche extends FicheStructure {
       <table class="tableau-gestion"><thead><tr><th>${texteHtml('fiches_btp.structure.colonnes.commande')}</th><th>${texteHtml('fiches_btp.structure.colonnes.numero')}</th><th>${texteHtml('fiches_btp.structure.colonnes.objet')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.ht_net')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.ttc_net')}</th>
         <th class="nombre">${texteHtml('fiches_btp.structure.colonnes.travaux_ht')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.situe')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.avancement')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.facture_ht')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.reste_a_facturer')}</th></tr></thead>
       <tbody>${g.commandes.map((c) => `<tr><td>${c.role === 'BASE' ? texteHtml('fiches_btp.structure.gestion.marche') : texteHtml('fiches_btp.structure.gestion.ts', { rang: c.rang })}</td><td>${lien(c)}</td><td>${echapper(c.objet ?? '')}</td>
-        <td class="nombre">${f(c.prevu_ht)}</td><td class="nombre">${f(c.prevu_ttc)}</td><td class="nombre">${f(c.travaux_ht)}</td><td class="nombre">${f(c.situe_ht)}</td>
-        <td class="nombre">${pct(c.situe_ht, c.travaux_ht)}</td><td class="nombre">${f(c.facture_ht)}</td>
-        <td class="nombre">${f(Dz(c.travaux_ht).minus(Dz(c.facture_ht)).toString())}</td></tr>`).join('')}</tbody>
+        <td class="nombre">${f(c.prevu_ht)}</td><td class="nombre">${f(c.prevu_ttc)}</td><td class="nombre">${f(c.travaux_ht)}</td><td class="nombre">${f(c.situe_net_ht)}</td>
+        <td class="nombre">${pct(c.situe_ht, c.travaux_ht)}</td><td class="nombre">${f(c.facture_net_ht)}</td>
+        <td class="nombre">${f(Dz(c.prevu_ht).minus(Dz(c.facture_net_ht)).toString())}</td></tr>`).join('')}</tbody>
       <tfoot><tr><th colspan="3">${texteHtml('commun.total')}</th><th class="nombre">${f(prevu)}</th><th class="nombre">${f(total('prevu_ttc'))}</th><th class="nombre">${f(total('travaux_ht'))}</th>
-        <th class="nombre">${f(total('situe_ht'))}</th><th class="nombre">${pct(total('situe_ht'), total('travaux_ht'))}</th>
+        <th class="nombre">${f(total('situe_net_ht'))}</th><th class="nombre">${pct(total('situe_ht'), total('travaux_ht'))}</th>
         <th class="nombre">${f(g.facture_ht)}</th><th class="nombre">${f(Dz(g.montant_ht).minus(Dz(g.facture_ht)).toString())}</th></tr></tfoot></table>
       ${g.avenants_brouillon?.length ? `<p class="ligne">${texteHtml('fiches_btp.structure.gestion.avenants_brouillon')} ${g.avenants_brouillon.map((c) => `${lien(c)} ${echapper(c.objet ?? '')} <small>${texteHtml('fiches_btp.structure.montant_ht', { montant: f(c.total_ht) })}</small>`).join(' · ')}</p>` : ''}
       <p class="aide">${texteHtml('fiches_btp.structure.gestion.recapitulatif_aide')}</p>`)}

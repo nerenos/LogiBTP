@@ -1,3 +1,4 @@
+using LogiBTP.Socle;
 using LogiBTP.Documents;
 using LogiBTP.Documents.Web;
 using LogiBTP.Domaine;
@@ -110,7 +111,7 @@ public sealed partial class SpecialisationStockBtp
             foreach (var x in c.Lignes.Where(x => x.LigParentId is null && x.LigOrdre >= n)) x.LigOrdre++;
             c.Lignes.Add(new DocumentLigneBtp
             {
-                LigId = -n, LigEntId = c.Document.EntId, LigOrdre = n, LigTylId = TL.Element, LigArtId = l.Ele, LigLibelleHtml = System.Net.WebUtility.HtmlEncode(l.Libelle),
+                LigId = -n, LigEntId = c.Document.EntId, LigOrdre = n, LigTylId = TL.Element, LigArtId = l.Ele, LigLibelleHtml = Libelles.EchapperHtml(l.Libelle),
                 LigQte = l.Quantite, LigUntCode = a?.Unite, LigPa = Math.Round(l.Prix, 6, MidpointRounding.AwayFromZero), LigNatId = a?.NatId, LigTvaId = tva, LigTypePrix = "V",
             });
         }

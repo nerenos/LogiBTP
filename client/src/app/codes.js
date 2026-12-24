@@ -60,6 +60,9 @@ export const TYPES_AVOIR = Object.freeze([TYPE_DOCUMENT.V_AVOIR, TYPE_DOCUMENT.A
 /** Documents d'une commande de marché créés depuis le marché, avec toutes ses commandes, jamais par transformation d'une seule. */
 export const TYPES_DEPUIS_MARCHE = Object.freeze([TYPE_DOCUMENT.V_RECEPTION, TYPE_DOCUMENT.V_SITUATION, TYPE_DOCUMENT.V_FACTURE_AVT, TYPE_DOCUMENT.V_REPRISE_AVT]);
 
+/** Pièces d'avancement : jamais créées vides, toujours depuis un marché choisi (T1223d, Q20). */
+export const TYPES_AVANCEMENT_MARCHE = Object.freeze([TYPE_DOCUMENT.V_SITUATION, TYPE_DOCUMENT.V_PRODUCTION, TYPE_DOCUMENT.V_FACTURE_AVT, TYPE_DOCUMENT.V_REPRISE_AVT]);
+
 /** Commandes qui reçoivent un accusé de réception (ARC). */
 export const TYPES_ARC = Object.freeze([TYPE_DOCUMENT.A_COMMANDE, TYPE_DOCUMENT.T_COMMANDE]);
 

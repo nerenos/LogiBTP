@@ -34,6 +34,7 @@
 ## Marchés, avancement, acomptes
 - Commande client : marché obligatoire (sauf devis facturé directement), avenants pour les modifications.
 - Situation (S, cumul) et facture d'avancement (F, période = cumul − précédent) ; saisie en %, quantité ou montant cumulés. Dépassement du marché refusé sauf option du marché. Précédent et sommes : toujours par le périmètre des pièces valables (`v_document_valable`, `PerimetreDocuments`), jamais `ent_verrouille` seul.
+- Totaux d'une situation (présentation C) : « Cumul TTC » au lieu de « Net à payer », sans échéancier. Libellé écrit par le serveur : `Libelles.EchapperHtml` (socle), jamais `WebUtility.HtmlEncode` (accents en entités, faux écarts de calcul).
 - Document d'avancement : lignes du parent verrouillées sauf l'avancement, le commentaire, l'étiquette et l'impression ; ajout de texte ou de pied seulement.
 - Acomptes (`parametre_document.acomptes`) : trésorerie (sans TVA) ou chiffre d'affaires (facture d'acompte comptable, déduite au prorata de l'avancement par un poste de pied de section système).
 

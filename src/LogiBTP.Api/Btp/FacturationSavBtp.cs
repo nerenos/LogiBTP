@@ -72,7 +72,7 @@ public static class FacturationSavBtp
             i++;
             lignes.Add(new DocumentLigneBtp
             {
-                LigId = -i, LigEntId = ent, LigOrdre = i, LigTylId = TL.Element, LigLibelleHtml = WebUtility.HtmlEncode(f), LigQte = 1, LigTvaId = tva, LigTypePrix = "V",
+                LigId = -i, LigEntId = ent, LigOrdre = i, LigTylId = TL.Element, LigLibelleHtml = Libelles.EchapperHtml(f), LigQte = 1, LigTvaId = tva, LigTypePrix = "V",
             });
         }
         return lignes;
@@ -100,7 +100,7 @@ public static class FacturationSavBtp
     private static async Task<ArticleMainOeuvreSav?> ArticleParametreAsync(LogiBtpContext db, CancellationToken ct)
     {
         var a = await ArticleAsync(db, SqlArticleParametre, [], ct);
-        return a is null ? null : new ArticleMainOeuvreSav(a.Id, a.Code, string.IsNullOrWhiteSpace(a.LibelleHtml) ? WebUtility.HtmlEncode(a.Code) : a.LibelleHtml,
+        return a is null ? null : new ArticleMainOeuvreSav(a.Id, a.Code, string.IsNullOrWhiteSpace(a.LibelleHtml) ? Libelles.EchapperHtml(a.Code) : a.LibelleHtml,
             a.BibId, a.BibCode, a.UntStock, a.Pa, a.CoefFg, a.CoefBenef, a.Pv, a.CoefRemise, a.NatId, a.CptCode, a.TvaCode);
     }
 

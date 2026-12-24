@@ -103,7 +103,7 @@ public static class OperationsLignesBtp
                     var l = Ligne(d, o, i);
                     var t = Texte(o["valeur"])?.Trim();
                     if (string.IsNullOrEmpty(t) || t.Length > DesignationMax) throw Refus(ErreursMcpBtp.Operation, $"Désignation attendue (1 à {DesignationMax} caractères)", i);
-                    l.LigLibelleHtml = WebUtility.HtmlEncode(t);
+                    l.LigLibelleHtml = Libelles.EchapperHtml(t);
                     break;
                 }
                 case Remise:
@@ -241,7 +241,7 @@ public static class OperationsLignesBtp
 
         var ligne = new DocumentLigneBtp
         {
-            LigTylId = TL.Element, LigLibelleHtml = WebUtility.HtmlEncode(designation), LigQte = quantite, LigUntCode = unite.UntCode, LigNatId = nature.Id,
+            LigTylId = TL.Element, LigLibelleHtml = Libelles.EchapperHtml(designation), LigQte = quantite, LigUntCode = unite.UntCode, LigNatId = nature.Id,
             LigPvFixe = true, LigPv = ArrondiCalcul.Arr6(prix), LigTvaId = tva,
         };
         if (Facultatif("pa") is decimal pa) ligne.LigPa = ArrondiCalcul.Arr6(pa);
@@ -259,7 +259,7 @@ public static class OperationsLignesBtp
     {
         var libelle = Texte(a.GetValueOrDefault("libelle"))?.Trim();
         if (string.IsNullOrEmpty(libelle) || libelle.Length > DesignationMax) throw Refus(ErreursMcpBtp.Operation, $"Libellé attendu (1 à {DesignationMax} caractères)");
-        return new DocumentLigneBtp { LigTylId = TL.Titre, LigLibelleHtml = WebUtility.HtmlEncode(libelle), LigTvaId = tva };
+        return new DocumentLigneBtp { LigTylId = TL.Titre, LigLibelleHtml = Libelles.EchapperHtml(libelle), LigTvaId = tva };
     }
 
     /// <summary>
@@ -272,7 +272,7 @@ public static class OperationsLignesBtp
         if (element is null)
         {
             if (string.IsNullOrEmpty(libre) || libre.Length > DesignationMax) throw Refus(ErreursMcpBtp.Operation, $"Texte attendu (1 à {DesignationMax} caractères) ou element_id d'un texte de bibliothèque");
-            return new DocumentLigneBtp { LigTylId = TL.Texte, LigLibelleHtml = WebUtility.HtmlEncode(libre) };
+            return new DocumentLigneBtp { LigTylId = TL.Texte, LigLibelleHtml = Libelles.EchapperHtml(libre) };
         }
         if (!string.IsNullOrEmpty(libre)) throw Refus(ErreursMcpBtp.Operation, "texte et element_id s'excluent : un texte libre ou un texte de bibliothèque");
         if (element.Type != TypeElement.Texte || !element.Actif)

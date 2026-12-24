@@ -653,7 +653,7 @@ public class TransformationService<TDoc, TLigne, TComplet>(
         }
         else
         {
-            section = new TLigne { LigId = --n, LigEntId = c.Document.EntId, LigTylId = TL.Section, LigLibelleHtml = System.Net.WebUtility.HtmlEncode(libelle), LigOrdre = 0 };
+            section = new TLigne { LigId = --n, LigEntId = c.Document.EntId, LigTylId = TL.Section, LigLibelleHtml = Libelles.EchapperHtml(libelle), LigOrdre = 0 };
             c.Lignes.Add(section);
         }
         if (string.IsNullOrWhiteSpace(section.LigCode) && !string.IsNullOrWhiteSpace(code)) section.LigCode = code;

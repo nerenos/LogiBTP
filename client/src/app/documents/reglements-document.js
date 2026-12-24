@@ -65,6 +65,7 @@ export async function afficherReglements(racine, { app, page, modes }) {
   racine.innerHTML = '<section class="panneau reglement-conditions"></section><div class="reglements-corps"></div>';
   // Avoir : rien à encaisser, son montant s'impute sur une facture (T1223d, S10-6) ; pas d'aperçu d'échéancier.
   const typeAvoir = TYPES_AVOIR.includes(ed.definition.type?.tyd_code);
+  // Situation : état cumulé, sans échéance (RT-N2) ; l'aperçu le dit (rendreEcheancier).
   page.panneaux?.rendreReglement(racine.querySelector('.reglement-conditions'), { apercu: !typeAvoir && !(ed.saisie.echeances ?? []).length });
   const zone = racine.querySelector('.reglements-corps');
   if (!doc.ent_id) { zone.innerHTML = `<p class="aide">${texteHtml('reglements_btp.document.non_enregistre')}</p>`; return; }
@@ -101,7 +102,7 @@ export async function afficherReglements(racine, { app, page, modes }) {
         <button type="button" data-ech="ajouter" title="${texteHtml('reglements_btp.document.ajouter_aide')}">${iconeHtml('ajouter')} ${texteHtml('reglements_btp.document.ajouter')}</button>
         <button type="button" data-ech="rafraichir" title="${texteHtml('reglements_btp.document.rafraichir_aide')}">${iconeHtml('reglements_btp_rafraichir')} ${texteHtml('reglements_btp.document.rafraichir')}</button>
         <button type="button" class="principal" data-ech="enregistrer">${texteHtml('reglements_btp.document.enregistrer')}</button></span>` : ''}</div>
-      ${!echeancesDoc.length ? `<p class="aide">${texteHtml(estAvoir ? 'reglements_btp.document.sans_echeancier_avoir' : 'reglements_btp.document.sans_echeancier')}</p>` : `
+      ${!echeancesDoc.length ? `<p class="aide">${texteHtml(estAvoir ? 'reglements_btp.document.sans_echeancier_avoir' : ed.resultat?.situation ? 'reglements_btp.document.sans_echeancier_situation' : 'reglements_btp.document.sans_echeancier')}</p>` : `
       <table class="tableau-compact echeancier-document"><thead><tr><th>${texteHtml('reglements_btp.document.col.numero')}</th><th>${texteHtml('reglements_btp.document.col.nature')}</th><th>${texteHtml('reglements_btp.colonnes.echeance')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.montant')}</th><th>${texteHtml('reglements_btp.colonnes.mode')}</th>
         ${moduleReglement ? `<th class="nombre" title="${texteHtml('reglements_btp.colonnes.cautionne_aide')}">${texteHtml('reglements_btp.colonnes.cautionne')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.pointe')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.reste')}</th>` : ''}<th class="cellule-boutons"></th></tr></thead>
       <tbody>${saisie.map((e, i) => {

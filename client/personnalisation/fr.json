@@ -6201,7 +6201,7 @@
         "recapitulatif": "Récapitulatif du marché et des avenants",
         "marche": "Marché",
         "ts": "TS {{rang}}",
-        "recapitulatif_aide": "Situé : dernière situation de référence ; facturé par commande : factures et avoirs d'avancement non annulés (travaux) ; facturé du marché : toutes ses factures et avoirs validés. Reste du marché = montant du marché − facturé.",
+        "recapitulatif_aide": "Travaux HT : lignes de la commande, avant son pied. Situé (dernière situation de référence), facturé (factures et avoirs d'avancement non annulés) et reste à facturer : au net de la commande, remise de pied comprise. Reste = HT net − facturé ; facturé du marché : toutes ses factures et avoirs validés.",
         "situations": "Situations",
         "indices": "({{nombre}} indices)",
         "facturee": "facturée",
@@ -6833,7 +6833,8 @@
       "retenue_marche": "Libérer depuis le marché",
       "retenue_libre_aide": "Vide : retenue non exigible ; une date la rend exigible",
       "a_imputer": "À imputer",
-      "sans_echeancier_avoir": "Un avoir ne s'encaisse pas : validé, son montant est à imputer sur une facture du tiers."
+      "sans_echeancier_avoir": "Un avoir ne s'encaisse pas : validé, son montant est à imputer sur une facture du tiers.",
+      "sans_echeancier_situation": "Situation : aucune échéance. La facture d'avancement de la période porte le net à payer et ses échéances."
     }
   },
   "relances_btp": {
@@ -9290,7 +9291,9 @@
         "document": "{{icone}} Document {{fleche}}",
         "ordre_execution": "{{type}} (choisir le marché)…",
         "marche_a_lancer": "{{type}} : marché à lancer",
-        "ordre_entretien": "{{type}} (depuis la fiche du matériel)…"
+        "ordre_entretien": "{{type}} (depuis la fiche du matériel)…",
+        "marche_a_facturer": "{{type}} : choisir le marché",
+        "depuis_marche": "{{type}} (choisir le marché)…"
       }
     },
     "routes": {
