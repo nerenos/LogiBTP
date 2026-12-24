@@ -887,6 +887,7 @@ export const api = {
   enregistrerSeuilsSolde: (seuils) => appel('PUT', '/parametres-documents/seuils-solde', seuils),
   historique: (id) => appel('GET', `/documents/${id}/historique`),
   // Origine des lignes de l'historique (agents IA, plans/mcp.md lot 11 ; Btp/OriginesHistoriqueBtp.cs).
+  demandeValidation: (id) => appel('GET', `/documents/${id}/demande-validation`),
   originesHistorique: (id) => appel('GET', `/documents/${id}/origines`),
   // Version enregistrée d'un document (instantané de l'état avant une action) : écran de restauration.
   versionDocument: (hisId) => appel('GET', `/historique/${hisId}`),

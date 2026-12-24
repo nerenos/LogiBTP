@@ -87,32 +87,12 @@ export function nouvelleSaisie({ nature = NATURE_NOTE.ACTION, etat = ETAT_NOTE.A
   };
 }
 
-/** Valeur du paramètre `responsable` de l'adresse d'une note : le responsable de son service. */
-export const RESPONSABLE_DU_SERVICE = 'service';
-
-/**
- * Service et responsable proposés au demandeur quand l'adresse ne donne pas de service (campagne T1223c, lot 10) : le
- * premier de ses services par libellé, confié à son responsable ; s'il est ce responsable, à celui du service parent
- * (`services` : référentiel avec `parent_id`) ; sinon à prendre.
- */
-function serviceDuDemandeur(ctx, services) {
-  const [srv] = [...(ctx.services ?? [])].sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr'));
-  if (!srv) return { srv_id: null, responsable_id: null };
-  let responsable = srv.responsable_id ?? null;
-  if (responsable !== null && responsable === ctx.individu_id) {
-    const parent = services.find((x) => x.id === services.find((y) => y.id === srv.id)?.parent_id && x.actif !== false);
-    responsable = parent?.responsable_id === ctx.individu_id ? null : parent?.responsable_id ?? null;
-  }
-  return { srv_id: srv.id, responsable_id: responsable };
-}
-
 /**
  * Note à créer depuis son adresse (`/crm/note/nouveau?…`) : une tâche a pour responsable son auteur, sauf `a_prendre`
- * (responsable vide, ou responsable du service avec `responsable=service` quand le service en a un ; sans `srv`, service
- * du demandeur). `type` : code du type de note (actif). Service inconnu ou inactif, type inconnu et échéance illisible :
+ * (responsable vide, posé ensuite par `appliquerDemande` pour une demande de validation). `type` : code du type de note (actif). Service inconnu ou inactif, type inconnu et échéance illisible :
  * ignorés.
  */
-export function saisieDepuisAdresse(r, ctx, services = []) {
+export function saisieDepuisAdresse(r, ctx) {
   const echeance = new Date(r.echeance ?? NaN);
   const s = nouvelleSaisie({
     nature: NATURES_NOTE.some((n) => n.valeur === r.nature) ? r.nature : NATURE_NOTE.ACTION,
@@ -123,10 +103,27 @@ export function saisieDepuisAdresse(r, ctx, services = []) {
     echeance: Number.isNaN(echeance.getTime()) ? null : echeance.toISOString(),
   });
   if (s.nature === NATURE_NOTE.TACHE && !r.a_prendre) s.responsable_id = ctx.individu_id;
-  else if (r.responsable === RESPONSABLE_DU_SERVICE && !r.srv) Object.assign(s, serviceDuDemandeur(ctx, services));
-  else if (r.responsable === RESPONSABLE_DU_SERVICE) s.responsable_id = ctx.tous_services.find((x) => x.id === s.srv_id)?.responsable_id ?? null;
   if (r.type) s.tno_id = (ctx.types ?? []).find((t) => t.code === r.type && t.actif !== false)?.id ?? null;
   return s;
+}
+
+/**
+ * Demande de validation : service, responsable et destinataires proposés par le serveur (`DemandesValidationBtp`), pour
+ * qu'elle arrive toujours à quelqu'un. Sans service proposé, celui de la note est gardé.
+ */
+export function appliquerDemande(saisie, demande) {
+  saisie.srv_id = demande.srv_id ?? saisie.srv_id;
+  saisie.responsable_id = demande.responsable?.id ?? null;
+  saisie.destinataires = demande.destinataires.map((d) => d.id);
+  return saisie;
+}
+
+/** Phrase qui dit, avant l'enregistrement, qui recevra la demande de validation. */
+export function quiRecoit(demande) {
+  const noms = demande.destinataires.map((d) => d.libelle).join(', ');
+  if (demande.responsable && noms) return texte('crm_btp.note.demande.responsable_et', { responsable: demande.responsable.libelle, noms });
+  if (demande.responsable) return texte('crm_btp.note.demande.responsable', { responsable: demande.responsable.libelle });
+  return noms ? texte('crm_btp.note.demande.valideurs', { noms }) : texte('crm_btp.note.demande.personne');
 }
 
 /** Saisie d'une note lue (détail du serveur) pour l'enregistrer de nouveau. */

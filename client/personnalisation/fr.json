@@ -1780,7 +1780,14 @@
       "ajouter_rappel": "Ajouter le rappel",
       "pour_qui": "Pour qui (vide : pour moi)",
       "incomplete": "Note incomplète : voir les messages sous la saisie",
-      "enregistree": "Note enregistrée"
+      "enregistree": "Note enregistrée",
+      "demande": {
+        "responsable": "Cette demande sera confiée à {{responsable}}.",
+        "responsable_et": "Cette demande sera confiée à {{responsable}}, qui ne peut pas valider cette pièce, et adressée à ceux qui le peuvent : {{noms}}.",
+        "valideurs": "Aucun responsable de service désigné : cette demande sera adressée à ceux qui peuvent valider cette pièce ({{noms}}). La première validation la termine.",
+        "personne": "Personne ne peut valider cette pièce : choisissez un responsable.",
+        "en_cours": "Une demande de validation est déjà ouverte pour cette pièce :"
+      }
     },
     "plan": {
       "indice": "Indice {{indice}}",

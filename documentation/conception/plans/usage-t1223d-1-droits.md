@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | 1 | Profils métier par défaut : COMPTABLE, RH, CONDUCTEUR | cœur (`db`, serveur) | — | FAIT (24/12/2026) |
 | 2 | RH : contrôle RH avant le contrôle de saisie (congés, pointages) | `modules/pointage` | — | FAIT (24/12/2026) |
-| 3 | Destinataire d'une demande de validation : chaîne de repli | cœur (client, serveur) | 1 | À FAIRE |
+| 3 | Destinataire d'une demande de validation : chaîne de repli | cœur (client, serveur) | 1 | FAIT (24/12/2026) |
 | 4 | Salarié sans individu : individu créé à l'enregistrement | cœur (serveur) | — | À FAIRE |
 | 5 | Actions grisées avec leur motif, refus lisibles | cœur (client) | 1 | À FAIRE |
 
@@ -77,6 +77,10 @@
   - La fenêtre de la note affiche qui recevra la tâche avant l'enregistrement.
   - Pièce née d'une transformation sans validation automatique (OF, PO, DAP, DAC, OST) : tâche au responsable du service
     de l'ordre, par la même chaîne.
+  - Réalisé : chaîne calculée par le serveur seul (`DemandesValidationBtp.cs`) et lue par la note ; un responsable qui ne
+    peut pas valider garde la tâche, et ceux qui le peuvent en sont destinataires ; « Mes tâches » montre aussi une tâche
+    sans responsable qui m'est adressée ; la note signale une demande déjà ouverte. Les responsables de service de la
+    démonstration restent au plan 5, lot 7.
 - **Critère de fin** : tests unitaires de la chaîne (trois cas : responsable de la pièce, du demandeur, aucun) ; e2e
   `crm-notes` : demande d'un compte SAISIE sans responsable de service, la tâche apparaît dans « Mes tâches » du gérant.
 

@@ -23,7 +23,7 @@ Référence lue à la demande (hors contexte par défaut). Les règles que le co
 ## Routes HTTP (préfixe `/api/crm`)
 - `GET /contexte` (utilisateur, individu, services, droits, types d'éléments, services, types de notes), `POST /elements` ([{ type, id }] → libellé, page, icône).
 - `GET|PUT /types-notes` (PUT : administrateur ; un type retiré utilisé est désactivé).
-- `GET /notes?vue=mes|a_prendre|recues|creees|toutes&type_element=&id_element=&nature=&etat=ouvertes|<code>&srv=&recherche=&page=&taille=` (notes racines, non archivées, triées par échéance puis création).
+- `GET /notes?vue=mes|a_prendre|recues|creees|toutes&type_element=&id_element=&nature=&etat=ouvertes|<code>&srv=&recherche=&page=&taille=` (notes racines, non archivées, triées par échéance puis création ; `mes` : dont je suis responsable, et tâches sans responsable qui me sont adressées).
 - `GET /fil?type_element=&id_element=&avant=&taille=&genres=NOTE,DOCUMENT,PHOTO,EVENEMENT` ([{ genre NOTE | DOCUMENT | PHOTOS | EVENEMENT, quand, par, titre, texte, element, url, note_id, nb_reponses, pieces }], suivant).
 - `GET|PUT /statuts-visa`, `GET /plans?type_element=&id_element=&recherche=`, `GET|PUT|DELETE /plans/{id}`, `POST /plans`, `POST /plans/{id}/indices`, `PUT|DELETE /indices/{id}`, `POST /indices/{id}/visas`, `PUT|DELETE /visas/{id}`, `GET /diffusions?type_element=&id_element=`, `GET /diffusions/{id}`, `POST /diffusions`.
 - `GET /rechercher?type=&texte=` (demandes, plans, documents par numéro ou objet), `GET /demandes?vue=mes|a_prendre|creees|toutes&etat=ouvertes|<code>&recherche=&tiers=&page=&taille=`, `GET|PUT|DELETE /demandes/{id}`, `POST /demandes`, `POST /demandes/{id}/prendre|rendre|projet`.

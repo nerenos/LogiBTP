@@ -259,6 +259,7 @@ api.MapGroup("").ExigeModule(ModulesFacultatifs.Mcp, "Agents IA").MapModuleMcp()
 api.MapDesignationTiers();
 // Origine des écritures de l'historique d'une pièce (agents IA, plans/mcp.md lot 11) : pastille 🤖 du client.
 api.MapOriginesHistorique();
+api.MapDemandesValidation();
 api.MapModuleDocument<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp>();
 api.MapModuleListe();
 api.MapModuleFiche();
