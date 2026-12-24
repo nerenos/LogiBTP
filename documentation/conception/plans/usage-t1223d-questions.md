@@ -16,8 +16,11 @@
 >   voulu), retenue sur le TTC net, brouillon supprimable selon SUPPRIMER.
 > - Décision du 16/12/2026 : coût d'achat compté au BL, la facture n'ajoute que l'écart de prix.
 >
-> **22 questions, dont 9 bloquantes (B)**, toutes `OUVERT`. Une recommandation par question. Plan : à rédiger dans
-> `usage-t1223d.md` une fois les réponses reçues ; le découpage pressenti est au § 4.
+> **22 questions, dont 9 bloquantes (B), toutes répondues** (utilisateur, 24/12/2026) : « 1 - Ok c'est une base les
+> utilisateurs pourront modifier. 5 - b sauf pour les ouvrages à PV fixe. / Ok pour le reste. » La recommandation est
+> retenue partout, sauf Q5 (réponse b, avec une exception). Aucune question `OUVERT`.
+> Plans (découpés en plusieurs, bloquants et urgents d'abord, Vente et Achat en tête) : [usage-t1223d.md](usage-t1223d.md).
+> Le découpage du § 4 est remplacé par ces plans.
 
 ## 0. Ce qui change par rapport à l'audit
 
@@ -62,7 +65,10 @@ et la comptable sont toutes deux au service Administration.
 - (c) Ne rien changer au code : paramétrer les droits de la démonstration seulement.
 
 **Recommandation : (a).** Le profil est déjà l'outil prévu pour cela, il reste paramétrable, et il sépare RH et
-comptable. Contenu proposé (sous-question Q1 bis, à corriger ligne par ligne) :
+comptable.
+
+**Réponse (24/12/2026) : (a)**, « c'est une base, les utilisateurs pourront modifier » : profils livrés comme point de
+départ, entièrement modifiables dans le paramétrage des droits ; le contenu du tableau ci-dessous est retenu. Contenu proposé (sous-question Q1 bis, à corriger ligne par ligne) :
 
 | Profil | Ajouts par rapport à SAISIE |
 | --- | --- |
@@ -129,7 +135,14 @@ Voir § 0. Règle répliquée (deux `MoteurDevisBtp`), avec un cas dans les jeux
 - (c) Ne rien changer au calcul ; avertir à l'insertion que le prix diffère de la bibliothèque, avec l'écart.
 
 **Recommandation : (a).** Le métreur conçoit son prix dans la bibliothèque et s'attend à le retrouver. (b) est plus
-juste mais touche le modèle de ligne, les deux moteurs et la reprise MDE. S7-3 (même ouvrage à deux prix après Ctrl+←)
+juste mais touche le modèle de ligne, les deux moteurs et la reprise MDE.
+
+**Réponse (24/12/2026) : (b), sauf pour les ouvrages à PV fixe.** Chaque ligne d'ouvrage porte son mode de calcul (D ou
+V), repris de la composition de la bibliothèque à l'insertion ; sans mode propre (lignes existantes, ouvrage saisi à la
+main, reprise), la ligne suit le mode du document. Un ouvrage à PV fixe ne change pas : il garde son PV fixe et la
+ventilation suit le mode du document, comme aujourd'hui. Le mode B (bordereau) reste un mode du document seulement.
+Règle répliquée dans les deux `MoteurDevisBtp`, avec un cas de test ; une colonne BTP `lig_mode_calcul_ouvrage` (mineure
+du cœur). S7-3 (même ouvrage à deux prix après Ctrl+←)
 est à rejouer après (a) : il en dépend probablement.
 
 ### Q6 (B) – Précision du prix unitaire
@@ -228,7 +241,7 @@ marquée (?).
 | Exécution, terrain | S11-3 | Bouton « Réception » de l'ordre de pose vers `/terrain/reception/:id` ; pose non terminable avant la fin de la fabrication |
 | Analyse | M9 | Mention « hors remises et postes du pied » dans l'onglet Analyse (règle du lot 12 de T1223a gardée) |
 
-## 4. Découpage pressenti (à confirmer après les réponses)
+## 4. Découpage pressenti (remplacé par les plans de [usage-t1223d.md](usage-t1223d.md))
 
 Ordre : socle, modules, cœur ; un lot par module ; règles répliquées avec leur cas de test.
 
