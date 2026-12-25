@@ -2,6 +2,7 @@ import { texte, pluriel } from '@logibtp/socle/dictionnaire';
 import { formatNombre } from '@logibtp/socle/ui';
 import { D } from '@logibtp/socle';
 import { etatSolde } from '@logibtp/document';
+import { texteSolde } from './solde-commande.js';
 import { ETAPE_TRANSFORMATION, TYPE_DOCUMENT, TYPES_ARC } from '../codes.js';
 
 // Réception d'une commande fournisseur (campagne T1223c, lot 17) : résumé lisible du reçu sous les totaux de l'entête,
@@ -28,13 +29,16 @@ export function resumeReceptions(suivi, lignes = []) {
       texte: texte(excedent ? 'document_btp.page.receptions.ligne_excedent' : 'document_btp.page.receptions.ligne', {
         ligne: s.numerotation ?? l?.lig_numerotation ?? '', recu: formatNombre(e.transforme, precision), commande: formatNombre(s.qte, precision),
         unite: l?.lig_unt_code ?? '', reste: formatNombre(Math.abs(reste), precision),
-      }).replace(/\s+/g, ' ').trim(),
+      }).replace(/\s+/g, ' ').trim() + (s.solde_manuel ? ` · ${texteSolde(s.solde_manuel)}` : ''),
+      soldee: Boolean(s.solde_manuel),
     }];
   });
   if (!suivies.length) return null;
   const attente = suivies.filter((x) => x.aRecevoir);
   const visibles = attente.slice(0, LIGNES_VISIBLES).map((x) => x.texte);
   if (attente.length > visibles.length) visibles.push(pluriel('document_btp.page.receptions.autres', attente.length - visibles.length));
+  const soldees = suivies.filter((x) => x.soldee).length;
+  if (soldees) visibles.push(pluriel('document_btp.page.receptions.soldees', soldees));
   return {
     titre: attente.length ? pluriel('document_btp.page.receptions.a_recevoir', attente.length, { nombre: attente.length, total: suivies.length })
       : texte('document_btp.page.receptions.tout_recu'),

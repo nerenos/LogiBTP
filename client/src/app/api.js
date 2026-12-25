@@ -683,6 +683,9 @@ export const api = {
   creerIndice: (id) => appel('POST', `/documents/${id}/indices`),
   transformer: (id, demande) => appel('POST', `/documents/${id}/transformer`, demande),
   suivi: (id) => appel('GET', `/documents/${id}/suivi`),
+  // Solde à la main d'une ligne, ou de toutes les lignes ouvertes (ligne nulle), d'une pièce validée ; renvoient le suivi.
+  solder: (id, ligne, motif) => appel('POST', ligne === null ? `/documents/${id}/clore` : `/documents/${id}/lignes/${ligne}/solder`, { motif }),
+  annulerSolde: (id, ligne) => appel('DELETE', `/documents/${id}/lignes/${ligne}/solder`),
   // Restes à solder des lignes d'un document issu d'une transformation ; seuils de solde automatique (paramètres).
   restes: (id) => appel('GET', `/documents/${id}/restes`),
   avertissements: (id, action) => appel('GET', `/documents/${id}/avertissements?action=${action}`),

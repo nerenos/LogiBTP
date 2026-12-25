@@ -5,6 +5,7 @@ import {
 } from '@logibtp/document/ui';
 import { estFamilleAchat } from '@logibtp/document';
 import { ETAPE_TRANSFORMATION } from './codes.js';
+import { texteSolde } from './documents/solde-commande.js';
 import { DictionnaireMetre } from '@logibtp/metre/ui';
 import { scriptDepuisDefinitions } from '@logibtp/metre';
 import { calculerDocument, TL, estChiffree, natureObligatoire } from '../calcul/index.js';
@@ -301,7 +302,7 @@ export class EditeurDevisBtp extends EditeurDocument {
     this.receptions = new Map();
     for (const l of suivi ?? []) {
       const e = (l.etapes ?? []).find((x) => x.etape === ETAPE_TRANSFORMATION.RECEPTION);
-      if (e) this.receptions.set(l.lig_id, { recu: e.transforme, reste: e.reliquat ?? e.reste });
+      if (e) this.receptions.set(l.lig_id, { recu: e.transforme, reste: e.reliquat ?? e.reste, ...(l.solde_manuel ? { solde: l.solde_manuel } : {}) });
     }
     this.grille?.definirColonnes(this.colonnesAffichees());
     return [...this.receptions.values()].filter((q) => Number(q.reste) > 0).length;
@@ -356,11 +357,12 @@ export class EditeurDevisBtp extends EditeurDocument {
           valeur: (r) => {
             const q = qtes(r);
             if (!q) return '';
+            if (q.solde) return { html: `<span class="solde-ferme">${texteHtml('document_btp.solde.marque')}</span>` };
             return Number(q.reste) < 0
               ? { html: `<span class="solde-excedent">${texteHtml('document_btp.editeur.excedent_recu', { quantite: formatNombre(-Number(q.reste), precision(r)) })}</span>` }
               : formatNombre(q.reste, precision(r));
           },
-          titreCellule: (r) => (qtes(r) ? texte('document_btp.editeur.aide_a_recevoir') : ''),
+          titreCellule: (r) => { const q = qtes(r); return !q ? '' : q.solde ? texteSolde(q.solde) : texte('document_btp.editeur.aide_a_recevoir'); },
         },
       ]);
     }

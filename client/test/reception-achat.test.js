@@ -9,6 +9,7 @@ const { api } = await import('../src/app/api.js');
 const { confirmerAvertissements, resumeValidationAchat, nomTiersAchat } = await import('../src/app/documents/avertissements.js');
 const { EditeurDevisBtp } = await import('../src/app/editeur-btp.js');
 const { resumeReceptions, excedentReception, receptionControlee } = await import('../src/app/documents/receptions.js');
+const { actionsSolde, soldable, solderCommande } = await import('../src/app/documents/solde-commande.js');
 const { choisirLignes } = await import('../src/app/documents/transformation.js');
 
 beforeEach(() => { vi.clearAllMocks(); });
@@ -69,5 +70,41 @@ describe('confirmation de la validation d\'un achat', () => {
     api.avertissements.mockRejectedValueOnce(new Error('hors ligne'));
     await confirmerAvertissements(1, 'VALIDER', 'Valider', { resume: resume() });
     expect(confirmer).toHaveBeenCalledTimes(2);
+  });
+});
+
+// Campagne T1223d, S8-2.
+describe('solde à la main d\'une commande fournisseur', () => {
+  const solde = { date: '2026-12-24T10:00:00Z', utilisateur: 'marie', motif: 'Article arrêté' };
+  const suivi = [
+    { lig_id: 1, numerotation: '1', qte: 10, solde_manuel: null, etapes: [{ etape: 'RECEPTION', transforme: 6, reliquat: 4 }] },
+    { lig_id: 2, numerotation: '2', qte: 5, solde_manuel: solde, etapes: [{ etape: 'RECEPTION', transforme: 2, reliquat: 0 }] },
+  ];
+  it('ligne soldée : comptée et expliquée dans le résumé du reçu', () => {
+    const r = resumeReceptions(suivi, []);
+    expect(r.visibles.at(-1)).toContain('1');
+    expect(r.detail).toContain('Article arrêté');
+    expect(r.detail).toContain('marie');
+  });
+  it('actions de la ligne : solder ce qui reste, annuler un solde à la main', () => {
+    expect(actionsSolde({ recu: 6, reste: 4, solde: null })).toEqual({ solder: true, annuler: false });
+    expect(actionsSolde({ recu: 2, reste: 0, solde })).toEqual({ solder: false, annuler: true });
+    expect(actionsSolde(undefined)).toEqual({ solder: false, annuler: false });
+  });
+  it('commande validée en vigueur et droit MODIFIER seulement', () => {
+    const def = (code, droits = ['MODIFIER']) => ({ type: { tyd_code: code }, droits });
+    const document = { ent_verrouille: true };
+    expect(soldable({ definition: def('A_COMMANDE'), document, statut: 'ENVOYE' })).toBe(true);
+    expect(soldable({ definition: def('A_COMMANDE', []), document, statut: 'ENVOYE' })).toBe(false);
+    expect(soldable({ definition: def('A_COMMANDE'), document, statut: 'ANNULE' })).toBe(false);
+    expect(soldable({ definition: def('V_COMMANDE'), document, statut: 'ENVOYE' })).toBe(false);
+    expect(soldable({ definition: def('A_COMMANDE'), document: { ent_verrouille: false }, statut: 'BROUILLON' })).toBe(false);
+  });
+  it('motif demandé, rien d\'envoyé s\'il manque', async () => {
+    const solder = vi.fn(async () => []);
+    expect(await solderCommande(7, 2, { demander: async () => null, solder })).toBe(false);
+    expect(solder).not.toHaveBeenCalled();
+    expect(await solderCommande(7, null, { demander: async () => ' Fin de chantier ', solder })).toBe(true);
+    expect(solder).toHaveBeenCalledWith(7, null, 'Fin de chantier');
   });
 });

@@ -26,6 +26,7 @@ import { creerDepuisMarche } from '../structure/document-marche.js';
 import { proposerMarche } from '../structure/marche-commande.js';
 import { transformerDocument } from '../documents/transformation.js';
 import { resumeReceptions } from '../documents/receptions.js';
+import { actionsSolde, soldable, solderCommande } from '../documents/solde-commande.js';
 import { confirmerAvertissements, resumeValidationAchat, nomTiersAchat, resumeValidationAvancement, acompteDeduit } from '../documents/avertissements.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
 import { etatNouvelIndice, etatValidation, peutValider, proposerDemandeApresRefus, urlDemandeValidation } from '../documents/demande-validation.js';
@@ -112,6 +113,7 @@ const gabarit = () => `
         <button role="menuitem" class="mo-ligne" data-action="devalider" title="${texteHtml('document_btp.page.actions.devalider_aide')}" hidden>${texteHtml('document_btp.page.actions.devalider')}</button>
         <button role="menuitem" class="mo-ligne" data-action="demander-indice" hidden>${texteHtml('document_btp.page.actions.demander_indice', { icone: icone('document_btp_demander_validation') })}</button>
         <button role="menuitem" class="mo-ligne" data-action="transformer" title="${texteHtml('document_btp.page.actions.transformer_aide')}">${texteHtml('document_btp.page.actions.transformer')}</button>
+        <button role="menuitem" class="mo-ligne" data-action="clore" title="${texteHtml('document_btp.page.actions.clore_aide')}" hidden>${texteHtml('document_btp.page.actions.clore', { icone: icone('document_btp_clore') })}</button>
         <button role="menuitem" class="mo-ligne" data-action="annuler-avoir" title="${texteHtml('document_btp.page.actions.annuler_avoir_aide')}" hidden>${texteHtml('document_btp.page.actions.annuler_avoir')}</button>
         <button role="menuitem" class="mo-ligne" data-action="consultation" title="${texteHtml('document_btp.page.actions.consultation_aide')}" hidden>${texteHtml('document_btp.page.actions.consultation', { icone: icone('document_btp_consultation') })}</button>
         <button role="menuitem" class="mo-ligne" data-action="sous-traiter" title="${texteHtml('document_btp.page.actions.sous_traiter_aide')}" hidden>${texteHtml('document_btp.page.actions.sous_traiter', { icone: icone('document_btp_sous_traiter') })}</button>
@@ -295,6 +297,7 @@ export class PageDocument extends PageBase {
       'maj-bibliotheque': () => this.editeur?.mettreAJourBibliothequeSelection().catch((e) => this.app.erreur(e)),
       ficheElement: () => (this.selection === null ? null : this.editeur?.ouvrirElementLigne(this.selection)),
       'annuler-avoir': () => this.annulerParAvoir(),
+      clore: () => this.solder(null),
       annuler: () => this.editeur?.magasin.annuler(), retablir: () => this.editeur?.magasin.retablir(),
       // Bibliothèque dans une autre fenêtre (liste de tous les éléments) ; l'insertion reste par F3 ou par code.
       bibliotheque: () => app.naviguer('/liste/bibliotheque?vue=14', { nouvelleFenetre: true }),
@@ -669,7 +672,10 @@ export class PageDocument extends PageBase {
     ed.surMenuContextuel = (elements, id) => {
       const n = this.notifications.messagesLigne(id).length;
       const ligne = this.editeur.saisie.lignes.find((x) => x.lig_id === id);
+      const solde = this.lignesSoldables() ? actionsSolde(this.editeur.receptions?.get(id)) : {};
       return [...elements, { separateur: true },
+        ...(solde.solder ? [{ libelle: texte('document_btp.solde.solder_menu'), action: () => this.solder(id) }] : []),
+        ...(solde.annuler ? [{ libelle: texte('document_btp.solde.annuler_menu'), action: () => this.annulerSolde(id) }] : []),
         { libelle: texte('document_btp.editeur.ouvrir_element.menu'), raccourci: libelleRaccourci('ficheElement', 'document'), action: () => this.editeur.ouvrirElementLigne(id), actif: this.editeur.idElement(ligne) !== null },
         { libelle: n ? texte('document_btp.page.notifications.ligne_nombre', { nombre: n }) : texte('document_btp.page.notifications.ligne'), raccourci: libelleRaccourci('notifications', 'document'), action: () => this.montrerNotifications(id), actif: n > 0 },
         { libelle: texte('document_btp.page.notifications.suivante'), raccourci: libelleRaccourci('notificationSuivante', 'document'), action: () => this.allerNotification(1) },
@@ -793,6 +799,7 @@ export class PageDocument extends PageBase {
     // Pièce comptable validée (facture, avoir) non annulée : annulation par avoir.
     this.$('[data-action="annuler-avoir"]').hidden = !doc.ent_verrouille || statut?.std_code === STATUT_DOCUMENT.ANNULE
       || !ed.definition.type?.tyd_numerotation_continue || doc.ent_nature_avoir === 'ANNULATION';
+    this.rendreCloture();
     this.$('[data-action="consultation"]').hidden = !doc.ent_id || !ed.definition.type?.tyd_consultation;
     this.$('[data-action="sous-traiter"]').hidden = !doc.ent_id || !doc.ent_verrouille || !this.app.moduleActif(MODULE_FACULTATIF.SOUS_TRAITANCE)
       || !TYPES_SOUS_TRAITABLES.includes(ed.definition.type?.tyd_code);
@@ -1605,6 +1612,44 @@ export class PageDocument extends PageBase {
       this.resumeRecu = resumeReceptions(suivi, ed.saisie.lignes);
     } catch { return; }
     this.rendreReceptions(this.$('#totaux-entete'));
+    this.rendreCloture();
+  }
+
+  /** Lignes de la commande soldables par l'utilisateur (commande fournisseur validée, en vigueur). */
+  lignesSoldables() {
+    const { definition, saisie } = this.editeur;
+    const statut = definition.statuts?.find((s) => s.std_id === saisie.document.ent_std_id)?.std_code;
+    return soldable({ definition, document: saisie.document, statut });
+  }
+
+  /** « Clore la commande » : tant qu'une ligne reste à recevoir (suivi lu par chargerReceptions). */
+  rendreCloture() {
+    const reste = [...(this.editeur.receptions?.values() ?? [])].some((q) => Number(q.reste) > 0);
+    this.$('[data-action="clore"]').hidden = !reste || !this.lignesSoldables();
+  }
+
+  /** Solde une ligne, ou toutes les lignes ouvertes de la commande (ligne nulle), avec un motif. */
+  async solder(ligne) {
+    const id = this.editeur.saisie.document.ent_id;
+    try {
+      if (!(await solderCommande(id, ligne))) return;
+      await this.#apresSolde(id, texte(ligne === null ? 'document_btp.solde.clore_fait' : 'document_btp.solde.solde_ok'));
+    } catch (e) { this.app.erreur(e); }
+  }
+
+  async annulerSolde(ligne) {
+    const id = this.editeur.saisie.document.ent_id;
+    try {
+      await api.annulerSolde(id, ligne);
+      await this.#apresSolde(id, texte('document_btp.solde.annule_ok'));
+    } catch (e) { this.app.erreur(e); }
+  }
+
+  /** Statut (Soldée), reçu et reste relus ; les autres fenêtres suivent. */
+  async #apresSolde(id, message) {
+    await this.chargerDocument(id);
+    this.app.publier(SUJET_FENETRE.ENREGISTRE, { ids: [id] });
+    this.app.message(message, 'succes');
   }
 
   /** Résumé du reçu d'une commande fournisseur sous les totaux de l'entête. */

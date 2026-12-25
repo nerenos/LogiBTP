@@ -10,8 +10,8 @@
 | 1 | Point d'accroche « paiement bloqué pour le tiers », forçable | `modules/reglement` | — | FAIT (25/12/2026) |
 | 2 | Sous-traitant non conforme : paiement bloqué, avertissements, pastille | cœur (serveur, client) | 1 | FAIT (25/12/2026) |
 | 3 | Fenêtre de validation des achats : fournisseur, TTC, chantier | cœur (client) | — | FAIT (25/12/2026) |
-| 4 | Solde d'une ligne (date, motif, auteur) | `modules/document` | — | À FAIRE |
-| 5 | Solder une ligne ou clore une commande fournisseur | cœur | 4 | À FAIRE |
+| 4 | Solde d'une ligne (date, motif, auteur) | `modules/document` | — | FAIT (25/12/2026) |
+| 5 | Solder une ligne ou clore une commande fournisseur | cœur | 4 | FAIT (25/12/2026) |
 | 6 | Retour fournisseur → avoir, aux prix de la commande | cœur (`db`, serveur) | — | À FAIRE |
 | 7 | Transformer une pièce d'achat non validée : demander la validation ; choix des lignes | cœur (client) | plan 1 lot 3 | À FAIRE |
 | 8 | Marché de sous-traitance : pièces d'achat, récapitulatif, DC4, situation précédente | cœur | — | À FAIRE |
@@ -25,7 +25,9 @@
 `modules/sous-traitance/tests/cas/01_conformite.json`) et ne change pas ; le lot 2 ne fait que lire ses `Bloquants`.
 Aucune autre.
 
-**SQL** : lot 4 `modules/document/db/1.4_solde_ligne.sql` ; lot 6 une mineure du cœur si la transformation A_RETOUR →
+**SQL** : lot 1 `modules/reglement/db/1.1_reglement_force.sql` (motif, compte et date du forçage) ; lot 4
+`modules/document/db/1.4_solde_ligne.sql` (statut Soldée seulement : la date, le motif et l'auteur étaient déjà dans
+`document_ligne_solde`) ; lot 6 une mineure du cœur si la transformation A_RETOUR →
 avoir fournisseur n'est pas déclarée (`db/110_reference.sql`, `db/169_transformations_ventes.sql` pour la forme).
 
 ---

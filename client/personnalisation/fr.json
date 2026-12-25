@@ -1044,7 +1044,9 @@
         "precharger_D": "{{icone}} Reprendre la situation de travaux du mois",
         "precharger_aide": "Reprend l'avancement saisi de la situation de travaux (ou de production) du même mois, sinon de la dernière validée, sur les lignes de ce brouillon",
         "demander_indice": "{{icone}} Demander un nouvel indice",
-        "demander_indice_aide": "Pièce validée à modifier : créer une tâche du CRM pour ceux qui peuvent la dévalider (elle s'ouvre préremplie, rien n'est créé avant de l'enregistrer)"
+        "demander_indice_aide": "Pièce validée à modifier : créer une tâche du CRM pour ceux qui peuvent la dévalider (elle s'ouvre préremplie, rien n'est créé avant de l'enregistrer)",
+        "clore": "{{icone}} Clore la commande…",
+        "clore_aide": "Solde toutes les lignes qui ne sont pas entièrement reçues, avec un motif"
       },
       "dock": {
         "gauche": "Ancrer à gauche",
@@ -1283,7 +1285,9 @@
         "autres_autre": "… et {{nombre}} autres lignes",
         "ligne": "{{ligne}} : reçu {{recu}} / {{commande}} {{unite}} · reste {{reste}}",
         "ligne_excedent": "{{ligne}} : reçu {{recu}} / {{commande}} {{unite}} · excédent {{reste}}",
-        "tout_recu": "Tout est reçu"
+        "tout_recu": "Tout est reçu",
+        "soldees_un": "{{nombre}} ligne soldée",
+        "soldees_autre": "{{nombre}} lignes soldées"
       },
       "annulation": {
         "rien": "Rien à annuler",
@@ -1428,6 +1432,21 @@
       "titre": "Paramètres de la tranche ($)",
       "aide": "Utilisables dans les métrés et libellés des lignes de la tranche : {{$nom}}.",
       "ajouter": "Ajouter un paramètre"
+    },
+    "solde": {
+      "solder": "Solder la ligne",
+      "solder_ok": "Solder",
+      "solder_menu": "Solder la ligne…",
+      "solder_motif": "Ce qui reste à recevoir de cette ligne ne sera plus attendu ni facturé. Motif :",
+      "clore": "Clore la commande",
+      "clore_ok": "Clore",
+      "clore_motif": "Tout ce qui reste à recevoir de la commande ne sera plus attendu ni facturé ; le reçu reste à facturer. Motif :",
+      "annuler_menu": "Annuler le solde de la ligne",
+      "soldee": "Soldée le {{date}} par {{par}} : {{motif}}",
+      "marque": "soldée",
+      "solde_ok": "Ligne soldée",
+      "clore_fait": "Commande close : plus rien à recevoir",
+      "annule_ok": "Solde annulé : la ligne est de nouveau à recevoir"
     }
   },
   "crm_btp": {
