@@ -7080,6 +7080,7 @@
       "taux": "{{taux}} % : {{montant}}",
       "separateur": " · ",
       "sans_montant": "aucun montant à déclarer",
+      "part_services": "Facture mixte : seule la part des services ({{pct}} % du HT) est déclarée à l'encaissement, la TVA des biens est due à la livraison",
       "reglement_supprime": "Règlement supprimé",
       "annulation": "Annulation",
       "annulation_aide": "Annulation d'encaissement : règlement diminué ou supprimé après l'envoi du statut Encaissée",

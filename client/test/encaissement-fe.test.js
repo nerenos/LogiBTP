@@ -63,6 +63,11 @@ describe('liste à valider des statuts Encaissée (onglet Encaissements)', () =>
     expect(html.match(/data-annulation/g)).toHaveLength(1);
     expect(encaissementsFeHtml(propositions)).not.toContain('data-encaissement=');
     expect(encaissementsFeHtml([])).toContain('data-encaissements-vide');
+    // Facture mixte : part des services dite sur la ligne (T1225a, N16).
+    expect(html).not.toContain('data-part-services');
+    const mixte = encaissementsFeHtml([{ ...propositions[0], part_services: 0.8166 }]);
+    expect(mixte).toContain('data-part-services');
+    expect(mixte).toContain('81,66');
   });
 
   it('sélection : clé et montant lus des seules lignes cochées', () => {

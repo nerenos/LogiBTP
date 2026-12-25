@@ -20,7 +20,7 @@ namespace LogiBTP.Api.Btp;
 /// </summary>
 public sealed record PropositionEncaisseeFe(string Cle, long EntId, string? Numero, long? TiersId, string? Tiers, long RegId, long EchId,
     DateOnly? DateReglement, string? Mode, string? Reference, decimal Montant, bool Annulation, bool ReglementSupprime,
-    IReadOnlyList<MontantTauxFe> Encaissements);
+    IReadOnlyList<MontantTauxFe> Encaissements, decimal? PartServices = null);
 
 /// <summary>Proposition retenue par l'utilisateur : clé et montant lus dans la liste (contrôlé à l'envoi).</summary>
 public sealed record ChoixEncaisseeFe(string Cle, decimal Montant);
@@ -110,7 +110,9 @@ public static class StatutEncaisseeBtp
             {
                 var l = parCle[p.Cle];
                 return new PropositionEncaisseeFe(p.Cle, l.Ent, l.Numero, l.TiersId, l.Tiers, l.Reg, l.Ech, l.DateReglement, l.Mode, l.Reference,
-                    p.Montant, p.Annulation, l.Mode is null, p.Encaissements);
+                    p.Montant, p.Annulation, l.Mode is null, p.Encaissements,
+                    // Facture mixte : seule la part des services est déclarée à l'encaissement (T1225a, N16 : écart affiché sans explication).
+                    f.Entree.TotalHt != 0 && f.Entree.ServicesHt != f.Entree.TotalHt ? Math.Round(f.Entree.ServicesHt / f.Entree.TotalHt, 4) : null);
             }).ToList();
     }
 
