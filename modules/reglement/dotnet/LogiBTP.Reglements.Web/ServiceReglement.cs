@@ -17,9 +17,12 @@ public sealed record EcheanceDto(long Id, long PieceId, string? Piece, string Ty
 /// <summary>Pointage saisi : échéance et montant (du signe de l'échéance).</summary>
 public sealed record PointageSaisi(long EcheanceId, decimal Montant);
 
-/// <summary>Règlement saisi avec ses pointages.</summary>
+/// <summary>Règlement saisi avec ses pointages ; MotifForcage : motif d'un paiement bloqué forcé (droit FORCER).</summary>
 public sealed record ReglementSaisi(long TiersId, string Sens, DateOnly Date, string Mode, decimal Montant, string? Reference, string? Commentaire,
-    List<PointageSaisi> Pointages);
+    List<PointageSaisi> Pointages, string? MotifForcage = null);
+
+/// <summary>Blocage du paiement d'un tiers : motifs (vide : aucun), et si l'utilisateur peut le forcer.</summary>
+public sealed record BlocageDto(IReadOnlyList<string> Motifs, bool Forcable);
 
 /// <summary>
 /// Caution saisie (objet : marché, sinon toutes les retenues du tiers). Elle ne pointe plus d'échéance : sa consommation
@@ -30,7 +33,7 @@ public sealed record CautionSaisie(long TiersId, string? Objet, long? ObjetId, s
 
 /// <summary>Règlement lu : non pointé (trop-perçu) et pointages.</summary>
 public sealed record ReglementDto(long Id, long TiersId, string Sens, DateOnly Date, string Mode, decimal Montant, string? Reference, string? Commentaire,
-    decimal NonPointe, List<PointageSaisi> Pointages);
+    decimal NonPointe, List<PointageSaisi> Pointages, string? ForceMotif = null, string? ForcePar = null, DateTimeOffset? ForceLe = null);
 
 /// <summary>
 /// Caution lue : consommé et disponible (NonPointe = disponible), retenues couvertes (Pointages : échéance et part
@@ -62,7 +65,7 @@ public sealed record EtatPieceDto(long PieceId, decimal Montant, decimal Pointe,
 /// Services du module Règlements : échéances avec leur reste, état des pièces, règlements et cautions avec leurs
 /// pointages (contrôles : même tiers et même sens, signe de l'échéance, échéance non dépassée, source non dépassée).
 /// </summary>
-public class ServiceReglement(ReglementDbContext db, SpecialisationReglement specialisation)
+public class ServiceReglement(ReglementDbContext db, SpecialisationReglement specialisation, IDroits? droits = null)
 {
     public async Task<List<EcheanceDto>> Echeances(FiltreEcheances filtre, bool ouvertes, CancellationToken ct)
     {
@@ -126,9 +129,37 @@ public class ServiceReglement(ReglementDbContext db, SpecialisationReglement spe
         {
             var p = pointages.Where(x => x.PoiRegId == r.RegId).Select(x => new PointageSaisi(x.PoiEcheanceId, x.PoiMontant)).ToList();
             return new ReglementDto(r.RegId, r.RegTiersId, r.RegSens, r.RegDate, r.RegMode, r.RegMontant, r.RegReference, r.RegCommentaire,
-                ResteAPayer.NonPointe(r.RegMontant, p.Select(x => x.Montant)), p);
+                ResteAPayer.NonPointe(r.RegMontant, p.Select(x => x.Montant)), p, r.RegForceMotif, r.RegForcePar, r.RegForceLe);
         }).ToList();
     }
+
+    /// <summary>Blocage du paiement du tiers, lu avant la saisie d'un règlement émis.</summary>
+    public async Task<BlocageDto> BlocageAsync(long tiers, Utilisateur u, CancellationToken ct) =>
+        new(await specialisation.PaiementBloqueAsync(db, tiers, ct), await PeutForcerAsync(u, ct));
+
+    /// <summary>Droit FORCER sur les règlements (module Droits ; sans lui, administrateur).</summary>
+    private async Task<bool> PeutForcerAsync(Utilisateur u, CancellationToken ct) =>
+        droits is null ? u.EstAdmin : await droits.AutoriseAsync(u, specialisation.NoeudDroits, ActionsDroits.Forcer, ct);
+
+    /// <summary>
+    /// Règlement émis vers un tiers bloqué : refusé (PAIEMENT_BLOQUE, motifs et droit de forcer dans les détails), sauf
+    /// droit FORCER et motif saisi. Renvoie le motif du forçage à garder, null si rien ne bloque.
+    /// </summary>
+    public async Task<string?> ControlerPaiementAsync(long tiers, string? motif, Utilisateur u, CancellationToken ct)
+    {
+        var motifs = await specialisation.PaiementBloqueAsync(db, tiers, ct);
+        if (motifs.Count == 0) return null;
+        var forcable = await PeutForcerAsync(u, ct);
+        if (string.IsNullOrWhiteSpace(motif))
+        {
+            throw ExceptionMetier.Invalide(ErreursReglement.PaiementBloque, $"Paiement bloqué : {string.Join(" ; ", motifs)}", new { motifs, forcable });
+        }
+        return forcable ? motif.Trim() : throw ExceptionMetier.AccesRefuse(ActionsDroits.Forcer);
+    }
+
+    /// <summary>Paiement contrôlé : règlement émis nouveau, d'un autre tiers ou d'un montant augmenté (une correction à la baisse passe).</summary>
+    private static bool PaiementAControler(ReglementSaisi s, Reglement? avant) =>
+        s.Sens == "D" && s.Montant > 0 && (avant is null || avant.RegSens != "D" || avant.RegTiersId != s.TiersId || s.Montant > avant.RegMontant);
 
     public async Task<ReglementDto> EnregistrerReglement(long? id, ReglementSaisi s, Utilisateur u, CancellationToken ct)
     {
@@ -139,6 +170,8 @@ public class ServiceReglement(ReglementDbContext db, SpecialisationReglement spe
             throw ExceptionMetier.Invalide("REGLEMENT", "Montant non nul et mode de règlement obligatoires");
         }
         await ControlerPointages(s.TiersId, s.Sens, s.Montant, s.Pointages, id, null, null, ct);
+        var avant = id is long i ? await db.Reglements.AsNoTracking().FirstOrDefaultAsync(r => r.RegId == i, ct) : null;
+        var force = PaiementAControler(s, avant) ? await ControlerPaiementAsync(s.TiersId, s.MotifForcage, u, ct) : null;
         var touchees = await EcheancesPointees(id, null, ct);
         await using var tx = await db.Unite().CommencerAsync(ct);
         var r = id is long x ? await db.Reglements.FirstOrDefaultAsync(r => r.RegId == x, ct) ?? throw ExceptionMetier.Introuvable($"Règlement {x}")
@@ -150,6 +183,7 @@ public class ServiceReglement(ReglementDbContext db, SpecialisationReglement spe
         r.RegMontant = s.Montant;
         r.RegReference = s.Reference;
         r.RegCommentaire = s.Commentaire;
+        if (force is not null) (r.RegForceMotif, r.RegForcePar, r.RegForceLe) = (force, u.Code, DateTimeOffset.UtcNow);
         await db.SaveChangesAsync(ct);
         await db.Pointages.Where(p => p.PoiRegId == r.RegId).ExecuteDeleteAsync(ct);
         db.Pointages.AddRange(s.Pointages.Where(p => p.Montant != 0).Select(p => new Pointage { PoiRegId = r.RegId, PoiEcheanceId = p.EcheanceId, PoiMontant = p.Montant }));
