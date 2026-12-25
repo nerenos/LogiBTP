@@ -121,7 +121,7 @@ export class Application {
     await this.fenetres.demarrer();
 
     this.routeur = new Routeur({ routes: ROUTES, conteneur: document.querySelector('#pages'), app: this, surPage: () => this.majPage(),
-      garde: ({ route }) => (route.droit && !this.acces(route.droit) ? PageReservee : null) });
+      surErreur: (e) => this.erreur(e), garde: ({ route }) => (route.droit && !this.acces(route.droit) ? PageReservee : null) });
     suivreFermer(document.querySelector('#pages'), () => this.routeur.page?.conteneur, () => this.fermerPage());
     window.addEventListener('beforeunload', (e) => {
       if (this.routeur.page?.modifiee && !this.fenetres.fermetureSession && !this.fermetureForcee) { e.preventDefault(); e.returnValue = ''; }

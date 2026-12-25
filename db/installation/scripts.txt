@@ -328,6 +328,7 @@ db/1.13_mode_calcul_ouvrage_ligne.sql
 db/1.14_transformation_retour_avoir.sql
 db/1.15_nature_type_ordre.sql
 db/1.16_sav_temps_pieces.sql
+db/1.17_marches_vente_chantier.sql
 modules/reglement/db/1.1_reglement_force.sql
 modules/rentabilite/db/1.1_rentabilite_fait_facture.sql
 modules/sav/db/1.1_sav_article_facultatif.sql

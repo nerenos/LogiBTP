@@ -13,7 +13,8 @@ import { confirmer } from '@logibtp/socle/ui';
 // « Annuler par avoir » (peutAnnulerParAvoir) est proposé sur une pièce validée, ni annulée ni remplacée.
 export function facturesMarche(factures, voirDetail) {
   const affichees = factures.filter((x) => voirDetail || (!x.annule && !x.remplace && x.reference !== false));
-  return { affichees, comptees: affichees.filter((x) => !x.annule && !x.remplace) };
+  // Brouillons affichés, hors du total : deux brouillons partent du même précédent (T1225a, B4).
+  return { affichees, comptees: affichees.filter((x) => !x.annule && !x.remplace && x.valide !== false) };
 }
 export const peutAnnulerParAvoir = (x) => Boolean(x.valide && !x.annule && !x.remplace);
 

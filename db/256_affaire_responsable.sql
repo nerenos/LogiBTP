@@ -37,7 +37,8 @@ SELECT a.aff_id AS id, 'affaire'::text AS type_element, a.aff_code AS code, a.af
        a.aff_date_ouverture AS date_ouverture,
        coalesce((SELECT nullif(concat_ws(' ', i.ind_prenom, i.ind_nom), '')::varchar(100) FROM individu i WHERE i.ind_id = a.aff_responsable_ind_id), a.aff_responsable) AS responsable,
        (SELECT count(*) FROM chantier c WHERE c.cha_aff_id = a.aff_id) AS nb_chantiers,
-       (SELECT coalesce(sum(m.mar_montant_ht), 0) FROM marche m JOIN chantier c ON c.cha_id = m.mar_cha_id WHERE c.cha_aff_id = a.aff_id) AS montant_marches,
+       (SELECT coalesce(sum(m.mar_montant_ht), 0) FROM marche m JOIN chantier c ON c.cha_id = m.mar_cha_id
+         WHERE c.cha_aff_id = a.aff_id AND m.mar_sens = 'V') AS montant_marches, -- marchés de vente seuls (T1225a, B2)
        (SELECT coalesce(sum(f.facture_ht), 0) FROM v_facturation_document f
          WHERE f.ent_affaire_id = a.aff_id OR f.ent_chantier_id IN (SELECT c.cha_id FROM chantier c WHERE c.cha_aff_id = a.aff_id)) AS facture_ht,
        a.aff_responsable_ind_id AS responsable_ind_id

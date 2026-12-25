@@ -1,6 +1,6 @@
 import { texte } from '@logibtp/socle/dictionnaire';
 import { D, arrondir } from '@logibtp/socle';
-import { estChiffree, estPied, estTranche } from '../calcul/index.js';
+import { estChiffree, estPied, estTranche, modeOuvrage } from '../calcul/index.js';
 
 // Calculs de l'onglet Analyse (sans interface) : feuilles analysées, agrégats par groupe et forçage d'un montant.
 //
@@ -17,6 +17,11 @@ export function feuillesAnalyse(resultat, saisie, { portee = null, horsTotal = f
   const parId = new Map(resultat.lignes.map((l) => [l.lig_id, l]));
   const saisies = new Map(saisie.lignes.map((l) => [l.lig_id, l]));
   const avecComposantes = new Set(resultat.lignes.filter((l) => estChiffree(l) && l.lig_parent_id !== null).map((l) => l.lig_parent_id));
+  const doc = resultat.document ?? saisie.document;
+  // Ouvrage au déboursé : ses coefficients s'appliquent à la somme des PA de ses composantes, qui gardent les leurs
+  // (T1225a, B1). Le plus haut ouvrage au déboursé de la chaîne fixe le PR et le PV de ses feuilles.
+  const auDebourse = (x) => x.lig_id !== undefined && avecComposantes.has(x.lig_id) && estChiffree(x)
+    && modeOuvrage(doc, saisies.get(x.lig_id) ?? x) === 'D';
   const res = [];
   for (const l of resultat.lignes) {
     if (!estChiffree(l) || avecComposantes.has(l.lig_id) || estPied(l)) continue;
@@ -26,8 +31,9 @@ export function feuillesAnalyse(resultat, saisie, { portee = null, horsTotal = f
     if (hors && !horsTotal) continue;
     if (portee !== null && !chaine.some((x) => x.lig_id === portee)) continue;
     const prix = [...chaine].reverse().find(estChiffree) ?? l;
+    const debourse = l === prix ? null : [...chaine].reverse().find((x) => x !== l && auDebourse(x)) ?? null;
     res.push({
-      ligne: l, saisie: saisies.get(l.lig_id) ?? null, prix, chaine, hors, nature: l.lig_nat_id ?? null,
+      ligne: l, saisie: saisies.get(l.lig_id) ?? null, prix, chaine, hors, nature: l.lig_nat_id ?? null, debourse,
       tranches: chaine.filter(estTranche).map((t) => t.lig_id),
     });
   }
@@ -48,17 +54,34 @@ function pvClient(f, pv, coefFa) {
   return ar(affiche.times(D(p.lig_coef_remise ?? 1)));
 }
 
+/**
+ * PR et PV unitaires d'une feuille (Dec) : ceux de sa ligne, ou, sous un ouvrage au déboursé, son PA porté par les
+ * coefficients de l'ouvrage (rapports PR / PA et PV / PA de l'ouvrage, PV imposé compris).
+ */
+export function prixFeuille(f) {
+  const pa = D(f.ligne.lig_pa ?? 0);
+  const o = f.debourse;
+  if (o) {
+    const paO = D(o.lig_pa ?? 0);
+    if (!paO.isZero()) return { pr: pa.times(D(o.lig_pr ?? 0)).div(paO), pv: pa.times(D(o.lig_pv ?? 0)).div(paO) };
+    const fg = D(o.lig_coef_fg ?? 1);
+    return { pr: pa.times(fg), pv: pa.times(fg).times(D(o.lig_coef_benef ?? 1)) };
+  }
+  return { pr: D(f.ligne.lig_pr ?? 0), pv: D(f.ligne.lig_pv ?? 0) };
+}
+
 /** Montants d'une feuille (nombres) ; coefficient de frais annexes de sa ligne de prix (à défaut, `coefFa`). */
 export function montantsFeuille(f, coefFa) {
   const qt = Number(f.ligne.lig_qte_totale ?? 0);
   const p = f.prix;
-  const client = qt * Number(pvClient(f, f.ligne.lig_pv ?? 0, coefFa));
+  const unitaire = prixFeuille(f);
+  const client = qt * Number(pvClient(f, unitaire.pv, coefFa));
   coefFa = Number(p.lig_coef_fa ?? coefFa ?? 1);
   const prorata = Number(p.lig_coef_prorata ?? 1); // ligne vendue qui porte la feuille
   const remise = Number(p.lig_coef_remise ?? 1);
   const ds = qt * Number(f.ligne.lig_pa ?? 0);
-  const rev = qt * Number(f.ligne.lig_pr ?? 0);
-  const pv = qt * Number(f.ligne.lig_pv ?? 0);
+  const rev = qt * Number(unitaire.pr);
+  const pv = qt * Number(unitaire.pv);
   const pvFa = pv * coefFa;
   return { ds, rev, pv, pvFa, fa: pvFa - pv, client, pvRemise: pv * remise, avantProrata: pvFa * remise };
 }
@@ -123,7 +146,7 @@ export function forcerMontant(feuilles, cle, cible, { coefFa = 1, modeDebourse =
   const montant = (f, v) => qt(f).times(cle === 'client' ? pvClient(f, v, c) : v.times(m.facteur(f, c)));
   const contribution = (f, k) => montant(f, unite(f, k));
   const actuelle = (f) => {
-    const v = cle === 'rev' ? D(f.ligne.lig_pr ?? 0) : D(f.ligne.lig_pv ?? 0);
+    const v = prixFeuille(f)[cle === 'rev' ? 'pr' : 'pv'];
     return montant(f, v);
   };
 

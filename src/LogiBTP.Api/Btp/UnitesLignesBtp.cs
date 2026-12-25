@@ -42,9 +42,7 @@ public static class UnitesLignesBtp
     public static async Task<Dictionary<long, decimal?>> QuantitesStockAsync(DbContext db, IReadOnlyCollection<DocumentLigneBtp> lignes, CancellationToken ct)
     {
         var articles = await ArticlesAsync(db, lignes.Where(l => l.LigArtId is not null).Select(l => l.LigArtId!.Value).Distinct().ToArray(), ct);
-        var codes = articles.Values.Select(a => a.UniteStock).Distinct().ToArray();
-        var precisions = (await db.Database.SqlQuery<PrecisionSql>($"SELECT unt_code AS code, coalesce(unt_precision_qte, 2)::int AS precision FROM unite WHERE unt_code = ANY({codes})")
-            .ToListAsync(ct)).ToDictionary(x => x.Code, x => x.Precision);
+        var precisions = await PrecisionsAsync(db, articles.Values.Select(a => a.UniteStock).Distinct().ToArray(), ct);
         return lignes.Where(l => l.LigArtId is long e && articles.ContainsKey(e)).ToDictionary(l => l.LigId, l =>
         {
             var a = articles[l.LigArtId!.Value];
@@ -52,6 +50,11 @@ public static class UnitesLignesBtp
                 ? ArrondiCalcul.Arrondir((l.LigQteTotale ?? l.LigQte ?? 0) * r, precisions.GetValueOrDefault(a.UniteStock, 2)) : (decimal?)null;
         });
     }
+
+    /// <summary>Précision des quantités (décimales) des unités données, 2 par défaut.</summary>
+    private static async Task<Dictionary<string, int>> PrecisionsAsync(DbContext db, string[] codes, CancellationToken ct) =>
+        (await db.Database.SqlQuery<PrecisionSql>($"SELECT unt_code AS code, coalesce(unt_precision_qte, 2)::int AS precision FROM unite WHERE unt_code = ANY({codes})")
+            .ToListAsync(ct)).ToDictionary(x => x.Code, x => x.Precision);
 
     private static bool Meme(string? a, string? b) =>
         string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b) || string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
@@ -92,6 +95,7 @@ public static class UnitesLignesBtp
             """).ToListAsync(ct)).ToDictionary(s => s.LigId, s => s.UniteSource);
         var stock = MouvementsStockBtp.Concerne(type) && await db.Database.SqlQuery<bool>($"SELECT f_module_actif('stock') AS \"Value\"").FirstAsync(ct);
         var articles = await ArticlesAsync(db, lignes.Where(l => l.LigArtId is not null).Select(l => l.LigArtId!.Value).Distinct().ToArray(), ct);
+        Dictionary<string, int>? precisions = null;
         foreach (var l in lignes)
         {
             var article = l.LigArtId is long e ? articles.GetValueOrDefault(e) : null;
@@ -104,10 +108,24 @@ public static class UnitesLignesBtp
                     erreurs.Add(new MessageCalcul(l.LigId, "UNITE_TRANSFORMEE",
                         $"Unité {l.LigUntCode} différente de l'unité d'origine {origine} : ajouter la conversion dans la fiche de l'article {article.Code}"));
             }
-            if (stock && article is { Gestion: "STOCK", Type: "ARTICLE" } && l.LigTypePrix == "V"
-                && MouvementsStockBtp.RatioOuNull(l.LigUntCode, Conversions(article)) is null)
-                erreurs.Add(new MessageCalcul(l.LigId, "STK_UNITE",
-                    $"Unité {l.LigUntCode} sans conversion vers l'unité de stock {article.UniteStock} : ajouter la conversion dans la fiche de l'article {article.Code}"));
+            if (stock && article is { Gestion: "STOCK", Type: "ARTICLE" } && l.LigTypePrix == "V")
+            {
+                var ratio = MouvementsStockBtp.RatioOuNull(l.LigUntCode, Conversions(article));
+                if (ratio is null)
+                    erreurs.Add(new MessageCalcul(l.LigId, "STK_UNITE",
+                        $"Unité {l.LigUntCode} sans conversion vers l'unité de stock {article.UniteStock} : ajouter la conversion dans la fiche de l'article {article.Code}"));
+                else
+                {
+                    // Quantité plus fine que l'unité de stock (2,5 sacs pour des sacs entiers) : le mouvement l'arrondirait
+                    // sans rien dire (3 sacs sortis pour 2,5 sur la pièce, T1225a, N11).
+                    precisions ??= await PrecisionsAsync(db, articles.Values.Select(a => a.UniteStock).Distinct().ToArray(), ct);
+                    var precision = precisions.GetValueOrDefault(article.UniteStock, 2);
+                    var qte = (l.LigQteTotale ?? l.LigQte ?? 0) * ratio.Value;
+                    if (ArrondiCalcul.Arrondir(qte, precision) != qte)
+                        erreurs.Add(new MessageCalcul(l.LigId, "STK_PRECISION",
+                            $"{qte.ToString("0.######", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))} {article.UniteStock} : l'unité de stock de l'article {article.Code} se compte avec {precision} décimale(s) au plus ; corriger la quantité"));
+                }
+            }
         }
     }
 
