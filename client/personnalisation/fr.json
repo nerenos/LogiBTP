@@ -5812,6 +5812,7 @@
       "retrouvee": "API de nouveau connectée",
       "aller_contenu": "Aller au contenu",
       "injoignable_titre": "Serveur injoignable",
+      "fermer_page": "Fermer : revenir à la page précédente",
       "fermeture_refusee": "Le navigateur ne laisse fermer par l'application que les fenêtres qu'elle a ouvertes : fermez celle-ci avec Ctrl+W",
       "session_fermee_un": "Session fermée ({{nombre}} fenêtre) : « Restaurer ma session précédente » la rouvrira",
       "session_fermee_autre": "Session fermée ({{nombre}} fenêtres) : « Restaurer ma session précédente » la rouvrira"

@@ -29,6 +29,7 @@ import { texte, texteHtml, pluriel, icone, iconeHtml, messageErreur } from '@log
 import { logoApplication } from '../personnalisation.js';
 import { messageAffiche } from './erreurs.js';
 import { PageReservee } from './pages/reservee.js';
+import { suivreFermer } from './navigation/fermer-page.js';
 
 // Application web LogiBTP (cœur) : services partagés par les pages, routeur (navigation classique dans la
 // fenêtre), fenêtres séparées et session (module Navigation), bandeau à menus.
@@ -121,6 +122,7 @@ export class Application {
 
     this.routeur = new Routeur({ routes: ROUTES, conteneur: document.querySelector('#pages'), app: this, surPage: () => this.majPage(),
       garde: ({ route }) => (route.droit && !this.acces(route.droit) ? PageReservee : null) });
+    suivreFermer(document.querySelector('#pages'), () => this.routeur.page?.conteneur, () => this.fermerPage());
     window.addEventListener('beforeunload', (e) => {
       if (this.routeur.page?.modifiee && !this.fenetres.fermetureSession && !this.fermetureForcee) { e.preventDefault(); e.returnValue = ''; }
     });

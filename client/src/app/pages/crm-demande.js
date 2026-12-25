@@ -60,7 +60,7 @@ export class PageDemandeCrm extends PageBase {
     const lecture = !droits.modifier;
     const ouverte = !['TRANSFORMEE', 'SANS_SUITE'].includes(d?.etat);
     this.conteneur.innerHTML = `<div class="page-parametres page-crm-note">
-      <h1 class="page-titre">${iconeHtml('crm_btp_demandes')} ${echapper(d ? `${d.numero} – ${d.objet}` : texte('crm_btp.demandes.nouvelle'))} ${d ? pastilleDemande(d) : ''}</h1>
+      <div class="entete-page"><h1 class="page-titre">${iconeHtml('crm_btp_demandes')} ${echapper(d ? `${d.numero} – ${d.objet}` : texte('crm_btp.demandes.nouvelle'))} ${d ? pastilleDemande(d) : ''}</h1></div>
       <div class="boutons crm-actions">
         ${lecture ? '' : `<button type="button" class="principal" data-enregistrer title="${texteHtml('crm_btp.commun.enregistrer_titre')}">${texteHtml('commun.enregistrer')}</button>`}
         ${droits.prendre ? `<button type="button" data-prendre>${texteHtml('crm_btp.liste.prendre')}</button>` : ''}

@@ -68,7 +68,7 @@ export class PageReglements extends PageBase {
     // Ouverte depuis une pièce (onglet Règlements du document) : « Répartir » sert d'abord ses échéances (T1223a, lot 14).
     this.piece = this.requete.piece ? Number(this.requete.piece) : null;
     this.titre = texte(this.sens === 'D' ? 'reglements_btp.titres.fournisseurs' : 'reglements_btp.titres.clients');
-    this.conteneur.innerHTML = `<div class="page-parametres page-reglements"><h1 class="page-titre">${iconeHtml('reglements_btp_page')} ${echapper(this.titre)}</h1>
+    this.conteneur.innerHTML = `<div class="page-parametres page-reglements"><div class="entete-page"><h1 class="page-titre">${iconeHtml('reglements_btp_page')} ${echapper(this.titre)}</h1></div>
       <p>${texteHtml('reglements_btp.tiers')} <span data-tiers></span> <label class="fiche-option"><input type="checkbox" data-toutes> ${texteHtml('reglements_btp.toutes')}</label></p>
       <div data-corps><p class="aide">${texteHtml('reglements_btp.choisir_tiers')}</p></div></div>`;
     let tiers = [];

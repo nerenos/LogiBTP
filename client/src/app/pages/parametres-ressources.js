@@ -21,7 +21,7 @@ export class PageParametresRessources extends PageBase {
   async ouvrir() {
     const app = this.app;
     this.titre = texte('ressources_btp.parametres.titre');
-    this.conteneur.innerHTML = `<div class="page-parametres"><h1 class="page-titre">${iconeHtml('ressources_btp_parametres')} ${echapper(this.titre)}</h1>
+    this.conteneur.innerHTML = `<div class="page-parametres"><div class="entete-page"><h1 class="page-titre">${iconeHtml('ressources_btp_parametres')} ${echapper(this.titre)}</h1></div>
       <section class="carte" data-types></section><section class="carte" data-motifs></section><section class="carte" data-natures></section><section class="carte" data-plans></section></div>`;
     this.admin = app.estAdmin();
     this.services = (await api.services()).filter((s) => s.actif).map((s) => ({ valeur: s.id, libelle: s.libelle, detail: s.code }));

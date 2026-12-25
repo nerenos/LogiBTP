@@ -100,7 +100,7 @@ export class PageSyntheseExecution extends PageBase {
   async ouvrir() {
     this.titre = texte('execution_btp.routes.synthese');
     this.filtre = { recherche: this.requete.recherche ?? '', service: this.requete.service ?? '', etat: this.requete.etat ?? '' };
-    this.conteneur.innerHTML = `<div class="page-parametres page-execution"><h1 class="page-titre">${iconeHtml('execution_btp_synthese')} ${texteHtml('execution_btp.routes.synthese')}</h1>
+    this.conteneur.innerHTML = `<div class="page-parametres page-execution"><div class="entete-page"><h1 class="page-titre">${iconeHtml('execution_btp_synthese')} ${texteHtml('execution_btp.routes.synthese')}</h1></div>
       <p class="ligne"><input type="search" data-recherche placeholder="${texteHtml('execution_btp.synthese.recherche')}" value="${echapper(this.filtre.recherche)}">
         <span data-service></span> <span data-etat></span> <button type="button" data-actualiser title="${texteHtml('commun.actualiser')}">${iconeHtml('execution_btp_actualiser')}</button></p>
       <p class="aide">${texteHtml('execution_btp.synthese.aide', { ecart: icone('execution_btp_ecart') })}</p>
@@ -169,7 +169,7 @@ export class PageExecutionChantier extends PageBase {
     const services = new Map(d.services.map((s) => [s.id, s]));
     const etapes = d.etapes.map((e) => ({ ...e, amonts: [...(e.amonts ?? [])] }));
     let modifie = false;
-    corps.innerHTML = `<h1 class="page-titre">${iconeHtml('execution_btp_synthese')} ${el ? `<a href="${echapper(el.url)}">${echapper(el.code)}</a> ${echapper(el.libelle)}` : texteHtml('execution_btp.chantier.introuvable')}</h1>
+    corps.innerHTML = `<div class="entete-page"><h1 class="page-titre">${iconeHtml('execution_btp_synthese')} ${el ? `<a href="${echapper(el.url)}">${echapper(el.code)}</a> ${echapper(el.libelle)}` : texteHtml('execution_btp.chantier.introuvable')}</h1></div>
       ${el ? `<p class="aide">${echapper(el.client ?? '')}${el.responsable ? ` · ${texteHtml('execution_btp.chantier.conducteur', { nom: el.responsable })}` : ''}${el.fin_prevue ? ` · ${texteHtml('execution_btp.chantier.fin_prevue', { date: formatDate(el.fin_prevue) })}` : ''}</p>` : ''}
       <h2>${texteHtml('execution_btp.chantier.etats')}</h2><div data-etats></div>
       <h2>${texteHtml('execution_btp.chantier.parcours')}</h2><p class="ligne">${texteHtml('execution_btp.chantier.modele')} <span data-modele></span> <button type="button" data-appliquer>${texteHtml('execution_btp.chantier.appliquer')}</button>
@@ -248,7 +248,7 @@ export class PageParametresExecution extends PageBase {
 
   async ouvrir() {
     this.titre = texte('execution_btp.routes.parametres');
-    this.conteneur.innerHTML = `<div class="page-parametres"><h1 class="page-titre">${iconeHtml('execution_btp_synthese')} ${texteHtml('execution_btp.modeles.titre')}</h1>
+    this.conteneur.innerHTML = `<div class="page-parametres"><div class="entete-page"><h1 class="page-titre">${iconeHtml('execution_btp_synthese')} ${texteHtml('execution_btp.modeles.titre')}</h1></div>
       <p class="aide">${texteHtml('execution_btp.modeles.aide')}</p><div data-corps></div>
       <h2>${texteHtml('execution_btp.modeles.catalogue')}</h2><div data-catalogue></div>
       <h2>${texteHtml('execution_btp.modeles.types')}</h2><div data-types></div>

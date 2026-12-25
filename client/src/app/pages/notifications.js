@@ -23,7 +23,7 @@ export class PageNotifications extends PageBase {
     this.titre = texte('notifications_btp.boite.titre');
     this.etat = this.requete.etat ?? 'a_traiter';
     this.module = this.requete.module ?? '';
-    this.conteneur.innerHTML = `<div class="page-parametres"><h1 class="page-titre">${iconeHtml('notifications_btp_cloche')} ${texteHtml('notifications_btp.boite.titre')}</h1>
+    this.conteneur.innerHTML = `<div class="page-parametres"><div class="entete-page"><h1 class="page-titre">${iconeHtml('notifications_btp_cloche')} ${texteHtml('notifications_btp.boite.titre')}</h1></div>
       <p class="ligne">${pairesParCode('notifications_btp.boite.etats', ['a_traiter', 'non_lues', 'toutes']).map(([v, l]) => `<label class="ligne"><input type="radio" name="etat" value="${v}" ${v === this.etat ? 'checked' : ''}> ${echapper(l)}</label>`).join(' ')}
         · ${[['', texte('notifications_btp.boite.tous_modules')], ...Object.entries(MODULES)].map(([v, l]) => `<label class="ligne"><input type="radio" name="module" value="${v}" ${v === this.module ? 'checked' : ''}> ${echapper(l)}</label>`).join(' ')}</p>
       <p><button type="button" data-tout-lire>${iconeHtml('notifications_btp_tout_lire')} ${texteHtml('notifications_btp.boite.tout_lire')}</button> <a href="/parametres/notifications">${texteHtml('notifications_btp.boite.preferences')}</a>
@@ -83,7 +83,7 @@ export class PageParametresNotifications extends PageBase {
   async ouvrir() {
     const app = this.app;
     this.titre = texte('notifications_btp.preferences.titre');
-    this.conteneur.innerHTML = `<div class="page-parametres"><h1 class="page-titre">${iconeHtml('notifications_btp_cloche')} ${texteHtml('notifications_btp.preferences.titre')}</h1><div data-corps></div></div>`;
+    this.conteneur.innerHTML = `<div class="page-parametres"><div class="entete-page"><h1 class="page-titre">${iconeHtml('notifications_btp_cloche')} ${texteHtml('notifications_btp.preferences.titre')}</h1></div><div data-corps></div></div>`;
     const corps = this.conteneur.querySelector('[data-corps]');
     let prefs = await api.notifications.preferences();
     const courriel = (await api.notifications.canaux().catch(() => ({}))).courriel === true;

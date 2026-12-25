@@ -17,7 +17,7 @@ export class PageRappelsCrm extends PageBase {
     const app = this.app;
     this.titre = texte('crm_btp.routes.rappels');
     this.tous = this.requete.tous === '1';
-    this.conteneur.innerHTML = `<div class="page-parametres page-crm-rappels"><h1 class="page-titre">${iconeHtml('crm_btp_rappels')} ${texteHtml('crm_btp.routes.rappels')}</h1>
+    this.conteneur.innerHTML = `<div class="page-parametres page-crm-rappels"><div class="entete-page"><h1 class="page-titre">${iconeHtml('crm_btp_rappels')} ${texteHtml('crm_btp.routes.rappels')}</h1></div>
       <p><label class="fiche-option"><input type="checkbox" data-tous ${this.tous ? 'checked' : ''}> ${texteHtml('crm_btp.rappels.tous')}</label>
       <span class="aide"> · <span class="crm-pastille crm-pastille-rouge"></span> ${texteHtml('crm_btp.rappels.legende_rouge')} · <span class="crm-pastille crm-pastille-orange"></span> ${texteHtml('crm_btp.rappels.legende_orange')} · <span class="crm-pastille crm-pastille-vert"></span> ${texteHtml('crm_btp.rappels.legende_vert')}</span></p>
       <div data-corps></div></div>`;

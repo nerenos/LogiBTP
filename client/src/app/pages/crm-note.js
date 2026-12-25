@@ -64,8 +64,8 @@ export class PageNoteCrm extends PageBase {
     const lecture = !droits.modifier;
     this.lecture = lecture;
     this.conteneur.innerHTML = `<div class="page-parametres page-crm-note">
-      <h1 class="page-titre">${d ? (d.note.icone ?? iconeNature(n.nature)) : iconeHtml('crm_btp_note_page')} ${echapper(d ? (masquee ? (masquee === 'PRIVEE' ? texte('crm_btp.note.privee') : texte('crm_btp.note.rgpd')) : d.note.objet) : texte('crm_btp.note.nouvelle'))}
-        ${d ? pastilleEtat(d.note) : ''}</h1>
+      <div class="entete-page"><h1 class="page-titre">${d ? (d.note.icone ?? iconeNature(n.nature)) : iconeHtml('crm_btp_note_page')} ${echapper(d ? (masquee ? (masquee === 'PRIVEE' ? texte('crm_btp.note.privee') : texte('crm_btp.note.rgpd')) : d.note.objet) : texte('crm_btp.note.nouvelle'))}
+        ${d ? pastilleEtat(d.note) : ''}</h1></div>
       <div class="boutons crm-actions">
         ${lecture ? '' : `<button type="button" class="principal" data-enregistrer title="${texteHtml('crm_btp.commun.enregistrer_titre')}">${texteHtml('commun.enregistrer')}</button>`}
         ${droits.prendre ? `<button type="button" data-prendre title="${texteHtml('crm_btp.note.prendre_titre')}">${texteHtml('crm_btp.liste.prendre')}</button>` : ''}

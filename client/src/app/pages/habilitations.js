@@ -21,7 +21,7 @@ export class PageHabilitations extends PageBase {
     this.titre = texte('ressources_btp.surveiller.titre');
     this.element = this.requete.element ?? '';
     this.jours = Number(this.requete.jours ?? 60);
-    this.conteneur.innerHTML = `<div class="page-parametres pleine"><h1 class="page-titre">${iconeHtml('ressources_btp_surveiller')} ${echapper(this.titre)}</h1>
+    this.conteneur.innerHTML = `<div class="page-parametres pleine"><div class="entete-page"><h1 class="page-titre">${iconeHtml('ressources_btp_surveiller')} ${echapper(this.titre)}</h1></div>
       <p class="ligne">${[['', 'tout'], ['salarie', 'salarie'], ['materiel', 'materiel']].map(([v, c]) => `<label class="ligne"><input type="radio" name="element" value="${v}" ${v === this.element ? 'checked' : ''}> ${texteHtml(`ressources_btp.surveiller.filtres.${c}`)}</label>`).join(' ')}
         · ${texteHtml('ressources_btp.surveiller.echeance_dans')} <input data-jours value="${this.jours}" size="4" inputmode="numeric"> ${texteHtml('ressources_btp.surveiller.jours')}</p><div data-liste></div></div>`;
     this.conteneur.querySelectorAll('[name="element"]').forEach((r) => r.addEventListener('change', () => { this.element = r.value; this.#charger(); }));

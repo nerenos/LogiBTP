@@ -61,7 +61,7 @@ export class PageDiffusionCrm extends PageBase {
 
   rendreSaisie(e) {
     const s = this.saisie;
-    this.conteneur.innerHTML = `<div class="page-parametres page-crm"><h1 class="page-titre">${iconeHtml('crm_btp_bordereaux')} ${texteHtml('crm_btp.diffusion.nouveau')}</h1>
+    this.conteneur.innerHTML = `<div class="page-parametres page-crm"><div class="entete-page"><h1 class="page-titre">${iconeHtml('crm_btp_bordereaux')} ${texteHtml('crm_btp.diffusion.nouveau')}</h1></div>
       ${e ? `<p>${texteHtml('crm_btp.diffusion.rattache')} ${lienElement(e)}</p>` : ''}
       <div class="formulaire crm-formulaire"><label>${texteHtml('crm_btp.liste.objet')} <input data-s="objet" maxlength="200" value="${echapper(s.objet)}"></label>
         <label>${texteHtml('crm_btp.diffusions.date')} <input type="date" data-s="date" value="${s.date}"></label>
@@ -127,7 +127,7 @@ export class PageDiffusionCrm extends PageBase {
       <div class="boutons crm-actions"><button type="button" class="principal" data-imprimer title="${texteHtml('crm_btp.diffusion.imprimer_titre')}">${iconeHtml('crm_btp_imprimer')} ${texteHtml('crm_btp.diffusion.imprimer')}</button>
         <button type="button" data-courriel title="${texteHtml('crm_btp.diffusion.courriel_titre')}">${iconeHtml('crm_btp_courriel')} ${texteHtml('crm_btp.diffusion.courriel')}</button>
         ${d.element ? `<a href="/crm/diffusions?type=${encodeURIComponent(d.type_element)}&id=${encodeURIComponent(d.id_element)}">${texteHtml('crm_btp.diffusion.autres')}</a>` : ''}</div>
-      <h1 class="page-titre">${texteHtml('crm_btp.diffusion.titre', { numero: d.numero })}</h1>
+      <div class="entete-page"><h1 class="page-titre">${texteHtml('crm_btp.diffusion.titre', { numero: d.numero })}</h1></div>
       <p><b>${echapper(d.objet)}</b><br>${texteHtml('crm_btp.diffusion.date_le', { date: formatDate(d.date) })}${d.element ? ` · ${lienElement(d.element)}` : ''} · ${texteHtml('crm_btp.diffusion.emis_par', { nom: d.cree_par })}</p>
       <h2>${texteHtml('crm_btp.diffusion.pieces_diffusees')}</h2><table class="crm-table"><thead><tr><th>${texteHtml('crm_btp.demandes.numero')}</th><th>${texteHtml('crm_btp.diffusion.piece')}</th></tr></thead><tbody>
         ${d.pieces.map((p, i) => `<tr><td>${i + 1}</td><td>${p.plan_id ? `<a href="/crm/plan/${p.plan_id}">${echapper(p.libelle)}</a>` : echapper(p.libelle)}</td></tr>`).join('')}</tbody></table>

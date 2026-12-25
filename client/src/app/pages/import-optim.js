@@ -18,7 +18,7 @@ export class PageImportOptim extends PageBase {
   async ouvrir() {
     this.titre = texte('import_btp.routes.optim');
     this.conteneur.innerHTML = `<div class="page-simple page-import">
-      <h1 class="page-titre">${iconeHtml('import_btp_import')} ${texteHtml('import_btp.routes.optim')}</h1>
+      <div class="entete-page"><h1 class="page-titre">${iconeHtml('import_btp_import')} ${texteHtml('import_btp.routes.optim')}</h1></div>
       <p class="aide">${texteHtml('import_btp.page.aide_html')}</p>
       <label class="import-depot"><input type="file" accept="${this.format.extensions}" hidden>
         <span>${texteHtml('import_btp.page.depot_html')}</span></label>

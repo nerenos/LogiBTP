@@ -22,7 +22,7 @@ export class PageParametres extends PageBase {
     // Application de terrain (préférences du navigateur) : même condition que le menu « Mon terrain ».
     const terrain = app.moduleActif(MODULE_FACULTATIF.PLANNING) !== false && app.acces('terrain');
     this.conteneur.innerHTML = `<div class="page-parametres">
-      <h1 class="page-titre">${iconeHtml('parametres_btp_page')} ${texteHtml('parametres_btp.general.titre')}</h1>
+      <div class="entete-page"><h1 class="page-titre">${iconeHtml('parametres_btp_page')} ${texteHtml('parametres_btp.general.titre')}</h1></div>
       <section class="carte"><h2>${texteHtml('parametres_btp.general.affichage')}</h2>
         <div class="ligne" role="radiogroup" aria-label="${texteHtml('parametres_btp.general.theme')}">${THEMES.map((t) => `<label class="ligne"><input type="radio" name="theme" value="${t.code}"
           ${app.preferences.get('theme') === t.code ? 'checked' : ''}> ${t.icone} ${echapper(t.libelle)}</label>`).join('')}</div>
