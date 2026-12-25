@@ -4,6 +4,9 @@ import { ListeDeroulante, AssistantFormule } from './liste-deroulante.js';
 import { notifier } from './notification.js';
 import { texte, icone } from '../dictionnaire/index.js';
 
+/** Actions d'insertion acceptées pendant la saisie d'une cellule. */
+const INSERTIONS = Object.freeze(['insererApres', 'insererAvant', 'insererEnfant']);
+
 const LARGEUR_MIN = 28;
 /** Niveaux au retrait plein (--grille-retrait), les suivants au retrait réduit (--grille-retrait-profond). */
 const NIVEAUX_PLEINS = 2;
@@ -710,6 +713,15 @@ export class GrilleArbre {
   #clavierEdition(e, champ) {
     // Choix dans la liste : Tab passe à la cellule suivante, Entrée (ou un clic) à la ligne du dessous.
     this.toucheChoix = e.key;
+    // Raccourci d'insertion pendant la saisie : la cellule est validée, puis la ligne insérée (saisie refusée : rien).
+    const action = e.ctrlKey || e.altKey || e.metaKey ? actionDe(e) : null;
+    if (INSERTIONS.includes(action)) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.#valider(champ, null);
+      if (!this.edition) this.#fonction(action)();
+      return;
+    }
     if (this.liste?.clavier(e)) { e.preventDefault(); e.stopPropagation(); return; }
     if (e.key === 'Enter' && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); this.#valider(champ, 'dessous'); }
     else if (e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); this.#valider(champ, e.shiftKey ? 'precedente' : 'suivante'); }
@@ -845,6 +857,8 @@ export class GrilleArbre {
     const tr = e.target.closest('tr[data-id]');
     // Bouton droit : menu contextuel (#menu), sans passer en édition.
     if (!tr || e.target.closest('.editeur') || e.button === 2) return;
+    // Bouton posé par l'hôte dans une cellule : son `click` serait perdu si la grille était redessinée dès le mousedown.
+    if (e.target.closest('td button')) return;
     const id = Number(tr.dataset.id);
     const td = e.target.closest('td[data-col]');
     const colonne = td ? Number(td.dataset.col) : null;
@@ -865,7 +879,9 @@ export class GrilleArbre {
     } else {
       this.selectionner(id, { etendre: e.shiftKey, colonne: td ? Number(td.dataset.col) : null });
     }
-    setTimeout(() => this.focus());
+    // Focus différé (après le mousedown) : une saisie ouverte entre-temps au clavier garde le sien, sinon elle serait
+    // validée en cours de frappe et les premiers caractères perdus.
+    setTimeout(() => { if (!this.edition) this.focus(); });
   }
 
   // ---------------------------------------------------------------- glisser-déposer (Pointer Events)

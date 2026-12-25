@@ -54,7 +54,7 @@ export class Application {
       this.bandeau?.disposer(this.preferences.get('menu'));
     });
     // Page modifiée quittée : question dans une fenêtre <dialog> (socle) plutôt que confirm() du navigateur.
-    PageBase.confirmer = (message) => confirmer(message, { titre: texte('navigation_btp.fenetres.modifiee'), ok: texte('navigation_btp.application.quitter') });
+    PageBase.confirmer = (message) => confirmer(message, { titre: texte('navigation_btp.fenetres.modifiee'), ok: texte('navigation_btp.application.quitter'), prudent: true });
     this.abonnes = new Map(); // sujet → Set(fonction)
     this.servicesPrets = null;
   }
