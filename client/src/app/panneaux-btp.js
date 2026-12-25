@@ -361,6 +361,10 @@ export class PanneauxBtp extends PanneauxDocument {
     const fonctions = this.structure?.fonctions ?? [];
     const liste = this.intervenantsDocument();
     let ajoutes = 0;
+    // Pièce de vente sans client : celui du chantier (T1225a, N3).
+    const client = this.fonctionTiers() === 'CLIENT' && !liste.some((y) => y.fonction === 'CLIENT')
+      ? (this.structure?.chantiers ?? []).find((c) => c.id === Number(d.ent_chantier_id))?.tiers_id : null;
+    if (client) { liste.unshift({ fonction: 'CLIENT', per_id: client, principal: true }); ajoutes++; }
     for (const [type, id] of sources) {
       for (const x of await this.intervenantsStructure(type, id).catch(() => [])) {
         const f = fonctions.find((y) => y.code === x.fonction);
