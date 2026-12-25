@@ -12,7 +12,7 @@
 | 3 | Fenêtre de validation des achats : fournisseur, TTC, chantier | cœur (client) | — | FAIT (25/12/2026) |
 | 4 | Solde d'une ligne (date, motif, auteur) | `modules/document` | — | FAIT (25/12/2026) |
 | 5 | Solder une ligne ou clore une commande fournisseur | cœur | 4 | FAIT (25/12/2026) |
-| 6 | Retour fournisseur → avoir, aux prix de la commande | cœur (`db`, serveur) | — | À FAIRE |
+| 6 | Retour fournisseur → avoir, aux prix de la commande | cœur (`db`, serveur) | — | FAIT (25/12/2026) |
 | 7 | Transformer une pièce d'achat non validée : demander la validation ; choix des lignes | cœur (client) | plan 1 lot 3 | À FAIRE |
 | 8 | Marché de sous-traitance : pièces d'achat, récapitulatif, DC4, situation précédente | cœur | — | À FAIRE |
 | 9 | Réception : lot saisi dans l'unité de la ligne | cœur (serveur, client) | — | À FAIRE |

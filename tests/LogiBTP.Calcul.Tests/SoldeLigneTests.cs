@@ -26,10 +26,13 @@ public class SoldeLigneTests
     private static JsonNode Etape(JsonNode suivi, long ligne, string etape) => suivi.AsArray().First(l => l!["lig_id"]!.GetValue<long>() == ligne)!["etapes"]!
         .AsArray().First(e => e!["etape"]!.GetValue<string>() == etape)!;
 
-    private static async Task<JsonNode> ReceptionnerAsync(ServeurDocumentsEssai s, long id, object[]? lignes = null)
+    private static Task<JsonNode> ReceptionnerAsync(ServeurDocumentsEssai s, long id, object[]? lignes = null) =>
+        TransformerAsync(s, id, TypesDocument.AReception, lignes);
+
+    private static async Task<JsonNode> TransformerAsync(ServeurDocumentsEssai s, long id, string cible, object[]? lignes = null)
     {
         var r = await s.ReussirAsync(HttpMethod.Post, $"/api/documents/{id}/transformer",
-            new { cible_tyd_id = await ServeurDocumentsEssai.TypeAsync(TypesDocument.AReception), lignes = lignes ?? [], choix = Array.Empty<object>() });
+            new { cible_tyd_id = await ServeurDocumentsEssai.TypeAsync(cible), lignes = lignes ?? [], choix = Array.Empty<object>() });
         s.Suivre(r);
         return r;
     }
@@ -80,4 +83,35 @@ public class SoldeLigneTests
         Assert.Equal("SOLDE", await StatutAsync(id));
         Assert.Equal(422, (await s.EnvoyerAsync(HttpMethod.Post, $"/api/documents/{id}/clore", new { motif = "Encore" })).Statut);
     }
+
+    /// <summary>Bon de retour validé → avoir (S8-6) : prix de la commande, reliquats de la commande rouverts une seule fois.</summary>
+    [Fact]
+    public async Task Un_retour_se_transforme_en_avoir_au_prix_de_la_commande()
+    {
+        await using var s = await ServeurDocumentsEssai.DemarrerAsync();
+        if (s is null) return;
+        var id = await s.CreerAsync(TypesDocument.ACommande);
+        var l = await CommandeAsync(s, id, 1);
+        var bl = await ReceptionnerAsync(s, id);
+        var blId = bl["document"]!["ent_id"]!.GetValue<long>();
+        await s.ValiderAsync(blId);
+        await s.ValiderAsync((await TransformerAsync(s, blId, TypesDocument.AFacture))["document"]!["ent_id"]!.GetValue<long>());
+        var ligneBl = bl["lignes"]!.AsArray().First(x => x!["lig_origine_id"]?.GetValue<long>() == l[0])!["lig_id"]!.GetValue<long>();
+        var retour = await TransformerAsync(s, blId, TypesDocument.ARetour, [new { lig_id = ligneBl, qte = 2 }]);
+        var retourId = retour["document"]!["ent_id"]!.GetValue<long>();
+        await s.ValiderAsync(retourId);
+        var suivi = await SuiviAsync(s, id);
+        Assert.Equal(2m, Etape(suivi, l[0], "RECEPTION")["reliquat"]!.GetValue<decimal>());
+
+        var avoir = await TransformerAsync(s, retourId, TypesDocument.AAvoir);
+        var commande = (await s.LireAsync(id))["lignes"]!.AsArray().First(x => x!["lig_id"]!.GetValue<long>() == l[0])!;
+        var ligne = Assert.Single(avoir["lignes"]!.AsArray(), x => x!["lig_qte_vendue"]?.GetValue<decimal>() is > 0)!;
+        Assert.Equal(2m, ligne["lig_qte_vendue"]!.GetValue<decimal>());
+        Assert.Equal(commande["lig_pv"]!.GetValue<decimal>(), ligne["lig_pv"]!.GetValue<decimal>());
+        suivi = await SuiviAsync(s, id);
+        Assert.Equal(2m, Etape(suivi, l[0], "RECEPTION")["reliquat"]!.GetValue<decimal>());
+        Assert.Equal(2m, Etape(suivi, l[0], "FACTURATION")["reliquat"]!.GetValue<decimal>());
+    }
+
+    private static async Task<JsonNode> SuiviAsync(ServeurDocumentsEssai s, long id) => await s.ReussirAsync(HttpMethod.Get, $"/api/documents/{id}/suivi");
 }

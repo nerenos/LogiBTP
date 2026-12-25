@@ -24,6 +24,8 @@ public class TransformationService<TDoc, TLigne, TComplet>(
     /// <summary>Étapes facultatives : elles n'ouvrent pas de reliquat bloquant l'archivage.</summary>
     public static readonly HashSet<string> EtapesFacultatives = ["RETOUR", "AVOIR"];
 
+    private const string EtapeFacturation = "FACTURATION";
+
     private static bool EstNegative(string etape) => etape is "RETOUR" or "AVOIR";
 
     /// <summary>
@@ -331,13 +333,20 @@ public class TransformationService<TDoc, TLigne, TComplet>(
                 });
             }
             // Retours et avoirs : quantité négative sur l'étape amont, qui rouvre le reliquat du document d'origine ; les
-            // soldes demandés par la ligne annulée sont retirés.
+            // soldes demandés par la ligne annulée sont retirés. Avoir d'un retour : le retour a déjà rouvert la réception
+            // (liens négatifs, laissés de côté) ; ce qui était facturé en amont redevient à facturer.
             if (EstNegative(p.Regle.TraEtape))
             {
                 var amont = await db.LignesLien.AsNoTracking().Where(x => x.LilCibleLigId == src && !EtapesFacultatives.Contains(x.LilEtape)).ToListAsync(ct);
-                foreach (var a in amont)
+                foreach (var a in amont.Where(a => a.LilQte >= 0))
                 {
                     db.LignesLien.Add(new DocumentLigneLien { LilSourceLigId = a.LilSourceLigId, LilCibleLigId = lc.LigId, LilEtape = a.LilEtape, LilQte = -qte });
+                }
+                foreach (var origine in amont.Where(a => a.LilQte < 0).Select(a => a.LilSourceLigId).Distinct())
+                {
+                    var facturee = await db.LignesLien.Where(x => x.LilSourceLigId == origine && x.LilEtape == EtapeFacturation).SumAsync(x => x.LilQte, ct);
+                    var rouverte = Math.Min(qte, facturee);
+                    if (rouverte > 0) db.LignesLien.Add(new DocumentLigneLien { LilSourceLigId = origine, LilCibleLigId = lc.LigId, LilEtape = EtapeFacturation, LilQte = -rouverte });
                 }
                 await db.LignesSolde.Where(x => x.LsoCibleLigId == src).ExecuteDeleteAsync(ct);
             }

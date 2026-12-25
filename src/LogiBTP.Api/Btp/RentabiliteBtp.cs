@@ -51,7 +51,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
     public const string NoeudPrevisions = "rentabilite/previsions";
     public const string NoeudFacturation = "rentabilite/facturation";
 
-    public override int VersionRegles => 11;
+    public override int VersionRegles => 12;
 
     /// <summary>Règles appliquées (afa_regle), affichées dans la page des faits.</summary>
     public static class Regles
@@ -836,12 +836,18 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
             return R6(total);
         }
 
-        /// <summary>Valeur des réceptions facturées par une ligne de facture d'achat (au prix de la réception), null sans réception liée.</summary>
+        /// <summary>
+        /// Valeur des réceptions facturées par une ligne de facture d'achat (au prix de la réception), null sans réception
+        /// liée. Avoir issu d'un retour : valeur du retour, déjà déduite (seul l'écart de prix reste). Avoir issu d'une
+        /// facture : ses liens négatifs vers la réception rouvrent seulement la facturation, il compte en entier.
+        /// </summary>
         private decimal? ValeurRecue(LigneSql facture)
         {
-            var liens = liensCible[facture.LigId].Where(k => Pieces[Lignes[k.Source].EntId] is { Role: RolesRentabilite.ReceptionAchat, Annule: false }).ToList();
+            var avoir = Pieces[facture.EntId].Role == RolesRentabilite.AvoirAchat;
+            var liens = liensCible[facture.LigId].Where(k => Pieces[Lignes[k.Source].EntId] is { Annule: false } p
+                && (p.Role == RolesRentabilite.ReceptionAchat && !(avoir && k.Qte * Lignes[k.Source].Qte < 0) || avoir && p.Role == RolesRentabilite.RetourAchat)).ToList();
             if (liens.Count == 0) return null;
-            return liens.Sum(k => Lignes[k.Source] is var r && r.Qte != 0 ? k.Qte / r.Qte * r.Ht : r.Ht);
+            return liens.Sum(k => Lignes[k.Source] is var r && r.Qte != 0 ? (avoir ? Math.Abs(k.Qte / r.Qte) : k.Qte / r.Qte) * r.Ht : r.Ht);
         }
 
         // Montants d'une pièce pour le rapprochement.
