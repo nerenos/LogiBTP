@@ -307,7 +307,8 @@ public static class Structure
                       WHERE x.ent_marche_id = d.ent_marche_id AND x.ent_id <> d.ent_id AND x.ent_is_reference AND NOT x.ent_verrouille
                         AND x.ent_groupe_id IS DISTINCT FROM d.ent_groupe_id
                         AND tx.tyd_avancement = td.tyd_avancement
-                        AND (td.tyd_avancement IN ('S', 'D') OR td.tyd_avancement = 'F' AND NOT d.ent_verrouille AND (x.ent_rang_avancement, x.ent_id) < (d.ent_rang_avancement, d.ent_id))
+                        -- Brouillons sans numéro de situation : rang nul, la comparaison par rang les écartait (T1225a, B4).
+                        AND (td.tyd_avancement IN ('S', 'D') OR td.tyd_avancement = 'F' AND NOT d.ent_verrouille AND x.ent_id < d.ent_id)
                         AND s.std_code <> {StatutsDocument.Annule}),
                   -- Pièces d'avancement annulées du marché (masquées de l'avancement, réaffichables pour contrôle).
                   'annules', (SELECT coalesce(json_agg(json_build_object('ent_id', x.ent_id, 'numero', x.ent_numero, 'type', tx.tyd_libelle,

@@ -146,6 +146,21 @@ describe('routeur', () => {
     expect(r.conservees.has('/liste/devis?vue=4')).toBe(true);
     expect(r.url('fiche', { type: 'materiel', id: 5 })).toBe('/fiche/materiel/5');
   });
+
+  it("une page qui échoue à l'ouverture ne bloque pas les navigations suivantes (T1225a, N1)", async () => {
+    class PageEnPanne extends PageBase { async ouvrir() { throw new Error('Failed to fetch'); } }
+    const routesPanne = [...routes.slice(0, 2), { nom: 'panne', chemin: '/panne', page: PageEnPanne }, routes[2]];
+    const { h, emplacement } = historiqueSimule('/liste/devis');
+    const r = new Routeur({ routes: routesPanne, conteneur: conteneurSimule(), historique: h, emplacement });
+    await r.demarrer();
+    await expect(r.aller('/panne')).rejects.toThrow('Failed to fetch');
+    expect(await r.aller('/fiche/salarie/3')).toBe(true);
+    expect(r.page).toBeInstanceOf(PageFiche);
+    h.back();
+    await expect(r.surPopstate({ state: h.state })).rejects.toThrow('Failed to fetch');
+    expect(await r.aller('/liste/devis')).toBe(true);
+    expect(r.page).toBeInstanceOf(PageListe);
+  });
 });
 
 // Bus BroadcastChannel simulé : chaque message est remis aux autres canaux (asynchrone, comme le navigateur).

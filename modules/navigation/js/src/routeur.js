@@ -157,8 +157,10 @@ export class PageBase {
  * window.location, stockage : window.sessionStorage (remplaçables pour les tests).
  */
 export class Routeur {
-  constructor({ routes, conteneur, app = null, historique = globalThis.history, emplacement = globalThis.location, stockage = globalThis.sessionStorage, surPage = null, maxConservees = 3, garde = null }) {
+  constructor({ routes, conteneur, app = null, historique = globalThis.history, emplacement = globalThis.location, stockage = globalThis.sessionStorage, surPage = null, surErreur = null, maxConservees = 3, garde = null }) {
     this.routes = routes;
+    // Échec d'une navigation du navigateur (précédent / suivant) : sans appelant pour le recevoir.
+    this.surErreur = surErreur;
     this.conteneur = conteneur;
     this.app = app;
     this.historique = historique;
@@ -195,7 +197,7 @@ export class Routeur {
     this.index = this.historique.state?.index ?? 0;
     if (this.historique.state?.index === undefined) this.historique.replaceState({ index: 0 }, '', this.#urlEmplacement());
     this.#reprendreAffichage();
-    globalThis.addEventListener?.('popstate', (e) => this.surPopstate(e));
+    globalThis.addEventListener?.('popstate', (e) => this.surPopstate(e).catch((x) => this.surErreur?.(x)));
     return this.#afficher(this.#urlEmplacement());
   }
 
@@ -211,7 +213,7 @@ export class Routeur {
 
   /** Navigation dans la fenêtre : garde de la page courante, puis nouvelle entrée d'historique (ou remplacement). */
   aller(url, { remplacer = false, forcer = false } = {}) {
-    this.enCours = this.enCours.then(async () => {
+    return this.#enchainer(async () => {
       if (url === this.cle && !remplacer && !forcer) return true;
       // forcer : sans demander à la page (fermeture de session, modifications déjà abandonnées).
       if (!forcer && !(await this.#quitterPage())) return false;
@@ -222,7 +224,16 @@ export class Routeur {
       await this.#afficher(url, { dejaQuittee: true });
       return true;
     });
-    return this.enCours;
+  }
+
+  /**
+   * Navigation suivante, après la précédente même en échec : une page dont l'ouverture échoue (coupure réseau) ne bloque
+   * plus les suivantes (écran figé jusqu'au rechargement, T1225a, N1). L'échec reste rendu à l'appelant.
+   */
+  #enchainer(f) {
+    const suite = this.enCours.catch(() => {}).then(f);
+    this.enCours = suite;
+    return suite;
   }
 
   /** Retour à la page précédente de cette fenêtre, sinon à l'URL par défaut (fiche ouverte directement). */
@@ -271,7 +282,7 @@ export class Routeur {
     if (this.ignorerPopstate) { this.ignorerPopstate = false; return; }
     const nouvelIndex = e.state?.index ?? 0;
     const url = this.#urlEmplacement();
-    this.enCours = this.enCours.then(async () => {
+    return this.#enchainer(async () => {
       if (!(await this.#quitterPage())) {
         // Rester : revenir à l'entrée quittée sans recharger la page.
         const delta = this.index - nouvelIndex;
@@ -281,7 +292,6 @@ export class Routeur {
       this.index = nouvelIndex;
       await this.#afficher(url, { dejaQuittee: true });
     });
-    return this.enCours;
   }
 
   async #quitterPage() {
