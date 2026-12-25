@@ -26,7 +26,7 @@ import { creerDepuisMarche } from '../structure/document-marche.js';
 import { proposerMarche } from '../structure/marche-commande.js';
 import { transformerDocument } from '../documents/transformation.js';
 import { resumeReceptions } from '../documents/receptions.js';
-import { confirmerAvertissements, resumeValidationAchat, resumeValidationAvancement, acompteDeduit } from '../documents/avertissements.js';
+import { confirmerAvertissements, resumeValidationAchat, nomTiersAchat, resumeValidationAvancement, acompteDeduit } from '../documents/avertissements.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
 import { etatNouvelIndice, etatValidation, peutValider, proposerDemandeApresRefus, urlDemandeValidation } from '../documents/demande-validation.js';
 import { proposerMarcheSousTraitance } from '../structure/marche-sous-traitance.js';
@@ -1494,10 +1494,7 @@ export class PageDocument extends PageBase {
     // rappelée sur une vente directe.
     const precision = ed.saisie.document.ent_precision_montant ?? 2;
     const avancement = await this.resumeAvancement(precision);
-    const resume = avancement ?? resumeValidationAchat({
-      famille: ed.definition.type?.tyd_famille, code: ed.definition.type?.tyd_code, precision, totalHt: ed.resultat.document.ent_total_ht,
-      tiers: (d.ent_intervenants ?? []).find((i) => i.per_id === d.ent_tiers_id)?.tiers ?? '',
-    });
+    const resume = avancement ?? await this.resumeAchat(precision);
     const rappel = { marge: avancement ? null : margeAffichee(ed), precision, resume };
     if (!(await confirmerAvertissements(ed.saisie.document.ent_id, ACTION_DROIT.VALIDER, texte('document_btp.page.actions.valider'), rappel))) return;
     let rep;
@@ -1512,6 +1509,24 @@ export class PageDocument extends PageBase {
     this.app.publier(SUJET_FENETRE.ENREGISTRE, { ids: [rep.document.document.ent_id] });
     const statut = this.editeur.definition.statuts?.find((s) => s.std_id === rep.document.document.ent_std_id)?.std_libelle ?? '';
     this.app.message(texte('document_btp.page.valide', { numero: rep.document.document.ent_numero, statut }), 'succes');
+  }
+
+  /** Rappel de la fenêtre de validation d'une pièce d'achat ou de sous-traitance (null : autre famille). */
+  async resumeAchat(precision) {
+    const { definition, saisie, resultat } = this.editeur;
+    const famille = definition.type?.tyd_famille;
+    if (!estFamilleAchat(famille)) return null;
+    const d = saisie.document;
+    let chantier = null;
+    if (d.ent_chantier_id && this.servicesStructure) {
+      this.structure ??= await this.servicesStructure.referentiels().catch(() => null);
+      const c = (this.structure?.chantiers ?? []).find((x) => Number(x.id) === Number(d.ent_chantier_id));
+      if (c) chantier = [c.code, c.libelle].filter(Boolean).join(' · ');
+    }
+    return resumeValidationAchat({
+      famille, code: definition.type?.tyd_code, precision, chantier, totalHt: resultat.document.ent_total_ht, totalTtc: resultat.document.ent_total_ttc,
+      tiers: await nomTiersAchat(d, async (id) => (await this.servicesAnnuaire?.personne(id))?.raison_sociale ?? null),
+    });
   }
 
   /** Rappel de la fenêtre de validation d'une situation ou d'une facture d'avancement (null : autre type). */

@@ -6,7 +6,7 @@ vi.mock('../src/app/api.js', () => ({ api: { avertissements: vi.fn(async () => [
 
 const { confirmer } = await import('@logibtp/socle/ui');
 const { api } = await import('../src/app/api.js');
-const { confirmerAvertissements, resumeValidationAchat } = await import('../src/app/documents/avertissements.js');
+const { confirmerAvertissements, resumeValidationAchat, nomTiersAchat } = await import('../src/app/documents/avertissements.js');
 const { EditeurDevisBtp } = await import('../src/app/editeur-btp.js');
 const { resumeReceptions, excedentReception, receptionControlee } = await import('../src/app/documents/receptions.js');
 const { choisirLignes } = await import('../src/app/documents/transformation.js');
@@ -44,6 +44,21 @@ describe('confirmation de la validation d\'un achat', () => {
     expect(resume({ code: 'A_AVOIR' })[2]).toBe(texte('documents_btp.avertissements.achat.effet'));
     expect(resume({ tiers: '' })[0]).toContain(texte('documents_btp.avertissements.achat.sans_tiers'));
     expect(resume({ famille: 'V' })).toBeNull();
+  });
+  // T1223d, S8-1 : demandes d'une consultation (tiers sans intervenant), identifiants en texte.
+  it('nom du fournisseur : intervenant du tiers, sinon intervenant fournisseur, sinon annuaire', async () => {
+    const lire = vi.fn(async () => 'Tableaux Bruno');
+    const x = (fonction, per_id, tiers) => ({ fonction, per_id, tiers });
+    expect(await nomTiersAchat({ ent_tiers_id: '5', ent_intervenants: [x('CLIENT', 1, 'Mairie'), x('FOURNISSEUR', 5, 'Point P')] }, lire)).toBe('Point P');
+    expect(await nomTiersAchat({ ent_tiers_id: null, ent_intervenants: [x('CLIENT', 1, 'Mairie'), x('SOUS_TRAITANT', 8, 'Martin Plomberie')] }, lire)).toBe('Martin Plomberie');
+    expect(lire).not.toHaveBeenCalled();
+    expect(await nomTiersAchat({ ent_tiers_id: 9, ent_intervenants: [x('CLIENT', 1, 'Mairie')] }, lire)).toBe('Tableaux Bruno');
+    expect(await nomTiersAchat({ ent_tiers_id: 9 }, async () => { throw new Error('hors ligne'); })).toBe('');
+  });
+  it('chantier et TTC rappelés s\'ils sont connus', () => {
+    const r = resume({ chantier: 'CH-2 · École', totalTtc: '1481.4' });
+    expect(r[1]).toContain('CH-2 · École');
+    expect(r[3].replace(/[\u00a0\u202f]/g, ' ')).toContain('1 481,40');
   });
   it('la fenêtre s\'ouvre toujours, même sans avertissement ni marge', async () => {
     expect(await confirmerAvertissements(1, 'VALIDER', 'Valider', { resume: resume() })).toBe(true);

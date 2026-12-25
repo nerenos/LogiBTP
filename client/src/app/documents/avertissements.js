@@ -43,16 +43,36 @@ export async function confirmerAvertissements(entId, action, verbe, { marge = nu
  */
 const margePerdue = (marge) => Boolean(marge) && !marge.sansPa && marge.taux !== null && marge.marge.lte(0);
 
+/** Fonctions d'intervenant qui portent le tiers d'une pièce d'achat ou de sous-traitance. */
+const FONCTIONS_FOURNISSEUR = ['FOURNISSEUR', 'SOUS_TRAITANT'];
+
 /**
- * Rappel de la validation d'une pièce d'achat ou de sous-traitance (T1223a, lot 11, Q24) : fournisseur, montant HT et
- * effet de la validation (commande : transmise au fournisseur) ; sans la marge. Autre famille : null.
+ * Nom du tiers d'une pièce d'achat (T1223d, S8-1) : intervenant du tiers de l'entête (identifiants comparés en nombre :
+ * l'un peut venir en texte), sinon intervenant fournisseur ou sous-traitant quand l'entête n'a pas de tiers. Une pièce
+ * créée par une consultation a un tiers sans intervenant : `lire(id)` donne alors son nom (annuaire). '' si inconnu.
  */
-export function resumeValidationAchat({ famille, code, tiers, totalHt, precision = 2 }) {
+export async function nomTiersAchat(document, lire = async () => null) {
+  const id = Number(document.ent_tiers_id) || null;
+  const l = document.ent_intervenants ?? [];
+  const x = id ? l.find((i) => Number(i.per_id) === id && i.tiers) : l.find((i) => FONCTIONS_FOURNISSEUR.includes(i.fonction) && i.tiers);
+  if (x) return x.tiers;
+  // Annuaire hors d'atteinte : la fenêtre s'ouvre sans le nom.
+  return (id ? await lire(id).catch(() => null) : null) ?? '';
+}
+
+/**
+ * Rappel de la validation d'une pièce d'achat ou de sous-traitance (T1223a, lot 11, Q24) : fournisseur, chantier (s'il y
+ * en a un), montants HT et TTC, et effet de la validation (commande : transmise au fournisseur) ; sans la marge. Autre
+ * famille : null.
+ */
+export function resumeValidationAchat({ famille, code, tiers, chantier = null, totalHt, totalTtc = null, precision = 2 }) {
   if (!estFamilleAchat(famille)) return null;
   const effet = EFFETS_VALIDATION_ACHAT.includes(code) ? `effet_${code}` : 'effet';
   return [
     texte('documents_btp.avertissements.achat.tiers', { tiers: tiers || texte('documents_btp.avertissements.achat.sans_tiers') }),
+    ...(chantier ? [texte('documents_btp.avertissements.achat.chantier', { chantier })] : []),
     texte('documents_btp.avertissements.achat.montant', { montant: formatNombre(totalHt ?? 0, precision) }),
+    ...(totalTtc === null || totalTtc === undefined ? [] : [texte('documents_btp.avertissements.achat.montant_ttc', { montant: formatNombre(totalTtc, precision) })]),
     texte(`documents_btp.avertissements.achat.${effet}`),
   ];
 }
