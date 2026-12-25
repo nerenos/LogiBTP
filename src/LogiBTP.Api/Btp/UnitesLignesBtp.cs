@@ -17,6 +17,7 @@ namespace LogiBTP.Api.Btp;
 /// </summary>
 public static class UnitesLignesBtp
 {
+    private sealed record PrecisionSql(string Code, int Precision);
     private sealed record SourceSql(long LigId, string? UniteSource);
     private sealed record LienSql(long LilId, long? EleId, string? Unite, string? UniteSource);
     private sealed record ArticleSql(long EleId, string Code, string Gestion, string Type, string UniteStock, string Unites, string Proprietes,
@@ -33,6 +34,24 @@ public static class UnitesLignesBtp
                    e.ele_hauteur AS hauteur, e.ele_largeur AS largeur, e.ele_epaisseur AS epaisseur, e.ele_longueur AS longueur
             FROM element e WHERE e.ele_id = ANY({ids})
             """).ToListAsync(ct)).ToDictionary(a => a.EleId);
+
+    /// <summary>
+    /// Quantité de chaque ligne d'article dans l'unité de stock, arrondie à la précision de cette unité comme le mouvement
+    /// (S22) ; null sans conversion de l'unité de la ligne.
+    /// </summary>
+    public static async Task<Dictionary<long, decimal?>> QuantitesStockAsync(DbContext db, IReadOnlyCollection<DocumentLigneBtp> lignes, CancellationToken ct)
+    {
+        var articles = await ArticlesAsync(db, lignes.Where(l => l.LigArtId is not null).Select(l => l.LigArtId!.Value).Distinct().ToArray(), ct);
+        var codes = articles.Values.Select(a => a.UniteStock).Distinct().ToArray();
+        var precisions = (await db.Database.SqlQuery<PrecisionSql>($"SELECT unt_code AS code, coalesce(unt_precision_qte, 2)::int AS precision FROM unite WHERE unt_code = ANY({codes})")
+            .ToListAsync(ct)).ToDictionary(x => x.Code, x => x.Precision);
+        return lignes.Where(l => l.LigArtId is long e && articles.ContainsKey(e)).ToDictionary(l => l.LigId, l =>
+        {
+            var a = articles[l.LigArtId!.Value];
+            return MouvementsStockBtp.RatioOuNull(l.LigUntCode, Conversions(a)) is { } r
+                ? ArrondiCalcul.Arrondir((l.LigQteTotale ?? l.LigQte ?? 0) * r, precisions.GetValueOrDefault(a.UniteStock, 2)) : (decimal?)null;
+        });
+    }
 
     private static bool Meme(string? a, string? b) =>
         string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b) || string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);

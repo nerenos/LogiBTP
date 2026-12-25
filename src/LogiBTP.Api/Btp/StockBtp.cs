@@ -417,13 +417,13 @@ public static class MouvementsStockBtp
             SELECT e.ele_id AS ele, coalesce(s.sas_suivi, 'AUCUN') AS suivi, e.ele_unt_stock AS unite
             FROM element e LEFT JOIN stk_article_suivi s ON s.sas_ele_id = e.ele_id WHERE e.ele_id = ANY({ids})
             """).ToListAsync(ct)).ToDictionary(x => x.Ele);
+        var quantites = await UnitesLignesBtp.QuantitesStockAsync(db, avecLots, ct);
         foreach (var l in avecLots)
         {
-            // Les lots sont en unité de stock : le dépassement se contrôle ici quand la ligne est dans cette unité, sinon à
-            // l'écriture des mouvements (quantité convertie ; répartition alors ignorée).
+            // Les lots sont en unité de stock : comparés à la quantité de la ligne convertie (T1223d, S8-4) ; sans conversion,
+            // la pièce est refusée par STK_UNITE.
             var a = suivis.GetValueOrDefault(l.LigArtId!.Value);
-            var memeUnite = a is not null && (string.IsNullOrEmpty(l.LigUntCode) || l.LigUntCode == a.Unite);
-            var r = ReglesTracabilite.Repartir(memeUnite ? l.LigQteTotale ?? l.LigQte ?? 0 : decimal.MaxValue,
+            var r = ReglesTracabilite.Repartir(quantites.GetValueOrDefault(l.LigId) ?? decimal.MaxValue,
                 LireLots(l.LigProprietes!.RootElement.GetProperty("lots").GetRawText()), a?.Suivi ?? SuiviArticle.Aucun);
             foreach (var e in r.Erreurs.Select(e => e.Code).Distinct())
                 erreurs.Add(new MessageCalcul(l.LigId, "STK_LOTS", $"Lots : {ReglesTracabilite.Messages.GetValueOrDefault(e, e)}"));
@@ -437,7 +437,7 @@ public static class MouvementsStockBtp
 
     /// <summary>
     /// Avertissement à la validation (S24.2, jamais bloquant) : ligne d'entrée d'un article suivi par lot ou par numéro de
-    /// série dont une partie reste sans lot (ligne dans l'unité de stock ; sinon, aucun lot saisi).
+    /// série dont une partie reste sans lot (quantité convertie en unité de stock ; sans conversion, aucun lot saisi).
     /// </summary>
     public static async Task AvertirLotsAsync(DbContext db, IReadOnlyList<DocumentLigneBtp> lignes, TypeDocument type, List<MessageCalcul> avertissements, CancellationToken ct)
     {
@@ -449,15 +449,16 @@ public static class MouvementsStockBtp
             SELECT e.ele_id AS ele, s.sas_suivi AS suivi, e.ele_unt_stock AS unite
             FROM element e JOIN stk_article_suivi s ON s.sas_ele_id = e.ele_id WHERE e.ele_id = ANY({ids}) AND s.sas_suivi <> 'AUCUN'
             """).ToListAsync(ct)).ToDictionary(x => x.Ele);
+        var quantites = await UnitesLignesBtp.QuantitesStockAsync(db, [.. articles.Where(l => suivis.ContainsKey(l.LigArtId!.Value))], ct);
         foreach (var l in articles)
         {
             if (!suivis.TryGetValue(l.LigArtId!.Value, out var a)) continue;
             var lots = l.LigProprietes?.RootElement.ValueKind == JsonValueKind.Object && l.LigProprietes.RootElement.TryGetProperty("lots", out var x) ? LireLots(x.GetRawText()) : [];
-            var memeUnite = string.IsNullOrEmpty(l.LigUntCode) || l.LigUntCode == a.Unite;
-            var r = ReglesTracabilite.Repartir(memeUnite ? l.LigQteTotale ?? l.LigQte ?? 0 : 0, lots, a.Suivi);
-            if (memeUnite ? r.Avertissements.Count > 0 : lots.Count == 0)
+            var quantite = quantites.GetValueOrDefault(l.LigId);
+            var r = ReglesTracabilite.Repartir(quantite ?? 0, lots, a.Suivi);
+            if (quantite is not null ? r.Avertissements.Count > 0 : lots.Count == 0)
                 avertissements.Add(new MessageCalcul(l.LigId, "STK_LOTS_MANQUANTS",
-                    $"Ligne {l.LigNumerotation} ({l.LigCode}) : {(memeUnite ? $"{ArrondiCalcul.FormatNombre(r.SansLot)} {a.Unite} sans lot" : "aucun lot saisi")} ({(a.Suivi == SuiviArticle.Serie ? "article suivi par numéro de série" : "article suivi par lot")})"));
+                    $"Ligne {l.LigNumerotation} ({l.LigCode}) : {(quantite is not null ? $"{ArrondiCalcul.FormatNombre(r.SansLot)} {a.Unite} sans lot" : "aucun lot saisi")} ({(a.Suivi == SuiviArticle.Serie ? "article suivi par numéro de série" : "article suivi par lot")})"));
         }
     }
 

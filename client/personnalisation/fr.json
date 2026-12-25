@@ -1311,7 +1311,8 @@
         "situation_deduit": "Situation : état cumulé, non comptable ; déjà facturé {{montant}} HT",
         "situation": "Situation : état cumulé, non comptable",
         "annules": "Afficher les pièces annulées ({{nombre}})",
-        "avoir_annulation": "(avoir d'annulation)"
+        "avoir_annulation": "(avoir d'annulation)",
+        "brouillons_facture": "Pièce précédente encore en brouillon ({{pieces}}) : son avancement n'est ni repris ni déduit ici, validez-la d'abord"
       },
       "marche": {
         "indisponible": "Marché obligatoire : structure des affaires indisponible",
@@ -3305,7 +3306,7 @@
       "disponible": "{{quantite}} en stock",
       "quantite": "Quantité",
       "limite_proposee": "Proposée : {{date}} (fabrication, sinon réception, + durée de l'article)",
-      "autre_unite": "Ligne dans une autre unité que celle du stock : le reste sans lot sera calculé à la validation.",
+      "autre_unite": "Unité de la ligne sans conversion vers celle du stock : ajoutez-la dans la fiche de l'article.",
       "sans_lot": "Sans lot : {{quantite}}",
       "repartie": "Toute la ligne est répartie entre ses lots.",
       "ajouter": "Ajouter un lot",
@@ -3313,7 +3314,8 @@
       "proposer": "Proposer",
       "proposer_titre": "Lots en stock du lieu d'origine, dans l'ordre FEFO (périssable) ou FIFO ; sans lot saisi, la validation applique cette proposition",
       "aucune_proposition": "Aucun lot en stock dans le lieu d'origine.",
-      "sortie_aide": "Sans lot saisi, la validation prend les lots en stock du lieu d'origine (FEFO ou FIFO)."
+      "sortie_aide": "Sans lot saisi, la validation prend les lots en stock du lieu d'origine (FEFO ou FIFO).",
+      "en_stock": "= {{quantite}} {{unite}}"
     }
   },
   "execution_btp": {
@@ -6168,6 +6170,11 @@
           "libelle": "Avenant",
           "nom": "Avenant",
           "titre": "Commande client rattachée au marché, en brouillon : validée, elle s'ajoute au récapitulatif et à la situation suivante"
+        },
+        "T_FACTURE_AVT": {
+          "libelle": "Nouvelle situation du sous-traitant",
+          "nom": "Facture d'avancement de sous-traitance",
+          "titre": "Situation reçue du sous-traitant (facture d'avancement de sous-traitance) : avancement cumulé des commandes du marché, le déjà facturé est déduit"
         }
       },
       "document": "Document {{id}}",
@@ -6208,7 +6215,8 @@
         "resume_html": "Déboursé de sous-traitance prévu <strong>{{prevu}}</strong> · Engagé <strong>{{engage}}</strong> · Réalisé <strong>{{facture}}</strong>",
         "depassement": "Dépassement {{montant}}",
         "reste": "Reste prévu non engagé {{montant}}",
-        "aucun": "Aucun marché de sous-traitance lié à ce marché (ou sur son chantier)."
+        "aucun": "Aucun marché de sous-traitance lié à ce marché (ou sur son chantier).",
+        "sans_prevu": "Aucune ligne de nature sous-traitance dans les commandes du marché : pas de prévu à comparer"
       },
       "avancement": {
         "titre": "Avancement réel et situations",
@@ -6255,7 +6263,12 @@
         "avoirs_crees_un": "{{nombre}} avoir d'annulation créé",
         "avoirs_crees_autre": "{{nombre}} avoirs d'annulation créés",
         "situation_remise": "dernière situation remise en cours",
-        "avenants_brouillon": "Avenants à valider, pas encore comptés :"
+        "avenants_brouillon": "Avenants à valider, pas encore comptés :",
+        "factures_st": "Situations et factures du sous-traitant",
+        "recapitulatif_aide_st": "Montants HT nets des commandes de sous-traitance validées ; le facturé additionne les situations validées du sous-traitant.",
+        "agrement_absent": "Montant agréé (DC4) non renseigné : à saisir dans l'onglet de la fiche, sinon le reste agréé et le plafond du paiement direct ne sont pas contrôlés",
+        "agrement": "Montant agréé (DC4) : {{agree}} · Reste agréé : {{reste}}",
+        "agrement_depasse": "Montant agréé (DC4) : {{agree}} · Dépassé de {{reste}}"
       },
       "numero_rang": "n° {{rang}}",
       "document_cree": "{{nom}} {{numero}} créé",

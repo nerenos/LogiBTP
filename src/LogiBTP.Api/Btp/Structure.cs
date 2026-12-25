@@ -298,14 +298,17 @@ public static class Structure
                             AND (x.ent_rang_avancement IS NULL OR d.ent_rang_avancement IS NULL OR x.ent_rang_avancement < d.ent_rang_avancement))
                   END,
                   -- Situation : retenue de garantie du marché (appliquée à la facture) et autres situations du même type
-                  -- encore en brouillon (la saisie part de la dernière validée ; campagne T1223a, lot 6).
+                  -- encore en brouillon (la saisie part de la dernière validée ; campagne T1223a, lot 6). Facture
+                  -- d'avancement, client ou sous-traitant : celles créées avant elle, pas encore déduites (deux brouillons portent le même numéro) (T1223d, S9-5).
                   'retenue_pct', (SELECT m.mar_retenue_pct FROM marche m WHERE m.mar_id = d.ent_marche_id),
                   'brouillons', (SELECT coalesce(json_agg(json_build_object('ent_id', x.ent_id, 'numero', x.ent_numero) ORDER BY x.ent_id), '[]')
                       FROM document x JOIN type_document tx ON tx.tyd_id = x.ent_tyd_id JOIN statut_document s ON s.std_id = x.ent_std_id
                       JOIN type_document td ON td.tyd_id = d.ent_tyd_id
                       WHERE x.ent_marche_id = d.ent_marche_id AND x.ent_id <> d.ent_id AND x.ent_is_reference AND NOT x.ent_verrouille
                         AND x.ent_groupe_id IS DISTINCT FROM d.ent_groupe_id
-                        AND td.tyd_avancement IN ('S', 'D') AND tx.tyd_avancement = td.tyd_avancement AND s.std_code <> {StatutsDocument.Annule}),
+                        AND tx.tyd_avancement = td.tyd_avancement
+                        AND (td.tyd_avancement IN ('S', 'D') OR td.tyd_avancement = 'F' AND NOT d.ent_verrouille AND (x.ent_rang_avancement, x.ent_id) < (d.ent_rang_avancement, d.ent_id))
+                        AND s.std_code <> {StatutsDocument.Annule}),
                   -- Pièces d'avancement annulées du marché (masquées de l'avancement, réaffichables pour contrôle).
                   'annules', (SELECT coalesce(json_agg(json_build_object('ent_id', x.ent_id, 'numero', x.ent_numero, 'type', tx.tyd_libelle,
                         'rang', x.ent_rang_avancement, 'total_ht', x.ent_total_ht, 'nature', x.ent_nature_avoir) ORDER BY x.ent_rang_avancement NULLS FIRST, x.ent_id), '[]')
@@ -443,7 +446,12 @@ public static class Structure
             WHERE d.ent_avt_presentation = 'P' AND d.std_code <> '{StatutsDocument.Annule}' AND coalesce(l.lig_montant_ht, 0) <> 0)
         SELECT json_build_object(
           'montant_ht', (SELECT mar_montant_ht FROM marche WHERE mar_id = @id),
-          'facture_ht', (SELECT coalesce(sum(f.facture_ht), 0) FROM v_facturation_document f WHERE f.ent_marche_id = @id),
+          -- Marché de sous-traitance (T1223d, S9-4) : factures du sous-traitant, au net des commandes comme les lignes ; la vue
+          -- v_facturation_document ne compte que les ventes.
+          'facture_ht', CASE WHEN (SELECT mar_sens FROM marche WHERE mar_id = @id) = 'ST'
+              THEN (SELECT coalesce(sum(round(f.mt * CASE WHEN coalesce(w.mt, 0) = 0 THEN 1 ELSE c.ent_total_ht / w.mt END, 2)), 0)
+                    FROM cmd c JOIN facture f ON f.cmd_id = c.ent_id LEFT JOIN travaux w ON w.cmd_id = c.ent_id)
+              ELSE (SELECT coalesce(sum(f.facture_ht), 0) FROM v_facturation_document f WHERE f.ent_marche_id = @id) END,
           'derniere_situation', (SELECT ent_id FROM sit),
           'commandes', (SELECT coalesce(json_agg(json_build_object('ent_id', c.ent_id, 'role', c.mdo_role, 'rang', c.mdo_rang,
                 'numero', c.ent_numero, 'date', c.ent_date, 'objet', c.ent_objet, 'prevu_ht', c.ent_total_ht, 'prevu_ttc', c.ent_total_ttc, 'travaux_ht', w.mt,

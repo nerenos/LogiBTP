@@ -1796,8 +1796,8 @@ export class PageDocument extends PageBase {
       : situation && !this.editeur.saisie.document.ent_verrouille ? texteHtml('document_btp.page.avancement.titre_provisoire') : texteHtml('document_btp.page.avancement.titre');
     const retenue = situation && Number(a.retenue_pct) > 0
       ? `<tr><td colspan="2"><small>${texteHtml('document_btp.page.avancement.retenue_situation', { taux: formatNombre(a.retenue_pct, 2) })}</small></td></tr>` : '';
-    const brouillons = situation && (a.brouillons ?? []).length
-      ? `<p class="avertissement">${texteHtml('document_btp.page.avancement.brouillons', { pieces: a.brouillons.map((x) => x.numero ?? x.ent_id).join(', ') })}</p>` : '';
+    const brouillons = (a.brouillons ?? []).length
+      ? `<p class="avertissement">${texteHtml(`document_btp.page.avancement.${situation ? 'brouillons' : 'brouillons_facture'}`, { pieces: a.brouillons.map((x) => x.numero ?? x.ent_id).join(', ') })}</p>` : '';
     bloc.innerHTML = `<h4>${titre}</h4>${brouillons}
       <table><tbody>
         <tr><th>${texteHtml('document_btp.page.avancement.cumul')}</th><td class="nombre">${f(cumul)}</td></tr>

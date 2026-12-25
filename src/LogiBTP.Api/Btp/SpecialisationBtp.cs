@@ -743,7 +743,8 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     /// Numéro de situation (Q29) d'un document d'avancement du marché qui n'en a pas : le suivant des documents validés
     /// de même nature (situations de travaux de référence, situations de production, ou factures d'avancement et reprises) ;
     /// à la création depuis le marché et
-    /// à la validation (un numéro saisi est gardé).
+    /// à la validation (un numéro saisi est gardé). Facture d'avancement : deux brouillons portent le même numéro, le second
+    /// validé prend le suivant (T1223d, S9-5) ; pour une situation, un numéro déjà pris est refusé.
     /// </summary>
     public static async Task NumeroterAvancement(DbContext db, long entId, CancellationToken ct)
     {
@@ -755,7 +756,12 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
                 WHERE x.ent_marche_id = d.ent_marche_id AND x.ent_id <> d.ent_id AND f_document_valable(x.ent_id, FALSE)
                   AND CASE WHEN td.tyd_avancement IN ('S', 'D') THEN tx.tyd_avancement = td.tyd_avancement
                            ELSE x.ent_avt_presentation = 'P' OR tx.tyd_avancement = 'R' END), 0)
-            WHERE d.ent_id = {entId} AND d.ent_rang_avancement IS NULL AND d.ent_avt_presentation IS NOT NULL AND d.ent_marche_id IS NOT NULL
+            WHERE d.ent_id = {entId} AND d.ent_avt_presentation IS NOT NULL AND d.ent_marche_id IS NOT NULL
+              AND (d.ent_rang_avancement IS NULL OR EXISTS (
+                SELECT 1 FROM type_document td, document x JOIN type_document tx ON tx.tyd_id = x.ent_tyd_id
+                WHERE td.tyd_id = d.ent_tyd_id AND td.tyd_avancement = 'F' AND tx.tyd_avancement = 'F' AND x.ent_marche_id = d.ent_marche_id
+                  AND x.ent_rang_avancement = d.ent_rang_avancement AND x.ent_id <> d.ent_id
+                  AND coalesce(x.ent_groupe_id, -x.ent_id) <> coalesce(d.ent_groupe_id, -d.ent_id) AND f_document_valable(x.ent_id, FALSE)))
             """, ct);
     }
 
