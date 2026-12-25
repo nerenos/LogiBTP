@@ -1,6 +1,6 @@
 import { texte, texteHtml, pairesParCode, pluriel, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, formatNombre, creerCombo, nombreSaisi, confirmer } from '@logibtp/socle/ui';
+import { echapper, formatNombre, creerCombo, nombreSaisi, confirmer, nomCompte, outillerTableau } from '@logibtp/socle/ui';
 import { controlerLot, MESSAGES_INVENTAIRE } from '@logibtp/stock';
 import { api } from '../api.js';
 import { urlDocument } from '../codes.js';
@@ -16,6 +16,15 @@ import { isoDepuisLocal, dateHeureLocale } from './etat.js';
 const ICONES_ETATS = { BROUILLON: 'stock_btp_brouillon', VALIDE: 'stock_btp_valide', ANNULE: 'stock_btp_annule' };
 const etatLot = (etat) => (ICONES_ETATS[etat] ? `${iconeHtml(ICONES_ETATS[etat])} ${texteHtml(`stock_btp.inventaire.etats.${etat}`)}` : echapper(etat));
 const GENERATIONS = pairesParCode('stock_btp.inventaire.generations', ['STOCK', 'EMPLACEMENT', 'FAMILLE', 'MARQUE']).map(([valeur, libelle]) => ({ valeur, libelle }));
+
+/** Question posée avant de valider (T1223d, D6) : articles comptés, articles en écart, valeur des écarts. */
+export function questionValidation(e) {
+  return texte('stock_btp.inventaire.confirmer_validation', {
+    articles: pluriel('stock_btp.inventaire.articles_comptes', e.articles.length),
+    ecarts: pluriel('stock_btp.inventaire.articles_ecart', e.articles.filter((a) => Number(a.ecart)).length),
+    valeur: formatNombre(e.valeur_ecarts ?? 0, 2),
+  });
+}
 
 /** Liste des lots d'inventaire : /stock/inventaires?lieu= ; nouveau lot (lieu, date-heure, libellé). */
 export class PageInventaires extends PageBase {
@@ -42,9 +51,10 @@ export class PageInventaires extends PageBase {
       <th>${texteHtml('stock_btp.inventaire.etat')}</th><th>${texteHtml('stock_btp.inventaire.bordereaux')}</th><th>${texteHtml('stock_btp.inventaire.comptees')}</th><th>${texteHtml('stock_btp.inventaire.cree_par')}</th><th>${texteHtml('stock_btp.inventaire.valide')}</th></tr></thead><tbody>
       ${lots.map((l) => `<tr class="cliquable" data-id="${l.id}"><td>${dateHeureLocale(l.date)}</td><td>${echapper(l.lieu_code ?? '')}</td>
         <td><a href="/stock/inventaire/${l.id}">${echapper(l.libelle)}</a>${l.micro ? ` <small>${texteHtml('stock_btp.inventaire.correction')}</small>` : ''}</td><td>${etatLot(l.etat)}</td>
-        <td class="nombre">${l.bordereaux}</td><td class="nombre">${l.comptees} / ${l.lignes}</td><td>${echapper(l.cree_par)}</td>
-        <td>${l.valide_le ? `${dateHeureLocale(l.valide_le)} ${echapper(l.valide_par ?? '')}` : ''}</td></tr>`).join('')}</tbody></table>`
+        <td class="nombre">${l.bordereaux}</td><td class="nombre">${l.comptees} / ${l.lignes}</td><td>${echapper(nomCompte(l.cree_par))}</td>
+        <td>${l.valide_le ? `${dateHeureLocale(l.valide_le)} ${echapper(nomCompte(l.valide_par))}` : ''}</td></tr>`).join('')}</tbody></table>`
       : `<p class="aide">${texteHtml('stock_btp.inventaire.aucun')}</p>`;
+    outillerTableau(this.conteneur.querySelector('[data-corps] table'), { etat: (this.outils ??= {}) });
     this.conteneur.querySelectorAll('tr[data-id]').forEach((tr) => tr.addEventListener('click', (e) => {
       e.preventDefault();
       this.app.naviguer(`/stock/inventaire/${tr.dataset.id}`, { nouvelleFenetre: e.ctrlKey });
@@ -130,6 +140,7 @@ export class PageInventaire extends PageBase {
     const action = (sel, f) => z.querySelector(sel)?.addEventListener('click', async () => { try { await f(); } catch (e) { this.app.erreur(e); } });
     action('[data-valider]', async () => {
       if (this.modifiee) { this.app.message(texte('stock_btp.inventaire.enregistrer_dabord'), 'avertissement'); return; }
+      if (!await confirmer(questionValidation(await api.stock.ecarts(lot.id)), { ok: texte('stock_btp.inventaire.valider') })) return;
       await this.#charger(await api.stock.validerInventaire(lot.id));
       this.app.message(texte('stock_btp.inventaire.valide_message'), 'succes');
     });

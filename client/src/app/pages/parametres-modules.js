@@ -14,7 +14,7 @@ export class PageParametresModules extends PageBase {
   async ouvrir() {
     const app = this.app;
     this.titre = texte('parametres_btp.modules.titre');
-    this.conteneur.innerHTML = `<div class="page-parametres"><h1 class="page-titre">${iconeHtml('parametres_btp_modules')} ${texteHtml('parametres_btp.modules.titre')}</h1>
+    this.conteneur.innerHTML = `<div class="page-parametres"><div class="entete-page"><h1 class="page-titre">${iconeHtml('parametres_btp_modules')} ${texteHtml('parametres_btp.modules.titre')}</h1></div>
       <p class="aide">${texteHtml('parametres_btp.modules.aide')}</p><div data-corps></div></div>`;
     await this.rendre(await api.modules());
   }

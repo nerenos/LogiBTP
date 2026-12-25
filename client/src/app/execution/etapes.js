@@ -1,5 +1,5 @@
 import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
-import { echapper, creerCombo, saisir, formatJour } from '@logibtp/socle/ui';
+import { echapper, creerCombo, saisir, formatJour, nomCompte } from '@logibtp/socle/ui';
 import { NATURES_ETAPE } from '@logibtp/execution';
 import { api } from '../api.js';
 
@@ -58,11 +58,11 @@ export async function rendreEtapes(zone, { app, entId, ressources, ressourceOrdr
         <input type="date" data-prevu value="${echapper(e.prevu_le ?? '')}" ${e.valide_le || !r.peut_valider ? 'disabled' : ''} title="${texteHtml('execution_btp.etapes.prevu_titre')}">
         ${e.prevu_impose ? `<span title="${texteHtml('execution_btp.etapes.impose')}">${iconeHtml('execution_btp_impose')}</span>` : ''}</td>`).join('')}</tr>
       <tr><th>${texteHtml('execution_btp.etapes.validation')}</th>${colonnes.map((e) => `<td data-code="${e.code}">${e.valide_le
-        ? `${iconeHtml('execution_btp_valide')} ${jour(e.valide_le)} <small>${echapper(e.valide_par ?? '')}</small>${r.peut_valider ? ` <button type="button" data-annuler title="${texteHtml('execution_btp.etapes.annuler')}">${iconeHtml('retirer')}</button>` : ''}`
+        ? `${iconeHtml('execution_btp_valide')} ${jour(e.valide_le)} <small>${echapper(nomCompte(e.valide_par))}</small>${r.peut_valider ? ` <button type="button" data-annuler title="${texteHtml('execution_btp.etapes.annuler')}">${iconeHtml('retirer')}</button>` : ''}`
         : r.peut_valider ? `<button type="button" data-valider class="${e.code === r.en_cours ? 'principal' : ''}">${iconeHtml('execution_btp_valider')} ${texteHtml('commun.valider')}</button>` : '—'}</td>`).join('')}</tr>
       <tr><th>${texteHtml('execution_btp.etapes.controle')}</th>${colonnes.map((e) => `<td data-code="${e.code}">${e.controle
         ? `<label><input type="checkbox" data-controle ${e.controle_le ? 'checked' : ''} ${r.peut_controler && e.valide_le ? '' : 'disabled'}>
-           ${e.controle_le ? `${jour(e.controle_le)} <small>${echapper(e.controle_par ?? '')}</small>` : e.controle_bloquant ? `<small>${texteHtml('execution_btp.etapes.bloquant')}</small>` : `<small>${texteHtml('execution_btp.etapes.alerte')}</small>`}</label>`
+           ${e.controle_le ? `${jour(e.controle_le)} <small>${echapper(nomCompte(e.controle_par))}</small>` : e.controle_bloquant ? `<small>${texteHtml('execution_btp.etapes.bloquant')}</small>` : `<small>${texteHtml('execution_btp.etapes.alerte')}</small>`}</label>`
         : '—'}</td>`).join('')}</tr>
       <tr><th>${texteHtml('execution_btp.etapes.ressource')}</th>${colonnes.map((e) => `<td data-code="${e.code}" data-ressource></td>`).join('')}</tr>
     </tbody></table>

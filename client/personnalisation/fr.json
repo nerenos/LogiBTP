@@ -226,7 +226,7 @@
       "jours_sans_pointage": "Jours sans pointage ni absence"
     },
     "parametres": {
-      "titre": "Paramètres du pointage",
+      "titre": "Paramétrage du pointage",
       "societe": "Société et sous-types",
       "enregistrer_aide": "Enregistrer les paramètres et les sous-types",
       "libelle_salaries": "Libellé des salariés",
@@ -618,10 +618,17 @@
       "pointage_export": "Export de paie et valorisation",
       "pointage_conges": "Congés et absences",
       "pointage_restaurants": "Restaurants",
-      "parametres_pointage": "Paramètres du pointage"
+      "parametres_pointage": "Paramétrage du pointage"
     }
   },
   "document_btp": {
+    "provenances": {
+      "ACHAT": "Acheté : article non géré en stock",
+      "STOCK": "Pris en stock : article géré en stock",
+      "SOUS_TRAITANCE": "Sous-traité",
+      "LOCATION": "Matériel ou location",
+      "ATELIER": "Fabriqué en atelier"
+    },
     "donnees": {
       "lig_qte": "Quantité saisie",
       "lig_unt_code": "Unité",
@@ -686,6 +693,11 @@
         "titre_raccourci": "Ouvrir la fiche de l'élément de la bibliothèque ({{raccourci}} hors saisie ; Ctrl ou Maj : autre fenêtre)",
         "aucun": "Cette ligne ne fait référence à aucun élément de la bibliothèque",
         "menu": "Ouvrir la fiche de l'élément"
+      },
+      "dernier_prix": {
+        "libelle": "Dernier prix négocié : {{prix}} / {{unite}} ({{numero}} du {{date}})",
+        "delai": "Délai : {{jours}} j.",
+        "reprendre": "Reprendre ce prix"
       },
       "ecart_pa": {
         "plus_cher": "PA plus cher que la bibliothèque : {{pa}} / {{unite}} dans la bibliothèque ({{source}}), écart {{ecart}}. Cliquer pour mettre à jour la bibliothèque.",
@@ -819,7 +831,7 @@
       "payeur_identique": "Payeur identique au client",
       "coordonnees_rechargees": "Coordonnées rechargées depuis l'annuaire",
       "coordonnees_remplacer": "Les coordonnées de l'entête sont celles de « {{actuel}} ». Les remplacer par celles de « {{tiers}} » ?",
-      "coordonnees_non_chargees": "Coordonnées du nouveau tiers non chargées, le bloc est inchangé : bouton {{icone}} « Recharger depuis l'annuaire » du bloc Coordonnées",
+      "coordonnees_non_chargees": "Coordonnées du nouveau tiers non chargées, le bloc est inchangé : bouton {{icone}} « Actualiser depuis l'annuaire » du bloc Coordonnées",
       "roles": {
         "payeur": "Payeur",
         "fournisseur": "Fournisseur",
@@ -830,7 +842,7 @@
       "releve_le": "relevé le {{date}}",
       "identique_client": "Identique au client",
       "non_renseignees": "Non renseignées",
-      "recharger": "Recharger depuis l'annuaire",
+      "recharger": "Actualiser depuis l'annuaire",
       "adresse_identique": "Adresse identique au client : le bloc reste vide",
       "adresse_obligatoire": "À choisir (obligatoire pour valider)",
       "non_renseignee": "Non renseignée",
@@ -1068,8 +1080,8 @@
         "notifications_fermer": "Fermer (bouton {{icone}} de la barre ou Alt+7 pour le rouvrir)"
       },
       "separateur": "Glisser pour redimensionner · double-clic pour réduire",
-      "annuler": "Annuler (Ctrl+Z)",
-      "retablir": "Rétablir (Ctrl+Y)",
+      "annuler": "Défaire (Ctrl+Z)",
+      "retablir": "Refaire (Ctrl+Y)",
       "bibliotheque_aide": "Bibliothèque dans une autre fenêtre (pour insérer un élément : F3 dans la grille, son code dans la colonne Code, ou glisser-déposer)",
       "bibliotheque": "Bib",
       "metre_document_aide": "Métré du document : variables $$ communes (hauteur sous plafond, surfaces…), lues par tous les métrés et formules",
@@ -1099,16 +1111,19 @@
         "rejete": "Rejet noté : annulez la pièce par un avoir"
       },
       "enregistrer_avant_edition": "Enregistrez le document avant de l’éditer",
+      "rien_a_enregistrer": "Rien à enregistrer : aucune modification",
+      "vide_retiree": "{{piece}} : rien n’a été enregistré, la pièce est retirée",
       "apercu_non_enregistre": "Modifications non enregistrées : l’aperçu montre la dernière version enregistrée",
       "enregistrer_avant_courriel": "Enregistrez le document avant de l’envoyer",
       "hors_ligne_introuvable": "Document créé hors ligne introuvable sur ce poste : il a peut-être déjà été envoyé",
       "verrou": {
         "repris": "Document repris en modification par {{utilisateur}}",
+        "recharge_inactivite": "Pièce modifiée pendant votre absence : elle vient d’être rechargée",
         "lecture_seule": "Lecture seule : document ouvert en modification par {{utilisateur}}",
         "inactif": "(aucune activité depuis le {{vu}} : poste hors ligne ou fenêtre fermée) : lecture seule.",
         "actif": "(dernière activité {{vu}}) : lecture seule.",
         "reessayer": "Réessayer",
-        "forcer_aide": "Fenêtre fermée, connexion perdue… : le verrou n’expire pas tout seul",
+        "forcer_aide": "Fenêtre fermée, connexion perdue… : le verrou tombe seul après 12 heures sans activité",
         "forcer": "Déverrouiller",
         "confirmer": "Déverrouiller le document ? Les modifications non enregistrées de {{utilisateur}} seront perdues.",
         "deverrouille": "Document déverrouillé",
@@ -2356,7 +2371,7 @@
     },
     "routes": {
       "planning": "Planning",
-      "parametres": "Paramètres du planning",
+      "parametres": "Paramétrage du planning",
       "equipes": "Équipes et compositions",
       "prototype": "Planning — prototype"
     },
@@ -2367,9 +2382,9 @@
       "zoom_arriere": "Zoom arrière",
       "zoom_avant": "Zoom avant",
       "hauteur": "Hauteur des lignes",
-      "masquer_titre": "Masquer les heures et les jours non travaillés par l'entreprise (Paramètres du planning)",
+      "masquer_titre": "Masquer les heures et les jours non travaillés par l'entreprise (Paramétrage du planning)",
       "masquer": "Masquer le temps non travaillé",
-      "rafraichissement": "Rafraîchissement",
+      "rafraichissement": "Actualisation",
       "precedente": "Période précédente",
       "suivante": "Période suivante",
       "services_titre": "Filtrer la vue par services (mémorisé pour votre compte)",
@@ -2392,10 +2407,10 @@
       "modifications_autre": "{{nombre}} modifications"
     },
     "historique": {
-      "annuler": "Annuler ({{touches}})",
-      "retablir": "Rétablir ({{touches}})",
-      "annuler_operation": "Annuler : {{libelle}} ({{touches}})",
-      "retablir_operation": "Rétablir : {{libelle}} ({{touches}})",
+      "annuler": "Défaire ({{touches}})",
+      "retablir": "Refaire ({{touches}})",
+      "annuler_operation": "Défaire : {{libelle}} ({{touches}})",
+      "retablir_operation": "Refaire : {{libelle}} ({{touches}})",
       "annule": "Annulé : {{libelle}}",
       "retabli": "Rétabli : {{libelle}}",
       "operations": {
@@ -2723,7 +2738,7 @@
       "modification": "Modification",
       "enregistrer_titre": "Enregistrer l'équipe et ses compositions, libérer le verrou",
       "abandonner_titre": "Abandonner les modifications et revenir en consultation",
-      "abandonner": "Abandonner",
+      "abandonner": "Annuler",
       "service": "Service de l'équipe",
       "confirmer_suppression": "Supprimer la composition du {{date}} ({{membres}}) ? La précédente continue jusqu'à la suivante.",
       "ajouter_titre": "Ajouter un membre : ressource ou équipe en renfort",
@@ -2756,6 +2771,9 @@
     }
   },
   "sav_btp": {
+    "client": {
+      "aucun_equipement": "Aucun équipement installé chez ce client."
+    },
     "routes": {
       "equipement": "Équipement installé"
     },
@@ -2832,7 +2850,7 @@
     "routes": {
       "stock": "État du stock",
       "mouvement": "Mouvement de stock",
-      "parametres": "Paramètres du stock",
+      "parametres": "Paramétrage du stock",
       "approvisionnement": "Approvisionnement",
       "projection": "Projection du stock",
       "inventaires": "Inventaires",
@@ -2908,6 +2926,7 @@
     "valorise": {
       "tous_lieux": "Tous les lieux",
       "aide": "Stock valorisé de tous les lieux au {{date}} : dernier inventaire et mouvements suivants. Valorisation : {{methode}} (paramètres du stock) ; valeur d'inventaire : prix saisi au dernier inventaire chiffré.",
+      "aide_lieu": "Stock valorisé de {{lieu}} au {{date}} : dernier inventaire et mouvements suivants. Valorisation : {{methode}} (paramètres du stock) ; valeur d'inventaire : prix saisi au dernier inventaire chiffré.",
       "lieu": "Lieu",
       "lieux": "Quantités par lieu",
       "prix_inventaire": "Prix d'inventaire",
@@ -3072,6 +3091,7 @@
       "unite_stock": "= U. stock",
       "fournisseur": "Fournisseur",
       "sans_tarif": "Aucun tarif principal",
+      "sans_tarif_titre": "Ouvrir les tarifs de l’article : cochez « Principal » sur un fournisseur pour pouvoir le commander",
       "commander": "Créer les commandes (brouillons)",
       "aucune_proposition": "Aucune proposition : aucun article ne passe sous son mini avant l'horizon.",
       "cocher": "Cochez au moins un article",
@@ -3150,6 +3170,7 @@
       "enregistrer_dabord": "Enregistrez d'abord les bordereaux modifiés",
       "valide_message": "Lot validé : comptages enregistrés",
       "confirmer_suppression": "Supprimer ce lot et ses bordereaux ?",
+      "confirmer_validation": "Valider l’inventaire : {{articles}}, {{ecarts}}, valeur des écarts {{valeur}} €. Le stock repart des quantités comptées. Continuer ?",
       "confirmer_annulation": "Annuler ce lot ? Ses comptages sont retirés et le stock se recalcule sans eux.",
       "article_n": "article {{id}}",
       "controle": "{{articles}} sur {{lignes}} ; les lignes sans quantité ne sont pas comptées.",
@@ -3180,6 +3201,8 @@
       "aucune_quantite": "Aucune quantité comptée.",
       "articles_comptes_un": "{{nombre}} article compté",
       "articles_comptes_autre": "{{nombre}} articles comptés",
+      "articles_ecart_un": "{{nombre}} article en écart",
+      "articles_ecart_autre": "{{nombre}} articles en écart",
       "piece": "Pièce des écarts",
       "piece_titre": "Écarts valorisés du lot, pièce comptable exportée par la Comptabilité (stock et variation des stocks)",
       "extourne": "Contre-passation",
@@ -3807,6 +3830,7 @@
       "autres_autre": " et les {{nombre}} autres offres du lot passeront « Non retenue »",
       "non_retenues_un": "{{nombre}} offre non retenue",
       "non_retenues_autre": "{{nombre}} offres non retenues",
+      "delai": "livré en {{jours}} j",
       "sans_lot": "En ligne seulement, depuis un document du lot.",
       "titre": "Comparatif {{code}}",
       "aide": "Lot {{code}} : {{offres}}, {{lignes}} par leur code, sinon leur libellé. L'offre la moins chère de chaque ligne est en gras ; ouvrez l'offre retenue pour la transformer en commande.",
@@ -3891,7 +3915,7 @@
       "lettrable": "Lettrable",
       "actif": "Actif",
       "creer": "Créer le compte",
-      "abandonner": "Abandonner",
+      "abandonner": "Annuler",
       "hors_longueur_titre": "Hors de la longueur paramétrée",
       "supprimer": "Supprimer (compte jamais utilisé)",
       "confirmer": "Supprimer le compte {{compte}} ?",
@@ -3901,7 +3925,7 @@
     "routes": {
       "plan": "Plan comptable",
       "tiers": "Tiers par compte",
-      "parametres": "Paramètres de la comptabilité",
+      "parametres": "Paramétrage de la comptabilité",
       "ventilation": "Ventilation natures × TVA",
       "export": "Export des écritures"
     },
@@ -4282,7 +4306,7 @@
       "ranger": "Ranger en GED",
       "double_aide": "Double : le PDF déjà rangé dans la GED (pièce validée : celui envoyé, jamais modifié)",
       "double": "Double",
-      "actualiser": "Relire le document et les modèles",
+      "actualiser": "Actualiser le document et les modèles",
       "editer_aide": "Administrateur : afficher ou masquer l'éditeur du modèle (JSON) pour le tester sur cet aperçu",
       "preparation": "Préparation de l'aperçu…",
       "separateur": "Glisser pour élargir ou réduire l'éditeur (double-clic : largeur par défaut)",
@@ -5146,7 +5170,7 @@
           "info": "Chantiers cochés « Dépôt de stock » (affaire STOCK) ou qui tiennent un stock"
         },
         "stock_parametres": {
-          "libelle": "Paramètres du stock…",
+          "libelle": "Paramétrage du stock…",
           "info": "Valorisation, emplacements et marques"
         }
       },
@@ -5260,7 +5284,7 @@
           "info": "Équipes, membres par périodes (salariés, intérimaires, matériels, sous-traitants, équipes en renfort), chef d'équipe"
         },
         "parametrage_planning": {
-          "libelle": "Paramètres du planning…",
+          "libelle": "Paramétrage du planning…",
           "info": "Heures travaillées, jours masqués"
         }
       },
@@ -5314,7 +5338,7 @@
           "info": "Repas déclarés par période (réservé aux droits RH)"
         },
         "parametrage_pointage": {
-          "libelle": "Paramètres du pointage…",
+          "libelle": "Paramétrage du pointage…",
           "info": "Pas, validation, sous-types"
         },
         "bornes": {
@@ -5342,7 +5366,7 @@
           "info": "Factures, avoirs, achats et sous-traitance vers le logiciel comptable (Sage 100)"
         },
         "parametrage_comptabilite": {
-          "libelle": "Paramètres de la comptabilité…",
+          "libelle": "Paramétrage de la comptabilité…",
           "info": "Longueur des comptes, préfixes, collectifs, catégories et taux de TVA"
         },
         "facture_electronique": {
@@ -5664,8 +5688,8 @@
       },
       "planning": {
         "groupe": "Planning",
-        "annuler": "Annuler la dernière opération",
-        "retablir": "Rétablir",
+        "annuler": "Défaire la dernière opération",
+        "retablir": "Refaire",
         "supprimer": "Supprimer la tâche sélectionnée",
         "dupliquer": "Dupliquer la tâche sélectionnée",
         "actualiser": "Actualiser le planning"
@@ -5788,6 +5812,7 @@
       "retrouvee": "API de nouveau connectée",
       "aller_contenu": "Aller au contenu",
       "injoignable_titre": "Serveur injoignable",
+      "fermer_page": "Fermer : revenir à la page précédente",
       "fermeture_refusee": "Le navigateur ne laisse fermer par l'application que les fenêtres qu'elle a ouvertes : fermez celle-ci avec Ctrl+W",
       "session_fermee_un": "Session fermée ({{nombre}} fenêtre) : « Restaurer ma session précédente » la rouvrira",
       "session_fermee_autre": "Session fermée ({{nombre}} fenêtres) : « Restaurer ma session précédente » la rouvrira"
@@ -6279,6 +6304,9 @@
         "recapitulatif": "Récapitulatif du marché et des avenants",
         "marche": "Marché",
         "ts": "TS {{rang}}",
+        "a_solder": "Marché réceptionné le {{date}} et entièrement facturé.",
+        "solder": "Solder le marché",
+        "solder_confirmer": "Solder le marché {{marche}} ? Il ne sera plus proposé à la facturation ni dans les listes de choix. La retenue de garantie se libère toujours depuis son onglet.",
         "recapitulatif_aide": "Travaux HT : lignes de la commande, avant son pied. Situé (dernière situation de référence), facturé (factures et avoirs d'avancement non annulés) et reste à facturer : au net de la commande, remise de pied comprise. Reste = HT net − facturé ; facturé du marché : toutes ses factures et avoirs validés.",
         "situations": "Situations",
         "indices": "({{nombre}} indices)",
@@ -6839,6 +6867,8 @@
       "trop_percu": "Non pointé : {{montant}} (trop-perçu)",
       "enregistre": "Règlement enregistré",
       "supprimer": "Supprimer ce règlement et ses pointages ?",
+      "non_reparti": "Rien n’est réparti sur les échéances : {{montant}} € resteront non pointés. Enregistrer quand même ?",
+      "non_reparti_ok": "Enregistrer sans répartir",
       "supprimer_caution": "Supprimer cette caution ? Les retenues qu'elle couvrait redeviennent dues à la libération.",
       "caution_incomplete": "Organisme et montant de la caution à saisir",
       "caution_enregistree": "Caution enregistrée"
@@ -6866,7 +6896,7 @@
       "ajouter_aide": "Nouvelle échéance (le montant se reprend sur les autres)",
       "ajouter": "Échéance",
       "rafraichir_aide": "Revenir à la proposition calculée par la condition de paiement de la pièce",
-      "rafraichir": "Rafraîchir",
+      "rafraichir": "Actualiser",
       "enregistrer": "Enregistrer l'échéancier",
       "sans_echeancier": "L’échéancier est calculé à la validation des factures et des avoirs (aperçu ci-dessus, selon la condition de paiement).",
       "col": {
@@ -8960,7 +8990,7 @@
       },
       "taille_go": "{{taille}} Go",
       "titre": "Installation",
-      "relire": "Relire l'état",
+      "relire": "Actualiser l'état",
       "aide": "État du serveur, en lecture : le certificat, les sauvegardes et les mises à jour se gèrent sur le serveur (Installer-LogiBTP.ps1, Sauvegarder-LogiBTP.ps1, MettreAJour-LogiBTP.ps1).",
       "certificat": {
         "origine": "Origine",
@@ -9440,8 +9470,8 @@
       "imprimer_aide": "Aperçu et impression de la liste (vue et recherche en cours) ou d’étiquettes",
       "titre": "Listes",
       "creation": {
-        "ordre": "{{icone}} Ordre {{fleche}}",
-        "document": "{{icone}} Document {{fleche}}",
+        "ordre": "{{icone}} Nouvel ordre {{fleche}}",
+        "document": "{{icone}} Nouveau document {{fleche}}",
         "ordre_execution": "{{type}} (choisir le marché)…",
         "marche_a_lancer": "{{type}} : marché à lancer",
         "ordre_entretien": "{{type}} (depuis la fiche du matériel)…",
@@ -9843,6 +9873,12 @@
       "choix_titre": "Ouvrir directement le Détail d'un chantier",
       "deplier": "Chantiers",
       "deplier_titre": "Déplie tout jusqu'aux chantiers",
+      "rechercher": "Rechercher un chantier",
+      "rechercher_titre": "Code, libellé, affaire, chargé d'affaires ou ordre ; le total est celui des chantiers montrés",
+      "compte_un": "{{nombre}} chantier",
+      "compte_autre": "{{nombre}} chantiers",
+      "compte_filtre_un": "{{visibles}} sur {{nombre}} chantier",
+      "compte_filtre_autre": "{{visibles}} sur {{nombre}} chantiers",
       "replier_titre": "Replie tout",
       "controle": "Contrôlé",
       "controle_titre": "Marque les chantiers cochés comme contrôlés par vous : leurs changements seront comptés depuis maintenant",

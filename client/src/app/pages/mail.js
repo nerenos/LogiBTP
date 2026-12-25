@@ -5,7 +5,7 @@ import { urlDocument, SUJET_FENETRE } from '../codes.js';
 const TYPE_ELEMENT_DOCUMENT = 'document';
 import { ERREUR_MAIL } from '@logibtp/mail';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, creerCombo, confirmer, saisir, formatDateHeure, activerDates } from '@logibtp/socle/ui';
+import { echapper, creerCombo, confirmer, saisir, formatDateHeure, activerDates, nomCompte } from '@logibtp/socle/ui';
 import { api, ErreurApi } from '../api.js';
 import { titreMenu } from '../navigation/menus.js';
 import { zoneRiche } from '../crm/crm.js';
@@ -253,12 +253,12 @@ export class PageMail extends PageBase {
       <h2>${texteHtml('mail_btp.suivi.lots')}</h2>${lots.length ? `<table class="tableau-compact largeur-contenu"><thead><tr><th>${texteHtml('mail_btp.suivi.le')}</th><th>${texteHtml('mail_btp.champs.objet')}</th><th>${texteHtml('mail_btp.suivi.auteur')}</th><th class="nombre">${texteHtml('mail_btp.routes.mail')}</th>
         <th class="nombre">${texteHtml('mail_btp.suivi.destinataires')}</th><th class="nombre">${texteHtml('mail_btp.vues.envoyes')}</th><th class="nombre">${texteHtml('mail_btp.vues.erreurs')}</th><th>${texteHtml('mail_btp.suivi.fin')}</th></tr></thead><tbody>
         ${lots.map((l) => `<tr data-lot="${l.id}" class="ligne-actions-survol" title="${echapper(l.avertissement ?? '')}"><td>${formatDateHeure(l.cree_le)}</td><td>${echapper(l.libelle ?? '')}</td>
-          <td>${echapper(l.auteur)}</td><td class="nombre">${l.messages}</td><td class="nombre">${l.destinataires}</td><td class="nombre">${l.envoyes}</td>
+          <td>${echapper(nomCompte(l.auteur))}</td><td class="nombre">${l.messages}</td><td class="nombre">${l.destinataires}</td><td class="nombre">${l.envoyes}</td>
           <td class="nombre">${l.erreurs}</td><td>${formatDateHeure(l.fin_estimee)}</td></tr>`).join('')}</tbody></table>` : `<p class="aide">${texteHtml('mail_btp.suivi.aucun')}</p>`}
       <h2>${texteHtml('mail_btp.suivi.journal')}</h2>${journal.length ? `<table class="tableau-compact largeur-contenu"><thead><tr><th>${texteHtml('mail_btp.suivi.le')}</th><th>${texteHtml('mail_btp.suivi.compte')}</th><th>${texteHtml('mail_btp.suivi.par')}</th><th>${texteHtml('mail_btp.suivi.origine')}</th>
         <th class="nombre">${texteHtml('mail_btp.suivi.dest')}</th><th class="nombre">${texteHtml('mail_btp.suivi.nouveaux')}</th><th>${texteHtml('mail_btp.suivi.resultat')}</th><th>${texteHtml('mail_btp.suivi.reponse')}</th></tr></thead><tbody>
         ${journal.map((j) => `<tr${j.message ? ` data-message="${j.message}" class="ligne-actions-survol"` : ''}><td>${formatDateHeure(j.le)}</td><td>${echapper(j.alias ?? '')}</td>
-          <td>${echapper(j.utilisateur)}</td><td>${echapper(j.origine ?? '')}</td><td class="nombre">${j.destinataires}</td><td class="nombre">${j.nouveaux}</td>
+          <td>${echapper(nomCompte(j.utilisateur))}</td><td>${echapper(j.origine ?? '')}</td><td class="nombre">${j.destinataires}</td><td class="nombre">${j.nouveaux}</td>
           <td>${pastilleMessage(j.resultat === 'OK' ? 'ENVOYE' : j.resultat === 'REPORT' ? 'A_ENVOYER' : 'ERREUR')}</td>
           <td>${echapper([j.code, j.reponse].filter(Boolean).join(' '))}</td></tr>`).join('')}</tbody></table>` : `<p class="aide">${texteHtml('mail_btp.suivi.vide')}</p>`}`;
     zone.querySelectorAll('[data-reprendre]').forEach((b) => b.addEventListener('click', async () => {
@@ -321,13 +321,13 @@ export class PageMessageMail extends PageBase {
         ${['A', 'CC', 'CCI'].map((r) => d.destinataires.some((x) => x.role === r) ? `<tr><th>${r === 'A' ? texteHtml('mail_btp.champs.a') : r === 'CC' ? texteHtml('mail_btp.champs.cc') : texteHtml('mail_btp.champs.cci')}</th><td>${d.destinataires.filter((x) => x.role === r)
           .map((x) => `${echapper(x.nom ? `${x.nom} <${x.adresse}>` : x.adresse)}${x.non_remis ? ` <span class="erreur">${texteHtml('mail_btp.message.non_remis', { raison: x.non_remis })}</span>
             <button type="button" data-marquer="${echapper(x.adresse)}" title="${texteHtml('mail_btp.message.signaler_titre')}">${iconeHtml('avertissement')} ${texteHtml('mail_btp.message.signaler')}</button>` : ''}`).join(', ')}</td></tr>` : '').join('')}
-        <tr><th>${texteHtml('mail_btp.message.cree')}</th><td>${texteHtml('mail_btp.message.cree_par', { date: formatDateHeure(m.cree_le), nom: m.cree_par })}</td></tr>
+        <tr><th>${texteHtml('mail_btp.message.cree')}</th><td>${texteHtml('mail_btp.message.cree_par', { date: formatDateHeure(m.cree_le), nom: nomCompte(m.cree_par) })}</td></tr>
         <tr><th>${m.envoye_le ? texteHtml('mail_btp.message.envoye') : texteHtml('mail_btp.message.depart_prevu')}</th><td>${formatDateHeure(m.envoye_le ?? m.prochain_essai)}${m.tentatives ? ` · ${echapper(pluriel('mail_btp.message.essais', m.tentatives))}` : ''}</td></tr>
         ${d.pieces.length ? `<tr><th>${texteHtml('mail_btp.message.pieces')}</th><td>${d.pieces.map((p, i) => `${iconeHtml('mail_btp_piece')} ${echapper(p.nom)} <span class="aide">${taille(p.taille)}</span>${proposerFacture(m, p, this.app)
           ? ` <button type="button" data-facture="${i}" title="${texteHtml('facture_electronique_btp.depot.courriel_aide')}">${iconeHtml('facture_electronique_btp_importer')} ${texteHtml('facture_electronique_btp.depot.courriel')}</button>` : ''}`).join('<br>')}</td></tr>` : ''}
       </tbody></table>
       ${m.sens === 'R' ? `<h2>${texteHtml('mail_btp.message.rattachements')}</h2>${d.liens.length ? `<ul>${d.liens.map((l) => `<li>${l.url ? `<a href="${echapper(l.url)}" data-lien>${echapper(l.libelle ?? `${l.type} ${l.id}`)}</a>` : echapper(l.libelle ?? `${l.type} ${l.id}`)}
-          <span class="aide">${echapper(l.origine.toLowerCase())}${l.score != null ? ` ${l.score} %` : ''}, ${echapper(l.par)}</span>
+          <span class="aide">${echapper(l.origine.toLowerCase())}${l.score != null ? ` ${l.score} %` : ''}, ${echapper(nomCompte(l.par))}</span>
           <button type="button" data-detacher="${echapper(l.type)}|${echapper(l.id)}" title="${texteHtml('mail_btp.message.detacher')}">${iconeHtml('retirer')}</button></li>`).join('')}</ul>` : `<p class="aide">${texteHtml('mail_btp.suivi.aucun')}</p>`}
         ${d.propositions.filter((p) => !d.liens.some((l) => l.type === p.type && l.id === p.id)).length ? `<p>${texteHtml('mail_btp.message.propositions')}${m.nature ? ` (${echapper(NATURES[m.nature] ?? m.nature)})` : ''} :</p><ul>${d.propositions
           .filter((p) => !d.liens.some((l) => l.type === p.type && l.id === p.id)).map((p) => `<li><button type="button" data-proposition="${echapper(p.type)}|${echapper(p.id)}" title="${texteHtml('mail_btp.message.rattacher')}">${iconeHtml('mail_btp_valider')}</button>

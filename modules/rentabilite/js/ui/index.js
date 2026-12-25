@@ -3,9 +3,9 @@
 // pièce. Composants sans métier : l'application fournit les agrégats, les natures, les faits et l'ouverture d'une pièce.
 import { texte, texteHtml, iconeHtml, pluriel } from '@logibtp/socle/dictionnaire';
 import { Dz } from '@logibtp/socle';
-import { formatNombre, formatDate, formatDateHeure, echapper, celluleCsv } from '@logibtp/socle/ui';
+import { formatNombre, formatDate, formatDateHeure, echapper, celluleCsv, boutonTriHtml, triSuivant } from '@logibtp/socle/ui';
 import { COLONNES_DETAIL, COLONNES_HEURES, COLONNES_PREVISION, COUT, lignesDetail, anomalie, libelleColonne, infoColonne, regrouperFaits } from '../src/indicateurs.js';
-import { COLONNES_LISTE, arbreListe, lignesListe, clesJusqua, arrondiAffiche } from '../src/liste.js';
+import { COLONNES_LISTE, arbreListe, lignesListe, clesJusqua, arrondiAffiche, filtrerListe, trierArbre } from '../src/liste.js';
 import { NIVEAU_LISTE } from '../src/codes.js';
 import { blocResultats } from '../src/resultats.js';
 import { arbreFaits, niveauxFaits } from '../src/faits.js';
@@ -171,10 +171,11 @@ export class TableauListe {
   #lignes = [];
   #ouverts = new Set();
   #donnees = null;
+  #tri = null;
 
   constructor(zone, options = {}) {
     this.#zone = zone;
-    this.#o = { cout: COUT.PR, periode: false, decimales: 2, niveau: NIVEAU_LISTE.AFFAIRE, etats: new Map(), selection: new Set(),
+    this.#o = { recherche: '', cout: COUT.PR, periode: false, decimales: 2, niveau: NIVEAU_LISTE.AFFAIRE, etats: new Map(), selection: new Set(),
       ouvrirDetail: () => {}, ouvrirFaits: () => {}, ouvrirChangements: () => {}, selectionModifiee: () => {}, ...options };
   }
 
@@ -183,8 +184,8 @@ export class TableauListe {
     if (donnees) this.#donnees = donnees;
     const niveau = this.#o.niveau;
     Object.assign(this.#o, options);
-    const d = this.#donnees ?? { chantiers: [], agregats: [], ordres: [] };
-    this.#racine = arbreListe({ chantiers: d.chantiers ?? [], agregats: d.agregats ?? [], ordres: d.ordres ?? [], niveau: this.#o.niveau,
+    const d = filtrerListe(this.#donnees ?? {}, this.#o.recherche);
+    this.#racine = arbreListe({ chantiers: d.chantiers, agregats: d.agregats, ordres: d.ordres, niveau: this.#o.niveau,
       cout: this.#o.cout, periode: this.#o.periode });
     // Changement d'origine : groupes repliés jusqu'au chantier.
     if (niveau !== this.#o.niveau || !this.#ouverts.size) this.#ouverts = new Set(clesJusqua(this.#racine, this.#o.niveau === NIVEAU_LISTE.CHARGE ? 'charge' : 'affaire'));
@@ -196,6 +197,16 @@ export class TableauListe {
     this.#ouverts = new Set(type ? clesJusqua(this.#racine, type) : []);
     this.#dessiner();
   }
+
+  /** Recherche d'un chantier : groupes ouverts jusqu'aux chantiers trouvés ; renvoie { visibles, total }. */
+  rechercher(recherche) {
+    this.rendre(null, { recherche });
+    if (recherche.trim()) this.ouvrirJusqua('affaire');
+    return this.compte;
+  }
+
+  /** Chantiers montrés et chantiers de la liste. */
+  get compte() { return { visibles: this.#racine?.chantiers.length ?? 0, total: this.#donnees?.chantiers?.length ?? 0 }; }
 
   get racine() { return this.#racine; }
 
@@ -234,9 +245,9 @@ export class TableauListe {
 
   #dessiner() {
     if (!this.#racine.enfants.length) { this.#zone.innerHTML = `<p class="aide">${texteHtml('rentabilite.liste.aucun')}</p>`; return; }
-    this.#lignes = lignesListe(this.#racine, this.#ouverts);
+    this.#lignes = lignesListe(trierArbre(this.#racine, this.#tri), this.#ouverts);
     const sel = this.#o.selection;
-    const tete = COLONNES_LISTE.map((c) => `<th scope="col" class="montant rentabilite-colonne-${c.teinte}" title="${echapper(infoColonne(c))}">${echapper(libelleColonne(c))}</th>`).join('');
+    const tete = COLONNES_LISTE.map((c) => `<th scope="col" class="montant rentabilite-colonne-${c.teinte}" title="${echapper(infoColonne(c))}"${this.#tri?.colonne === c.code ? ` aria-sort="${this.#tri.sens === 'asc' ? 'ascending' : 'descending'}"` : ''}>${boutonTriHtml(libelleColonne(c), c.code, this.#tri?.colonne === c.code ? this.#tri.sens : null)}</th>`).join('');
     const ligne = (l, i) => {
       const bascule = l.feuille ? '<span class="rentabilite-bascule"></span>'
         : `<button type="button" class="rentabilite-bascule" data-basculer="${i}" title="${echapper(texte(l.ouvert ? 'rentabilite.liste.replier' : 'rentabilite.liste.deplier'))}">${iconeHtml(l.ouvert ? 'rentabilite_replier' : 'rentabilite_deplier')}</button>`;
@@ -258,6 +269,13 @@ export class TableauListe {
     </table>`;
     const table = this.#zone.querySelector('table');
     table.addEventListener('click', (ev) => {
+      const t = ev.target.closest('[data-tri-colonne]');
+      if (t) {
+        this.#tri = triSuivant(this.#tri, t.dataset.triColonne);
+        this.#dessiner();
+        this.#zone.querySelector(`[data-tri-colonne="${t.dataset.triColonne}"]`)?.focus();
+        return;
+      }
       const b = ev.target.closest('[data-basculer]');
       if (b) {
         const l = this.#lignes[Number(b.dataset.basculer)];

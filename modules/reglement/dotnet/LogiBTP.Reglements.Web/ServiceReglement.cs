@@ -1,3 +1,4 @@
+using System.Globalization;
 using LogiBTP.Socle;
 using LogiBTP.Reglements;
 using LogiBTP.Socle.Web;
@@ -256,7 +257,7 @@ public class ServiceReglement(ReglementDbContext db, SpecialisationReglement spe
     {
         var max = ResteAPayer.MaximumImputation(disponible, cible.Reste);
         if (max == 0) throw ExceptionMetier.Invalide("IMPUTATION", "Rien à imputer : échéance réglée ou disponible épuisé");
-        if (montant > max) throw ExceptionMetier.Invalide("IMPUTATION", $"Imputation de {max:0.00} au plus");
+        if (montant > max) throw ExceptionMetier.Invalide("IMPUTATION", $"Imputation de {max.ToString("N2", CultureInfo.GetCultureInfo("fr-FR"))} au plus");
     }
 
     /// <summary>

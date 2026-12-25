@@ -77,6 +77,15 @@ export class FournisseurBibliothequeApi {
   importerTarifs(d) { return this.appel('POST', '/tarifs/import', { simulation: true, ...d }); }
 }
 
+/**
+ * Mot « BIBLIOTHEQUE:CODE » (forme affichée d'un élément) : { bib, code } ; null si le mot n'a pas les deux parties.
+ * Miroir : ServiceBibliotheque.ReferenceElement.
+ */
+export function referenceElement(mot) {
+  const i = String(mot).indexOf(':');
+  return i > 0 && i < mot.length - 1 ? { bib: mot.slice(0, i), code: mot.slice(i + 1) } : null;
+}
+
 /** Taille d'une page de la recherche d'éléments (ServiceBibliotheque.TaillePageRecherche). */
 export const TAILLE_PAGE_RECHERCHE = 50;
 
@@ -526,7 +535,12 @@ export class FournisseurBibliothequeMemoire {
     const mots = String(recherche).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').split(/\s+/).filter(Boolean);
     const lues = this.elements
       .filter((e) => e.actif !== false && (!bib || e.bib_id === Number(bib)) && (!type || e.type === type) && (this.filtreChoix?.(e) ?? true))
-      .filter((e) => { const t = `${e.code} ${e.libelle ?? ''} ${e.mots_cles ?? ''} ${e.code_barre ?? ''}`.toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''); return mots.every((m) => t.includes(m)); })
+      .filter((e) => { const t = `${e.code} ${e.libelle ?? ''} ${e.mots_cles ?? ''} ${e.code_barre ?? ''}`.toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''); 
+        return mots.every((m) => {
+          const r = referenceElement(m);
+          return r ? this.bibs.find((b) => b.id === e.bib_id)?.code?.toLowerCase() === r.bib && e.code.toLowerCase().startsWith(r.code) : t.includes(m);
+        });
+      })
       .sort((a, b) => a.code.localeCompare(b.code)).slice(Math.max(Number(decalage) || 0, 0), Math.max(Number(decalage) || 0, 0) + TAILLE_PAGE_RECHERCHE + 1);
     const elements = structuredClone(lues.slice(0, TAILLE_PAGE_RECHERCHE)
       .map((e) => ({

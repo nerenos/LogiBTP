@@ -1,6 +1,6 @@
 import { texte, texteHtml, pluriel, pairesParCode, textesParCode, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { NIVEAU_CONFIDENTIALITE, PROFIL } from '@logibtp/socle';
-import { echapper, lirePreferences, ecrirePreferences, creerCombo, creerJetons, confirmer, saisir, formatDate, formatDateHeure, separateur, declarerRaccourcis, actionDe, libelleRaccourci, ouvrirMenuContextuel, activerArbre } from '@logibtp/socle/ui';
+import { echapper, lirePreferences, ecrirePreferences, creerCombo, creerJetons, confirmer, saisir, formatDate, formatDateHeure, separateur, declarerRaccourcis, actionDe, libelleRaccourci, ouvrirMenuContextuel, activerArbre, nomCompte } from '@logibtp/socle/ui';
 import { iconeDocument, formatTaille } from '../src/fichiers.js';
 import { versionsVisibles, etapes, ETAPES, GENRES } from '../src/versions.js';
 import { normaliserRecherche } from '../src/recherche.js';
@@ -515,7 +515,7 @@ export class ExplorateurGed {
           ${recherche && d.type_element ? `<small class="ged-emplacement">${echapper(`${d.type_element} ${d.id_element ?? ''}`)}</small>` : ''}</td>`;
         case 'categorie': return `<td>${echapper(this.libelleCategorie(d.categorie))}</td>`;
         case 'date': return `<td>${formatDate(d.date_document)}</td>`;
-        case 'auteur': return `<td>${echapper(d.auteur ?? '')}</td>`;
+        case 'auteur': return `<td>${echapper(nomCompte(d.auteur))}</td>`;
         case 'taille': return `<td class="nombre">${formatTaille(d.version?.taille)}</td>`;
         case 'confidentialite': return `<td>${(d.confidentialite ?? NIVEAU_CONFIDENTIALITE.INTERNE) === NIVEAU_CONFIDENTIALITE.INTERNE && !(d.acces_profils ?? []).length && !(d.acces_utilisateurs ?? []).length ? ''
           : `<span class="ged-badge acces">${echapper(libelleConfidentialite(d.confidentialite))}${(d.acces_profils ?? []).length + (d.acces_utilisateurs ?? []).length ? ` ${iconeHtml('ged_acces_liste')}` : ''}</span>`}</td>`;
@@ -979,7 +979,7 @@ export class ExplorateurGed {
         ${r ? `<dt>${texteHtml('ged.explorateur.retention_titre')}</dt><dd>${echapper(r.libelle ?? texte('ged.explorateur.aucune_regle'))} · <b>${echapper(STATUTS_RETENTION[r.statut] ?? r.statut)}</b>
           ${r.archiver_le ? ` · ${texteHtml('ged.explorateur.archivage_le', { date: formatDate(r.archiver_le) })}` : ''}${r.fin_le ? ` · ${texteHtml('ged.explorateur.fin_le', { date: formatDate(r.fin_le) })}` : ''}</dd>` : ''}
         ${d.archive ? `<dt>${texteHtml('ged.explorateur.archive_titre')}</dt><dd>${texteHtml('ged.explorateur.le', { date: formatDateHeure(d.archive_le) })}</dd>` : ''}
-        <dt>${texteHtml('ged.explorateur.cree_titre')}</dt><dd>${texteHtml('ged.explorateur.cree', { date: formatDateHeure(d.cree_le), auteur: d.cree_par ?? '' })}${d.modifie_le ? ` · ${texteHtml('ged.explorateur.modifie_le', { date: formatDateHeure(d.modifie_le) })}` : ''} · ${echapper(pluriel('ged.explorateur.nb_versions', d.nb_versions ?? d.versions.length))} · ${echapper(pluriel('ged.explorateur.nb_consultations', d.nb_consultations ?? 0))}</dd>
+        <dt>${texteHtml('ged.explorateur.cree_titre')}</dt><dd>${texteHtml('ged.explorateur.cree', { date: formatDateHeure(d.cree_le), auteur: nomCompte(d.cree_par) })}${d.modifie_le ? ` · ${texteHtml('ged.explorateur.modifie_le', { date: formatDateHeure(d.modifie_le) })}` : ''} · ${echapper(pluriel('ged.explorateur.nb_versions', d.nb_versions ?? d.versions.length))} · ${echapper(pluriel('ged.explorateur.nb_consultations', d.nb_consultations ?? 0))}</dd>
       </dl>`;
     const categorie = creerCombo({ options: (this.parametres.categories ?? []).map((c) => ({ valeur: c.code, libelle: c.libelle })), valeur: d.categorie ?? '', titre: texte('ged.champs.categorie') });
     const confidentialite = creerCombo({ options: CONFIDENTIALITES.map(([valeur, libelle]) => ({ valeur, libelle })), valeur: d.confidentialite ?? NIVEAU_CONFIDENTIALITE.INTERNE, vide: false, titre: texte('ged.champs.confidentialite') });
@@ -1007,7 +1007,7 @@ export class ExplorateurGed {
 
   #ligneVersion(v, etape = false) {
     return `<tr${etape ? ` data-texte="${echapper(`${libelleEtape(v.etape)} ${v.etat ?? ''} ${v.auteur} ${formatDateHeure(v.date)} ${v.commentaire ?? ''}`.toLowerCase())}"` : ''}>
-      <td>${texteHtml('ged.explorateur.version_numero', { numero: v.numero })}</td><td>${formatDateHeure(v.date)}</td><td>${echapper(v.auteur)}</td>
+      <td>${texteHtml('ged.explorateur.version_numero', { numero: v.numero })}</td><td>${formatDateHeure(v.date)}</td><td>${echapper(nomCompte(v.auteur))}</td>
       ${etape ? `<td><b>${echapper(libelleEtape(v.etape))}</b></td><td>${echapper(v.commentaire ?? '')}</td>` : `<td>${echapper(v.nom_fichier)}</td><td class="nombre">${formatTaille(v.taille)}</td>`}
       <td class="ged-versions-actions"><a href="${echapper(this.#lienContenu(v))}" download="${echapper(v.nom_fichier)}" data-bulle="${texteHtml('ged.explorateur.telecharger')}" aria-label="${texteHtml('ged.explorateur.telecharger')}">${iconeHtml('ged_telecharger')}</a>
         <a href="#" data-apercu="${v.id}" data-bulle="${texteHtml('ged.explorateur.apercu')}" aria-label="${texteHtml('ged.explorateur.apercu')}">${iconeHtml('ged_apercu')}</a></td></tr>`;

@@ -1,12 +1,12 @@
 import { texte, texteHtml, icone, iconeHtml, textesParCode } from '@logibtp/socle/dictionnaire';
 import { urlFiche, SUJET_FENETRE, HISTORIQUE_NOTE } from '../codes.js';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, creerCombo, htmlSur, confirmer, formatDateHeure } from '@logibtp/socle/ui';
+import { echapper, creerCombo, htmlSur, confirmer, formatDateHeure, nomCompte } from '@logibtp/socle/ui';
 import { ExplorateurGed } from '@logibtp/ged/ui';
 import { NATURES_NOTE, ETATS_NOTE, controlerNote, MESSAGES_NOTE, LONGUEUR_OBJET, TYPES_RAPPEL, controlerRappel, MESSAGES_RAPPEL, NATURE_NOTE } from '@logibtp/crm';
 import { api } from '../api.js';
 import { choisirRattachement } from '../structure/selection.js';
-import { contexteCrm, individusCrm, saisieDepuisAdresse, saisieDeNote, versChampDate, depuisChampDate, zoneRiche, lienElement, pastilleEtat, iconeNature, libelleEtat, pastilleRappel, libelleRappel, appliquerDemande, quiRecoit } from '../crm/crm.js';
+import { contexteCrm, individusCrm, saisieDepuisAdresse, saisieDeNote, versChampDate, depuisChampDate, zoneRiche, lienElement, pastilleEtat, iconeNature, libelleEtat, pastilleRappel, libelleRappel, appliquerDemande, confierAuService, quiRecoit } from '../crm/crm.js';
 
 const QUOI = textesParCode('crm_btp.historique', ['CREATION', 'ETAT', 'RESPONSABLE', 'SERVICE', 'ECHEANCE', HISTORIQUE_NOTE.SUPPRESSION]);
 const STRUCTURE = { projet: 'projets', affaire: 'affaires', chantier: 'chantiers', marche: 'marches' };
@@ -64,8 +64,8 @@ export class PageNoteCrm extends PageBase {
     const lecture = !droits.modifier;
     this.lecture = lecture;
     this.conteneur.innerHTML = `<div class="page-parametres page-crm-note">
-      <h1 class="page-titre">${d ? (d.note.icone ?? iconeNature(n.nature)) : iconeHtml('crm_btp_note_page')} ${echapper(d ? (masquee ? (masquee === 'PRIVEE' ? texte('crm_btp.note.privee') : texte('crm_btp.note.rgpd')) : d.note.objet) : texte('crm_btp.note.nouvelle'))}
-        ${d ? pastilleEtat(d.note) : ''}</h1>
+      <div class="entete-page"><h1 class="page-titre">${d ? (d.note.icone ?? iconeNature(n.nature)) : iconeHtml('crm_btp_note_page')} ${echapper(d ? (masquee ? (masquee === 'PRIVEE' ? texte('crm_btp.note.privee') : texte('crm_btp.note.rgpd')) : d.note.objet) : texte('crm_btp.note.nouvelle'))}
+        ${d ? pastilleEtat(d.note) : ''}</h1></div>
       <div class="boutons crm-actions">
         ${lecture ? '' : `<button type="button" class="principal" data-enregistrer title="${texteHtml('crm_btp.commun.enregistrer_titre')}">${texteHtml('commun.enregistrer')}</button>`}
         ${droits.prendre ? `<button type="button" data-prendre title="${texteHtml('crm_btp.note.prendre_titre')}">${texteHtml('crm_btp.liste.prendre')}</button>` : ''}
@@ -94,7 +94,7 @@ export class PageNoteCrm extends PageBase {
             <label class="fiche-option" title="${texteHtml('crm_btp.note.fil_titre')}"><input type="checkbox" data-c="dans_fil" ${n.dans_fil ? 'checked' : ''} ${lecture ? 'disabled' : ''}> ${texteHtml('crm_btp.note.fil')}</label>
           </div>
           <div class="crm-erreurs erreur" hidden></div>
-          ${d?.reponses?.length ? `<h2>${texteHtml('crm_btp.note.reponses')}</h2><ul class="crm-reponses">${d.reponses.map((r) => `<li><b>${echapper(r.cree_par)}</b> <span class="aide">${echapper(formatDateHeure(r.cree_le))}</span>
+          ${d?.reponses?.length ? `<h2>${texteHtml('crm_btp.note.reponses')}</h2><ul class="crm-reponses">${d.reponses.map((r) => `<li><b>${echapper(nomCompte(r.cree_par))}</b> <span class="aide">${echapper(formatDateHeure(r.cree_le))}</span>
             <a href="/crm/note/${r.id}">${echapper(r.objet)}</a><div class="crm-reponse-message">${htmlSur(r.message_html ?? '')}</div></li>`).join('')}</ul>` : ''}
         </section>
         <aside class="crm-note-cote">
@@ -102,10 +102,10 @@ export class PageNoteCrm extends PageBase {
           <h2>${texteHtml('crm_btp.diffusions.destinataires')}</h2><div data-destinataires></div>
           ${d && !masquee ? `<h2>${texteHtml('crm_btp.note.rappels')}</h2><div data-rappels></div>` : ''}
           ${d ? `<h2>${texteHtml('crm_btp.note.pieces')}</h2><div data-pieces class="crm-pieces"></div>` : `<p class="aide">${texteHtml('crm_btp.note.pieces_apres')}</p>`}
-          ${d ? `<h2>${texteHtml('crm_btp.commun.historique')}</h2><ul class="crm-historique">${d.historique.map((h) => `<li><span class="aide">${echapper(formatDateHeure(h.le))} · ${echapper(h.par ?? '')}</span>
+          ${d ? `<h2>${texteHtml('crm_btp.commun.historique')}</h2><ul class="crm-historique">${d.historique.map((h) => `<li><span class="aide">${echapper(formatDateHeure(h.le))} · ${echapper(nomCompte(h.par))}</span>
             ${echapper(QUOI[h.quoi] ?? h.quoi)} ${h.quoi === 'ETAT' || h.quoi === 'CREATION' ? `${h.avant ? `${echapper(libelleEtat(h.avant))} ${iconeHtml('crm_btp_vers')} ` : ''}${echapper(libelleEtat(h.apres ?? ''))}`
               : h.quoi === HISTORIQUE_NOTE.SUPPRESSION ? echapper(h.avant ?? '') : h.quoi === 'ECHEANCE' ? `${echapper(formatDateHeure(h.avant))} ${iconeHtml('crm_btp_vers')} ${echapper(formatDateHeure(h.apres))}` : `${echapper(h.avant ?? icone('crm_btp_aucun'))} ${iconeHtml('crm_btp_vers')} ${echapper(h.apres ?? icone('crm_btp_aucun'))}`}</li>`).join('')}</ul>` : ''}
-          ${d?.consultations?.length ? `<h2>${texteHtml('crm_btp.note.consultations')}</h2><ul class="crm-historique">${d.consultations.map((c) => `<li>${echapper(c.par)} <span class="aide">${echapper(formatDateHeure(c.le))} · ${c.motif === 'PRIVEE' ? texteHtml('crm_btp.note.masquage_leve') : texteHtml('crm_btp.note.lecture_rgpd')}</span></li>`).join('')}</ul>` : ''}
+          ${d?.consultations?.length ? `<h2>${texteHtml('crm_btp.note.consultations')}</h2><ul class="crm-historique">${d.consultations.map((c) => `<li>${echapper(nomCompte(c.par))} <span class="aide">${echapper(formatDateHeure(c.le))} · ${c.motif === 'PRIVEE' ? texteHtml('crm_btp.note.masquage_leve') : texteHtml('crm_btp.note.lecture_rgpd')}</span></li>`).join('')}</ul>` : ''}
         </aside>
       </div></div>`;
     this.brancher(lecture, masquee);
@@ -125,13 +125,22 @@ export class PageNoteCrm extends PageBase {
       c.readOnly = lecture;
       c.addEventListener('change', () => { n[cle] = c.valeurCombo === '' ? null : (typeof options[0]?.valeur === 'number' ? Number(c.valeurCombo) : c.valeurCombo); this.marquer(); this.controler(); });
       $(`[data-c="${cle}"]`).replaceWith(c);
+      return c;
     };
     combo('nature', NATURES_NOTE.map((x) => ({ valeur: x.valeur, libelle: `${x.icone} ${x.libelle}` })), false);
     combo('etat', ETATS_NOTE, false);
     combo('tno_id', this.ctx.types.filter((t) => t.actif || t.id === n.tno_id).map((t) => ({ valeur: t.id, libelle: `${t.icone ?? ''} ${t.libelle}`.trim() })));
-    combo('srv_id', this.ctx.tous_services.map((s) => ({ valeur: s.id, libelle: s.libelle })));
+    const service = combo('srv_id', this.ctx.tous_services.map((s) => ({ valeur: s.id, libelle: s.libelle })));
     const propose = this.demande?.responsable;
-    combo('responsable_id', propose && !this.individus.some((x) => Number(x.valeur) === propose.id) ? [{ valeur: propose.id, libelle: propose.libelle }, ...this.individus] : this.individus);
+    const responsable = combo('responsable_id', propose && !this.individus.some((x) => Number(x.valeur) === propose.id) ? [{ valeur: propose.id, libelle: propose.libelle }, ...this.individus] : this.individus);
+    // Note neuve : le responsable posé d'office (l'auteur) cède la place au service choisi ; choisi à la main, il reste.
+    let parDefaut = this.detail || this.demande ? null : n.responsable_id;
+    responsable.addEventListener('change', () => { parDefaut = null; });
+    service.addEventListener('change', () => {
+      if (!confierAuService(n, { parDefaut })) return;
+      responsable.definirValeur('');
+      this.controler();
+    });
     this.conteneur.querySelectorAll('input[data-c]').forEach((i) => i.addEventListener('input', () => {
       const c = i.dataset.c;
       n[c] = i.type === 'checkbox' ? i.checked : c === 'echeance' ? depuisChampDate(i.value) : i.value;
@@ -244,7 +253,7 @@ export class PageNoteCrm extends PageBase {
     if (!zone) return;
     const rappels = this.detail.rappels ?? [];
     zone.innerHTML = `${rappels.length ? `<ul class="crm-liens">${rappels.map((r) => `<li class="${r.actif ? '' : 'discret'}">${pastilleRappel(r)} ${echapper(libelleRappel(r))}
-      <span class="aide">${echapper(r.individu ?? r.cree_par)}${r.traite_le ? ` · ${texteHtml('crm_btp.note.rappel_fait')}` : ''}</span>
+      <span class="aide">${echapper(r.individu ?? nomCompte(r.cree_par))}${r.traite_le ? ` · ${texteHtml('crm_btp.note.rappel_fait')}` : ''}</span>
       ${r.actif ? `<button type="button" data-traiter="${r.id}" title="${texteHtml('crm_btp.note.traiter_titre')}">${texteHtml('crm_btp.rappels.fait')}</button>` : ''}<button type="button" data-supprimer-rappel="${r.id}" title="${texteHtml('crm_btp.note.supprimer_rappel')}">${iconeHtml('retirer')}</button></li>`).join('')}</ul>` : `<p class="aide">${texteHtml('crm_btp.rappels.aucun')}</p>`}
       <div class="crm-ajout-rappel"><span data-type-rappel></span> <input type="datetime-local" data-quand> <input data-delai size="3" inputmode="numeric" placeholder="${texteHtml('crm_btp.note.jours')}" hidden>
         <span data-pour></span> <button type="button" data-ajouter-rappel title="${texteHtml('crm_btp.note.ajouter_rappel')}">${iconeHtml('ajouter')}</button></div>`;

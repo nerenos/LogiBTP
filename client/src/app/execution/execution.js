@@ -1,6 +1,6 @@
 import { texte, texteHtml, textesParCode, pluriel, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
-import { urlDocument, MODULE_FACULTATIF, SUJET_FENETRE, TYPE_DOCUMENT, ETAT_RESERVE } from '../codes.js';
-import { echapper, creerCombo, formatNombre, formatDate, formatDateHeure, confirmer } from '@logibtp/socle/ui';
+import { urlDocument, MODULE_FACULTATIF, SUJET_FENETRE, TYPE_DOCUMENT, TYPE_FICHE, ETAT_RESERVE } from '../codes.js';
+import { echapper, creerCombo, formatNombre, formatDate, formatDateHeure, confirmer, nomCompte } from '@logibtp/socle/ui';
 import { ETAT_EQUIPEMENT, ETAT_GARANTIE } from '@logibtp/sav';
 import { api } from '../api.js';
 import { rendreEtapes, optionsRessources, ressourceDe } from './etapes.js';
@@ -25,14 +25,18 @@ export function pastilleExecution(etat) {
 }
 
 let referentiels = null;
-/** Motifs de blocage, services, individus de notre société (chargés une fois par fenêtre). */
-async function chargerReferentiels(individus) {
+let suivi = null;
+/** Fiches dont l'enregistrement change les responsables ou les ressources proposés (T1223d, D15). */
+const FICHES_RELUES = [TYPE_FICHE.SALARIE, TYPE_FICHE.INDIVIDU, TYPE_FICHE.MATERIEL];
+/** Motifs de blocage, services, individus de notre société : lus une fois par fenêtre, relus après l'enregistrement d'une de ces fiches ; un échec n'est pas gardé. */
+async function chargerReferentiels(app, individus) {
+  suivi ??= app.abonner(SUJET_FENETRE.ENREGISTRE, (e) => { if (FICHES_RELUES.includes(e?.type)) referentiels = null; });
   referentiels ??= Promise.all([api.ressources.motifs('BLOCAGE'), api.services(), individus(), api.execution.ressources().catch(() => [])]).then(([motifs, services, inds, ressources]) => ({
     motifs: motifs.filter((m) => m.actif).map((m) => ({ valeur: m.id, libelle: m.libelle, detail: m.service ?? '' })),
     services: services.filter((s) => s.actif).map((s) => ({ valeur: s.id, libelle: s.libelle, detail: s.code })),
     individus: inds,
     ressources,
-  }));
+  })).catch((e) => { referentiels = null; throw e; });
   return referentiels;
 }
 
@@ -43,7 +47,7 @@ async function chargerReferentiels(individus) {
  */
 export async function rendreExecution(bloc, { app, entId, typeCode, individus, surChange = () => {} }) {
   if (!entId) { bloc.innerHTML = `<p class="aide">${texteHtml('execution_btp.panneau.enregistrer_dabord')}</p>`; return; }
-  const [x, refs] = await Promise.all([api.execution.document(entId), chargerReferentiels(individus)]);
+  const [x, refs] = await Promise.all([api.execution.document(entId), chargerReferentiels(app, individus)]);
   const s = {
     etat: x.etat, motif_id: x.motif_id, commentaire: x.commentaire, srv_id: x.srv_id, responsable_id: x.responsable_id, debut_prevu: x.debut_prevu, fin_prevue: x.fin_prevue,
     ressource: x.ressource ?? null,
@@ -68,7 +72,7 @@ export async function rendreExecution(bloc, { app, entId, typeCode, individus, s
     ${budget ? `<h4>${texteHtml('execution_btp.panneau.budget')}</h4><table><thead><tr><th></th><th class="nombre">${texteHtml('execution_btp.panneau.debourse')}</th><th class="nombre">${texteHtml('execution_btp.panneau.vente')}</th><th class="nombre">${texteHtml('execution_btp.panneau.heures_titre')}</th></tr></thead><tbody>
       ${ligneBudget(texteHtml('execution_btp.panneau.vendu'), budget.vendu)}${reference ? ligneBudget(texteHtml('execution_btp.panneau.reference', { date: formatDateHeure(reference.le) }), reference) : ''}${ligneBudget(texteHtml('execution_btp.panneau.planifie'), budget.planifie)}</tbody></table>
       ${reference && budget.planifie?.pr !== null ? `<p class="aide">${texteHtml('execution_btp.panneau.derive', { montant: nombre(Number(budget.planifie.pr ?? 0) - Number(reference.pr ?? 0)) })}</p>` : `<p class="aide">${texteHtml('execution_btp.panneau.fige')}</p>`}` : ''}
-    ${x.historique?.length ? `<details><summary>${texteHtml('execution_btp.panneau.historique', { nombre: x.historique.length })}</summary><ul class="liste-simple">${x.historique.map((h) => `<li>${formatDateHeure(h.le)} · ${echapper(h.par)} : ${pastilleExecution(h.etat)}
+    ${x.historique?.length ? `<details><summary>${texteHtml('execution_btp.panneau.historique', { nombre: x.historique.length })}</summary><ul class="liste-simple">${x.historique.map((h) => `<li>${formatDateHeure(h.le)} · ${echapper(nomCompte(h.par))} : ${pastilleExecution(h.etat)}
       ${h.motif ? ` — ${echapper(h.motif)}` : ''}${h.detail ? ` <small class="aide">(${echapper(h.detail)})</small>` : ''}${h.commentaire ? `<br><small>${echapper(h.commentaire)}</small>` : ''}</li>`).join('')}</ul></details>` : ''}
   </div>`;
   const combo = (sel, options, valeur, vide, champ, apres = () => {}) => {

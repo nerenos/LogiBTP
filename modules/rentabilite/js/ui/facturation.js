@@ -4,7 +4,7 @@
 // fournit les appels et l'ouverture du Détail.
 import { texte, texteHtml, iconeHtml, langue, pluriel } from '@logibtp/socle/dictionnaire';
 import { Dz, ajouterMois } from '@logibtp/socle';
-import { formatNombre, formatDateHeure, echapper, creerCombo, lireNombre, saisir } from '@logibtp/socle/ui';
+import { formatNombre, formatDateHeure, echapper, creerCombo, lireNombre, saisir, outillerTableau } from '@logibtp/socle/ui';
 import { MODE_FACTURATION } from '../src/codes.js';
 import { comparerFacturation, controlerFacturation, montantPrevu, moisEntre } from '../src/facturation.js';
 
@@ -159,6 +159,7 @@ export class PanneauFacturation {
 export class TableauFacturationListe {
   #zone;
   #o;
+  #outils = {};
 
   constructor(zone, options = {}) {
     this.#zone = zone;
@@ -184,7 +185,7 @@ export class TableauFacturationListe {
       for (const id of ids) for (const m of liste) { t.prevu = t.prevu.plus(p.get(cle(id, m)) ?? Dz(0)); t.facture = t.facture.plus(f.get(cle(id, m)) ?? Dz(0)); }
       return t;
     };
-    const cellule = (t) => `<td class="montant">${t.prevu.isZero() ? '' : montant(t.prevu)}${t.facture.isZero() ? '' : `<small class="rentabilite-facture-sous">${echapper(montant(t.facture))}</small>`}</td>`;
+    const cellule = (t) => `<td class="montant" data-tri-valeur="${t.prevu.isZero() && t.facture.isZero() ? '' : (t.prevu.isZero() ? t.facture : t.prevu).toString()}">${t.prevu.isZero() ? '' : montant(t.prevu)}${t.facture.isZero() ? '' : `<small class="rentabilite-facture-sous">${echapper(montant(t.facture))}</small>`}</td>`;
     const ids = chantiers.map((c) => c.id);
     this.#zone.innerHTML = `<table class="tableau-compact rentabilite-facturation-liste">
       <thead><tr><th>${texteHtml('rentabilite.facturation.chantier')}</th>${mois.map((m) => `<th class="montant">${echapper(libelleMois(m))}</th>`).join('')}<th class="montant">${texteHtml('rentabilite.facturation.total')}</th></tr></thead>
@@ -195,6 +196,7 @@ export class TableauFacturationListe {
       }).join('')}</tbody>
       <tfoot><tr class="rentabilite-ligne-total"><th scope="row">${texteHtml('rentabilite.facturation.total')}</th>${mois.map((m) => cellule(total(ids, [m]))).join('')}${cellule(total(ids, mois))}</tr></tfoot></table>
       <p class="aide">${texteHtml('rentabilite.facturation.liste_aide')}</p>`;
+    outillerTableau(this.#zone.querySelector('table'), { etat: this.#outils });
     this.#zone.querySelectorAll('a[data-detail]').forEach((a) => a.addEventListener('click', (ev) => {
       ev.preventDefault();
       this.#o.ouvrirDetail(Number(a.dataset.detail), ev.ctrlKey || ev.metaKey);

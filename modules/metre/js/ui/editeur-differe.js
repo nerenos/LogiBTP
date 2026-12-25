@@ -37,6 +37,8 @@ export class EditeurScriptDiffere {
 
   allerA(ligne, colonne = 1) { this.#appeler((e) => e.allerA(ligne, colonne)); }
 
+  focusSaisie() { this.#appeler((e) => e.focusSaisie()); }
+
   focus() { this.#appeler((e) => e.focus()); }
 
   rafraichirDiagnostics() { this.#appeler((e) => e.rafraichirDiagnostics()); }

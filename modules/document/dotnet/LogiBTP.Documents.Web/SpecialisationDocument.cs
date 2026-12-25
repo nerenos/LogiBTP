@@ -131,6 +131,12 @@ public class SpecialisationDocument<TDoc, TLigne, TComplet>
         Task.CompletedTask;
 
     /// <summary>
+    /// Pièce jamais enregistrée : rien ne lui est rattaché hors du module (fichiers, notes…). Elle est retirée quand son
+    /// auteur la quitte. Par défaut : vrai.
+    /// </summary>
+    public virtual Task<bool> EstViergeAsync(DocumentDbContext<TDoc, TLigne> db, TDoc document, CancellationToken ct) => Task.FromResult(true);
+
+    /// <summary>
     /// Après la suppression d'un document, dans sa transaction (les contrôles sont passés) : le cœur clôt ce qui n'a plus
     /// d'objet. <paramref name="document"/> est l'entité supprimée. Par défaut : rien.
     /// </summary>

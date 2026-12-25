@@ -58,7 +58,7 @@ export class PagePlanCrm extends PageBase {
     const d = this.detail;
     const s = this.saisie;
     this.conteneur.innerHTML = `<div class="page-parametres page-crm-note">
-      <h1 class="page-titre">${iconeHtml('crm_btp_plans')} ${echapper(d ? `${d.plan.repere} – ${d.plan.nom}` : texte('crm_btp.plans.nouveau'))} ${d ? pastillePlan(d.plan.etat) : ''}</h1>
+      <div class="entete-page"><h1 class="page-titre">${iconeHtml('crm_btp_plans')} ${echapper(d ? `${d.plan.repere} – ${d.plan.nom}` : texte('crm_btp.plans.nouveau'))} ${d ? pastillePlan(d.plan.etat) : ''}</h1></div>
       <div class="boutons crm-actions"><button type="button" class="principal" data-enregistrer title="${texteHtml('crm_btp.commun.enregistrer_titre')}">${texteHtml('commun.enregistrer')}</button>
         ${d ? `<button type="button" data-diffuser title="${texteHtml('crm_btp.plan.diffuser_titre')}">${iconeHtml('crm_btp_bordereaux')} ${texteHtml('crm_btp.plan.diffuser')}</button><button type="button" data-supprimer>${texteHtml('commun.supprimer')}</button>` : ''}
         ${this.element ? `<span>${texteHtml('crm_btp.diffusion.rattache')} ${lienElement(this.element)}</span>` : ''}</div>

@@ -9,7 +9,7 @@ vi.mock('@logibtp/socle/ui', async (original) => ({ ...await original(), confirm
 const { confirmer } = await import('@logibtp/socle/ui');
 const { api } = await import('../src/app/api.js');
 const { PageDocument } = await import('../src/app/pages/document.js');
-const { saisieDepuisAdresse, appliquerDemande, quiRecoit } = await import('../src/app/crm/crm.js');
+const { saisieDepuisAdresse, appliquerDemande, confierAuService, quiRecoit } = await import('../src/app/crm/crm.js');
 const { etatNouvelIndice, urlDemandeValidation, proposerDemandeApresRefus } = await import('../src/app/documents/demande-validation.js');
 const { ERREUR_RECEPTION } = await import('../src/app/codes.js');
 
@@ -266,5 +266,21 @@ describe('réception au-delà de la commande (T1223c, lot 6)', () => {
     expect(await proposerDemandeApresRefus(page().app, { code: 'ACCES_REFUSE' }, piece)).toBe(false);
     expect(await proposerDemandeApresRefus(page({ crm: false }).app, refus, piece)).toBe(false);
     expect(confirmer).not.toHaveBeenCalled();
+  });
+});
+
+describe('tâche confiée à un service (T1223d, plan 6, Q3)', () => {
+  const tache = (v = {}) => ({ nature: NATURE_NOTE.TACHE, srv_id: 3, responsable_id: 7, ...v });
+  it("le responsable posé d'office est retiré : la tâche est à prendre par le service", () => {
+    const n = tache();
+    expect(confierAuService(n, { parDefaut: 7 })).toBe(true);
+    expect(n.responsable_id).toBeNull();
+  });
+  it('responsable choisi à la main, service retiré ou autre nature : inchangé', () => {
+    for (const [n, parDefaut] of [[tache(), null], [tache({ responsable_id: 9 }), 7], [tache({ srv_id: null }), 7], [tache({ nature: NATURE_NOTE.ACTION }), 7]]) {
+      const avant = n.responsable_id;
+      expect(confierAuService(n, { parDefaut })).toBe(false);
+      expect(n.responsable_id).toBe(avant);
+    }
   });
 });

@@ -21,7 +21,7 @@ export class PageParametresServices extends PageBase {
   async ouvrir() {
     const app = this.app;
     this.titre = texte('parametres_btp.services.titre');
-    this.conteneur.innerHTML = `<div class="page-parametres"><h1 class="page-titre">${iconeHtml('parametres_btp_services')} ${texteHtml('parametres_btp.services.titre')}</h1>
+    this.conteneur.innerHTML = `<div class="page-parametres"><div class="entete-page"><h1 class="page-titre">${iconeHtml('parametres_btp_services')} ${texteHtml('parametres_btp.services.titre')}</h1></div>
       <div data-services></div><h2 data-titre-membres>${texteHtml('parametres_btp.services.membres.titre')}</h2><div data-membres><p class="aide">${texteHtml('parametres_btp.services.membres.choisir')}</p></div></div>`;
     this.admin = app.estAdmin();
     this.services = await api.services();

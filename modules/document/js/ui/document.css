@@ -80,6 +80,15 @@ body.redimensionnement { user-select: none; cursor: col-resize; }
 .entete-titre { display: flex; gap: 1rem; align-items: baseline; margin-bottom: 0.4rem; }
 .entete-titre .numero { font-weight: 600; }
 .entete-titre .statut { color: var(--discret); }
+/* Statut en pastille : même teinte que dans les listes, donnée par l'application (`statuts[].teinte`). */
+.statut-piece { display: inline-block; padding: 0 0.5em; border-radius: 0.75em; font-size: 0.85em; line-height: 1.55; font-weight: 500; background: var(--pastille-neutre-fond); color: var(--pastille-neutre-texte); }
+.statut-piece[data-teinte="info"] { background: var(--pastille-info-fond); color: var(--pastille-info-texte); }
+.statut-piece[data-teinte="envoye"] { background: var(--pastille-envoye-fond); color: var(--pastille-envoye-texte); }
+.statut-piece[data-teinte="succes"] { background: var(--pastille-succes-fond); color: var(--pastille-succes-texte); }
+.statut-piece[data-teinte="attention"] { background: var(--pastille-attention-fond); color: var(--pastille-attention-texte); }
+.statut-piece[data-teinte="erreur"] { background: var(--pastille-erreur-fond); color: var(--pastille-erreur-texte); }
+.statut-piece[data-teinte="termine"] { background: var(--pastille-termine-fond); color: var(--pastille-termine-texte); }
+.statut-piece[data-teinte="barre"] { text-decoration: line-through; }
 .formulaire { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: end; }
 .formulaire label { display: flex; flex-direction: column; font-size: 0.85em; color: var(--discret); gap: 0.1rem; }
 .formulaire label.large { flex: 1 1 18rem; }

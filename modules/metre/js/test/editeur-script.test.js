@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { modeleFonction, STRUCTURES } from '../ui/editeur-script.js';
+import { modeleFonction, STRUCTURES, selectionSaisie } from '../ui/editeur-script.js';
 import { FONCTIONS, analyserScript } from '../src/index.js';
 
 // Modèles insérés par l'éditeur (complétion, dictionnaire) : appels de fonction et structures du langage.
@@ -29,5 +29,16 @@ describe('Éditeur de script : modèles', () => {
           : corps.startsWith('SinonSi') ? `Si Faux alors\n${corps}\nFin` : corps;
       expect(analyserScript(texte).erreurs, s.libelle).toEqual([]);
     }
+  });
+});
+
+describe('Ouverture d’un métré : ce que la frappe remplace (T1223d, S7-4)', () => {
+  const choisi = (script) => { const { de, a } = selectionSaisie(script); return [script.slice(0, de), script.slice(de, a)]; };
+  it('métré neuf : la valeur renvoyée ; script écrit : curseur en fin', () => {
+    expect(choisi('// Métré de la ligne\nRenvoyer 0')).toEqual(['// Métré de la ligne\nRenvoyer ', '0']);
+    expect(choisi('Renvoyer 12.5\n')).toEqual(['Renvoyer ', '12.5']);
+    expect(choisi('Renvoyer 2*3')).toEqual(['Renvoyer 2*3', '']);
+    expect(choisi('// Renvoyer 3')).toEqual(['// Renvoyer 3', '']);
+    expect(choisi('')).toEqual(['', '']);
   });
 });

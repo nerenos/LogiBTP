@@ -1,9 +1,10 @@
-import { texte, texteHtml, icone } from '@logibtp/socle/dictionnaire';
-import { CFG_LIGNES as C, parId, ancetres, descendants, formatNombre, formatLibre, lireNombre, echapper, ouvrirDialogue, confirmer, alerter } from '@logibtp/socle/ui';
+import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
+import { CFG_LIGNES as C, parId, ancetres, descendants, formatDate, formatNombre, formatLibre, lireNombre, echapper, ouvrirDialogue, confirmer, alerter } from '@logibtp/socle/ui';
 import {
   EditeurDocument, ReglesDocument, PressePapiers, correspondance, modifierColonne, insererColonnes,
 } from '@logibtp/document/ui';
-import { estFamilleAchat } from '@logibtp/document';
+import { estFamilleAchat, FAMILLE_DOCUMENT } from '@logibtp/document';
+import { provenanceLigne } from './documents/provenance.js';
 import { ETAPE_TRANSFORMATION } from './codes.js';
 import { texteSolde } from './documents/solde-commande.js';
 import { DictionnaireMetre } from '@logibtp/metre/ui';
@@ -12,7 +13,7 @@ import { calculerDocument, TL, estChiffree, natureObligatoire } from '../calcul/
 import { FONCTIONS_BTP } from '../calcul/fonctions-btp.js';
 import { compteLigne, libelleCompte, relationTiers, tvaAutoliqueeParDefaut } from './comptes.js';
 import { fraisRecus, bilanTranche } from './frais-annexes.js';
-import { unitesArticle, conversionUnite } from './bibliotheque/appel.js';
+import { unitesArticle, conversionUnite, precisionPv } from './bibliotheque/appel.js';
 import { aideQuantiteTitre } from './documents/aides-lignes.js';
 import { ecartPa, SENS_ECART_PA } from './bibliotheque/ecart-pa.js';
 
@@ -373,9 +374,18 @@ export class EditeurDevisBtp extends EditeurDocument {
       cle: 'nature', titre: texte('document_btp.colonnes.nature'), classe: 'col-nature', editeur: 'select', editable: chiffree,
       champ: () => 'lig_nat_id', lire: (l) => l.lig_nat_id ?? '',
       options: () => [{ valeur: '', libelle: '—' }, ...(this.natures ?? []).filter((n) => n.actif !== false).map((n) => ({ valeur: n.id, libelle: `${n.code} – ${n.libelle}` }))],
-      valeur: (r) => (r.virtuelle || !estChiffree(r.item) ? '' : nature(r.item.lig_nat_id)?.code ?? (r.item.lig_nat_id ? `#${r.item.lig_nat_id}` : '')),
+      valeur: (r) => {
+        if (r.virtuelle || !estChiffree(r.item)) return '';
+        const code = nature(r.item.lig_nat_id)?.code ?? (r.item.lig_nat_id ? `#${r.item.lig_nat_id}` : '');
+        const p = this.provenance(r.item);
+        return p ? { html: `${echapper(code)} <span class="provenance">${iconeHtml(`document_btp_provenance_${p.toLowerCase()}`)}</span>` } : code;
+      },
       classeCellule: (r) => (manquante(r) ? 'manquant' : ''),
-      titreCellule: (r) => (manquante(r) ? texte('document_btp.editeur.nature_obligatoire') : nature(r.item?.lig_nat_id)?.libelle ?? ''),
+      titreCellule: (r) => {
+        if (manquante(r)) return texte('document_btp.editeur.nature_obligatoire');
+        const p = r.virtuelle || !r.item ? null : this.provenance(r.item);
+        return [nature(r.item?.lig_nat_id)?.libelle, p ? texte(`document_btp.provenances.${p}`) : null].filter(Boolean).join(' · ');
+      },
     }, {
       // Compte comptable : celui de la ligne, sinon le compte hérité (nature, tiers) souligné ; saisie libre proposant le plan de comptes.
       cle: 'compte', titre: texte('document_btp.colonnes.compte'), classe: 'col-compte', editeur: 'liste', editable: chiffree,
@@ -530,7 +540,7 @@ export class EditeurDevisBtp extends EditeurDocument {
     const ecart = this.ecartLigne(r.item);
     if (ecart) {
       const plus = ecart.sens === SENS_ECART_PA.PLUS_CHER;
-      return { html: `<button type="button" class="ecart-pa ${plus ? 'plus-cher' : 'moins-cher'}" data-ecart-pa="${r.item.lig_id}" tabindex="-1">${echapper(icone(plus ? 'document_btp_ecart_pa_plus' : 'document_btp_ecart_pa_moins'))}</button>${echapper(nombre)}` };
+      return { html: `<button type="button" class="ecart-pa ${plus ? 'plus-cher' : 'moins-cher'}" data-ecart-pa="${r.item.lig_id}" tabindex="-1" title="${echapper(this.titrePa(r))}">${echapper(icone(plus ? 'document_btp_ecart_pa_plus' : 'document_btp_ecart_pa_moins'))}</button>${echapper(nombre)}` };
     }
     if (this.composanteEnEcart(r.item)) return { html: `<span class="ecart-pa-ouvrage">${echapper(icone('document_btp_ecart_pa_ouvrage'))}</span>${echapper(nombre)}` };
     return nombre;
@@ -546,7 +556,46 @@ export class EditeurDevisBtp extends EditeurDocument {
         source: texte(`document_btp.editeur.ecart_pa.source_${ecart.reference.source}`),
       });
     }
-    return this.composanteEnEcart(r.item) ? texte('document_btp.editeur.ecart_pa.ouvrage') : '';
+    if (this.composanteEnEcart(r.item)) return texte('document_btp.editeur.ecart_pa.ouvrage');
+    const dernier = this.prixNegocies?.get(this.#cleDernierPrix(r.item))?.prix;
+    return dernier ? this.libelleDernierPrix(dernier) : '';
+  }
+
+  /** Provenance d'une ligne de vente (T1223d, Q10) : achat, stock, sous-traitance… ; null hors ventes ou sans objet. */
+  provenance(l) {
+    if (this.definition.type?.tyd_famille !== FAMILLE_DOCUMENT.VENTE || !l.lig_nat_id) return null;
+    return provenanceLigne((this.natures ?? []).find((n) => n.id === Number(l.lig_nat_id))?.regroupement, this.idElementLie(l), this.articlesStock ?? null);
+  }
+
+  // ---------------------------------------------------------------- dernier prix négocié (T1223d, Q11)
+
+  /** Fournisseur et article de la ligne d'achat ; null : pas une ligne d'achat liée à la bibliothèque. */
+  #cleDernierPrix(l) {
+    const tiers = this.tiersPa();
+    const element = tiers && l ? this.idElementLie(l) : null;
+    return element === null ? null : `${tiers}:${element}`;
+  }
+
+  /** { prix, delai } de la dernière commande du fournisseur pour l'article de la ligne, lu une fois ; null : rien à montrer. */
+  async dernierPrix(l) {
+    const cle = this.#cleDernierPrix(l);
+    if (!cle || !this.chargerDernierPrix) return null;
+    this.prixNegocies ??= new Map();
+    if (!this.prixNegocies.has(cle)) this.prixNegocies.set(cle, await this.chargerDernierPrix(...cle.split(':').map(Number)).catch(() => null));
+    return this.prixNegocies.get(cle);
+  }
+
+  libelleDernierPrix(p) {
+    return texte('document_btp.editeur.dernier_prix.libelle', { prix: formatNombre(p.prix, precisionPv(p.prix)), unite: p.unite ?? '', numero: p.numero ?? `#${p.ent_id}`, date: formatDate(p.date) });
+  }
+
+  /** « Reprendre » : le dernier prix devient celui de la ligne (prix net : sans remise ni coefficient). */
+  reprendreDernierPrix(ligId, p) {
+    this.magasin.modifier((b) => {
+      Object.assign(b.lignes.find((x) => x.lig_id === ligId), {
+        lig_pa: p.prix, lig_coef_fg: 1, lig_coef_benef: 1, lig_coef_remise: 1, lig_pv_fixe: false, lig_precision_pv: precisionPv(p.prix),
+      });
+    }, texte('document_btp.editeur.dernier_prix.reprendre'));
   }
 
   /** Ouvrage (ligne composée) dont une composante liée à la bibliothèque est en écart. */

@@ -27,7 +27,7 @@ export class PageGraphe extends PageBase {
     const libelle = resume?.raison_sociale ?? resume?.nom_complet ?? `${depart.type} ${depart.id}`;
     const parDefaut = q.type && q.id ? null : titreMenu('/annuaire/graphe');
     this.titre = parDefaut ?? texte('pages_btp.graphe.titre', { libelle });
-    this.conteneur.innerHTML = `<div class="page-graphe"><h1 class="page-titre">${iconeHtml('pages_btp_graphe')} ${parDefaut ? echapper(parDefaut) : texteHtml('pages_btp.graphe.relations', { libelle })}</h1><div class="page-graphe-corps graphe-hote"></div></div>`;
+    this.conteneur.innerHTML = `<div class="page-graphe"><div class="entete-page"><h1 class="page-titre">${iconeHtml('pages_btp_graphe')} ${parDefaut ? echapper(parDefaut) : texteHtml('pages_btp.graphe.relations', { libelle })}</h1></div><div class="page-graphe-corps graphe-hote"></div></div>`;
     const reglages = {
       ...(q.profondeur ? { profondeur: Number(q.profondeur) } : {}), ...(q.contacts ? { contacts: q.contacts === '1' } : {}),
       ...(q.liens ? { liens: q.liens === '1' } : {}), ...(q.max ? { max_contacts: Number(q.max) } : {}),

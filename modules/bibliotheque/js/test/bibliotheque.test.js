@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reglePremierTarif, paReference, planMiseAJourPa, calculerElement, convertir, codeAppel, analyserCodeAppel, coefficientsEffectifs } from '../src/calcul.js';
-import { FournisseurBibliothequeMemoire } from '../src/fournisseurs.js';
+import { FournisseurBibliothequeMemoire, referenceElement } from '../src/fournisseurs.js';
 import { suivreTarifs, signalerTarifs, actionsLigneTarif, tarifDepuisSaisie } from '../ui/onglets.js';
 import { entreeDepuisLigne } from '../src/fournisseurs.js';
 import { S } from '@logibtp/socle';
@@ -228,6 +228,22 @@ describe('pagination de la recherche', () => {
     const r = await new FournisseurBibliothequeMemoire({ bibliotheques, elements: elements(60) }).rechercher({ decalage: 50 });
     expect(r.elements.map((e) => e.code)).toEqual(Array.from({ length: 10 }, (_, i) => `E${String(i + 50).padStart(3, '0')}`));
     expect(r.tronque).toBe(false);
+  });
+});
+
+describe('recherche « BIB:CODE » (réplique de ServiceBibliotheque.RechercherPage)', () => {
+  it('mot découpé seulement avec ses deux parties', () => {
+    expect(referenceElement('GEN:PARP20')).toEqual({ bib: 'GEN', code: 'PARP20' });
+    for (const mot of ['PARP20', 'GEN:', ':PARP20', ':']) expect(referenceElement(mot)).toBeNull();
+  });
+
+  it('code qui commence ainsi, dans la seule bibliothèque nommée', async () => {
+    const bibliotheques = [{ id: 1, code: 'GEN', libelle: 'G', defaut: true, ordre: 0 }, { id: 2, code: 'FAB', libelle: 'F', ordre: 1 }];
+    const e = (id, bib_id, code) => ({ id, bib_id, code, type: 'ARTICLE', libelle: 'Parpaing', unite_stock: 'u' });
+    const f = new FournisseurBibliothequeMemoire({ bibliotheques, elements: [e(1, 1, 'PARP20'), e(2, 2, 'PARP20'), e(3, 1, 'XPARP')] });
+    expect((await f.rechercher({ recherche: 'gen:parp' })).map((x) => x.id)).toEqual([1]);
+    expect((await f.rechercher({ recherche: 'FAB:PARP20' })).map((x) => x.id)).toEqual([2]);
+    expect(await f.rechercher({ recherche: 'ZZZ:PARP20' })).toEqual([]);
   });
 });
 

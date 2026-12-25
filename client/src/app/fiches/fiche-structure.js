@@ -1,5 +1,5 @@
 import { texte, texteHtml, pluriel, icone, iconeHtml, textesParCode, pairesParCode } from '@logibtp/socle/dictionnaire';
-import { urlDocument, urlFiche, TYPE_FICHE, TYPE_POSTE_MARCHE, TYPE_DOCUMENT, MODULE_FACULTATIF } from '../codes.js';
+import { urlDocument, urlFiche, TYPE_FICHE, TYPE_POSTE_MARCHE, TYPE_DOCUMENT, MODULE_FACULTATIF, STATUT_MARCHE } from '../codes.js';
 import { MODES } from '@logibtp/fiche';
 import { echapper, formatDate, formatNombre, formatLibre, lireNombre, creerCombo, lirePreferences, ecrirePreferences, confirmer, actionDe, formatJour } from '@logibtp/socle/ui';
 import { rendrePieces, enDefaut } from '../sous-traitance/pieces.js';
@@ -578,7 +578,11 @@ export class FicheMarche extends FicheStructure {
     // Marché de sous-traitance (T1223d, S9-3) : une seule pièce à créer, la situation reçue du sous-traitant.
     const st = this.valeur('sens') === 'ST';
 
+    const solde = marcheASolder({ sens: this.valeur('sens'), statut: this.valeur('statut'), reception: this.valeur('date_reception'), montant: g.montant_ht, facture: g.facture_ht })
+      && !this.estEnSaisie() && this.definition.droits.modifier;
     corps.innerHTML = `<div class="gestion-marche">
+      ${solde ? `<p class="information ligne" data-solde>${texteHtml('fiches_btp.structure.gestion.a_solder', { date: formatJour(this.valeur('date_reception')) })}
+        <button type="button" data-solder>${texteHtml('fiches_btp.structure.gestion.solder')}</button></p>` : ''}
       ${groupe('recapitulatif', texteHtml('fiches_btp.structure.gestion.recapitulatif'), st ? [] : [...B(TYPE_DOCUMENT.V_COMMANDE), ...B(TYPE_DOCUMENT.V_RECEPTION), ...(this.moduleActif(MODULE_FACULTATIF.EXECUTION) ? B(TYPE_DOCUMENT.E_OE) : [])], `
       <table class="tableau-gestion"><thead><tr><th>${texteHtml('fiches_btp.structure.colonnes.commande')}</th><th>${texteHtml('fiches_btp.structure.colonnes.numero')}</th><th>${texteHtml('fiches_btp.structure.colonnes.objet')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.ht_net')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.ttc_net')}</th>
         <th class="nombre">${texteHtml('fiches_btp.structure.colonnes.travaux_ht')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.situe')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.avancement')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.facture_ht')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.reste_a_facturer')}</th></tr></thead>
@@ -638,6 +642,7 @@ export class FicheMarche extends FicheStructure {
     this.rendreAcomptes(corps.querySelector('[data-acomptes]'), corps);
     this.rendrePostes(corps.querySelector('[data-postes]'));
     const recharger = () => this.rendreGestion(corps);
+    corps.querySelector('[data-solder]')?.addEventListener('click', () => this.solder().catch((x) => this.message(x.message, 'erreur')));
     if (this.moduleActif(MODULE_FACULTATIF.PLANNING)) this.rendreAvancementReel(corps, pct(total('situe_ht'), total('travaux_ht')));
     const action = (fn) => async (e) => {
       try { await fn(Number(e.currentTarget.dataset.facturer ?? e.currentTarget.dataset.reviser ?? e.currentTarget.dataset.annuler), e); await recharger(); } catch (x) { this.message(x.message, 'erreur'); }
@@ -793,6 +798,14 @@ export class FicheMarche extends FicheStructure {
     rendre();
   }
 
+  /** « Solder le marché » (T1223d, Q13) : statut Soldé, après accord ; la retenue de garantie se libère toujours ensuite. */
+  async solder() {
+    if (!await confirmer(texte('fiches_btp.structure.gestion.solder_confirmer', { marche: `${this.valeur('code')} – ${this.valeur('libelle') ?? ''}` }), { ok: texte('fiches_btp.structure.gestion.solder') })) return;
+    if (!await this.modifier()) return;
+    this.definirValeur('statut', STATUT_MARCHE.SOLDE);
+    await this.enregistrer();
+  }
+
   /** Création de documents du marché possible : fiche enregistrée, hors saisie, au moins une commande validée. */
   creationPossible() {
     const commandes = (this.refs.marche_documents ?? []).some((c) => c.mar_id === Number(this.id));
@@ -828,6 +841,11 @@ export class FicheMarche extends FicheStructure {
       + (base.length ? `<div class="fiche-info"><span>${texteHtml('fiches_btp.structure.commande')}</span> <b>${base.map(ligne).join(' · ')}</b></div>` : '')
       + (avenants.length ? `<div class="fiche-info"><span>${texteHtml('fiches_btp.structure.avenants')}</span> <b>${avenants.map((x) => `${texteHtml('fiches_btp.structure.numero_rang', { rang: x.rang })} : ${ligne(x)}`).join(' · ')}</b></div>` : '');
   }
+}
+
+/** Marché de vente en cours, réceptionné et entièrement facturé : il peut être soldé (Q13). */
+export function marcheASolder({ sens, statut, reception, montant, facture }) {
+  return (sens ?? 'V') === 'V' && statut === STATUT_MARCHE.EN_COURS && Boolean(reception) && Dz(montant).gt(0) && Dz(facture).gte(Dz(montant));
 }
 
 /** Montant agréé par le maître d'ouvrage (DC4) et reste agréé après les factures du sous-traitant ; vide : signalé. */

@@ -34,6 +34,14 @@ export function positionBulle(cible, bulle, vue) {
   return { left: Math.round(left), top: Math.round(auDessus ? Math.max(MARGE, dessus) : dessous), cote: auDessus ? 'dessus' : 'dessous' };
 }
 
+/**
+ * Vrai si `title` est le seul nom d'un élément (champ sans étiquette, bouton à icône sans texte) : le retirer pendant la
+ * bulle le rendrait anonyme pour un lecteur d'écran (WCAG 4.1.2).
+ */
+export function nommeParTitre(el) {
+  return !el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby') && !(el.labels?.length > 0) && !(el.textContent ?? '').trim();
+}
+
 let actif = false;
 
 /** Branche les infobulles sur tout le document (une seule fois). */
@@ -56,6 +64,7 @@ export function activerInfobulles(racine = globalThis.document) {
       if (!cible.hasAttribute('title')) cible.setAttribute('title', cible.dataset.bulle);
       delete cible.dataset.bulle;
     }
+    if (cible.dataset.bulleNom !== undefined) { cible.removeAttribute('aria-label'); delete cible.dataset.bulleNom; }
     if (cible.getAttribute('aria-describedby') === bulle.id) cible.removeAttribute('aria-describedby');
     cible = null;
   };
@@ -89,6 +98,7 @@ export function activerInfobulles(racine = globalThis.document) {
     if (!t?.trim()) return;
     cible = el;
     el.dataset.bulle = t;
+    if (nommeParTitre(el)) { el.setAttribute('aria-label', t); el.dataset.bulleNom = ''; }
     el.removeAttribute('title');
     clearTimeout(attente);
     attente = setTimeout(() => afficher(el), immediat || Date.now() - derniere < ENCHAINEMENT ? 0 : DELAI);

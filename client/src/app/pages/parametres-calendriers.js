@@ -39,7 +39,7 @@ export class PageParametresCalendriers extends PageBase {
   async ouvrir() {
     const app = this.app;
     this.titre = texte('calendrier_btp.routes.calendriers');
-    this.conteneur.innerHTML = `<div class="page-parametres"><h1 class="page-titre">${iconeHtml('calendrier_btp_calendrier')} ${texteHtml('calendrier_btp.routes.calendriers')}</h1>
+    this.conteneur.innerHTML = `<div class="page-parametres"><div class="entete-page"><h1 class="page-titre">${iconeHtml('calendrier_btp_calendrier')} ${texteHtml('calendrier_btp.routes.calendriers')}</h1></div>
       <section class="carte" data-liste></section><section class="carte" data-edition hidden></section>
       <section class="carte" data-feries></section><section class="carte" data-services></section></div>`;
     this.admin = app.estAdmin();

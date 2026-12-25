@@ -1,7 +1,7 @@
 import { texte, texteHtml, textesParCode, pairesParCode, pluriel, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { urlFiche, TYPE_FICHE, urlDocument } from '../codes.js';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, creerCombo, confirmer, alerter, formatNombre, formatDateHeure, formatJour } from '@logibtp/socle/ui';
+import { echapper, creerCombo, confirmer, alerter, formatNombre, formatDateHeure, formatJour, nomCompte } from '@logibtp/socle/ui';
 import { CATEGORIES_EN16931, proposerEn16931, normaliserCompte, normaliserCompteTiers, MESSAGES_COMPTES, compteVentilation, ORIGINES_VENTILATION } from '@logibtp/comptabilite';
 import { api } from '../api.js';
 
@@ -756,7 +756,7 @@ export class PageExportComptable extends PageBase {
       const ecrire = peutModifier(this.app);
       zone.innerHTML = lots.length ? `<table class="tableau-compact"><thead><tr><th>${texteHtml('comptabilite_btp.export.lot')}</th><th>${texteHtml('comptabilite_btp.export.le')}</th><th>${texteHtml('comptabilite_btp.export.par')}</th><th>${texteHtml('comptabilite_btp.export.periode')}</th><th>${texteHtml('comptabilite_btp.export.types')}</th><th>${texteHtml('comptabilite_btp.export.modele_col')}</th>
         <th class="nombre">${texteHtml('comptabilite_btp.export.pieces_col')}</th><th class="nombre">${texteHtml('comptabilite_btp.export.lignes')}</th><th class="nombre">${texteHtml('commun.total')}</th><th>${texteHtml('comptabilite_btp.export.fichier')}</th><th class="cellule-boutons"></th></tr></thead><tbody>
-        ${lots.map((l) => `<tr data-id="${l.id}"${l.annule_le ? ' class="discret"' : ''}><td>${l.id}</td><td>${echapper(formatDateHeure(l.le))}</td><td>${echapper(l.par)}</td>
+        ${lots.map((l) => `<tr data-id="${l.id}"${l.annule_le ? ' class="discret"' : ''}><td>${l.id}</td><td>${echapper(formatDateHeure(l.le))}</td><td>${echapper(nomCompte(l.par))}</td>
           <td>${formatJour(l.du) || '…'} – ${formatJour(l.au) || '…'}</td><td>${echapper(l.types.join(', '))}</td><td>${echapper(l.modele)}</td>
           <td class="nombre">${l.nb_pieces}</td><td class="nombre">${l.nb_lignes}</td><td class="nombre">${montant(l.total)}</td>
           <td><a href="/api/comptabilite/export/${l.id}/fichier" download>${iconeHtml('comptabilite_btp_telecharger')} ${echapper(l.nom_fichier)}</a></td>

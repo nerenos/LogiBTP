@@ -108,7 +108,7 @@ export class PanneauxDocument {
       <div class="entete-titre">
         <strong>${echapper(def.type.tyd_libelle)}</strong>
         <span class="numero">${echapper(d.ent_numero ?? texte('document.panneaux.non_numerote'))}${d.ent_indice ? ` · ${texteHtml('document.panneaux.indice', { indice: d.ent_indice })}` : ''}</span>
-        <span class="statut">${echapper(statut?.std_libelle ?? '')} · v${d.ent_version ?? 1}</span>
+        <span class="statut"><span class="statut-piece" data-teinte="${echapper(statut?.teinte ?? 'neutre')}">${echapper(statut?.std_libelle ?? '')}</span> · v${d.ent_version ?? 1}</span>
       </div>
       <div class="formulaire">
         <label class="large">${texteHtml('document.panneaux.objet')} <input data-champ="ent_objet" value="${echapper(d.ent_objet ?? '')}"></label>

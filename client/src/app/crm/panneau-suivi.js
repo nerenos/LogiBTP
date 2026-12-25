@@ -1,6 +1,6 @@
 import { texte, texteHtml, pluriel, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { NATURE_NOTE, ETAT_NOTE } from '@logibtp/crm';
-import { echapper, formatDateHeure } from '@logibtp/socle/ui';
+import { echapper, formatDateHeure, nomCompte } from '@logibtp/socle/ui';
 import { api } from '../api.js';
 import { contexteCrm, nouvelleSaisie, iconeNature, pastilleEtat, echeanceNote, estCourriel, noteDepuisCourriel, estClose } from './crm.js';
 
@@ -78,7 +78,7 @@ export class PanneauSuivi {
         ${pastilleEtat(n)}
         <span class="crm-note-qui">${echapper(n.responsable ?? (n.a_prendre ? texte('crm_btp.suivi.a_prendre', { service: n.service ?? '' }) : n.service ?? ''))}</span>
         <span class="crm-note-echeance ${e.classe}">${e.html}</span>
-        <span class="aide">${echapper(n.cree_par)} · ${echapper(formatDateHeure(n.cree_le))}${n.nb_reponses ? ` · ${iconeHtml('crm_btp_note')} ${n.nb_reponses}` : ''}</span></li>`;
+        <span class="aide">${echapper(nomCompte(n.cree_par))} · ${echapper(formatDateHeure(n.cree_le))}${n.nb_reponses ? ` · ${iconeHtml('crm_btp_note')} ${n.nb_reponses}` : ''}</span></li>`;
     }).join('')}</ul>${page.total > page.notes.length ? `<p class="aide">${texteHtml('crm_btp.suivi.tronquee', { nombre: page.notes.length, total: page.total })}</p>` : ''}`;
   }
 

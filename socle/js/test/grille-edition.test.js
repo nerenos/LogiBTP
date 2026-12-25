@@ -203,6 +203,38 @@ describe('grille : saisie en cellule (T1223c, lot 1)', () => {
     expect(modifier).not.toHaveBeenCalled();
   });
 
+  it('Ctrl+Entrée et Alt+Entrée pendant la saisie : cellule validée, puis ligne insérée', () => {
+    for (const modificateur of [{ ctrlKey: true }, { altKey: true }]) {
+      const { grille, lignes } = monter();
+      const [avant, id] = [lignes.length, lignes[0].id];
+      grille.selectionner(id);
+      grille.editer(0);
+      champ(grille).value = 'Saisi';
+      touche(champ(grille), 'Enter', modificateur);
+      expect(lignes.find((l) => l.id === id).libelle).toBe('Saisi');
+      expect(lignes).toHaveLength(avant + 1);
+      expect(grille.edition.id).not.toBe(id);
+    }
+  });
+
+  it('focus différé d’un clic : ne ferme pas une saisie ouverte entre-temps', () => {
+    vi.useFakeTimers();
+    try {
+      const { grille, modifier } = monter();
+      const tr = grille.tbody.children[0];
+      const cible = { closest: (s) => (s === 'tr[data-id]' ? tr : s === 'td[data-col]' ? { dataset: { col: '0' } } : null) };
+      const clic = Object.assign(new Event('mousedown'), { button: 0, detail: 1 });
+      Object.defineProperty(clic, 'target', { value: cible });
+      grille.colonne = 1;
+      grille.tbody.dispatchEvent(clic);
+      grille.editer(0);
+      champ(grille).value = 'Tran';
+      vi.runAllTimers();
+      expect(champ(grille).value).toBe('Tran');
+      expect(modifier).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
+
   it('Tab, Échap, Ctrl+Entrée enchaînés sans exception', () => {
     const { grille, lignes, conteneur } = monter();
     grille.editer(0);

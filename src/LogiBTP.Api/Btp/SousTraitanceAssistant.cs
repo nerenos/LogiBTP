@@ -29,13 +29,13 @@ public static class SousTraitanceAssistant
             SELECT l.lig_id, a.chemin || l.lig_ordre FROM document_ligne l JOIN arbre a ON l.lig_parent_id = a.lig_id)
         SELECT l.lig_ent_id AS ent_id, l.lig_id, (row_number() OVER (PARTITION BY l.lig_ent_id ORDER BY a.chemin))::int AS lig_ordre, nullif(l.lig_code, '') AS code,
                trim(regexp_replace(regexp_replace(coalesce(l.lig_libelle_html, ''), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g')) AS libelle,
-               coalesce(l.lig_qte_vendue, l.lig_qte, 0) AS qte, coalesce(l.lig_montant_ht, 0) AS montant
+               coalesce(l.lig_qte_vendue, l.lig_qte, 0) AS qte, l.lig_unt_code AS unite, coalesce(l.lig_montant_ht, 0) AS montant
         FROM document_ligne l JOIN arbre a ON a.lig_id = l.lig_id LEFT JOIN document_ligne p ON p.lig_id = l.lig_parent_id
         WHERE l.lig_tyl_id IN (2, 3) AND coalesce(p.lig_tyl_id, 0) <> 2
         """;
 
-    private sealed record LigneOffre(long EntId, long LigId, int LigOrdre, string? Code, string Libelle, decimal Qte, decimal Montant);
-    private sealed record DocumentOffre(long Id, string? Numero, string? Tiers, decimal TotalHt, string Statut, bool Valide, string TypeCode, bool Terminal);
+    private sealed record LigneOffre(long EntId, long LigId, int LigOrdre, string? Code, string Libelle, decimal Qte, string? Unite, decimal Montant);
+    private sealed record DocumentOffre(long Id, string? Numero, string? Tiers, decimal TotalHt, string Statut, bool Valide, string TypeCode, bool Terminal, int? Delai);
 
     /// <summary>Comparatif des offres du lot : une rangée par ligne rapprochée, une offre par document (quantité, PU, montant), totaux.</summary>
     public static async Task<object> ComparatifAsync(LogiBtpContext db, long id, CancellationToken ct)
@@ -44,7 +44,7 @@ public static class SousTraitanceAssistant
             ?? throw ExceptionMetier.Invalide("CONSULTATION_VIDE", "Pas encore de lot de consultation pour ce document");
         var docs = await db.Database.SqlQueryRaw<DocumentOffre>($"""
             SELECT d.ent_id AS id, d.ent_numero AS numero, p.per_raison_sociale AS tiers, coalesce(d.ent_total_ht, 0) AS total_ht, s.std_libelle AS statut, d.ent_verrouille AS valide,
-                   t.tyd_code AS type_code, s.std_terminal AS terminal
+                   t.tyd_code AS type_code, s.std_terminal AS terminal, p.per_fou_delai_livraison AS delai
             FROM document d JOIN statut_document s ON s.std_id = d.ent_std_id JOIN type_document t ON t.tyd_id = d.ent_tyd_id
             LEFT JOIN personne p ON p.per_id = d.ent_tiers_id
             WHERE d.ent_consultation = @c AND d.ent_is_reference AND s.std_code NOT IN ({SqlBtp.HorsVigueur})
@@ -62,10 +62,33 @@ public static class SousTraitanceAssistant
             {
                 var q = x.Sum(l => l.Qte);
                 var m = x.Sum(l => l.Montant);
-                return new { qte = q, pu = q == 0 ? (decimal?)null : Math.Round(m / q, 4, MidpointRounding.AwayFromZero), montant = m };
+                // Unités différentes regroupées sous un même code : pas d'unité affichée plutôt qu'une fausse.
+                var unites = x.Select(l => l.Unite).Distinct().ToList();
+                return new { qte = q, unite = unites.Count == 1 ? unites[0] : null, pu = q == 0 ? (decimal?)null : Math.Round(m / q, 4, MidpointRounding.AwayFromZero), montant = m };
             }),
         }).OrderBy(r => r.ordre).ToList();
         return new { code, documents = docs, lignes = rangees };
+    }
+
+    private sealed record DernierPrix(long EntId, string? Numero, DateOnly Date, string? Unite, decimal Prix);
+
+    /// <summary>
+    /// Dernier prix négocié d'un article avec un fournisseur (T1223d, Q11) : prix unitaire net de sa dernière commande
+    /// valable, et délai de livraison en jours (du fournisseur, sinon de l'article). Information : le prix proposé ne change pas.
+    /// </summary>
+    public static async Task<object> DernierPrixAsync(LogiBtpContext db, long tiers, int element, CancellationToken ct)
+    {
+        var prix = (await db.Database.SqlQuery<DernierPrix>($"""
+            SELECT d.ent_id, d.ent_numero AS numero, d.ent_date AS date, l.lig_unt_code AS unite, round(l.lig_montant_ht / l.lig_qte_vendue, 4) AS prix
+            FROM document d JOIN type_document t ON t.tyd_id = d.ent_tyd_id JOIN document_ligne l ON l.lig_ent_id = d.ent_id
+            WHERE t.tyd_code = {TypesDocument.ACommande} AND d.ent_tiers_id = {tiers} AND l.lig_art_id = {element}
+              AND l.lig_montant_ht IS NOT NULL AND l.lig_qte_vendue <> 0 AND f_document_valable(d.ent_id, FALSE)
+            ORDER BY d.ent_date DESC, d.ent_id DESC, l.lig_id LIMIT 1
+            """).ToListAsync(ct)).FirstOrDefault();
+        var delai = (await db.Database.SqlQuery<int?>($"""
+            SELECT coalesce((SELECT per_fou_delai_livraison FROM personne WHERE per_id = {tiers}), (SELECT ele_delai_livraison FROM element WHERE ele_id = {element})) AS "Value"
+            """).ToListAsync(ct)).FirstOrDefault();
+        return new { prix, delai };
     }
 
     /// <summary>
@@ -151,6 +174,7 @@ public static class SousTraitanceAssistant
     public static RouteGroupBuilder MapSousTraitanceAssistant(this RouteGroupBuilder api)
     {
         api.MapGet("/structure/documents/{id:long}/consultation/comparatif", (long id, LogiBtpContext db, CancellationToken ct) => ComparatifAsync(db, id, ct));
+        api.MapGet("/structure/achats/dernier-prix", (long tiers, int element, LogiBtpContext db, CancellationToken ct) => DernierPrixAsync(db, tiers, element, ct));
         var st = api.MapGroup("").ExigeModule(ModulesFacultatifs.SousTraitance, "Sous-traitance");
         st.MapPost("/structure/documents/{id:long}/sous-traiter", (long id, DemandeSousTraiter d, HttpContext http, LogiBtpContext db,
             TransformationService<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp> transformations, DocumentService<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp> documents,

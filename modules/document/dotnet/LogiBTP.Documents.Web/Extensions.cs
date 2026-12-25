@@ -122,7 +122,7 @@ public static class Extensions
             await v.Controler(id, u, ct);
             return await s.Enregistrer(id, d, u, ct);
         });
-        // Verrou de modification (sans expiration) : état, prise, libération, déverrouillage manuel.
+        // Verrou de modification : état, prise, libération, déverrouillage manuel.
         api.MapGet("/documents/{id:long}/verrou", (long id, Guid? jeton, HttpContext http, VerrouDocumentService<TDoc, TLigne, TComplet> v, CancellationToken ct) =>
             v.Etat(id, jeton, Utilisateur.Depuis(http), ct));
         api.MapPost("/documents/{id:long}/verrou", (long id, DemandeVerrouDocument d, HttpContext http, VerrouDocumentService<TDoc, TLigne, TComplet> v, CancellationToken ct) =>
@@ -137,9 +137,10 @@ public static class Extensions
             await v.Forcer(id, Utilisateur.Depuis(http), ct);
             return Results.NoContent();
         });
-        api.MapDelete("/documents/{id:long}", async (long id, HttpContext http, DocumentService<TDoc, TLigne, TComplet> s, CancellationToken ct) =>
+        // vide=true : pièce créée puis quittée sans rien enregistrer, retirée par son auteur (409 si elle a servi).
+        api.MapDelete("/documents/{id:long}", async (long id, bool? vide, HttpContext http, DocumentService<TDoc, TLigne, TComplet> s, CancellationToken ct) =>
         {
-            await s.Supprimer(id, Utilisateur.Depuis(http), ct);
+            await s.Supprimer(id, Utilisateur.Depuis(http), ct, vide ?? false);
             return Results.NoContent();
         });
         // Cycle de vie : envoi d'un document approuvé, validation du tiers, rejet (motif).

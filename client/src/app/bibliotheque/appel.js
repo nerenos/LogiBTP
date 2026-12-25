@@ -535,8 +535,22 @@ export class AppelBibliotheque {
       let actif = 0;
       const fermer = (e) => { fond.remove(); resoudre(e ?? null); };
       const surligner = () => zone.querySelectorAll('tr[data-i]').forEach((tr) => tr.classList.toggle('actif', Number(tr.dataset.i) === actif));
-      const chercher = async () => {
-        resultats = await this.fournisseur.rechercher({ recherche: entree.value, type: fond.querySelector('[data-type]').value || null });
+      // Seule la dernière recherche demandée compte : une réponse plus lente ne remplace pas la suivante.
+      let demande = 0;
+      let enCours = null;
+      let minuterie = null;
+      const chercher = () => {
+        clearTimeout(minuterie);
+        minuterie = null;
+        enCours = lire();
+        return enCours;
+      };
+      const lire = async () => {
+        demande += 1;
+        const numero = demande;
+        const lus = await this.fournisseur.rechercher({ recherche: entree.value, type: fond.querySelector('[data-type]').value || null });
+        if (numero !== demande) { await enCours; return; }
+        resultats = lus;
         // Même code dans plusieurs bibliothèques : tant que le texte cherché est ce code, seuls ses éléments sont listés.
         const cle = cherche.trim().toLocaleLowerCase('fr');
         if (memeCode && entree.value.trim().toLocaleLowerCase('fr') === cle) resultats = resultats.filter((e) => String(e.code ?? '').toLocaleLowerCase('fr') === cle);
@@ -547,7 +561,6 @@ export class AppelBibliotheque {
           : `<p class="aide">${texteHtml('bibliotheque_btp.appel.aucun')}</p>`;
         surligner();
       };
-      let minuterie;
       entree.addEventListener('input', () => { clearTimeout(minuterie); minuterie = setTimeout(chercher, 250); });
       fond.querySelector('[data-type]').addEventListener('change', chercher);
       fond.querySelector('[data-fermer]').addEventListener('click', () => fermer());
@@ -565,7 +578,11 @@ export class AppelBibliotheque {
           actif = Math.min(Math.max(actif + (e.key === 'ArrowDown' ? 1 : -1), 0), Math.max(resultats.length - 1, 0));
           surligner();
           zone.querySelector('tr.actif')?.scrollIntoView({ block: 'nearest' });
-        } else if (e.key === 'Enter' && !e.isComposing && resultats[actif]) { e.preventDefault(); fermer(resultats[actif]); }
+        } else if (e.key === 'Enter' && !e.isComposing && !e.target.closest('button')) {
+          e.preventDefault();
+          // Entrée tapée avant la fin de la recherche : elle attend les résultats du texte affiché.
+          Promise.resolve(minuterie ? chercher() : enCours).catch(() => {}).then(() => { if (fond.isConnected && resultats[actif]) fermer(resultats[actif]); });
+        }
       });
       entree.focus();
       chercher();

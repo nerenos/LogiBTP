@@ -44,6 +44,16 @@ public static class EquipementsSavBtp
                 WHERE o.ose_eqi_id = @q AND NOT EXISTS (SELECT 1 FROM intervention_sav i WHERE i.isv_ent_id = d.ent_id AND i.isv_eqi_id = @q)
                 ORDER BY le DESC, id DESC
                 """, new NpgsqlParameter("q", id)).ToListAsync(ct));
+        // Onglet « SAV » de la fiche client (T1223d, Q8) : comptes rendus et demandes sans compte rendu, les 200 derniers.
+        g.MapGet("/tiers/{id:long}/interventions", async (long id, LogiBtpContext db, CancellationToken ct) =>
+            await db.Database.SqlQuery<InterventionEquipement>($"""
+                SELECT coalesce(i.isv_id, 0) AS id, d.ent_id, d.ent_numero AS numero, d.ent_objet AS objet, coalesce(i.isv_le, d.ent_date) AS le,
+                       i.isv_constat AS constat, i.isv_travaux AS travaux, i.isv_terminee AS terminee, i.isv_absent AS absent
+                FROM document d JOIN type_document t ON t.tyd_id = d.ent_tyd_id LEFT JOIN chantier c ON c.cha_id = d.ent_chantier_id
+                LEFT JOIN intervention_sav i ON i.isv_ent_id = d.ent_id
+                WHERE t.tyd_code = {TypesDocument.ESav} AND coalesce(d.ent_tiers_id, c.cha_tiers_id) = {id}
+                ORDER BY le DESC, d.ent_id DESC, id DESC LIMIT 200
+                """).ToListAsync(ct));
         return g;
     }
 

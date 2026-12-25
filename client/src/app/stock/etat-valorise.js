@@ -12,6 +12,8 @@ import { isoDepuisLocal, dateHeureLocale } from './etat.js';
 // à part (prix saisi à l'inventaire, S30) et écart avec la valeur de la méthode ; totaux par lieu ; export CSV.
 
 const SOURCES = textesParCode('stock_btp.sources', ['PMP', 'DERNIER_PA', 'REPLI']);
+/** Somme arrondie des valeurs connues ; null si aucune ne l'est (case vide, pas 0). */
+export const sommeOuVide = (valeurs) => { const v = valeurs.filter((x) => x !== null && x !== undefined); return v.length ? arrondi2(v.reduce((s, x) => s + Number(x), 0)) : null; };
 const nombre = (v) => (v === null || v === undefined ? 0 : Number(v));
 const arrondi2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -67,12 +69,15 @@ export class PageEtatValorise extends PageBase {
     const e = this.etat;
     if (!e) return;
     const codes = new Map(e.lieux.map((l) => [l.lieu, l.code]));
-    this.conteneur.querySelector('[data-aide]').textContent = texte('stock_btp.valorise.aide', { date: dateHeureLocale(e.date), methode: METHODES_VALORISATION[e.methode] ?? e.methode });
+    this.conteneur.querySelector('[data-aide]').textContent = texte(this.lieu ? 'stock_btp.valorise.aide_lieu' : 'stock_btp.valorise.aide', { lieu: codes.get(this.lieu) ?? '', date: dateHeureLocale(e.date), methode: METHODES_VALORISATION[e.methode] ?? e.methode });
     const lignes = this.#lignes();
-    const total = arrondi2(lignes.reduce((s, l) => s + nombre(l.valeur), 0));
-    const totalInv = arrondi2(lignes.reduce((s, l) => s + nombre(l.valeur_inventaire), 0));
+    const total = sommeOuVide(lignes.map((l) => l.valeur));
+    const totalInv = sommeOuVide(lignes.map((l) => l.valeur_inventaire));
+    // Total du serveur à 0 sans aucun prix d'inventaire : lieu jamais chiffré, case vide.
+    const chiffre = e.lignes.some((l) => l.valeur_inventaire !== null && l.valeur_inventaire !== undefined);
+    const inventaireDuLieu = (l) => (chiffre && Number(l.valeur_inventaire) ? l.valeur_inventaire : null);
     const totaux = e.lieux.length > 1 ? `<table class="tableau-compact largeur-contenu"><thead><tr><th>${texteHtml('stock_btp.valorise.lieu')}</th><th>${texteHtml('stock_btp.colonnes.valeur')}</th><th>${texteHtml('stock_btp.valorise.valeur_inventaire')}</th></tr></thead><tbody>
-      ${e.lieux.map((l) => `<tr><td>${iconeHtml(l.depot ? 'stock_btp_stock' : 'stock_btp_chantier')} ${echapper(l.code)} ${echapper(l.libelle ?? '')}</td><td class="nombre">${formatNombre(l.valeur, 2)}</td><td class="nombre">${formatNombre(l.valeur_inventaire, 2)}</td></tr>`).join('')}
+      ${e.lieux.map((l) => `<tr><td>${iconeHtml(l.depot ? 'stock_btp_stock' : 'stock_btp_chantier')} ${echapper(l.code)} ${echapper(l.libelle ?? '')}</td><td class="nombre">${formatNombre(l.valeur, 2)}</td><td class="nombre">${formatNombre(inventaireDuLieu(l), 2)}</td></tr>`).join('')}
       </tbody></table>` : '';
     this.conteneur.querySelector('[data-corps]').innerHTML = totaux + (lignes.length ? `<table class="tableau-compact"><thead><tr><th>${texteHtml('stock_btp.colonnes.article')}</th><th>${texteHtml('commun.libelle')}</th><th>${texteHtml('stock_btp.valorise.lieux')}</th>
       <th>${texteHtml('stock_btp.colonnes.quantite')}</th><th>${texteHtml('stock_btp.colonnes.unite_court')}</th><th>${texteHtml('stock_btp.colonnes.valeur_unitaire')}</th><th>${texteHtml('stock_btp.colonnes.source')}</th><th>${texteHtml('stock_btp.colonnes.valeur')}</th>

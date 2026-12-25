@@ -28,7 +28,7 @@ export class PageParametresEditions extends PageBase {
 
   async ouvrir() {
     this.titre = texte('edition_btp.routes.parametres');
-    this.conteneur.innerHTML = `<div class="page-parametres"><h1 class="page-titre">${iconeHtml('edition_btp_imprimer')} ${texteHtml('edition_btp.parametres.titre')}</h1>
+    this.conteneur.innerHTML = `<div class="page-parametres"><div class="entete-page"><h1 class="page-titre">${iconeHtml('edition_btp_imprimer')} ${texteHtml('edition_btp.parametres.titre')}</h1></div>
       <h2>${texteHtml('edition_btp.parametres.mentions')}</h2><div class="mentions"></div>
       <h2>${texteHtml('edition_btp.parametres.defauts')}</h2><div class="defauts"></div>
       <h2>${texteHtml('edition_btp.parametres.modeles')}</h2><div class="import"></div><div class="modeles"></div>

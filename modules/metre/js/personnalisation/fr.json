@@ -157,6 +157,7 @@
       "sans_metre": "Cette ligne n'a pas de métré.",
       "creer": "Créer le métré",
       "sans_quantite": "Pas de quantité (« Renvoyer » absent)",
+      "ferme_en_erreur": "Métré en erreur : la quantité de la ligne n'est pas recalculée. Rouvrez-le avec F4 pour le corriger",
       "titre_document": "{{ligne}} · variables du document",
       "titre_metre_document": "du document",
       "sans_metre_document": "Le document n'a pas de métré : ses variables $$ sont définies dans la grille ci-dessous.",

@@ -222,7 +222,7 @@ export class PageSavTerrain extends PageBase {
       const c = r.reponse.compte_rendu;
       res.innerHTML = `<div class="carte">${iconeHtml('terrain_btp_succes')} ${texteHtml('terrain_btp.sav_page.enregistre_point')}
         ${c.bon ? `<a class="terrain-bouton" href="${echapper(api.terrain.urlBonSav(this.ordre, c.id))}" target="_blank" rel="noopener">${iconeHtml('terrain_btp_piece')} ${texteHtml('terrain_btp.sav_page.ouvrir_bon')}</a>` : ''}
-        ${c.courriel && c.bon ? `<p class="aide">${texteHtml('terrain_btp.sav_page.bon_envoye', { courriel: c.courriel })}</p>` : ''}
+        ${c.courriel && r.reponse.courriel_envoye ? `<p class="aide">${texteHtml('terrain_btp.sav_page.bon_envoye', { courriel: c.courriel })}</p>` : ''}
         ${r.reponse.avertissements.map((a) => `<p class="avertissement">${iconeHtml('avertissement')} ${echapper(a)}</p>`).join('')}</div>`;
       this.app.message(texte('terrain_btp.sav_page.enregistre'), 'succes');
     } catch (e) {

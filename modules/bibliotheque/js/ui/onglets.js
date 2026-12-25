@@ -1,6 +1,6 @@
 import { texte, texteHtml, textesParCode, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { aujourdhui } from '@logibtp/socle';
-import { echapper, formatNombre, formatLibre, confirmer, formatDateHeure, formatJour } from '@logibtp/socle/ui';
+import { echapper, formatNombre, formatLibre, confirmer, formatDateHeure, formatJour, nomCompte } from '@logibtp/socle/ui';
 import { calculerElement, coefficientsEffectifs, prixNetTarif, SCENARIOS_PA } from '../src/calcul.js';
 import { entreeDepuisLigne, DONNEES_TECHNIQUES } from '../src/fournisseurs.js';
 
@@ -145,7 +145,7 @@ export class OngletPrix {
         return `<td class="nombre ${change ? 'change' : ''}" title="${change ? texteHtml('bibliotheque.prix.avant', { prix: prix(v(e.avant, k), d) }) : ''}">${prix(v(e.apres, k), d)}</td>`;
       };
       zone.innerHTML = h.length ? `<table class="bib-table"><thead><tr><th>${texteHtml('bibliotheque.prix.colonnes.date')}</th><th>${texteHtml('bibliotheque.prix.colonnes.auteur')}</th><th>${texteHtml('bibliotheque.prix.scenario')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.pa')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.fg')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.pr')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.benef')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.pv')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.remise')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.pv_net')}</th><th>${texteHtml('bibliotheque.prix.colonnes.commentaire')}</th></tr></thead><tbody>
-        ${h.map((e) => `<tr><td>${formatDateHeure(e.date)}</td><td>${echapper(e.auteur ?? '')}</td>
+        ${h.map((e) => `<tr><td>${formatDateHeure(e.date)}</td><td>${echapper(nomCompte(e.auteur))}</td>
           <td>${echapper(SCENARIOS_PA.find(([c]) => c === e.apres.scenario)?.[1] ?? e.apres.scenario ?? '')}</td>
           ${cellule(e, 'pa')}${cellule(e, 'coef_fg', 4)}${cellule(e, 'pr')}${cellule(e, 'coef_benef', 4)}${cellule(e, 'pv')}${cellule(e, 'coef_remise', 4)}${cellule(e, 'pv_net')}
           <td>${echapper(e.commentaire ?? '')}</td></tr>`).join('')}</tbody></table>` : `<p class="aide">${texteHtml('bibliotheque.prix.aucune_modification')}</p>`;

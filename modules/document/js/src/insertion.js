@@ -24,6 +24,19 @@ export function positionInsertion(ref, position, { memeType = false, limitees = 
 }
 
 /**
+ * Ligne qui reçoit l'enfant demandé (Alt+Entrée) : la ligne courante, sauf si Entrée vient d'y descendre depuis un titre ou
+ * un ouvrage (`venuDe`) et qu'elle ne peut pas porter d'enfant : c'est alors la ligne qu'on vient de valider (T1223d, RT-1).
+ * Une ligne déjà placée sous elle reste la référence.
+ */
+export function parentEnfant(lignes, ligneId, venuDe = null) {
+  if (venuDe === null) return ligneId;
+  const courante = lignes.find((l) => l.lig_id === ligneId);
+  const origine = lignes.find((l) => l.lig_id === venuDe);
+  if (!origine || !accepteEnfants(origine) || (courante && (accepteEnfants(courante) || courante.lig_parent_id === venuDe))) return ligneId;
+  return venuDe;
+}
+
+/**
  * Où ajouter un élément par le bouton « Ajouter une ligne » : dans la tranche courante, sinon après la ligne courante ; sans
  * ligne courante (ou dans le pied), à la suite de la dernière ligne de la racine. Renvoie les arguments de `inserer`.
  */

@@ -31,6 +31,7 @@ export const api = {
   // Module Authentification : session, connexion (et connexion de test sans mot de passe en développement), mot de passe.
   auth: {
     session: () => appel('GET', '/auth/session'),
+    noms: () => appel('GET', '/auth/noms'),
     politique: () => appel('GET', '/auth/politique'),
     connexion: (identifiant, motDePasse, resterConnecte) => appel('POST', '/auth/connexion', { identifiant, mot_de_passe: motDePasse, rester_connecte: resterConnecte }),
     comptesTest: () => appel('GET', '/auth/test/comptes'),
@@ -315,7 +316,7 @@ export const api = {
     materiels: (tache) => appel('GET', `/terrain/taches/${tache}/materiels`),
     pointerMateriel: (tache, m) => appel('POST', `/terrain/taches/${tache}/materiel`, m),
     interventions: () => appel('GET', '/terrain/sav'),
-    choixSav: () => appel('GET', '/terrain/sav/choix'),
+    choixSav: (recherche = '') => appel('GET', `/terrain/sav/choix${recherche ? `?recherche=${encodeURIComponent(recherche)}` : ''}`),
     equipementsSav: (recherche, { ordre = null, chantier = null } = {}) =>
       appel('GET', `/terrain/sav/equipements?${new URLSearchParams({ recherche: recherche ?? '', ...(ordre ? { ent: ordre } : {}), ...(chantier ? { chantier } : {}) })}`),
     // Pièces prises au stock (T1223d, Q19) : dépôts, puis articles en stock du dépôt choisi.
@@ -390,6 +391,7 @@ export const api = {
     equipements: (f = {}) => appel('GET', `/sav/equipements?${new URLSearchParams(Object.entries(f).filter(([, v]) => v !== null && v !== undefined && v !== ''))}`),
     equipement: (id) => appel('GET', `/sav/equipements/${id}`),
     interventions: (id) => appel('GET', `/sav/equipements/${id}/interventions`),
+    interventionsTiers: (tiers) => appel('GET', `/sav/tiers/${tiers}/interventions`),
     creerEquipement: (e) => appel('POST', '/sav/equipements', e),
     modifierEquipement: (id, e) => appel('PUT', `/sav/equipements/${id}`, e),
     retirerEquipement: (id, r) => appel('POST', `/sav/equipements/${id}/retrait`, r),
@@ -682,6 +684,7 @@ export const api = {
   envoyerConsultation: (id, renvoyer = false) => appel('POST', `/structure/documents/${id}/consultation/envoyer`, { renvoyer }),
   retenirConsultation: (id) => appel('POST', `/structure/documents/${id}/consultation/retenir`, {}),
   // Sous-traitance, lot 5 : comparatif des offres, assistant « Sous-traiter », engagé d'un marché de vente.
+  dernierPrixAchat: (tiers, element) => appel('GET', `/structure/achats/dernier-prix?tiers=${tiers}&element=${element}`),
   comparatifConsultation: (id) => appel('GET', `/structure/documents/${id}/consultation/comparatif`),
   sousTraiter: (id, d) => appel('POST', `/structure/documents/${id}/sous-traiter`, d),
   sousTraitants: () => appel('GET', '/structure/sous-traitants'),
@@ -689,6 +692,8 @@ export const api = {
   individusStructure: () => appel('GET', '/structure/individus'),
   engageSousTraitance: (marche) => appel('GET', `/structure/marches/${marche}/sous-traitance`),
   supprimerDocument: (id) => appel('DELETE', `/documents/${id}`),
+  // Pièce créée puis quittée sans rien enregistrer (409 DOCUMENT_NON_VIDE si elle a servi).
+  retirerDocumentVide: (id) => appel('DELETE', `/documents/${id}?vide=true`),
   creerIndice: (id) => appel('POST', `/documents/${id}/indices`),
   transformer: (id, demande) => appel('POST', `/documents/${id}/transformer`, demande),
   suivi: (id) => appel('GET', `/documents/${id}/suivi`),
