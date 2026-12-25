@@ -11,9 +11,9 @@
 | 3 | Recherche de la bibliothèque : Entrée (D1), « GEN:CODE » (D2) | module Bibliothèque (serveur), `bibliotheque/appel.js` | Tests ; « GEN:PARP20 » trouve l'article | FAIT |
 | 4 | Pièces : droits du cycle de vie (D3), rien à enregistrer (Q5), pièce vide retirée à la fermeture (Q4), verrou libéré après 12 h (Q14) | `pages/document.js`, `VerrouDocument.cs` | Tests des règles ; scénario devis vert | FAIT |
 | 5 | Ventes : unité de l'acompte (D8), `REMISE_MAX` (D11), devis voisin (D12), « Solder le marché » (Q13) | `Acomptes.cs`, `SpecialisationBtp.cs`, `structure/` | Tests du cœur | FAIT |
-| 6 | Achats et règlements : imputation (D10), règlement non réparti (D16), unité et délai du comparatif (D14), dernier prix (Q11) | module Règlement, `pages/reglements.js`, `pages/consultation.js` | Tests ; comparatif avec unité | À FAIRE |
-| 7 | Stock : inventaire (D6), stock valorisé (D7), approvisionnement (D13) | `client/src/app/stock/` | Tests du client | À FAIRE |
-| 8 | Exécution et SAV : responsables (D15), provenance (Q10), menu et onglet SAV (Q8), courriel du bon (D9) | `execution/`, `navigation/menus.js`, `fiches/`, `pages/terrain-sav.js` | Tests du client | À FAIRE |
+| 6 | Achats et règlements : imputation (D10), règlement non réparti (D16), unité et délai du comparatif (D14), dernier prix (Q11) | module Règlement, `pages/reglements.js`, `pages/consultation.js` | Tests ; comparatif avec unité | FAIT |
+| 7 | Stock : inventaire (D6), stock valorisé (D7), approvisionnement (D13) | `client/src/app/stock/` | Tests du client | FAIT |
+| 8 | Exécution et SAV : responsables (D15), provenance (Q10), menu et onglet SAV (Q8), courriel du bon (D9) | `execution/`, `navigation/menus.js`, `fiches/`, `pages/terrain-sav.js` | Tests du client | FAIT |
 | 9 | Alerte des habilitations à la RH (Q9) ; « Réalisé hors postes de pied » et marge dans la liste (Q7) | `NotificationsBtp.cs`, module Rentabilité | Tests | À FAIRE |
 | 10 | Unité 1 : taille des titres, boutons de création, pastille de statut dans l'entête, vocabulaire (Q12) | modules Liste, Planning, Navigation, `fr.json` | Relevé : une seule taille de titre, aucun « Document ▾ » | À FAIRE |
 | 11 | Unité 2 : en-tête commun des pages maison, ✕ Fermer (Q2) | socle ou Navigation, pages | Relevé : ✕ sur toutes les pages maison | À FAIRE |

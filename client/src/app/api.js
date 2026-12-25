@@ -390,6 +390,7 @@ export const api = {
     equipements: (f = {}) => appel('GET', `/sav/equipements?${new URLSearchParams(Object.entries(f).filter(([, v]) => v !== null && v !== undefined && v !== ''))}`),
     equipement: (id) => appel('GET', `/sav/equipements/${id}`),
     interventions: (id) => appel('GET', `/sav/equipements/${id}/interventions`),
+    interventionsTiers: (tiers) => appel('GET', `/sav/tiers/${tiers}/interventions`),
     creerEquipement: (e) => appel('POST', '/sav/equipements', e),
     modifierEquipement: (id, e) => appel('PUT', `/sav/equipements/${id}`, e),
     retirerEquipement: (id, r) => appel('POST', `/sav/equipements/${id}/retrait`, r),
@@ -682,6 +683,7 @@ export const api = {
   envoyerConsultation: (id, renvoyer = false) => appel('POST', `/structure/documents/${id}/consultation/envoyer`, { renvoyer }),
   retenirConsultation: (id) => appel('POST', `/structure/documents/${id}/consultation/retenir`, {}),
   // Sous-traitance, lot 5 : comparatif des offres, assistant « Sous-traiter », engagé d'un marché de vente.
+  dernierPrixAchat: (tiers, element) => appel('GET', `/structure/achats/dernier-prix?tiers=${tiers}&element=${element}`),
   comparatifConsultation: (id) => appel('GET', `/structure/documents/${id}/consultation/comparatif`),
   sousTraiter: (id, d) => appel('POST', `/structure/documents/${id}/sous-traiter`, d),
   sousTraitants: () => appel('GET', '/structure/sous-traitants'),

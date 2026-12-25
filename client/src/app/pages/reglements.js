@@ -223,6 +223,9 @@ export class PageReglements extends PageBase {
         tiers_id: this.tiers, sens: this.sens, date: champ('date').value, mode: mode.valeurCombo, montant,
         reference: champ('reference').value.trim() || null, commentaire: null, pointages: pointages(),
       };
+      // Rien de réparti alors que des échéances sont ouvertes : souvent un oubli de « Répartir » (T1223d, D16).
+      if (!saisie.pointages.length && echeances.some((e) => !e.reglee)
+        && !await confirmer(texte('reglements_btp.messages.non_reparti', { montant: formatNombre(montant, 2) }), { ok: texte('reglements_btp.messages.non_reparti_ok') })) return;
       try {
         if (!(await enregistrerPaiement(saisie))) return;
         this.app.message(texte('reglements_btp.messages.enregistre'), 'succes');

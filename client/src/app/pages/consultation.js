@@ -37,7 +37,7 @@ export class PageComparatifConsultation extends PageBase {
     corps.innerHTML = `<p class="aide">${texteHtml('sous_traitance_btp.comparatif.aide', { code: c.code, offres: pluriel('sous_traitance_btp.comparatif.offres', docs.length), lignes: pluriel('sous_traitance_btp.comparatif.lignes', c.lignes.length) })}</p>
       <div class="tableau-defilant"><table class="tableau-compact"><thead><tr><th>${texteHtml('commun.code')}</th><th>${texteHtml('commun.libelle')}</th>
         ${docs.map((d) => `<th colspan="2" class="nombre"><a href="${urlDocument(d.id)}" title="${texteHtml('sous_traitance_btp.comparatif.ouvrir')}">${echapper(d.numero ?? `#${d.id}`)}</a><br>
-          <small>${d.tiers ? echapper(d.tiers) : texteHtml('sous_traitance_btp.comparatif.sans_fournisseur')} · ${echapper(d.statut)}</small>
+          <small>${d.tiers ? echapper(d.tiers) : texteHtml('sous_traitance_btp.comparatif.sans_fournisseur')} · ${echapper(d.statut)}${d.delai === null || d.delai === undefined ? '' : ` · ${texteHtml('sous_traitance_btp.comparatif.delai', { jours: d.delai })}`}</small>
           ${!d.terminal ? `<br><button type="button" data-retenir="${d.id}" title="${texteHtml(`sous_traitance_btp.comparatif.${d.valide ? 'retenir_titre' : 'retenir_a_valider'}`)}">${iconeHtml('sous_traitance_btp_retenir')} ${texteHtml('sous_traitance_btp.comparatif.retenir')}</button>` : ''}</th>`).join('')}</tr>
         <tr><th></th><th></th>${docs.map(() => `<th class="nombre">${texteHtml('sous_traitance_btp.comparatif.qte_pu')}</th><th class="nombre">${texteHtml('sous_traitance_btp.paiements.montant')}</th>`).join('')}</tr></thead><tbody>
       ${c.lignes.map((l) => {
@@ -46,7 +46,7 @@ export class PageComparatifConsultation extends PageBase {
           const o = l.offres[d.id];
           if (!o) return '<td class="aide">—</td><td></td>';
           const gras = best === o ? ' style="font-weight:600"' : '';
-          return `<td class="nombre"${gras}>${f(o.qte)} × ${f(o.pu)}</td><td class="nombre"${gras}>${f(o.montant)}</td>`;
+          return `<td class="nombre"${gras}>${f(o.qte)}${o.unite ? ` ${echapper(o.unite)}` : ''} × ${f(o.pu)}</td><td class="nombre"${gras}>${f(o.montant)}</td>`;
         }).join('')}</tr>`;
       }).join('')}</tbody>
       <tfoot><tr><th colspan="2">${texteHtml('sous_traitance_btp.comparatif.total_lignes')}</th>${totaux.map((t) => `<th></th><th class="nombre"${t.equals(min) && !t.isZero() ? ' style="font-weight:700"' : ''}>${f(t.toString())}</th>`).join('')}</tr>

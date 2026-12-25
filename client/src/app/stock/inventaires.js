@@ -17,6 +17,15 @@ const ICONES_ETATS = { BROUILLON: 'stock_btp_brouillon', VALIDE: 'stock_btp_vali
 const etatLot = (etat) => (ICONES_ETATS[etat] ? `${iconeHtml(ICONES_ETATS[etat])} ${texteHtml(`stock_btp.inventaire.etats.${etat}`)}` : echapper(etat));
 const GENERATIONS = pairesParCode('stock_btp.inventaire.generations', ['STOCK', 'EMPLACEMENT', 'FAMILLE', 'MARQUE']).map(([valeur, libelle]) => ({ valeur, libelle }));
 
+/** Question posée avant de valider (T1223d, D6) : articles comptés, articles en écart, valeur des écarts. */
+export function questionValidation(e) {
+  return texte('stock_btp.inventaire.confirmer_validation', {
+    articles: pluriel('stock_btp.inventaire.articles_comptes', e.articles.length),
+    ecarts: pluriel('stock_btp.inventaire.articles_ecart', e.articles.filter((a) => Number(a.ecart)).length),
+    valeur: formatNombre(e.valeur_ecarts ?? 0, 2),
+  });
+}
+
 /** Liste des lots d'inventaire : /stock/inventaires?lieu= ; nouveau lot (lieu, date-heure, libellé). */
 export class PageInventaires extends PageBase {
   icone = icone('stock_btp_inventaire');
@@ -130,6 +139,7 @@ export class PageInventaire extends PageBase {
     const action = (sel, f) => z.querySelector(sel)?.addEventListener('click', async () => { try { await f(); } catch (e) { this.app.erreur(e); } });
     action('[data-valider]', async () => {
       if (this.modifiee) { this.app.message(texte('stock_btp.inventaire.enregistrer_dabord'), 'avertissement'); return; }
+      if (!await confirmer(questionValidation(await api.stock.ecarts(lot.id)), { ok: texte('stock_btp.inventaire.valider') })) return;
       await this.#charger(await api.stock.validerInventaire(lot.id));
       this.app.message(texte('stock_btp.inventaire.valide_message'), 'succes');
     });

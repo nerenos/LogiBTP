@@ -4,6 +4,7 @@ import { PageBase } from '@logibtp/navigation';
 import { echapper, formatNombre, creerCombo, formatDateHeure, telechargerCsv, celluleCsv } from '@logibtp/socle/ui';
 import { METHODES_VALORISATION } from '@logibtp/stock';
 import { api } from '../api.js';
+import { depotOuvert, garderDepot } from './depot-habituel.js';
 
 // Module Stock, lot 1 (ANALYSE-MODULE-STOCK.md § 3.1, S4, S29, S31) : état du stock d'un dépôt (ou d'un chantier qui
 // tient un stock) à une date-heure : quantité de chaque article (dernier comptage + mouvements postérieurs), valeur
@@ -40,9 +41,9 @@ export class PageStock extends PageBase {
     marque.placeholder = texte('stock_btp.etat.marque');
     marque.addEventListener('change', () => { this.marque = marque.valeurCombo || null; this.#rendre(); });
     this.conteneur.querySelector('[data-marque]').append(marque);
-    this.lieu = Number(p.get('lieu')) || this.lieux.find((l) => l.depot)?.id || this.lieux[0]?.id || null;
+    this.lieu = Number(p.get('lieu')) || depotOuvert(this.lieux) || this.lieux[0]?.id || null;
     const combo = creerCombo({ options: this.lieux.map((l) => ({ valeur: l.id, libelle: `${icone(l.depot ? 'stock_btp_stock' : 'stock_btp_chantier')} ${l.code} – ${l.libelle}` })), valeur: this.lieu ?? '', vide: false });
-    combo.addEventListener('change', () => { this.lieu = Number(combo.valeurCombo); this.charger(); });
+    combo.addEventListener('change', () => { this.lieu = Number(combo.valeurCombo); garderDepot(this.lieux, this.lieu); this.charger(); });
     this.conteneur.querySelector('[data-lieu]').append(combo);
     const date = this.conteneur.querySelector('[data-date]');
     if (p.get('date')) date.value = p.get('date');

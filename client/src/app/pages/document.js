@@ -605,6 +605,7 @@ export class PageDocument extends PageBase {
     // fenêtre », inversée par Ctrl / Maj.
     this.editeur.surOuvrirElement = (id, e) => this.app.ouvrirElement({ type: TYPE_FICHE.ELEMENT, id }, { nouvelleFenetre: Boolean(e?.ctrlKey || e?.shiftKey || e?.metaKey) });
     this.editeur.raccourciOuvrirElement = () => libelleRaccourci('ficheElement', 'document');
+    this.editeur.chargerDernierPrix = (tiers, element) => api.dernierPrixAchat(tiers, element);
     // Écart de PA avec la bibliothèque (lot 9) : droit de modifier la bibliothèque exigé (le serveur le contrôle aussi).
     if (this.app.peut('bibliotheque', ACTION_DROIT.MODIFIER)) {
       this.editeur.chargerPaReferences = (ids, tiers) => api.paReferences(ids, tiers);
@@ -616,6 +617,11 @@ export class PageDocument extends PageBase {
     });
     this.editeur.coefsDefaut = this.coefsDefaut;
     this.editeur.natures = this.natures;
+    // Provenance des lignes de vente (T1223d, Q10) : articles gérés en stock, lus à part ; sans ce droit, rien n'est affirmé.
+    if (this.app.moduleActif(MODULE_FACULTATIF.STOCK) && this.app.acces('stock')) {
+      const editeur = this.editeur;
+      api.stock.articles().then((l) => { editeur.articlesStock = new Set(l.map((a) => a.id)); editeur.grille.rendre(); }).catch(() => {});
+    }
     this.editeur.comptes = this.comptes;
     // Chantiers proposés pour la colonne Chantier des lignes d'achat.
     this.editeur.chantiers = this.structure?.chantiers ?? [];

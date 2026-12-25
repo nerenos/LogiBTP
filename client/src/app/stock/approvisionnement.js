@@ -1,5 +1,6 @@
 import { texte, texteHtml, textesParCode, pluriel, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
-import { urlDocument } from '../codes.js';
+import { urlDocument, urlFiche, TYPE_FICHE } from '../codes.js';
+import { depotOuvert, garderDepot } from './depot-habituel.js';
 import { PageBase } from '@logibtp/navigation';
 import { echapper, formatNombre, creerCombo, nombreSaisi, formatJour } from '@logibtp/socle/ui';
 import { api } from '../api.js';
@@ -29,9 +30,9 @@ export class PageApprovisionnement extends PageBase {
       <p class="aide">${texteHtml('stock_btp.appro.aide')}</p>
       <div class="onglets">${Object.entries(ONGLETS).map(([c, t]) => `<button type="button" data-onglet="${c}">${echapper(t)}</button>`).join('')}</div><div data-corps></div></div>`;
     const lieux = (await api.stock.lieux()).filter((l) => l.depot);
-    this.lieu = Number(p.get('lieu')) || lieux[0]?.id || null;
+    this.lieu = Number(p.get('lieu')) || depotOuvert(lieux);
     const combo = creerCombo({ options: lieux.map((l) => ({ valeur: l.id, libelle: `${l.code} – ${l.libelle}` })), valeur: this.lieu ?? '', vide: false });
-    combo.addEventListener('change', () => { this.lieu = Number(combo.valeurCombo); this.#charger(); });
+    combo.addEventListener('change', () => { this.lieu = Number(combo.valeurCombo); garderDepot(lieux, this.lieu); this.#charger(); });
     this.conteneur.querySelector('[data-lieu]').append(combo);
     this.conteneur.querySelectorAll('[data-onglet]').forEach((b) => b.addEventListener('click', () => { this.onglet = b.dataset.onglet; this.#charger(); }));
     this.articles = await api.stock.articles();
@@ -88,7 +89,7 @@ export class PageApprovisionnement extends PageBase {
           <td class="nombre">${nb(l.mini, l.precision)}</td><td class="nombre">${nb(l.maxi, l.precision)}</td>
           <td><input data-unites size="6" value="${echapper(String(l.proposition.unites_achat))}"></td><td>${echapper(l.appro?.unite_achat ?? l.unite)}</td>
           <td class="nombre">${nb(l.proposition.quantite, l.precision)} ${echapper(l.unite)}</td>
-          <td>${l.appro?.fournisseur_id ? echapper(l.appro.fournisseur) : `<span class="avertissement">${texteHtml('stock_btp.appro.sans_tarif')}</span>`}</td>
+          <td>${l.appro?.fournisseur_id ? echapper(l.appro.fournisseur) : `<a class="avertissement" href="${urlFiche(TYPE_FICHE.ELEMENT, l.ele)}?onglet=tarifs" data-tarifs title="${texteHtml('stock_btp.appro.sans_tarif_titre')}">${texteHtml('stock_btp.appro.sans_tarif')}</a>`}</td>
           <td class="nombre">${nb(l.appro?.prix, 4)}</td></tr>`).join('')}</tbody></table>
         <p class="ligne"><button type="button" class="principal" data-commander>${texteHtml('stock_btp.appro.commander')}</button></p>`
         : `<p class="aide">${texteHtml('stock_btp.appro.aucune_proposition')}</p>`;
@@ -106,7 +107,7 @@ export class PageApprovisionnement extends PageBase {
         } catch (e) { this.app.erreur(e); }
       });
     }
-    corps.querySelectorAll('[data-projection]').forEach((a) => a.addEventListener('click', (e) => {
+    corps.querySelectorAll('[data-projection], [data-tarifs]').forEach((a) => a.addEventListener('click', (e) => {
       e.preventDefault();
       this.app.naviguer(a.getAttribute('href'), { nouvelleFenetre: e.ctrlKey });
     }));

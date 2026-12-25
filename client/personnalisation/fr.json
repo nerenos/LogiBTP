@@ -622,6 +622,13 @@
     }
   },
   "document_btp": {
+    "provenances": {
+      "ACHAT": "Acheté : article non géré en stock",
+      "STOCK": "Pris en stock : article géré en stock",
+      "SOUS_TRAITANCE": "Sous-traité",
+      "LOCATION": "Matériel ou location",
+      "ATELIER": "Fabriqué en atelier"
+    },
     "donnees": {
       "lig_qte": "Quantité saisie",
       "lig_unt_code": "Unité",
@@ -686,6 +693,11 @@
         "titre_raccourci": "Ouvrir la fiche de l'élément de la bibliothèque ({{raccourci}} hors saisie ; Ctrl ou Maj : autre fenêtre)",
         "aucun": "Cette ligne ne fait référence à aucun élément de la bibliothèque",
         "menu": "Ouvrir la fiche de l'élément"
+      },
+      "dernier_prix": {
+        "libelle": "Dernier prix négocié : {{prix}} / {{unite}} ({{numero}} du {{date}})",
+        "delai": "Délai : {{jours}} j.",
+        "reprendre": "Reprendre ce prix"
       },
       "ecart_pa": {
         "plus_cher": "PA plus cher que la bibliothèque : {{pa}} / {{unite}} dans la bibliothèque ({{source}}), écart {{ecart}}. Cliquer pour mettre à jour la bibliothèque.",
@@ -2759,6 +2771,9 @@
     }
   },
   "sav_btp": {
+    "client": {
+      "aucun_equipement": "Aucun équipement installé chez ce client."
+    },
     "routes": {
       "equipement": "Équipement installé"
     },
@@ -2911,6 +2926,7 @@
     "valorise": {
       "tous_lieux": "Tous les lieux",
       "aide": "Stock valorisé de tous les lieux au {{date}} : dernier inventaire et mouvements suivants. Valorisation : {{methode}} (paramètres du stock) ; valeur d'inventaire : prix saisi au dernier inventaire chiffré.",
+      "aide_lieu": "Stock valorisé de {{lieu}} au {{date}} : dernier inventaire et mouvements suivants. Valorisation : {{methode}} (paramètres du stock) ; valeur d'inventaire : prix saisi au dernier inventaire chiffré.",
       "lieu": "Lieu",
       "lieux": "Quantités par lieu",
       "prix_inventaire": "Prix d'inventaire",
@@ -3075,6 +3091,7 @@
       "unite_stock": "= U. stock",
       "fournisseur": "Fournisseur",
       "sans_tarif": "Aucun tarif principal",
+      "sans_tarif_titre": "Ouvrir les tarifs de l’article : cochez « Principal » sur un fournisseur pour pouvoir le commander",
       "commander": "Créer les commandes (brouillons)",
       "aucune_proposition": "Aucune proposition : aucun article ne passe sous son mini avant l'horizon.",
       "cocher": "Cochez au moins un article",
@@ -3153,6 +3170,7 @@
       "enregistrer_dabord": "Enregistrez d'abord les bordereaux modifiés",
       "valide_message": "Lot validé : comptages enregistrés",
       "confirmer_suppression": "Supprimer ce lot et ses bordereaux ?",
+      "confirmer_validation": "Valider l’inventaire : {{articles}}, {{ecarts}}, valeur des écarts {{valeur}} €. Le stock repart des quantités comptées. Continuer ?",
       "confirmer_annulation": "Annuler ce lot ? Ses comptages sont retirés et le stock se recalcule sans eux.",
       "article_n": "article {{id}}",
       "controle": "{{articles}} sur {{lignes}} ; les lignes sans quantité ne sont pas comptées.",
@@ -3183,6 +3201,8 @@
       "aucune_quantite": "Aucune quantité comptée.",
       "articles_comptes_un": "{{nombre}} article compté",
       "articles_comptes_autre": "{{nombre}} articles comptés",
+      "articles_ecart_un": "{{nombre}} article en écart",
+      "articles_ecart_autre": "{{nombre}} articles en écart",
       "piece": "Pièce des écarts",
       "piece_titre": "Écarts valorisés du lot, pièce comptable exportée par la Comptabilité (stock et variation des stocks)",
       "extourne": "Contre-passation",
@@ -3810,6 +3830,7 @@
       "autres_autre": " et les {{nombre}} autres offres du lot passeront « Non retenue »",
       "non_retenues_un": "{{nombre}} offre non retenue",
       "non_retenues_autre": "{{nombre}} offres non retenues",
+      "delai": "livré en {{jours}} j",
       "sans_lot": "En ligne seulement, depuis un document du lot.",
       "titre": "Comparatif {{code}}",
       "aide": "Lot {{code}} : {{offres}}, {{lignes}} par leur code, sinon leur libellé. L'offre la moins chère de chaque ligne est en gras ; ouvrez l'offre retenue pour la transformer en commande.",
@@ -6845,6 +6866,8 @@
       "trop_percu": "Non pointé : {{montant}} (trop-perçu)",
       "enregistre": "Règlement enregistré",
       "supprimer": "Supprimer ce règlement et ses pointages ?",
+      "non_reparti": "Rien n’est réparti sur les échéances : {{montant}} € resteront non pointés. Enregistrer quand même ?",
+      "non_reparti_ok": "Enregistrer sans répartir",
       "supprimer_caution": "Supprimer cette caution ? Les retenues qu'elle couvrait redeviennent dues à la libération.",
       "caution_incomplete": "Organisme et montant de la caution à saisir",
       "caution_enregistree": "Caution enregistrée"
