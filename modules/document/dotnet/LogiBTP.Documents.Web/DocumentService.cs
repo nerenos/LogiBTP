@@ -1140,10 +1140,16 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         return await Echeancier.Recalculer(id, ct);
     }
 
-    public async Task Supprimer(long id, Utilisateur u, CancellationToken ct)
+    public async Task Supprimer(long id, Utilisateur u, CancellationToken ct, bool vide = false)
     {
         var doc = await db.Documents.FirstOrDefaultAsync(d => d.EntId == id, ct) ?? throw ExceptionMetier.Introuvable($"Document {id}");
-        await VerifierDroit(u, doc.EntTydId, ActionsDroits.Supprimer, ct);
+        // Pièce vide retirée par son auteur : elle n'a jamais servi, le droit de la créer suffit.
+        if (vide)
+        {
+            if (!await EstViergeAsync(doc, u, ct)) throw ExceptionMetier.Conflit("DOCUMENT_NON_VIDE", "Le document a déjà servi : il se supprime depuis son menu");
+            await VerifierDroit(u, doc.EntTydId, ActionsDroits.Creer, ct);
+        }
+        else await VerifierDroit(u, doc.EntTydId, ActionsDroits.Supprimer, ct);
         await specialisation.AvantSuppressionAsync(db, doc, u, ct);
         await VerifierModifiable(doc, ct);
         // Un document déjà transformé (source) ne se supprime pas ; un brouillon issu d'une transformation (cible) se
@@ -1161,6 +1167,14 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         await specialisation.ApresSuppressionAsync(db, doc, u, ct);
         await tx.CommitAsync(ct);
     }
+
+    /// <summary>
+    /// Pièce créée par <paramref name="u"/> et jamais enregistrée depuis : première version, sans ligne, ni élément rattaché
+    /// (<see cref="SpecialisationDocument{TDoc, TLigne, TComplet}.EstViergeAsync"/>). Jamais pour un agent IA.
+    /// </summary>
+    private async Task<bool> EstViergeAsync(TDoc doc, Utilisateur u, CancellationToken ct) =>
+        u.Agent is null && doc.EntCreePar == u.Code && doc.EntVersion == 1 && !doc.EntVerrouille
+        && !await db.Lignes.AnyAsync(l => l.LigEntId == doc.EntId, ct) && await specialisation.EstViergeAsync(db, doc, ct);
 
     // ------------------------------------------------------------------ indices, référence, copie
 
@@ -1207,6 +1221,16 @@ public class DocumentService<TDoc, TLigne, TComplet>(
             d.EntNumero = source.Document.EntNumero;
             d.EntRangAvancement = source.Document.EntRangAvancement;
         }, u, ct, contenu => PoserOrigines(contenu, origines)); // mêmes parents que la version précédente
+        if (revision)
+        {
+            // Situation révisée : reliée aux mêmes commandes, sinon sa facture passe pour une facture sans commande et s'ajoute
+            // au budget de la rentabilité (T1223d, S10-9).
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO document_lien (lie_source_ent_id, lie_cible_ent_id, lie_type)
+                SELECT lie_source_ent_id, {copie.Document.Document.EntId}, lie_type FROM document_lien WHERE lie_cible_ent_id = {id} AND lie_type = 'TRANSFORMATION'
+                ON CONFLICT DO NOTHING
+                """, ct);
+        }
         await tx.CommitAsync(ct);
         return revision ? await persistance.Charger(copie.Document.Document.EntId, ct) : copie.Document;
     }

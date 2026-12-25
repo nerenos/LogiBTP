@@ -1,5 +1,5 @@
 import { texte, texteHtml, textesParCode } from '@logibtp/socle/dictionnaire';
-import { echapper, formatDate, formatNombre } from '@logibtp/socle/ui';
+import { echapper, formatDate, formatNombre, nomCompte } from '@logibtp/socle/ui';
 import { ETAT_RELANCE, MODE_RELANCE } from '@logibtp/relance';
 import { urlDocument } from '../codes.js';
 import { pastille } from '../pastilles.js';
@@ -60,7 +60,7 @@ export async function afficherJournalRelances(zone, { filtre, pieces = false, na
       <th>${texteHtml('relances_btp.journal.colonnes.niveau')}</th><th>${texteHtml('relances_btp.journal.colonnes.mode')}</th><th>${texteHtml('relances_btp.journal.colonnes.etat')}</th>
       <th>${texteHtml('relances_btp.journal.colonnes.montant')}</th><th>${texteHtml('relances_btp.journal.colonnes.auteur')}</th><th>${texteHtml('relances_btp.journal.colonnes.commentaire')}</th></tr></thead><tbody>
     ${lignes.map((r) => `<tr><td>${formatDate(r.date)}</td>${pieces ? `<td>${piece(r)}</td>` : ''}<td class="nombre">${r.niveau}</td><td>${echapper(MODES[r.mode] ?? r.mode)}</td>
-      <td>${echapper(ETATS[r.etat] ?? r.etat)}</td><td class="nombre">${formatNombre(r.montant, 2)}</td><td>${echapper(r.auteur ?? '')}</td><td>${echapper(r.commentaire ?? '')}</td></tr>`).join('')}</tbody></table>`
+      <td>${echapper(ETATS[r.etat] ?? r.etat)}</td><td class="nombre">${formatNombre(r.montant, 2)}</td><td>${echapper(nomCompte(r.auteur))}</td><td>${echapper(r.commentaire ?? '')}</td></tr>`).join('')}</tbody></table>`
     : `<p class="aide">${texteHtml('relances_btp.journal.aucune')}</p>`}`;
   zone.querySelectorAll('[data-document]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); naviguer?.(urlDocument(a.dataset.document), e); }));
 }

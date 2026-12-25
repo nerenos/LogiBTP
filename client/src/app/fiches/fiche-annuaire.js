@@ -14,6 +14,7 @@ import { api } from '../api.js';
 import { pastilleRelancesTiers } from '../relances/journal-relances.js';
 import { rendreTarifsFournisseur } from '../annuaire/tarifs-fournisseur.js';
 import { rendreSolde, soldeVisible } from '../annuaire/solde-tiers.js';
+import { rendreSavClient } from '../sav/interventions.js';
 
 // Fiches de l'annuaire (module Fiche + module Annuaire) : personne (niveau, hiérarchie, casquettes qui déverrouillent
 // leurs groupes de champs, identifiants pour la facturation électronique, reprise depuis l'annuaire des entreprises
@@ -389,6 +390,15 @@ export class FichePersonne extends FicheAnnuaire {
           relances: this.moduleActif(MODULE_FACULTATIF.RELANCE) && this.acces('relances'), ouvrir: (url, e) => this.ouvrirLien(url, e),
         }).catch((e) => this.message(e.message, 'erreur')),
       }] : []),
+      // Client (T1223d, Q8) : interventions SAV et équipements installés.
+      ...((this.valeur('casquettes') ?? []).includes('CLIENT') && this.id !== null && this.moduleActif(MODULE_FACULTATIF.SAV) && this.acces('sav')
+        ? [{
+          code: 'sav', titre: texte('navigation_btp.menus.sav.libelle'),
+          rendre: (corps) => rendreSavClient(corps, {
+            tiers: Number(this.id), creer: this.moduleActif(MODULE_FACULTATIF.EXECUTION) && this.acces('execution'), ouvrir: (url, e) => this.ouvrirLien(url, e),
+          }).catch((e) => this.message(e.message, 'erreur')),
+        }]
+        : []),
       // Sous-traitant (module Sous-traitance, lot 2) : pièces annexes valables pour tous ses marchés.
       ...((this.valeur('casquettes') ?? []).includes('SOUS_TRAITANT') && this.id !== null && this.moduleActif(MODULE_FACULTATIF.SOUS_TRAITANCE) && this.services.ged
         ? [{

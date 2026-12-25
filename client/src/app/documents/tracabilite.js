@@ -1,6 +1,6 @@
 import { texte, texteHtml, iconeHtml, textesParCode } from '@logibtp/socle/dictionnaire';
 import { urlDocument } from '../codes.js';
-import { echapper, formatDate, formatDateHeure, formatNombre } from '@logibtp/socle/ui';
+import { echapper, formatDate, formatDateHeure, formatNombre, nomCompte } from '@logibtp/socle/ui';
 import { api } from '../api.js';
 import { tableNonRepris } from '../import/rapport-import.js';
 import { afficherJournalRelances } from '../relances/journal-relances.js';
@@ -57,7 +57,7 @@ export async function afficherTracabilite(zone, { entId, ged, debogage, naviguer
   const rapport = o?.dor_rapport ?? null;
   zone.innerHTML = `<div class="tracabilite">
     <section class="trac-bloc"><h3>${texteHtml('documents_btp.tracabilite.origine')}</h3>${o ? `
-      <p>${iconeHtml('documents_btp_importe')} ${texteHtml('documents_btp.tracabilite.importe_html', { format: o.dor_format, date: date(o.dor_date, true), utilisateur: o.dor_utilisateur })}${o.dor_reference ? ` — ${texteHtml('documents_btp.tracabilite.reference_html', { reference: o.dor_reference })}` : ''}.</p>
+      <p>${iconeHtml('documents_btp_importe')} ${texteHtml('documents_btp.tracabilite.importe_html', { format: o.dor_format, date: date(o.dor_date, true), utilisateur: nomCompte(o.dor_utilisateur) })}${o.dor_reference ? ` — ${texteHtml('documents_btp.tracabilite.reference_html', { reference: o.dor_reference })}` : ''}.</p>
       ${receptionSousTraitanceHtml(rapport)}
       <p>${texteHtml('documents_btp.tracabilite.fichier', { nom: o.dor_nom_fichier ?? '—' })}${o.dor_fichier_id ? ` ${texteHtml('documents_btp.tracabilite.conserve')}` : ` <span class="aide">${texteHtml('documents_btp.tracabilite.non_conserve')}</span>`}</p>
       <div class="boutons">${o.dor_fichier_id && ged ? `<button type="button" data-trac="telecharger">${iconeHtml('telecharger')} ${texteHtml('documents_btp.tracabilite.telecharger')}</button>
@@ -72,7 +72,7 @@ export async function afficherTracabilite(zone, { entId, ged, debogage, naviguer
       <p class="aide">${texteHtml(restaurer ? 'documents_btp.tracabilite.versions_aide' : 'documents_btp.tracabilite.versions_lecture')}</p>
       <table class="table-analyse"><thead><tr><th>${texteHtml('documents_btp.tracabilite.colonnes.version')}</th><th>${texteHtml('documents_btp.tracabilite.colonnes.action')}</th><th>${texteHtml('documents_btp.tracabilite.colonnes.date')}</th><th>${texteHtml('documents_btp.tracabilite.colonnes.utilisateur')}</th>
         <th>${texteHtml('documents_btp.tracabilite.colonnes.total_ht')}</th><th>${texteHtml('documents_btp.tracabilite.colonnes.lignes')}</th><th>${texteHtml('documents_btp.tracabilite.colonnes.motif')}</th>${restaurer ? '<th></th>' : ''}</tr></thead><tbody>
-      ${t.historique.map((h) => `<tr><td class="nombre">${h.his_version}</td><td>${echapper(ACTIONS[h.his_action] ?? h.his_action)}</td><td>${date(h.his_date, true)}</td><td>${echapper(h.his_utilisateur)}${mentionAgentHtml(agents.get(Number(h.his_id)))}</td>
+      ${t.historique.map((h) => `<tr><td class="nombre">${h.his_version}</td><td>${echapper(ACTIONS[h.his_action] ?? h.his_action)}</td><td>${date(h.his_date, true)}</td><td>${echapper(nomCompte(h.his_utilisateur))}${mentionAgentHtml(agents.get(Number(h.his_id)))}</td>
         <td class="nombre">${h.total_ht === null || h.total_ht === undefined ? '' : formatNombre(h.total_ht, 2)}</td><td class="nombre">${h.nombre_lignes ?? ''}</td><td>${echapper(h.his_motif ?? '')}</td>
         ${restaurer ? `<td><button type="button" data-restaurer="${h.his_id}" title="${texteHtml('documents_btp.tracabilite.restaurer_aide', { version: h.his_version })}">${iconeHtml('documents_btp_restaurer')} ${texteHtml('documents_btp.tracabilite.restaurer')}</button></td>` : ''}</tr>`).join('')}</tbody></table>`
     : `<p class="aide">${texteHtml('documents_btp.tracabilite.aucune_version')}</p>`}</section>

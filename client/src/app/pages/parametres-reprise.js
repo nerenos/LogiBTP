@@ -1,6 +1,6 @@
 import { texte, texteHtml, icone, iconeHtml, textesParCode, langue } from '@logibtp/socle/dictionnaire';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, creerCombo, confirmer, formatDateHeure, telechargerFichier } from '@logibtp/socle/ui';
+import { echapper, creerCombo, confirmer, formatDateHeure, telechargerFichier, nomCompte } from '@logibtp/socle/ui';
 import { erreursParChamp, ErreurApi, ETAT_TRAITEMENT } from '@logibtp/socle';
 import { SOURCE_REPRISE, ETAT_REPRISE, ETAPE_REPRISE, ERREUR_REPRISE, TRAITEMENT_REPRISE, NIVEAU_ANOMALIE, VOLUME_MDE, groupesFusion, controlerFusions, choixDepuisFusions } from '@logibtp/import';
 import { api } from '../api.js';
@@ -276,7 +276,7 @@ export class PageParametresReprise extends PageBase {
       <p><strong>${th(tache.attente ? 'suivi.en_attente' : tache.simulation ? 'simulation_en_cours' : 'reprise_en_cours')}</strong></p>
       <p><progress max="${Math.max(1, tache.total)}"${valeur}></progress> ${echapper(libelleEtape(tache))}</p>
       ${compteursSuivi(tache).map((c) => `<p>${echapper(c)}</p>`).join('')}
-      <p class="aide">${th('suivi.depuis', { duree: dureeEcoulee(tache.debut), debut: formatDateHeure(tache.debut) })}${tache.auteur ? ` · ${echapper(tache.auteur)}` : ''}</p>
+      <p class="aide">${th('suivi.depuis', { duree: dureeEcoulee(tache.debut), debut: formatDateHeure(tache.debut) })}${tache.auteur ? ` · ${echapper(nomCompte(tache.auteur))}` : ''}</p>
       <p class="aide">${th('suivi.aide')}</p>
       <div class="barre-outils"><div class="groupe-outils"><button type="button" class="danger" data-action="arreter"${tache.arret_demande ? ' disabled' : ''}>${iconeHtml('parametres_btp_reprise_arreter')} ${th(tache.arret_demande ? 'suivi.arret_demande' : 'suivi.arreter')}</button></div></div>
     </div>`;
@@ -322,7 +322,7 @@ export class PageParametresReprise extends PageBase {
       ${liste.map((x) => `<tr data-execution="${x.id}"><td>${x.id}</td><td>${formatDateHeure(x.debut)}</td><td>${echapper(SOURCES[x.source] ?? x.source)}${x.societes?.length ? ` <small class="aide">(${echapper(x.societes.join(', '))})</small>` : ''}</td>
         <td>${th(x.simulation ? 'historique.simulation' : 'historique.reelle')}</td>
         <td${x.etat === ETAT_REPRISE.TERMINEE ? '' : ' class="erreur"'}>${echapper(ETATS[x.etat] ?? x.etat)}</td>
-        <td>${th('historique.compte', { bloquantes: x.bloquantes, avertissements: x.avertissements })}</td><td>${echapper(x.auteur ?? '')}</td>
+        <td>${th('historique.compte', { bloquantes: x.bloquantes, avertissements: x.avertissements })}</td><td>${echapper(nomCompte(x.auteur))}</td>
         <td class="cellule-boutons"><button type="button" data-action="afficher" data-id="${x.id}" title="${th('historique.afficher')}">${iconeHtml('parametres_btp_reprise_rapport')}</button>
           <button type="button" data-action="markdown" data-id="${x.id}" title="${th('historique.markdown')}">${iconeHtml('parametres_btp_reprise_telecharger')}</button></td></tr>`).join('')}
       </tbody></table>`;

@@ -27,6 +27,10 @@ public sealed record ModeAcomptes(string Mode);
 public static class Acomptes
 {
     public const string Cle = "acomptes";
+
+    /// <summary>Unité des lignes de la demande (référentiel des unités, db/110).</summary>
+    public const string UniteForfait = "ft";
+
     private static readonly HashSet<string> Deductions = ["PREMIERE", "DERNIERE", "LINEAIRE"];
 
     public static async Task<ModeAcomptes> Mode(LogiBtpContext db, CancellationToken ct)
@@ -122,6 +126,8 @@ public static class Acomptes
         }
         var totalBase = taux.Sum(t => t.Montant);
         var nature = await db.Database.SqlQuery<int?>($"SELECT nat_id AS \"Value\" FROM nature_element WHERE nat_code = 'PRE'").ToListAsync(ct);
+        // Base reprise d'un autre logiciel : le forfait peut manquer au référentiel des unités.
+        var unite = await db.Database.SqlQuery<string>($"SELECT unt_code AS \"Value\" FROM unite WHERE unt_code = {UniteForfait}").ToListAsync(ct);
         var ordre = c.Lignes.Where(l => l.LigParentId is null).Select(l => l.LigOrdre).DefaultIfEmpty(0).Max();
         foreach (var l in c.Lignes.Where(l => l.LigParentId is null)) l.LigOrdre += taux.Count;
         var reste = montant;
@@ -131,7 +137,7 @@ public static class Acomptes
             reste -= part;
             c.Lignes.Add(new DocumentLigneBtp
             {
-                LigId = -1 - i, LigEntId = c.Document.EntId, LigOrdre = 1 + i, LigTylId = TL.Element, LigLibelleHtml = libelle, LigQte = 1, LigPv = part,
+                LigId = -1 - i, LigEntId = c.Document.EntId, LigOrdre = 1 + i, LigTylId = TL.Element, LigLibelleHtml = libelle, LigQte = 1, LigUntCode = unite.FirstOrDefault(), LigPv = part,
                 LigPvFixe = true, LigTvaId = taux[i].Tva, LigNatId = nature.FirstOrDefault(), LigTypePrix = "V",
             });
         }

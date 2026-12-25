@@ -33,7 +33,7 @@ export class PageDemandesCrm extends PageBase {
     const r = this.requete;
     this.filtre = { vue: VUES.some((v) => v.code === r.vue) ? r.vue : 'toutes', etat: r.etat ?? 'ouvertes', recherche: r.recherche ?? '', page: 1 };
     this.titre = titreDemandes(this.filtre.vue);
-    this.conteneur.innerHTML = `<div class="page-parametres page-crm"><h1 class="page-titre">${iconeHtml('crm_btp_demandes')} <span data-titre>${echapper(this.titre)}</span></h1>
+    this.conteneur.innerHTML = `<div class="page-parametres page-crm"><div class="entete-page"><h1 class="page-titre">${iconeHtml('crm_btp_demandes')} <span data-titre>${echapper(this.titre)}</span></h1></div>
       <nav class="onglets crm-vues">${VUES.map((v) => `<button type="button" data-vue="${v.code}" title="${echapper(v.aide)}">${echapper(v.libelle)}</button>`).join('')}</nav>
       <div class="crm-filtres"><input type="search" data-recherche placeholder="${texteHtml('crm_btp.demandes.recherche')}" value="${echapper(this.filtre.recherche)}"><span data-etat></span>
         <button type="button" class="principal" data-nouvelle title="${texteHtml('crm_btp.demandes.nouvelle_titre')}">${iconeHtml('ajouter')} ${texteHtml('crm_btp.demandes.nouvelle')}</button></div>

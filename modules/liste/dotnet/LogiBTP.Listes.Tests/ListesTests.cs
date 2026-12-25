@@ -244,14 +244,15 @@ public sealed class IntegrationPostgresTests : IAsyncLifetime
         if (Connexion is null) return;
         _cnx = new NpgsqlConnection(Connexion);
         await _cnx.OpenAsync();
-        await Executer($"CREATE TABLE {_table} (id integer PRIMARY KEY, nom text, ville text, service text, montant numeric, actif boolean, type_element text, etiquettes text[], embauche date)");
+        await Executer($"CREATE TABLE {_table} (id integer PRIMARY KEY, nom text, ville text, service text, montant numeric, actif boolean, type_element text, etiquettes text[], embauche date, embauche_le timestamp)");
         foreach (var l in _jeu["source"]!["lignes"]!.AsArray())
         {
-            await using var cmd = new NpgsqlCommand($"INSERT INTO {_table} VALUES (@id, @nom, @ville, @service, @montant, @actif, @type_element, @etiquettes, @embauche)", _cnx);
+            await using var cmd = new NpgsqlCommand($"INSERT INTO {_table} VALUES (@id, @nom, @ville, @service, @montant, @actif, @type_element, @etiquettes, @embauche, @embauche_le)", _cnx);
             cmd.Parameters.AddWithValue("id", l!["id"]!.GetValue<int>());
             foreach (var c in new[] { "nom", "ville", "service", "type_element" }) cmd.Parameters.Add(new NpgsqlParameter(c, NpgsqlDbType.Text) { Value = (object?)l[c]?.GetValue<string>() ?? DBNull.Value });
             cmd.Parameters.Add(new NpgsqlParameter("montant", NpgsqlDbType.Numeric) { Value = (object?)l["montant"]?.GetValue<decimal>() ?? DBNull.Value });
             cmd.Parameters.Add(new NpgsqlParameter("embauche", NpgsqlDbType.Date) { Value = l["embauche"] is { } e ? (object)DateOnly.Parse(e.GetValue<string>()).ToDateTime(TimeOnly.MinValue) : DBNull.Value });
+            cmd.Parameters.Add(new NpgsqlParameter("embauche_le", NpgsqlDbType.Timestamp) { Value = l["embauche_le"] is { } le ? (object)DateTime.Parse(le.GetValue<string>(), System.Globalization.CultureInfo.InvariantCulture) : DBNull.Value });
             cmd.Parameters.AddWithValue("actif", l["actif"]!.GetValue<bool>());
             cmd.Parameters.Add(new NpgsqlParameter("etiquettes", NpgsqlDbType.Array | NpgsqlDbType.Text)
             {
@@ -298,7 +299,7 @@ public sealed class IntegrationPostgresTests : IAsyncLifetime
     }
 
     private SourceResolue Source() => new($"SELECT * FROM {_table}",
-        [new("id", "integer"), new("nom", "text"), new("ville", "text"), new("service", "text"), new("montant", "numeric"), new("actif", "boolean"), new("type_element", "text"), new("etiquettes", "ARRAY"), new("embauche", "date")],
+        [new("id", "integer"), new("nom", "text"), new("ville", "text"), new("service", "text"), new("montant", "numeric"), new("actif", "boolean"), new("type_element", "text"), new("etiquettes", "ARRAY"), new("embauche", "date"), new("embauche_le", "timestamp")],
         "id", "type_element", null);
 
     private static IReadOnlyList<string> Types(JsonNode? types) => types?.AsArray().Select(n => n!.GetValue<string>()).ToList() ?? [];
@@ -377,7 +378,13 @@ public sealed class IntegrationPostgresTests : IAsyncLifetime
         foreach (var c in _jeu["agregats"]!.AsArray())
         {
             var agregats = c!["agregats"].Deserialize<List<AgregatListe>>(JsonCalcul.Options)!;
-            var l = (await Lire(new ConstructeurRequete(Source(), Def(c["filtres"]), Demande(c["requete"])).AvecPeriode(c).Agregats(agregats))).Single();
+            var constructeur = new ConstructeurRequete(Source(), Def(c["filtres"]), Demande(c["requete"])).AvecPeriode(c);
+            if (c["erreur"] is { } erreur)
+            {
+                Assert.Equal(erreur.GetValue<string>(), Assert.Throws<ErreurListe>(() => constructeur.Agregats(agregats)).Code);
+                continue;
+            }
+            var l = (await Lire(constructeur.Agregats(agregats))).Single();
             decimal? Valeur(string cle) => l[cle] is null or DBNull ? null : Convert.ToDecimal(l[cle]);
             var obtenus = new Dictionary<string, decimal?> { ["_lignes"] = Valeur("_lignes") };
             for (var i = 0; i < agregats.Count; i++)

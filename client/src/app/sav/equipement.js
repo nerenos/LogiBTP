@@ -5,6 +5,7 @@ import { urlFiche, urlDocument, TYPE_FICHE } from '../codes.js';
 import { choisirTiers } from '../annuaire/choix.js';
 import { api } from '../api.js';
 import { chantiersDuClient } from './chantiers-client.js';
+import { tableauInterventions } from './interventions.js';
 
 // Module SAV, équipements installés, lot 5 du plan Stock (plans/stock.md ; ANALYSE-MODULE-STOCK.md § 11, S24.8) : fiche
 // d'un équipement (numéro de série posé chez un client : article, chantier, client, pose, garantie, pièce et lot d'origine),
@@ -73,11 +74,7 @@ export class PageEquipement extends PageBase {
         ${e ? ligne('cree', `${formatDateHeure(e.cree_le)} · ${echapper(e.cree ?? '')}`) : ''}
       </tbody></table>
       ${e ? `<h2>${texteHtml('sav_btp.equipement.interventions')}</h2>
-      ${this.interventions.length ? `<table class="tableau-compact"><thead><tr><th>${texteHtml('sav_btp.equipement.int_date')}</th><th>${texteHtml('sav_btp.equipement.int_ordre')}</th>
-        <th>${texteHtml('sav_btp.equipement.int_constat')}</th><th>${texteHtml('sav_btp.equipement.int_travaux')}</th><th>${texteHtml('sav_btp.equipement.int_suite')}</th></tr></thead><tbody>
-        ${this.interventions.map((i) => `<tr><td>${formatDate(i.le)}</td><td>${lien(urlDocument(i.ent_id), echapper(i.numero ?? ''))} ${echapper(i.objet ?? '')}</td><td>${echapper(i.constat ?? '')}</td><td>${echapper(i.travaux ?? '')}</td>
-          <td>${texteHtml(i.terminee === null ? 'sav_btp.equipement.int_demandee' : i.terminee ? 'sav_btp.equipement.int_terminee' : 'sav_btp.equipement.int_a_reprendre')}</td></tr>`).join('')}
-      </tbody></table>` : `<p class="aide">${texteHtml('sav_btp.equipement.aucune_intervention')}</p>`}` : ''}
+      ${tableauInterventions(this.interventions)}` : ''}
       <p class="ligne">
         ${modifiable ? `<button type="button" data-enregistrer>${iconeHtml('sav_btp_enregistrer')} ${texteHtml('sav_btp.equipement.enregistrer')}</button>` : ''}
         ${e && modifiable ? `<input type="date" data-retrait title="${texteHtml('sav_btp.equipement.retrait_date')}">

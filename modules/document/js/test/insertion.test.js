@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { positionInsertion, referenceAjout, TL } from '../src/index.js';
+import { positionInsertion, referenceAjout, parentEnfant, TL } from '../src/index.js';
 
 const ligne = (type) => ({ lig_tyl_id: type });
 const suivante = (type, options) => positionInsertion(ligne(type), 'apres', { memeType: true, ...options });
@@ -57,5 +57,19 @@ describe('bouton « Ajouter une ligne »', () => {
     expect(referenceAjout(lignes, null).ref).toBe(3);
     expect(referenceAjout(lignes, 4).ref).toBe(3);
     expect(referenceAjout([], null)).toEqual({ ref: null, position: 'apres', memeType: false });
+  });
+});
+
+describe('Alt+Entrée après un titre validé par Entrée (T1223d, RT-1)', () => {
+  const lignes = [
+    { lig_id: 1, lig_parent_id: null, lig_tyl_id: TL.TITRE }, { lig_id: 2, lig_parent_id: null, lig_tyl_id: TL.ELEMENT },
+    { lig_id: 3, lig_parent_id: null, lig_tyl_id: TL.TITRE }, { lig_id: 4, lig_parent_id: 3, lig_tyl_id: TL.ELEMENT }];
+  it('l’enfant va sous le titre validé, pas à côté de la ligne du dessous', () => {
+    expect(parentEnfant(lignes, 2, 1)).toBe(1);
+    // Pied ou groupe calculé : ligne absente de la saisie.
+    expect(parentEnfant(lignes, -99, 3)).toBe(3);
+  });
+  it('sinon la ligne courante : arrivée autrement, elle-même titre, déjà sous le titre, ou origine sans enfant possible', () => {
+    expect([parentEnfant(lignes, 2, null), parentEnfant(lignes, 3, 1), parentEnfant(lignes, 4, 3), parentEnfant(lignes, 2, 4)]).toEqual([2, 3, 4, 2]);
   });
 });

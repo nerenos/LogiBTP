@@ -1,6 +1,6 @@
 import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, formatNombre, formatDate, formatDateHeure } from '@logibtp/socle/ui';
+import { echapper, formatNombre, formatDate, formatDateHeure, nomCompte } from '@logibtp/socle/ui';
 import { urlFiche, urlDocument, TYPE_FICHE, MODULE_FACULTATIF } from '../codes.js';
 import { api } from '../api.js';
 
@@ -51,7 +51,7 @@ export class PageLotStock extends PageBase {
         <tr><th>${texteHtml('stock_btp.lots.coulee')}</th><td>${echapper(l.coulee ?? '')}</td></tr>
         <tr><th>${texteHtml('stock_btp.lots.norme')}</th><td>${echapper(l.norme ?? '')}</td></tr>
         <tr><th>${texteHtml('stock_btp.lots.commentaire')}</th><td>${echapper(l.commentaire ?? '')}</td></tr>
-        <tr><th>${texteHtml('stock_btp.lot.cree')}</th><td>${formatDateHeure(l.cree_le)} · ${echapper(l.cree_par ?? '')}</td></tr>
+        <tr><th>${texteHtml('stock_btp.lot.cree')}</th><td>${formatDateHeure(l.cree_le)} · ${echapper(nomCompte(l.cree_par))}</td></tr>
       </tbody></table>
       <h2>${texteHtml('stock_btp.lot.stock')}</h2>
       ${l.stock.length ? `<table class="tableau-compact largeur-contenu"><thead><tr><th>${texteHtml('stock_btp.lot.lieu')}</th><th>${texteHtml('stock_btp.colonnes.quantite')}</th></tr></thead><tbody>

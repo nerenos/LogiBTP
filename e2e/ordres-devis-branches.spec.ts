@@ -5,7 +5,7 @@ import { validerCommandeDansMarche, SOUS_TRAITANCE } from './outils/sous-traitan
 import { depotE2e, quantiteDepot, motifQuantite, pieceStockValidee, quantiteEnStock, choisirLieu, STOCK, type Lieu } from './outils/stock';
 import {
   vendre, lancerOrdreExecution, transformerVers, garderLignes, libellesLignes, ouvrir, validerEtape, controlerEtape, celluleEtape,
-  attendreEtatExecution, choisirTiers, validerEtAccepterPiece, accepterSiEnvoyee, type Vente, type Piece,
+  nomAffiche, attendreEtatExecution, choisirTiers, validerEtAccepterPiece, accepterSiEnvoyee, type Vente, type Piece,
 } from './outils/execution';
 import { ACHATS } from './outils/achats';
 
@@ -179,7 +179,7 @@ test.describe.serial('Ordres : devis, ordre d’exécution et ses branches', { t
     await validerEtape(page, 'Réception');
     await controlerEtape(page, 'Réception', identifiantCompte('admin'));
     await attendreEtatExecution(page, /Terminé/);
-    expect(await celluleEtape(page, 'Validation', 'Pose').then((c) => c.innerText())).toContain(identifiantCompte('admin'));
+    expect(await celluleEtape(page, 'Validation', 'Pose').then((c) => c.innerText())).toContain(await nomAffiche(page, identifiantCompte('admin')));
   });
 
   test('Vue d’exécution du chantier : ordres et états des services', async () => {

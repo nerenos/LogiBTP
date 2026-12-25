@@ -1,5 +1,5 @@
 import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
-import { TYPE_FICHE, TYPE_DOCUMENT, TYPES_ARC, NATURE_FE } from './codes.js';
+import { TYPE_FICHE, TYPE_DOCUMENT, TYPES_ARC, NATURE_FE, urlDocument } from './codes.js';
 import { echapper, formatNombre, formatLibre, lireNombre, creerCombo, ListeDeroulante, activerDates, confirmer, formatJour } from '@logibtp/socle/ui';
 import { rendreExecution, sectionRepartition } from './execution/execution.js';
 import { rendreEntretienOrdre } from './ressources/entretiens-ui.js';
@@ -809,6 +809,7 @@ export class PanneauxBtp extends PanneauxDocument {
       zone.querySelector('[data-action-ligne="envoi"]')?.addEventListener('click', () => this.versBibliotheque(ids()));
       zone.querySelector('[data-action-ligne="variables"]')?.addEventListener('click', () => this.editeur.creerMetre(ligId));
     }
+    this.sectionDernierPrix(zone, l, lecture);
     this.sectionFrais(zone, l);
     this.sectionRepartition(zone, l);
     // Lots et numéros de série (module Stock) : lots de l'article lus une fois par ouverture de la page.
@@ -823,6 +824,20 @@ export class PanneauxBtp extends PanneauxDocument {
     if (!estTranche(l)) return;
     zone.insertAdjacentHTML('beforeend', sectionVariablesTranche(this.editeur, ligId, { modifiable: !this.editeur.magasin.lectureSeule }));
     lierVariablesTranche(zone, this.editeur);
+  }
+
+  /** Ligne d'achat : dernier prix négocié avec le fournisseur et délai, « Reprendre » s'il est dans la même unité (Q11). */
+  sectionDernierPrix(zone, l, lecture) {
+    this.ligneDernierPrix = l.lig_id;
+    this.editeur.dernierPrix(l).then((d) => {
+      // Une autre ligne a pu être choisie pendant la lecture.
+      if (this.ligneDernierPrix !== l.lig_id || !d || (!d.prix && !Number.isInteger(d.delai)) || !zone.isConnected || zone.querySelector('.dernier-prix')) return;
+      const reprendre = d.prix && !lecture && d.prix.unite === l.lig_unt_code && !D(d.prix.prix).equals(D(l.lig_pa ?? 0));
+      zone.querySelector('h3')?.insertAdjacentHTML('afterend', `<p class="dernier-prix aide">${d.prix ? `<a href="${urlDocument(d.prix.ent_id)}">${echapper(this.editeur.libelleDernierPrix(d.prix))}</a>` : ''}
+        ${Number.isInteger(d.delai) ? texteHtml('document_btp.editeur.dernier_prix.delai', { jours: d.delai }) : ''}
+        ${reprendre ? `<button type="button" data-reprendre-prix>${texteHtml('document_btp.editeur.dernier_prix.reprendre')}</button>` : ''}</p>`);
+      zone.querySelector('[data-reprendre-prix]')?.addEventListener('click', () => this.editeur.reprendreDernierPrix(l.lig_id, d.prix));
+    });
   }
 
   /**

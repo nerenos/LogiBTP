@@ -370,7 +370,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         var copies = await CopiesEnBrouillonAsync(db, d, type, ct);
         if (copies.Count > 0)
             avertissements.Add(new MessageCalcul(null, AvertissementsGestion.CopieEnBrouillon,
-                $"Autre devis en brouillon pour ce client et ce projet, de montant voisin : {string.Join(", ", copies)} (copie à supprimer ?)"));
+                $"Autre devis en brouillon pour ce client et ce projet, de montant voisin : {string.Join(", ", copies)} (vérifiez lequel est à valider)"));
     }
 
     /// <summary>Numéros des autres devis en brouillon réputés copies de <paramref name="d"/> (voir AvertirCopieEnBrouillonAsync).</summary>
@@ -409,6 +409,23 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         regles.TryGetValue(code, out var v) && v is System.Text.Json.Nodes.JsonValue j && j.TryGetValue<decimal>(out var n) && n >= 0 ? n : null;
 
     /// <summary>
+    /// Lignes vendues : lignes de prix hors composantes d'ouvrage, options et frais annexes. Le type de prix d'une tranche
+    /// vaut pour tout son contenu : une ligne d'une tranche en option n'est pas vendue (T1223d, D11).
+    /// </summary>
+    public static List<DocumentLigneBtp> LignesVendues(IReadOnlyCollection<DocumentLigneBtp> lignes)
+    {
+        var parId = lignes.ToDictionary(l => l.LigId);
+        bool Vendue(DocumentLigneBtp l)
+        {
+            if (l.LigTypePrix != "V") return false;
+            for (var p = l.LigParentId; p is long id && parId.TryGetValue(id, out var parent); p = parent.LigParentId)
+                if (parent.LigTylId == TL.Ouvrage || (parent.LigTypePrix ?? "V") != "V") return false;
+            return true;
+        }
+        return [.. lignes.Where(l => TL.EstChiffree(l) && Vendue(l))];
+    }
+
+    /// <summary>
     /// Avertissements de gestion à la validation (CONCEPTION-REGLES-DOCUMENTS.md, lot 6) : remise au-delà du seuil (R13),
     /// marge nette sous le minimum (R14, devis et factures directes), encours client dépassé (R15), prix d'achat facturé
     /// différent de la commande (R16) ; client différent de celui du marché ou du chantier (ControlesEntete).
@@ -430,10 +447,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         await SpecialisationSousTraitanceBtp.AvertirConformiteAsync(db, requete?.RequestServices, type, d, avertissements, ct);
         await AvertirReceptionDepasseeAsync(db, document, type, avertissements, ct);
         await AvertirCopieEnBrouillonAsync(db, d, type, avertissements, ct);
-        var parId = document.Lignes.ToDictionary(l => l.LigId);
-        // Lignes vendues : lignes de prix hors composantes d'ouvrage, options et frais annexes.
-        var vendues = document.Lignes.Where(l => TL.EstChiffree(l) && !(l.LigParentId is long p && parId.TryGetValue(p, out var parent) && parent.LigTylId == TL.Ouvrage)
-            && l.LigTypePrix == "V").ToList();
+        var vendues = LignesVendues(document.Lignes);
 
         if (Seuil(regles, "REMISE_MAX") is decimal remiseMax)
         {
@@ -680,6 +694,16 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         if (u.Agent is null) return;
         if (!OriginesHistoriqueBtp.CreeeParAgent(await OriginesHistoriqueBtp.LireLignesAsync(db.Database, document.EntId, ct)))
             throw ExceptionMetier.Conflit(ErreursMcpBtp.SuppressionAgent, "Pièce non créée par un agent ou reprise par un humain : suppression réservée à un humain (proposition possible)");
+    }
+
+    /// <summary>Pièce jamais enregistrée : retirée en la quittant seulement sans fichier de la GED ni note du CRM.</summary>
+    public override async Task<bool> EstViergeAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp document, CancellationToken ct)
+    {
+        string[] ids = [document.EntId.ToString(), (document.EntGroupeId ?? document.EntId).ToString()];
+        return !(await db.Database.SqlQuery<bool>($"""
+            SELECT EXISTS (SELECT 1 FROM document_ged WHERE dge_type_element = 'document' AND dge_id_element = ANY({ids}))
+                OR EXISTS (SELECT 1 FROM crm_note_lien WHERE nli_type_element = 'document' AND nli_id_element = ANY({ids})) AS "Value"
+            """).ToListAsync(ct)).Single();
     }
 
     private static string? Tronquer(string? v) => v is { Length: > LongueurOrigine } ? v[..LongueurOrigine] : v;

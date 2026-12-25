@@ -3,6 +3,7 @@
 // ordre), total figé en pied ; lignes affichées selon les nœuds ouverts ; lignes du CSV. Calculs en décimal.
 import { arrondir, Dz } from '@logibtp/socle';
 import { texte } from '@logibtp/socle/dictionnaire';
+import { correspond } from '@logibtp/socle/ui';
 import { INDICATEUR, COMPOSANTE, NIVEAU_LISTE } from './codes.js';
 import { COLONNES_DETAIL, COUT, SENS, valeursColonnes } from './indicateurs.js';
 
@@ -17,6 +18,9 @@ export const COLONNES_LISTE = Object.freeze([
   ...COLONNES_DETAIL,
   Object.freeze({ code: 'pct_depense', calcul: (v) => pourcent(v.depense, v.budget_execution), pourcent: true, faits: [INDICATEUR.ENGAGE, INDICATEUR.DEBOURSE], sens: SENS.LIBRE, teinte: 'depense' }),
   Object.freeze({ code: 'pct_facture', calcul: (v) => pourcent(v.facture, v.budget_pv), pourcent: true, faits: [INDICATEUR.FACTURE], sens: SENS.LIBRE, teinte: 'facture' }),
+  // Marge à ce jour (T1223d, Q7) : postes de pied compris des deux côtés, contrairement au réalisé.
+  Object.freeze({ code: 'marge', calcul: (v) => v.facture.minus(v.debourse), faits: [INDICATEUR.FACTURE, INDICATEUR.DEBOURSE], sens: SENS.POSITIF, teinte: 'facture' }),
+  Object.freeze({ code: 'pct_marge', calcul: (v) => pourcent(v.facture.minus(v.debourse), v.facture), pourcent: true, faits: [INDICATEUR.FACTURE, INDICATEUR.DEBOURSE], sens: SENS.POSITIF, teinte: 'facture' }),
   Object.freeze({ code: 'heures', indicateurs: [INDICATEUR.DEBOURSE], champ: 'heures', periode: true, heures: true, faits: [INDICATEUR.DEBOURSE], sens: SENS.POSITIF, teinte: 'debourse' }),
   Object.freeze({ code: 'acompte_paye', indicateurs: [INDICATEUR.ACOMPTE_PAYE], champ: 'pv', faits: [INDICATEUR.ACOMPTE_PAYE], sens: SENS.POSITIF, teinte: 'acompte' }),
   Object.freeze({ code: 'acompte_utilise', indicateurs: [INDICATEUR.ACOMPTE_UTILISE], champ: 'pv', faits: [INDICATEUR.ACOMPTE_UTILISE], sens: SENS.POSITIF, teinte: 'acompte' }),
@@ -124,6 +128,30 @@ export function clesJusqua(racine, type) {
   };
   parcourir(racine.enfants);
   return cles;
+}
+
+/**
+ * Chantiers répondant à la recherche (code, libellé, affaire, chargé d'affaires, numéro ou libellé d'un ordre) ; les
+ * agrégats et ordres des autres sont retirés : le total affiché est celui des chantiers montrés.
+ */
+export function filtrerListe({ chantiers = [], agregats = [], ordres = [], ...reste }, recherche = '') {
+  if (!recherche.trim()) return { chantiers, agregats, ordres, ...reste };
+  const contenu = new Map(chantiers.map((c) => [c.id, [c.code, c.libelle, c.affaire_code, c.affaire, c.charge]]));
+  for (const o of ordres) contenu.get(o.cha_id)?.push(o.numero, o.libelle);
+  const gardes = new Set([...contenu].filter(([, mots]) => correspond(mots.filter(Boolean).join(' '), recherche)).map(([id]) => id));
+  const deGarde = (x) => gardes.has(x.cha_id);
+  return { ...reste, chantiers: chantiers.filter((c) => gardes.has(c.id)), agregats: agregats.filter(deGarde), ordres: ordres.filter(deGarde) };
+}
+
+/** Arbre trié sur une colonne, niveau par niveau ({ colonne, sens } ; null : ordre d'origine) ; valeurs absentes en fin. */
+export function trierArbre(noeud, tri) {
+  if (!tri) return noeud;
+  const s = tri.sens === 'desc' ? -1 : 1;
+  const enfants = noeud.enfants.map((n) => trierArbre(n, tri)).sort((a, b) => {
+    const [x, y] = [a.valeurs[tri.colonne] ?? null, b.valeurs[tri.colonne] ?? null];
+    return x === null || y === null ? Number(x === null) - Number(y === null) : s * x.comparedTo(y);
+  });
+  return { ...noeud, enfants };
 }
 
 /** Valeur arrondie pour l'affichage ou l'export (arrondi unique du socle) : `decimales` (0 ou 2) ; null reste null. */

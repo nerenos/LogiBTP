@@ -603,6 +603,8 @@ dialog.dialogue-conge .grille-champs textarea { width: 100%; box-sizing: border-
 /* Ligne de titre d'une page : titre et commandes (semaine, filtres) sur la même ligne. */
 .entete-page { display: flex; align-items: center; gap: .4rem 1.2rem; flex-wrap: wrap; }
 .entete-page > .page-titre, .entete-page > p { margin: 0; }
+/* « ✕ Fermer » posé par l'application au bout de la ligne de titre (navigation/fermer-page.js). */
+.fermer-page { margin-left: auto; }
 .panneau-actions { margin-left: auto; display: inline-flex; gap: .25rem; align-items: center; }
 .bouton-compteur { position: relative; }
 .pastille-compteur { position: absolute; top: -.45rem; right: -.45rem; min-width: 1rem; height: 1rem; padding: 0 .25rem; box-sizing: border-box; border-radius: .5rem;

@@ -3,7 +3,7 @@
 // d'une pièce ou d'un tiers.
 import { texte, texteHtml, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { aujourdhui } from '@logibtp/socle';
-import { formatDate, echapper, creerCombo, champDate, confirmer, ouvrirDialogue, declarerRaccourcis, actionDe } from '@logibtp/socle/ui';
+import { formatDate, echapper, creerCombo, champDate, confirmer, ouvrirDialogue, declarerRaccourcis, actionDe, nomCompte } from '@logibtp/socle/ui';
 import { MOTIF_SUSPENSION } from '../src/codes.js';
 import { suspensionActive, controlerSuspension, corpsSuspension } from './modeles.js';
 
@@ -53,7 +53,7 @@ export class PanneauSuspensions {
       const active = suspensionActive(s, jour);
       return `<tr class="${active ? 'relance-suspension-active' : 'relance-suspension-terminee'}" data-id="${s.id}"><td>${this.#cible(s)}</td>
         <td>${echapper(texte(`relance.motifs.${s.motif}`))}</td><td>${formatDate(s.jusqu_au)}</td>
-        <td>${echapper(texte(active ? 'relance.suspensions.active' : 'relance.suspensions.terminee'))}</td><td>${echapper(s.commentaire ?? '')}</td><td>${echapper(s.cree_par ?? '')}</td>
+        <td>${echapper(texte(active ? 'relance.suspensions.active' : 'relance.suspensions.terminee'))}</td><td>${echapper(s.commentaire ?? '')}</td><td>${echapper(nomCompte(s.cree_par))}</td>
         <td class="relance-boutons">${peut.modifier ? `<button type="button" data-modifier="${s.id}" title="${echapper(texte('relance.suspensions.modifier'))}">${iconeHtml('relance_modifier')}</button>` : ''}
           ${peut.supprimer ? `<button type="button" data-supprimer="${s.id}" title="${echapper(texte('relance.suspensions.supprimer'))}">${iconeHtml('relance_supprimer')}</button>` : ''}</td></tr>`;
     }).join('');

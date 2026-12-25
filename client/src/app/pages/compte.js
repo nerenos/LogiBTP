@@ -32,7 +32,7 @@ export class PageCompte extends PageBase {
       }).catch(() => {});
     }
     const impose = s.mdp_a_changer;
-    this.conteneur.innerHTML = `<div class="page-parametres"><h1 class="page-titre">${iconeHtml('authentification_btp_compte')} ${texteHtml('authentification_btp.mon_compte.titre')}</h1>
+    this.conteneur.innerHTML = `<div class="page-parametres"><div class="entete-page"><h1 class="page-titre">${iconeHtml('authentification_btp_compte')} ${texteHtml('authentification_btp.mon_compte.titre')}</h1></div>
       ${impose ? `<p class="carte avertissement">${iconeHtml('authentification_btp_mdp')} ${texteHtml('authentification_btp.mon_compte.provisoire')}</p>` : ''}
       <section class="carte"><h2>${texteHtml('authentification_btp.mon_compte.session')}</h2><span data-photo></span>
         <dl class="definitions"><dt>${texteHtml('authentification_btp.connexion.identifiant')}</dt><dd><b>${echapper(s.code)}</b></dd>

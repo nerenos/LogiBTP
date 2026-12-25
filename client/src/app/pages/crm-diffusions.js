@@ -14,7 +14,7 @@ export class PageDiffusionsCrm extends PageBase {
     this.element = this.requete.type && this.requete.id ? { type: this.requete.type, id: String(this.requete.id) } : null;
     const e = this.element ? (await api.crm.elements([this.element]))[0] : null;
     this.titre = e ? texte('crm_btp.diffusions.titre_element', { libelle: e.libelle }) : texte('crm_btp.routes.diffusions');
-    this.conteneur.innerHTML = `<div class="page-parametres page-crm"><h1 class="page-titre">${iconeHtml('crm_btp_bordereaux')} ${texteHtml('crm_btp.routes.diffusions')}${e ? ` : ${lienElement(e)}` : ''}</h1>
+    this.conteneur.innerHTML = `<div class="page-parametres page-crm"><div class="entete-page"><h1 class="page-titre">${iconeHtml('crm_btp_bordereaux')} ${texteHtml('crm_btp.routes.diffusions')}${e ? ` : ${lienElement(e)}` : ''}</h1></div>
       <p class="aide">${texteHtml('crm_btp.diffusions.aide')}
       ${this.element ? `<a href="/crm/plans?type=${encodeURIComponent(this.element.type)}&id=${encodeURIComponent(this.element.id)}">${texteHtml('crm_btp.diffusions.plans_element')}</a>` : `<a href="/crm/plans">${texteHtml('crm_btp.suivi.plans')}</a>`}</p>
       <div data-corps></div></div>`;

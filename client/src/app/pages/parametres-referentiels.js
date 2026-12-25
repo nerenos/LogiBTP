@@ -24,7 +24,7 @@ export class PageParametresReferentiels extends PageBase {
     const app = this.app;
     this.titre = texte('parametres_btp.referentiels.titre');
     this.admin = app.estAdmin();
-    this.conteneur.innerHTML = `<div class="page-parametres"><h1 class="page-titre">${iconeHtml('parametres_btp_referentiels')} ${texteHtml('parametres_btp.referentiels.titre')}</h1>
+    this.conteneur.innerHTML = `<div class="page-parametres"><div class="entete-page"><h1 class="page-titre">${iconeHtml('parametres_btp_referentiels')} ${texteHtml('parametres_btp.referentiels.titre')}</h1></div>
       <div data-listes></div>
       <div data-section="modes"></div><div data-section="unites"></div><div data-section="numeros"></div><div data-section="codes"></div></div>`;
     const listes = await api.listesValeurs.listes();

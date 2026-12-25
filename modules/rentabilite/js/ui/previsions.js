@@ -4,7 +4,7 @@
 // l'ouverture d'une pièce.
 import { texte, texteHtml, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { aujourdhui } from '@logibtp/socle';
-import { formatNombre, formatDate, formatDateHeure, echapper, creerCombo, champDate, lireNombre, ouvrirDialogue, confirmer } from '@logibtp/socle/ui';
+import { formatNombre, formatDate, formatDateHeure, echapper, creerCombo, champDate, lireNombre, ouvrirDialogue, confirmer, nomCompte } from '@logibtp/socle/ui';
 import { INDICATEUR, COMPOSANTE, ETAT_PREVISION, ERREUR_PREVISION } from '../src/codes.js';
 
 /** Indicateurs d'une saisie, dans l'ordre du Détail. */
@@ -76,7 +76,7 @@ export class PanneauPrevisions {
           ${x.piece ? `<a href="#" data-piece="${x.ent_id}">${iconeHtml('rentabilite_ouvrir')}</a>` : ''}</td>
         <td class="montant">${montant(x.pv && Number(x.pv) !== 0 ? x.pv : couts ? x.pa : '')}</td>
         <td class="cellule-boutons">${peut.modifier ? `<button type="button" data-solder-par="${p.id}:${x.ent_id}" title="${echapper(texte('rentabilite.previsions.solder_par_titre'))}">${iconeHtml('rentabilite_solder')} ${texteHtml('rentabilite.previsions.solder_par')}</button>` : ''}</td></tr>`).join('') : '';
-      return `<tr class="rentabilite-prevision-${etat.toLowerCase()}" title="${echapper([p.motif, texte('rentabilite.previsions.cree_par', { par: p.cree_par, le: formatDateHeure(p.cree_le) })].filter(Boolean).join('\n'))}">
+      return `<tr class="rentabilite-prevision-${etat.toLowerCase()}" title="${echapper([p.motif, texte('rentabilite.previsions.cree_par', { par: nomCompte(p.cree_par), le: formatDateHeure(p.cree_le) })].filter(Boolean).join('\n'))}">
         <td>${texteHtml(`rentabilite.previsions.etats.${etat}`)}</td><td>${formatDate(p.date)}</td>
         <td>${texteHtml(`rentabilite.indicateurs.${p.indicateur}`)}${p.composante !== COMPOSANTE.VENTE ? ` · ${texteHtml(`rentabilite.composantes.${p.composante}`)}` : ''}</td>
         <td>${echapper(n ? `${n.code} – ${n.libelle}` : '')}</td><td>${echapper(o ? o.numero ?? `#${o.id}` : '')}</td>
@@ -287,7 +287,7 @@ export class PanneauPrevisions {
       const av = lireJson(l.avant);
       const ap = lireJson(l.apres);
       const details = av && ap ? ecarts(av, ap) : [];
-      return `<tr><td>${formatDateHeure(l.le)}</td><td>${echapper(l.par)}</td><td>${texteHtml(`rentabilite.previsions.actions.${l.action}`)}</td>
+      return `<tr><td>${formatDateHeure(l.le)}</td><td>${echapper(nomCompte(l.par))}</td><td>${texteHtml(`rentabilite.previsions.actions.${l.action}`)}</td>
         <td>${details.map(echapper).join('<br>')}</td></tr>`;
     }).join('');
     await ouvrirDialogue({

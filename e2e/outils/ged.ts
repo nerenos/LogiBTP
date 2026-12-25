@@ -18,7 +18,7 @@ export const fichierPhoto = (nom: string): Fichier => ({
 export const contenu = (page: Page) => page.getByRole('region', { name: 'Contenu du dossier' });
 
 /** Arbre des dossiers. */
-export const arbre = (page: Page) => page.getByRole('navigation', { name: 'Dossiers' });
+export const arbre = (page: Page) => page.getByRole('tree', { name: 'Dossiers' });
 
 /** Panneau d'informations (dock) du document sélectionné. */
 export const dock = (page: Page) => page.locator('.ged-dock');

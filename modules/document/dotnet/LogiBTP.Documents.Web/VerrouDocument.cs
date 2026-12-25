@@ -24,13 +24,20 @@ internal sealed class LigneVerrouDocument
 
 /// <summary>
 /// Verrou de modification des documents (table verrou_document) : pris s'il est libre, détenu par la même fenêtre ou par
-/// le même utilisateur (reprise silencieuse) ; sans expiration ; déverrouillage manuel réservé (SpecialisationDocument).
+/// le même utilisateur (reprise silencieuse), ou sans signe de vie depuis <see cref="HeuresInactivite"/> heures (la version
+/// de la pièce protège alors d'un écrasement : 409) ; déverrouillage manuel réservé (SpecialisationDocument).
 /// </summary>
 public class VerrouDocumentService<TDoc, TLigne, TComplet>(DocumentDbContext<TDoc, TLigne> db, SpecialisationDocument<TDoc, TLigne, TComplet> specialisation)
     where TDoc : Document, new()
     where TLigne : DocumentLigne, new()
     where TComplet : DocumentComplet<TDoc, TLigne>, new()
 {
+    /// <summary>
+    /// Heures sans battement au-delà desquelles un verrou ne compte plus. La fenêtre restée ouverte sans saisie rend le
+    /// sien après la même durée (HEURES_INACTIVITE_VERROU, client).
+    /// </summary>
+    public const int HeuresInactivite = 12;
+
     private static EtatVerrouDocument? Etat(LigneVerrouDocument? l, Guid? jeton, Utilisateur u) =>
         l is null ? null : new(l.Utilisateur, l.Depuis, l.Vu, jeton is not null && l.Jeton == jeton, l.Utilisateur == u.Code);
 
@@ -38,20 +45,21 @@ public class VerrouDocumentService<TDoc, TLigne, TComplet>(DocumentDbContext<TDo
     {
         var l = await db.Database.SqlQuery<LigneVerrouDocument>($"""
             SELECT vdo_utilisateur AS "Utilisateur", vdo_jeton AS "Jeton", vdo_depuis AS "Depuis", vdo_vu AS "Vu"
-            FROM verrou_document WHERE vdo_ent_id = {id}
+            FROM verrou_document WHERE vdo_ent_id = {id} AND vdo_vu >= now() - make_interval(hours => {HeuresInactivite})
             """).ToListAsync(ct);
         return Etat(l.FirstOrDefault(), jeton, u);
     }
 
-    /// <summary>Prise ou renouvellement, en une instruction (aucune expiration).</summary>
+    /// <summary>Prise ou renouvellement, en une instruction.</summary>
     public virtual async Task<ReponseVerrouDocument> Verrouiller(long id, DemandeVerrouDocument d, Utilisateur u, CancellationToken ct)
     {
         if (!await db.Documents.AnyAsync(x => x.EntId == id, ct)) throw ExceptionMetier.Introuvable($"Document {id}");
         var pris = await db.Database.SqlQuery<LigneVerrouDocument>($"""
             INSERT INTO verrou_document (vdo_ent_id, vdo_utilisateur, vdo_jeton) VALUES ({id}, {u.Code}, {d.Jeton})
-            ON CONFLICT (vdo_ent_id) DO UPDATE SET vdo_jeton = EXCLUDED.vdo_jeton, vdo_vu = now(),
+            ON CONFLICT (vdo_ent_id) DO UPDATE SET vdo_utilisateur = EXCLUDED.vdo_utilisateur, vdo_jeton = EXCLUDED.vdo_jeton, vdo_vu = now(),
                 vdo_depuis = CASE WHEN verrou_document.vdo_jeton = EXCLUDED.vdo_jeton THEN verrou_document.vdo_depuis ELSE now() END
             WHERE verrou_document.vdo_jeton = EXCLUDED.vdo_jeton OR verrou_document.vdo_utilisateur = EXCLUDED.vdo_utilisateur
+                OR verrou_document.vdo_vu < now() - make_interval(hours => {HeuresInactivite})
             RETURNING vdo_utilisateur AS "Utilisateur", vdo_jeton AS "Jeton", vdo_depuis AS "Depuis", vdo_vu AS "Vu"
             """).ToListAsync(ct);
         return new ReponseVerrouDocument(pris.Count > 0, await Etat(id, d.Jeton, u, ct));

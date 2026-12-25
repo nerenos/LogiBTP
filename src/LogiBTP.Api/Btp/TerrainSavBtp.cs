@@ -344,13 +344,17 @@ public static partial class TerrainBtp
                     var texte = r.Terminee ? $"Intervention {o.Numero} terminée : à facturer" : $"Intervention {o.Numero} à reprendre : {r.Travaux.Trim()}";
                     await services.GetRequiredService<ServiceCrm>().Enregistrer(null, new NoteSaisie(NatureNote.Tache, EtatNote.AFaire, null, srv, texte, null, null, DateTimeOffset.UtcNow.AddDays(7), null, false, false, false, liens, null), u, ct);
                 });
+            var envoye = false;
             if (courriel is not null && dge is long piece)
                 await SuiteAsync(avertissements, "Courriel de confirmation non envoyé", async () =>
+                {
                     await services.GetRequiredService<ServiceEnvoiMail>().EnvoyerAutomatiqueAsync(new EnvoiAutomatique(UsageCourrielSav,
                         [new LogiBTP.Mail.Web.DestinataireSaisi(courriel, o.Contact ?? o.Client)], $"Confirmation d'intervention – {o.Numero}",
                         $"<p>Bonjour,</p><p>Vous trouverez ci-joint le bon de notre intervention ({System.Net.WebUtility.HtmlEncode(o.Objet ?? o.Numero ?? "")}).</p><p>Cordialement.</p>",
-                        u.Code, TypeElement: o.Type, IdElement: o.Groupe.ToString(CultureInfo.InvariantCulture), Pieces: [$"ged:{piece}"]), ct));
-            return new { compte_rendu = (await LireComptesRendusAsync(db, ent, ct))[0], avertissements };
+                        u.Code, TypeElement: o.Type, IdElement: o.Groupe.ToString(CultureInfo.InvariantCulture), Pieces: [$"ged:{piece}"]), ct);
+                    envoye = true;
+                });
+            return new { compte_rendu = (await LireComptesRendusAsync(db, ent, ct))[0], avertissements, courriel_envoye = envoye };
         });
 
         // Bon signé (contenu de la GED, mêmes droits que l'intervention).

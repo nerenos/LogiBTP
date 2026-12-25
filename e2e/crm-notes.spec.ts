@@ -147,7 +147,7 @@ test.describe.serial('CRM : notes par type', { tag: TAG_API }, () => {
 
     await ouvrirNote(page, ids.visite);
     await expect(etatNote(page)).toHaveText('Terminé');
-    await expect(pageNote(page).locator('.crm-historique')).toContainText(salariee.compte);
+    await expect(pageNote(page).locator('.crm-historique')).toContainText(`${salariee.prenom} ${salariee.nom}`);
   });
 
   test('👥 Réunion : note privée de la salariée, masquée, levée du masquage journalisée', async ({ browser }) => {
@@ -288,7 +288,7 @@ test.describe('CRM : demande de validation d’une réception', { tag: TAG_API }
     await admin.close();
     const contexte = await browser.newContext({ serviceWorkers: 'block' });
     salarieePage = await contexte.newPage();
-    await patienterSurLimiteDebit(salarieePage);
+    await patienterSurLimiteDebit(contexte); // toutes ses fenêtres : la note s'ouvre à part
     await connecterCompte(salarieePage, salariee.compte, mdp);
   });
 

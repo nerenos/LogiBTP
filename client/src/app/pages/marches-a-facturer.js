@@ -1,7 +1,7 @@
 import { texte, texteHtml, pluriel, icone, iconeHtml, textesParCode, langue } from '@logibtp/socle/dictionnaire';
 import { urlFiche, urlDocument, TYPE_FICHE, TYPE_DOCUMENT } from '../codes.js';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, formatNombre, saisir, confirmer } from '@logibtp/socle/ui';
+import { echapper, formatNombre, saisir, confirmer, outillerTableau } from '@logibtp/socle/ui';
 import { Dz, aujourdhui } from '@logibtp/socle';
 import { api } from '../api.js';
 
@@ -88,9 +88,14 @@ export class PageMarchesAFacturer extends PageBase {
                <button type="button" data-sans-avancement="${m.mar_id}" title="${texteHtml('structure_btp.a_facturer.sans_titre')}">${iconeHtml('structure_btp_sans_avancement')}</button>`}</td></tr>`;
       }).join('')}</tbody></table>
       ${masques ? `<p class="aide">${pluriel('structure_btp.a_facturer.masques', masques)}</p>` : ''}`;
+    this.outils ??= {};
+    // Une ligne masquée par la recherche n'est plus cochée : la création groupée ne prend que ce qui est affiché.
+    outillerTableau(corps.querySelector('table'), { etat: this.outils, surFiltre: () => {
+      for (const c of corps.querySelectorAll('tr[hidden] [data-coche]:checked')) { c.checked = false; this.#cocher(Number(c.dataset.coche), false); }
+    } });
     const parId = (id) => this.marches.find((m) => m.mar_id === Number(id));
     corps.querySelector('[data-tout]')?.addEventListener('change', (e) => {
-      for (const c of corps.querySelectorAll('[data-coche]')) { c.checked = e.target.checked; this.#cocher(Number(c.dataset.coche), c.checked); }
+      for (const c of corps.querySelectorAll('tr:not([hidden]) [data-coche]')) { c.checked = e.target.checked; this.#cocher(Number(c.dataset.coche), c.checked); }
     });
     corps.querySelectorAll('[data-coche]').forEach((c) => c.addEventListener('change', () => this.#cocher(Number(c.dataset.coche), c.checked)));
     corps.querySelectorAll('[data-creer]').forEach((b) => b.addEventListener('click', (e) => this.creer([parId(b.dataset.creer)], e)));

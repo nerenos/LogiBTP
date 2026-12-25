@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seConnecter, TAG_API } from './outils/connexion';
-import { suffixe, patienterSurLimiteDebit, attendreMessage } from './outils/documents';
+import { suffixe, patienterSurLimiteDebit, attendreMessage, dialogue } from './outils/documents';
 import { depotE2e, quantiteDepot, motifQuantite, pieceStockValidee, quantiteEnStock, STOCK, type Lieu } from './outils/stock';
 
 /**
@@ -59,6 +59,8 @@ test.describe.serial('Stock : inventaire d’un dépôt et écart de comptage', 
 
   test('Lot validé : pièce d’inventaire et stock recalé', async () => {
     await page.locator('[data-valider]').click();
+    // Confirmation : articles comptés, écarts et leur valeur (D6)
+    await dialogue(page).getByRole('button', { name: 'Valider le lot', exact: true }).click();
     await attendreMessage(page, /Lot validé/);
     await expect(page.locator('[data-valider]')).toHaveCount(0);
     await expect(page.locator('a[data-piece]').first()).toBeVisible();

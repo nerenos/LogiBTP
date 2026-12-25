@@ -13,7 +13,7 @@ export class PageParametresBibliotheque extends PageBase {
   async ouvrir() {
     const app = this.app;
     this.titre = texte('parametres_btp.bibliotheque.titre');
-    this.conteneur.innerHTML = `<div class="page-parametres page-bibliotheque"><h1 class="page-titre">${iconeHtml('parametres_btp_bibliotheque')} ${texteHtml('parametres_btp.bibliotheque.titre')}</h1><div class="page-bibliotheque-corps"></div></div>`;
+    this.conteneur.innerHTML = `<div class="page-parametres page-bibliotheque"><div class="entete-page"><h1 class="page-titre">${iconeHtml('parametres_btp_bibliotheque')} ${texteHtml('parametres_btp.bibliotheque.titre')}</h1></div><div class="page-bibliotheque-corps"></div></div>`;
     const s = await app.services();
     const gestion = new GestionReferentiels(this.conteneur.querySelector('.page-bibliotheque-corps'), {
       fournisseur: s.bibliotheque, message: (t, n) => app.message(t, n), admin: app.estAdmin(),

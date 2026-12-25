@@ -11,7 +11,7 @@ export class PageParametresGed extends PageBase {
   async ouvrir() {
     const app = this.app;
     this.titre = texte('parametres_btp.ged.titre');
-    this.conteneur.innerHTML = `<div class="page-parametres page-parametres-ged"><h1 class="page-titre">${iconeHtml('parametres_btp_ged')} ${texteHtml('parametres_btp.ged.titre')}</h1><div class="corps"></div></div>`;
+    this.conteneur.innerHTML = `<div class="page-parametres page-parametres-ged"><div class="entete-page"><h1 class="page-titre">${iconeHtml('parametres_btp_ged')} ${texteHtml('parametres_btp.ged.titre')}</h1></div><div class="corps"></div></div>`;
     // Routes /api/ged/regles.
     const s = await app.services();
     this.parametrage = new ParametrageReglesGed(this.conteneur.querySelector('.corps'), {

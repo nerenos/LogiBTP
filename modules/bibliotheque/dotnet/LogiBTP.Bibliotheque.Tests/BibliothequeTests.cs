@@ -195,6 +195,22 @@ public class PaginationRechercheTests
     }
 }
 
+/// <summary>« BIB:CODE » dans la recherche : mêmes découpages que referenceElement (fournisseurs.js).</summary>
+public class ReferenceElementTests
+{
+    [Fact]
+    public void Deux_parties()
+        => Assert.Equal(("GEN", "PARP20"), LogiBTP.Bibliotheque.Web.ServiceBibliotheque.ReferenceElement("GEN:PARP20"));
+
+    [Theory]
+    [InlineData("PARP20")]
+    [InlineData("GEN:")]
+    [InlineData(":PARP20")]
+    [InlineData(":")]
+    public void Sinon_mot_ordinaire(string mot)
+        => Assert.Null(LogiBTP.Bibliotheque.Web.ServiceBibliotheque.ReferenceElement(mot));
+}
+
 public class PaReferenceTests
 {
     private static JsonObject Jeu() => CasPartages.Lire(CasPartages.Chemin("modules", "bibliotheque", "tests", "cas", "04_mise_a_jour_pa.json"));

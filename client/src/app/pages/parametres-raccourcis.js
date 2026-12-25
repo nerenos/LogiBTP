@@ -18,7 +18,7 @@ export class PageParametresRaccourcis extends PageBase {
   rendre() {
     const groupes = catalogueRaccourcis();
     this.conteneur.innerHTML = `<div class="page-parametres page-raccourcis">
-      <h1 class="page-titre">${iconeHtml('parametres_btp_raccourcis')} ${texteHtml('parametres_btp.general.raccourcis.titre')}</h1>
+      <div class="entete-page"><h1 class="page-titre">${iconeHtml('parametres_btp_raccourcis')} ${texteHtml('parametres_btp.general.raccourcis.titre')}</h1></div>
       <p class="aide">${texteHtml('parametres_btp.raccourcis.aide')}</p>
       <p><button type="button" data-tout>${iconeHtml('parametres_btp_retablir')} ${texteHtml('parametres_btp.raccourcis.tout')}</button></p>
       ${groupes.map((g) => `<section class="carte"><h2>${echapper(g.libelle)}</h2>

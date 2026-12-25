@@ -68,15 +68,18 @@ export function ouvrirDialogue({ titre = '', message = '', html, boutons = [], v
   });
 }
 
-/** Question oui / non (confirm) : true si l'utilisateur confirme. Une suppression (« Supprimer… ») a son bouton en rouge. */
+/**
+ * Question oui / non (confirm) : true si l'utilisateur confirme. Une suppression (« Supprimer… ») a son bouton en rouge.
+ * prudent : le focus part sur Annuler, sans bouton rouge (quitter une saisie non enregistrée).
+ */
 export function confirmer(message, { titre = texte('socle.dialogue.confirmation'), html, classe, ...options } = {}) {
   const suppression = String(message ?? '').startsWith(texte('commun.supprimer'));
-  const { ok = suppression ? texte('commun.supprimer') : texte('commun.ok'), annuler = texte('commun.annuler'), danger = suppression } = options;
+  const { ok = suppression ? texte('commun.supprimer') : texte('commun.ok'), annuler = texte('commun.annuler'), danger = suppression, prudent = danger } = options;
   return ouvrirDialogue({
     titre, message, html, classe, valeurAnnulation: false,
     boutons: [{ libelle: annuler, valeur: false }, { libelle: ok, valeur: true, principal: true, danger }],
-    // Action destructive : le focus part sur Annuler (un Entrée réflexe ne supprime pas).
-    focus: danger ? '[data-bouton="0"]' : undefined,
+    // Action destructive ou perte de saisie : le focus part sur Annuler (un Entrée réflexe ne supprime pas).
+    focus: prudent ? '[data-bouton="0"]' : undefined,
   });
 }
 

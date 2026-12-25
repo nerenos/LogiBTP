@@ -11,7 +11,7 @@ export class PageParametresAnnuaire extends PageBase {
   async ouvrir() {
     const app = this.app;
     this.titre = texte('parametres_btp.annuaire.titre');
-    this.conteneur.innerHTML = `<div class="page-parametres page-bibliotheque"><h1 class="page-titre">${iconeHtml('parametres_btp_annuaire')} ${texteHtml('parametres_btp.annuaire.titre')}</h1><div class="page-bibliotheque-corps"></div></div>`;
+    this.conteneur.innerHTML = `<div class="page-parametres page-bibliotheque"><div class="entete-page"><h1 class="page-titre">${iconeHtml('parametres_btp_annuaire')} ${texteHtml('parametres_btp.annuaire.titre')}</h1></div><div class="page-bibliotheque-corps"></div></div>`;
     const s = await app.services();
     // Groupes déverrouillables par une relation : ceux de l'onglet Par relation de la fiche personne.
     const groupes = TYPES_FICHE.personne.definition.sections.find((x) => x.code === 'casquettes').groupes.map((g) => ({ code: g.code, titre: g.titre }));
@@ -36,7 +36,7 @@ export class PageNotreSociete extends PageBase {
       this.conteneur.innerHTML = `<p class="aide">${texteHtml('parametres_btp.societe.ouverture')}</p>`;
       return;
     }
-    this.conteneur.innerHTML = `<div class="page-parametres"><h1 class="page-titre">${iconeHtml('parametres_btp_societe')} ${texteHtml('parametres_btp.societe.titre')}</h1>
+    this.conteneur.innerHTML = `<div class="page-parametres"><div class="entete-page"><h1 class="page-titre">${iconeHtml('parametres_btp_societe')} ${texteHtml('parametres_btp.societe.titre')}</h1></div>
       <p>${texteHtml('parametres_btp.societe.absente')}</p><p><a href="/fiche/personne/nouveau?societe=1">${iconeHtml('ajouter')} ${texteHtml('parametres_btp.societe.creer')}</a></p></div>`;
   }
 }

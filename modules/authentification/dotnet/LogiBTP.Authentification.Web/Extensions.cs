@@ -270,8 +270,15 @@ public static class Extensions
             return new JetonsApi(jetons.Emettre(session, societe.Base, api: true), nouveau ?? d.Rafraichissement!, (int)JetonsAcces.DureeApi.TotalSeconds);
         });
 
-        // Mes sessions et mes machines connues (déconnexion à distance), double facteur choisi.
         static SessionLue Courante(HttpContext http) => http.Session() ?? throw new ExceptionMetier(StatusCodes.Status401Unauthorized, ErreursAuthentification.SessionRequise, "Connexion requise");
+        // Nom des auteurs dans toute l'interface : code et nom des comptes de personnes, fermés compris (rien d'autre du compte).
+        g.MapGet("/noms", async (HttpContext http, ServiceAuthentification s, CancellationToken ct) =>
+        {
+            Courante(http);
+            return await s.NomsAsync(ct);
+        });
+
+        // Mes sessions et mes machines connues (déconnexion à distance), double facteur choisi.
         g.MapGet("/sessions", async (HttpContext http, ServiceAuthentification s, CancellationToken ct) => new
         {
             sessions = await s.SessionsAsync(Courante(http).CptId, Courante(http).SesId, ct),

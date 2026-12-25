@@ -18,7 +18,7 @@ export class PageImportCarburant extends PageBase {
   async ouvrir() {
     this.titre = texte('import_btp.routes.carburant');
     this.conteneur.innerHTML = `<div class="page-simple page-import">
-      <h1 class="page-titre">${iconeHtml('navigation_btp_import_carburant')} ${texteHtml('import_btp.routes.carburant')}</h1>
+      <div class="entete-page"><h1 class="page-titre">${iconeHtml('navigation_btp_import_carburant')} ${texteHtml('import_btp.routes.carburant')}</h1></div>
       <p class="aide">${texteHtml('import_btp.carburant.aide_html')}</p>
       <label class="import-depot"><input type="file" accept="${this.format.extensions}" hidden>
         <span>${texteHtml('import_btp.page.depot_html')}</span></label>

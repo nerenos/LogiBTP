@@ -24,7 +24,7 @@ export class PagePlansCrm extends PageBase {
     const e = this.element ? (await api.crm.elements([this.element]))[0] : null;
     this.libelle = e?.libelle ?? '';
     this.titre = e ? texte('crm_btp.plans.titre_element', { libelle: e.libelle }) : texte('crm_btp.routes.plans');
-    this.conteneur.innerHTML = `<div class="page-parametres page-crm"><h1 class="page-titre">${iconeHtml('crm_btp_plans')} ${texteHtml('crm_btp.routes.plans')}${e ? ` : ${lienElement(e)}` : ''}</h1>
+    this.conteneur.innerHTML = `<div class="page-parametres page-crm"><div class="entete-page"><h1 class="page-titre">${iconeHtml('crm_btp_plans')} ${texteHtml('crm_btp.routes.plans')}${e ? ` : ${lienElement(e)}` : ''}</h1></div>
       <div class="crm-filtres"><input type="search" data-recherche placeholder="${texteHtml('crm_btp.plans.recherche')}" value="${echapper(this.recherche)}">
         <button type="button" data-diffuser title="${texteHtml('crm_btp.plans.diffuser_titre')}">${iconeHtml('crm_btp_bordereaux')} ${texteHtml('crm_btp.plans.diffuser')}</button>
         ${this.element ? `<a href="/crm/diffusions?type=${encodeURIComponent(this.element.type)}&id=${encodeURIComponent(this.element.id)}">${texteHtml('crm_btp.suivi.bordereaux')}</a>` : `<a href="/crm/diffusions">${texteHtml('crm_btp.suivi.bordereaux')}</a>`}

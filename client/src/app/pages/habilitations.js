@@ -2,7 +2,7 @@ import { texte, texteHtml, pluriel, icone, iconeHtml } from '@logibtp/socle/dict
 import { urlFiche, TYPE_FICHE } from '../codes.js';
 import { dateLocale } from '@logibtp/socle';
 import { PageBase } from '@logibtp/navigation';
-import { echapper } from '@logibtp/socle/ui';
+import { echapper, outillerTableau } from '@logibtp/socle/ui';
 import { api } from '../api.js';
 import { pastilleHabilitation, jourRessource } from '../ressources/ressources-ui.js';
 import { tableauEcheances } from '../ressources/entretiens-ui.js';
@@ -21,7 +21,7 @@ export class PageHabilitations extends PageBase {
     this.titre = texte('ressources_btp.surveiller.titre');
     this.element = this.requete.element ?? '';
     this.jours = Number(this.requete.jours ?? 60);
-    this.conteneur.innerHTML = `<div class="page-parametres pleine"><h1 class="page-titre">${iconeHtml('ressources_btp_surveiller')} ${echapper(this.titre)}</h1>
+    this.conteneur.innerHTML = `<div class="page-parametres pleine"><div class="entete-page"><h1 class="page-titre">${iconeHtml('ressources_btp_surveiller')} ${echapper(this.titre)}</h1></div>
       <p class="ligne">${[['', 'tout'], ['salarie', 'salarie'], ['materiel', 'materiel']].map(([v, c]) => `<label class="ligne"><input type="radio" name="element" value="${v}" ${v === this.element ? 'checked' : ''}> ${texteHtml(`ressources_btp.surveiller.filtres.${c}`)}</label>`).join(' ')}
         · ${texteHtml('ressources_btp.surveiller.echeance_dans')} <input data-jours value="${this.jours}" size="4" inputmode="numeric"> ${texteHtml('ressources_btp.surveiller.jours')}</p><div data-liste></div></div>`;
     this.conteneur.querySelectorAll('[name="element"]').forEach((r) => r.addEventListener('change', () => { this.element = r.value; this.#charger(); }));
@@ -38,6 +38,7 @@ export class PageHabilitations extends PageBase {
       ${l.map((h) => `<tr><td><a href="${urlFiche(h.type_element, h.id_element)}">${iconeHtml(h.type_element === TYPE_FICHE.SALARIE ? 'ressources_btp_salarie' : 'ressources_btp_materiel')} ${echapper(h.element ?? '')}</a></td>
         <td>${echapper(h.libelle)}</td><td>${jourRessource(h.obtenue_le)}</td><td>${jourRessource(h.fin)}</td><td>${pastilleHabilitation(h)}</td><td>${echapper(h.organisme ?? '')}</td></tr>`).join('')}
       </tbody></table>` : `<p class="aide">${texteHtml('ressources_btp.surveiller.aucune')}</p>`;
+    outillerTableau(zone.querySelector('table'), { etat: (this.outils ??= {}) });
     // Matériels : fins de location et de garantie (db/230) dans le même délai.
     if (this.element === 'salarie') return;
     // Entretiens des plans (lot 5c-4) : en retard ou date estimée dans le délai.

@@ -169,7 +169,7 @@ public sealed class SourceTachesConfiees(LogiBtpContext db, ModulesSociete modul
 /// <summary>
 /// Habilitations des salariés actifs et des matériels expirées ou à renouveler dans les 30 jours (la dernière par type et
 /// élément) : une synthèse par jour au responsable du service de la ressource (service principal du salarié, service du
-/// matériel), et aux administrateurs pour les ressources sans responsable.
+/// matériel), aux services administratifs (RH) pour les salariés, sinon aux administrateurs.
 /// </summary>
 public sealed class SourceHabilitations(LogiBtpContext db) : ISourceNotifications
 {
@@ -177,7 +177,7 @@ public sealed class SourceHabilitations(LogiBtpContext db) : ISourceNotification
     public TimeSpan Periode => TimeSpan.FromHours(6);
     public IReadOnlyList<TypeNotification> Types { get; } = [new("ressources", "HABILITATION", "Habilitations expirées ou à renouveler")];
 
-    private sealed record Ligne(string Code, DateOnly? ObtenueLe, DateOnly? ValideJusquAu, int? DureeMois, string? Responsable);
+    private sealed record Ligne(string TypeElement, string Code, DateOnly? ObtenueLe, DateOnly? ValideJusquAu, int? DureeMois, string? Responsable);
 
     public async Task<IEnumerable<NouvelleNotification>> ProduireAsync(IServiceProvider portee, DateTimeOffset maintenant, CancellationToken ct)
     {
@@ -185,7 +185,7 @@ public sealed class SourceHabilitations(LogiBtpContext db) : ISourceNotification
             WITH derniere AS (
                 SELECT DISTINCT ON (h.hab_type_element, h.hab_id_element, h.hab_tha_code) h.*
                 FROM habilitation h ORDER BY h.hab_type_element, h.hab_id_element, h.hab_tha_code, h.hab_obtenue_le DESC NULLS LAST, h.hab_id DESC)
-            SELECT d.hab_tha_code AS code, d.hab_obtenue_le AS obtenue_le, d.hab_valide_jusqu_au AS valide_jusqu_au, t.tha_duree_mois AS duree_mois,
+            SELECT d.hab_type_element AS type_element, d.hab_tha_code AS code, d.hab_obtenue_le AS obtenue_le, d.hab_valide_jusqu_au AS valide_jusqu_au, t.tha_duree_mois AS duree_mois,
                    CASE d.hab_type_element
                      WHEN 'salarie' THEN (SELECT r.ind_utilisateur FROM salarie s JOIN service_membre m ON m.sme_ind_id = s.sal_ind_id AND m.sme_principal
                                           JOIN service sv ON sv.srv_id = m.sme_srv_id JOIN individu r ON r.ind_id = sv.srv_responsable_id WHERE s.sal_id = d.hab_id_element)
@@ -196,12 +196,17 @@ public sealed class SourceHabilitations(LogiBtpContext db) : ISourceNotification
                OR (d.hab_type_element = 'materiel' AND EXISTS (SELECT 1 FROM materiel m WHERE m.mat_id = d.hab_id_element AND m.mat_etat <> 'REBUT'))
             """).ToListAsync(ct);
         var aujourdhui = DateOnly.FromDateTime(maintenant.LocalDateTime);
-        var alertes = lignes.Select(l => (l.Responsable, Etat: ReglesRessources.Etat(new HabilitationEvaluee(l.Code, l.ObtenueLe, l.ValideJusquAu), l.DureeMois, aujourdhui, 30).Etat))
+        var alertes = lignes.Select(l => (l.TypeElement, l.Responsable, Etat: ReglesRessources.Etat(new HabilitationEvaluee(l.Code, l.ObtenueLe, l.ValideJusquAu), l.DureeMois, aujourdhui, 30).Etat))
             .Where(x => x.Etat is "EXPIREE" or "A_RENOUVELER").ToList();
         if (alertes.Count == 0) return [];
         var admins = await DestinatairesBtp.AdministrateursAsync(db, ct);
-        var parDestinataire = alertes.SelectMany(a => a.Responsable is { } r ? [(Dest: r, a.Etat)] : admins.Select(x => (Dest: x, a.Etat)))
-            .GroupBy(x => x.Dest.ToLowerInvariant());
+        // Salariés : aussi les membres des services administratifs, la RH du Pointage (T1223d, Q9) ; un compte n'est compté qu'une fois.
+        var rh = await DestinatairesBtp.MembresNatureAsync(db, "ADMINISTRATIF", ct);
+        var parDestinataire = alertes.SelectMany(a =>
+        {
+            List<string> dest = [.. a.TypeElement == TypesFiche.Salarie ? rh : [], .. a.Responsable is { } r ? [r] : Array.Empty<string>()];
+            return (dest.Count > 0 ? dest : admins).Distinct(StringComparer.OrdinalIgnoreCase).Select(x => (Dest: x, a.Etat));
+        }).GroupBy(x => x.Dest.ToLowerInvariant());
         return parDestinataire.Select(g =>
         {
             var expirees = g.Count(x => x.Etat == "EXPIREE");

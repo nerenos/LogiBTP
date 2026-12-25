@@ -556,6 +556,9 @@ export const PASTILLES_ETAT_DOCUMENT = Object.freeze([
   { valeur: 'REMPLACE', libelle: 'Remplacé', teinte: 'barre' },
 ].map(Object.freeze));
 
+/** Statuts d'un marché (marche.mar_statut, db/160). */
+export const STATUT_MARCHE = Object.freeze({ EN_COURS: 'EN_COURS', SOLDE: 'SOLDE', RESILIE: 'RESILIE' });
+
 /** Pastilles des statuts de la structure (projet, affaire, chantier, marché ; contraintes de db/160). */
 export const PASTILLES_STATUT_STRUCTURE = Object.freeze({
   projet: [

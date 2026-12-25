@@ -43,7 +43,7 @@ export class PageParametresComptes extends PageBase {
   async ouvrir() {
     const app = this.app;
     this.titre = texte('authentification_btp.comptes.titre');
-    this.conteneur.innerHTML = `<div class="page-parametres"><h1 class="page-titre">${iconeHtml('authentification_btp_comptes')} ${texteHtml('authentification_btp.comptes.titre')}</h1><div data-corps></div></div>`;
+    this.conteneur.innerHTML = `<div class="page-parametres"><div class="entete-page"><h1 class="page-titre">${iconeHtml('authentification_btp_comptes')} ${texteHtml('authentification_btp.comptes.titre')}</h1></div><div data-corps></div></div>`;
     const corps = this.conteneur.querySelector('[data-corps]');
     if (!app.estAdmin()) { corps.innerHTML = `<p class="aide">${texteHtml('authentification_btp.comptes.admin_seul')}</p>`; return; }
     if (this.requete.compte) await this.#rendreCompte(corps, Number(this.requete.compte));

@@ -1,5 +1,5 @@
 import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
-import { echapper, formatDate, ouvrirDialogue, creerCombo } from '@logibtp/socle/ui';
+import { echapper, formatDate, ouvrirDialogue } from '@logibtp/socle/ui';
 import { api } from '../api.js';
 import { ACTION_DROIT } from '@logibtp/socle';
 import { MODULE_FACULTATIF } from '../codes.js';
@@ -65,10 +65,19 @@ export class SavTerrain {
         </details>`,
       boutons: [{ libelle: texte('commun.annuler'), valeur: null }],
       construire: (dlg, fermer) => {
-        const combo = (sel, options, changer) => {
-          const cb = creerCombo({ options: options.map((x) => ({ valeur: x.id, libelle: x.libelle, detail: x.detail ?? '' })), valeur: '', vide: true });
-          cb.addEventListener('change', () => changer(cb.valeurCombo ? Number(cb.valeurCombo) : null));
-          dlg.querySelector(sel).append(cb);
+        // Chantier et client cherchés sur le serveur (les propositions de départ sont limitées) ; hors ligne, parmi elles.
+        const combo = (sel, cle, changer) => {
+          const enOption = (x) => ({ valeur: x.id, libelle: x.libelle, detail: x.detail ?? '' });
+          const chercher = async (recherche) => {
+            if (!recherche.trim()) return c[cle].map(enOption);
+            const lues = await api.terrain.choixSav(recherche).then((r) => r[cle], () => {
+              const cherche = recherche.trim().toLocaleLowerCase();
+              return c[cle].filter((x) => `${x.libelle} ${x.detail ?? ''}`.toLocaleLowerCase().includes(cherche));
+            });
+            c[cle].push(...lues.filter((x) => !c[cle].some((y) => y.id === x.id)));
+            return lues.map(enOption);
+          };
+          poserComboRecherche(dlg.querySelector(sel), chercher, { options: c[cle].map(enOption), changer: (v) => changer(v ? Number(v) : null) });
         };
         // Équipement de la demande : ceux du chantier choisi d'abord, cherchés par numéro de série ou désignation.
         const choisirEquipement = () => {
@@ -81,8 +90,8 @@ export class SavTerrain {
           poserComboRecherche(zone, chercher, { changer: (v) => { equipement = Number(v) || null; } });
         };
         choisirEquipement();
-        combo('[data-chantier]', c.chantiers, (v) => { chantier = v; choisirEquipement(); });
-        combo('[data-client]', c.clients, (v) => { client = v; });
+        combo('[data-chantier]', 'chantiers', (v) => { chantier = v; choisirEquipement(); });
+        combo('[data-client]', 'clients', (v) => { client = v; });
         boutonPrincipal(dlg, texte('commun.creer'), async () => {
           const objet = dlg.querySelector('[data-objet]').value.trim();
           if (!objet) { dlg.querySelector('[data-objet]').focus(); return; }

@@ -756,6 +756,12 @@ public class RelancesBtpTests
     }
 
     /// <summary>Spécialisation de test : la tâche du CRM est écrite en SQL dans la transaction du test.</summary>
+    /// <summary>Horloge arrêtée à midi du jour du test : la validation d'un lot date ses envois du jour courant.</summary>
+    private sealed class Horloge(DateOnly jour) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new DateTimeOffset(jour.ToDateTime(new TimeOnly(12, 0))).ToUniversalTime();
+    }
+
     private sealed class SpecialisationTache(DateOnly jour, List<NoteSaisie> taches) : SpecialisationRelance
     {
         public override Task<List<PieceEnAttente>> PiecesEnAttenteAsync(RelanceDbContext db, FiltrePieces filtre, CancellationToken ct) =>
@@ -806,7 +812,7 @@ public class RelancesBtpTests
         await using var db = new RelanceDbContext(options);
         await db.Database.UseTransactionAsync(tx);
         var taches = new List<NoteSaisie>();
-        var service = new ServiceRelance(db, new SpecialisationTache(Jour, taches));
+        var service = new ServiceRelance(db, new SpecialisationTache(Jour, taches), new Horloge(Jour));
         var u = new Utilisateur("test", "UTILISATEUR");
         var lot = await service.Preparer(new DemandePreparation(Jour), u, default);
         var groupe = lot!.Groupes.Single(g => g.Relances.Any(r => r.PieceId == piece));

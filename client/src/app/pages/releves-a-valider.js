@@ -18,7 +18,7 @@ export class PageRelevesAValider extends PageBase {
 
   async ouvrir() {
     this.titre = texte('ressources_btp.releves_a_valider.titre');
-    this.conteneur.innerHTML = `<div class="page-parametres pleine"><h1 class="page-titre">${iconeHtml('navigation_btp_releves_a_valider')} ${echapper(this.titre)}</h1>
+    this.conteneur.innerHTML = `<div class="page-parametres pleine"><div class="entete-page"><h1 class="page-titre">${iconeHtml('navigation_btp_releves_a_valider')} ${echapper(this.titre)}</h1></div>
       <p class="aide">${texteHtml('ressources_btp.releves_a_valider.aide')}</p><div data-liste></div></div>`;
     await this.#charger();
   }

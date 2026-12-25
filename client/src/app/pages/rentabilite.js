@@ -1,6 +1,6 @@
 import { texte, texteHtml, icone, iconeHtml, pluriel } from '@logibtp/socle/dictionnaire';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, creerCombo, champDate, formatNombre, formatDate, formatDateHeure, lireStockage, ecrireStockage, confirmer, saisir, ouvrirDialogue, telechargerCsv } from '@logibtp/socle/ui';
+import { echapper, creerCombo, champDate, formatNombre, formatDate, formatDateHeure, lireStockage, ecrireStockage, confirmer, saisir, ouvrirDialogue, telechargerCsv, nomCompte } from '@logibtp/socle/ui';
 import { aujourdhui, Dz, ACTION_DROIT } from '@logibtp/socle';
 import { COUT, COLONNES_DETAIL, COLONNES_PREVISION, COLONNES_HEURES, INDICATEUR, COLONNES_LISTE, SOURCE_FAIT, NIVEAU_LISTE, RACCOURCI_PERIODE, BORNE_PERIODE, ERREUR_PERIODE, lirePeriode, controlerPeriode, raccourciPeriode } from '@logibtp/rentabilite';
 import { TableauDetail, TableauFaits, ArbreFaits, TableauListe, TableauResultats, PanneauPrevisions, PanneauFacturation, TableauFacturationListe, GraphiquesEvolution } from '@logibtp/rentabilite/ui';
@@ -94,6 +94,8 @@ export class PageRentabilite extends PageBase {
     // affichage et filtres dans le panneau latéral réductible (état et largeur gardés dans le navigateur).
     this.conteneur.innerHTML = `<div class="page-parametres page-rentabilite page-rentabilite-liste page-avec-panneau"><div class="entete-page"><h1 class="page-titre">${iconeHtml('rentabilite_detail')} ${texteHtml('rentabilite_btp.routes.accueil')}</h1>
         <div class="barre-outils">
+          <div class="groupe-outils"><input type="search" data-rechercher placeholder="${texteHtml('rentabilite_btp.liste.rechercher')}" aria-label="${texteHtml('rentabilite_btp.liste.rechercher')}" title="${texteHtml('rentabilite_btp.liste.rechercher_titre')}">
+            <span class="aide" role="status" data-compte></span></div>
           <div class="groupe-outils">
             <button type="button" data-deplier-tout title="${texteHtml('rentabilite_btp.liste.deplier_titre')}">${iconeHtml('rentabilite_deplier')} ${texteHtml('rentabilite_btp.liste.deplier')}</button>
             <button type="button" data-replier-tout title="${texteHtml('rentabilite_btp.liste.replier_titre')}">${iconeHtml('rentabilite_replier')}</button></div>
@@ -173,6 +175,7 @@ export class PageRentabilite extends PageBase {
       },
       selectionModifiee: (s) => { $('[data-controle]').disabled = !s.size; },
     });
+    $('[data-rechercher]').addEventListener('input', (e) => { this.tableau.rechercher(e.target.value); this.#compter(); });
     $('[data-deplier-tout]').addEventListener('click', () => this.tableau.ouvrirJusqua('chantier'));
     $('[data-replier-tout]').addEventListener('click', () => this.tableau.ouvrirJusqua(null));
     $('[data-controle]').addEventListener('click', async () => {
@@ -199,6 +202,12 @@ export class PageRentabilite extends PageBase {
   }
 
   reprendre() { this.#charger(); }
+
+  /** « 12 chantiers », ou « 3 sur 12 chantiers » pendant une recherche. */
+  #compter() {
+    const { visibles, total } = this.tableau.compte;
+    this.conteneur.querySelector('[data-compte]').textContent = pluriel(visibles === total ? 'rentabilite_btp.liste.compte' : 'rentabilite_btp.liste.compte_filtre', total, { visibles, nombre: total });
+  }
 
   #urlDetail(id) {
     const p = new URLSearchParams(Object.entries({ du: this.p.du, au: this.p.au }).filter(([, v]) => v));
@@ -238,6 +247,7 @@ export class PageRentabilite extends PageBase {
       niveau: this.p.niveau, cout: d.voir_couts ? this.p.cout : COUT.PR, decimales: this.p.decimales, periode: !!this.p.du,
       etats: new Map((d.etats ?? []).map((e) => [e.cha_id, e])),
     });
+    this.#compter();
   }
 
   async #file() {
@@ -542,7 +552,7 @@ export class PageRentabiliteChantier extends PageBase {
       <table class="tableau-compact"><thead><tr><th>${texteHtml('rentabilite_btp.photos.date')}</th><th>${texteHtml('rentabilite_btp.photos.type')}</th>
         <th>${texteHtml('rentabilite_btp.photos.libelle')}</th><th>${texteHtml('rentabilite_btp.photos.par')}</th><th class="cellule-boutons"></th></tr></thead>
       <tbody>${l.map((ph) => `<tr><td>${formatDate(ph.date)}</td><td>${texteHtml(`rentabilite_btp.photos.types.${ph.type}`)}</td><td>${echapper(ph.libelle ?? '')}</td>
-        <td>${echapper(ph.par ?? '')} ${formatDateHeure(ph.le)}</td>
+        <td>${echapper(nomCompte(ph.par))} ${formatDateHeure(ph.le)}</td>
         <td class="cellule-boutons"><button type="button" data-comparer="${ph.id}" title="${texteHtml('rentabilite_btp.photos.comparer')}">${iconeHtml('rentabilite_btp_rapprochement')}</button>
         ${ph.type === 'MANUEL' ? `<button type="button" data-supprimer="${ph.id}" title="${texteHtml('rentabilite_btp.photos.supprimer')}">${iconeHtml('rentabilite_btp_vue_supprimer')}</button>` : ''}</td></tr>`).join('')}</tbody></table></details>`;
     zone.querySelectorAll('[data-comparer]').forEach((b) => b.addEventListener('click', () => {

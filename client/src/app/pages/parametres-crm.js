@@ -17,7 +17,7 @@ export class PageParametresCrm extends PageBase {
   async ouvrir() {
     const app = this.app;
     this.titre = texte('crm_btp.routes.parametres_crm');
-    this.conteneur.innerHTML = `<div class="page-parametres"><h1 class="page-titre">${iconeHtml('crm_btp_suivi')} ${texteHtml('crm_btp.routes.parametres_crm')}</h1><h2>${texteHtml('crm_btp.parametres.types')}</h2><div data-types></div>
+    this.conteneur.innerHTML = `<div class="page-parametres"><div class="entete-page"><h1 class="page-titre">${iconeHtml('crm_btp_suivi')} ${texteHtml('crm_btp.routes.parametres_crm')}</h1></div><h2>${texteHtml('crm_btp.parametres.types')}</h2><div data-types></div>
       <h2>${texteHtml('crm_btp.parametres.couleurs')}</h2><div data-seuils></div>
       <h2>${texteHtml('crm_btp.parametres.format')}</h2><div data-format-plan></div>
       <h2>${texteHtml('crm_btp.parametres.statuts')}</h2><div data-statuts></div></div>`;

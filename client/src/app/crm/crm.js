@@ -108,6 +108,17 @@ export function saisieDepuisAdresse(r, ctx) {
 }
 
 /**
+ * Service choisi sur une note neuve : une tâche confiée à un service est à prendre par ses membres, le responsable posé
+ * d'office (l'auteur, `parDefaut`) est donc retiré (T1223d, plan 6, Q3). Un responsable choisi à la main, une tâche déjà
+ * enregistrée ou une autre nature : inchangé. Renvoie vrai si le responsable a été retiré.
+ */
+export function confierAuService(saisie, { parDefaut = null } = {}) {
+  if (saisie.nature !== NATURE_NOTE.TACHE || !saisie.srv_id || parDefaut === null || saisie.responsable_id !== parDefaut) return false;
+  saisie.responsable_id = null;
+  return true;
+}
+
+/**
  * Demande de validation : service, responsable et destinataires proposés par le serveur (`DemandesValidationBtp`), pour
  * qu'elle arrive toujours à quelqu'un. Sans service proposé, celui de la note est gardé.
  */

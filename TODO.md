@@ -301,8 +301,8 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
   réception en excédent ; widget « Mes tâches » ; entête « Copie de », liste sans droit, erreur technique.
 
 Scénarios e2e (rejoués le 23/12/2026 : commercial, achats, stock, ordres, sous-traitance, terrain et `crm-notes`, 102 sur 103) :
-- [ ] `ordres-demandes`, « Nacelle » : fenêtre « Document modifié entre-temps » par-dessus la validation, vue une fois
-  sur quatre passages (à reproduire).
+- [x] `ordres-demandes`, « Nacelle » : fenêtre « Document modifié entre-temps » par-dessus la validation, vue une fois
+  sur quatre passages (à reproduire) (fait, plan 6 lot 13 : non reproduit sur deux passages).
 - [ ] Non joué : nettoyage des anciens dépôts (`E2E_NETTOYER_DEPOTS=1 npx playwright test e2e/nettoyage-depots.spec.ts`).
 - [ ] Demande de validation : la démonstration ne désigne aucun responsable de service (responsable proposé non vérifié).
 - [ ] Outillage : Playwright attend Chromium 1254, l'environnement distant fournit le 1243.
@@ -312,7 +312,7 @@ Reports :
   pas le masquer par ligne) ; le serveur refuse selon le type.
 - [ ] Colonnes de liste sans vue SQL (« Reste dû » des factures fait, T1223d plan 2 lot 9) : « Copie de »
   des devis (Q16), nombre d'écarts bloquants sur « En erreur ».
-- [ ] Grille : Alt+Entrée et Ctrl+Entrée sans effet pendant la saisie d'une cellule ; à décider : valider puis insérer.
+- [x] Grille : Alt+Entrée et Ctrl+Entrée sans effet pendant la saisie d'une cellule ; à décider : valider puis insérer (fait, plan 6 lot 2).
 - [ ] « Déjà facturé / Reste » : seuls les postes HT en % ou coefficient sont répartis (pas un poste en montant sans
   avancement, ex. révision de prix).
 - [ ] Unités : dans la composition d'un ouvrage (fiche de l'élément), ni conversion ni message « Pas de conversion connue ».
@@ -331,8 +331,8 @@ Reports :
   FORCER, la demande ne le dit pas.
 - [ ] Récapitulatif du marché : situé et facturé d'une commande sont ramenés au net par le rapport HT net / HT des lignes ;
   un écart d'un centime avec les pièces reste possible à plusieurs remises.
-- [ ] Causes non trouvées, à rejouer : S7-3 (deux prix après Ctrl+←), S7-4 (métré au clavier), S7-7 (ouvrage à 0,0000),
-  S10-9 (rentabilité : acompte payé à 0, reste à facturer).
+- [x] Causes non trouvées, à rejouer : S7-3 (deux prix après Ctrl+←), S7-4 (métré au clavier), S7-7 (ouvrage à 0,0000),
+  S10-9 (rentabilité : acompte payé à 0, reste à facturer) (fait, plan 6 lot 13).
 - [ ] S10-11 : lien « Nouvelle condition » (administrateur) depuis la liste des conditions de paiement.
 - [ ] Gênes S7 : sélection revenue à la ligne 1 après l'enregistrement, « prix client » refusé sur un PV fixe malgré « écrit sur 6 ligne(s) »,
   coefficient de remise pris pour un pourcentage, montant et marge absents de la liste des devis, message de doublon qui
@@ -342,16 +342,16 @@ Reports :
 
 ### Campagne de nuit T1223d, plan 3 Achat ([audit](documentation/audits/usage-2026-12-24-T1223d.md), [plan](documentation/conception/plans/usage-t1223d-3-achat.md), lots 1 à 10 faits le 25/12/2026) : restes
 
-- [ ] Comparatif des offres : ni unité ni délai de livraison par fournisseur.
+- [x] Comparatif des offres : ni unité ni délai de livraison par fournisseur (fait, plan 6 lot 6).
 - [ ] Objet d'une pièce copiée ou transformée : repris tel quel, à distinguer de l'original.
 - [ ] Statuts « Envoyé » et « Validé » employés pour la même étape selon les écrans.
 - [ ] Imputation d'un règlement : le point décimal n'est pas accepté comme la virgule.
-- [ ] Dernier prix négocié avec le fournisseur absent de la saisie d'une commande.
+- [x] Dernier prix négocié avec le fournisseur absent de la saisie d'une commande (fait, plan 6 lot 6).
 - [ ] S8-7 : écart de prix facture / commande signalé à la validation seulement ; date abrégée « 24/12 » perdue avec Tab.
 
 ### Campagne de nuit T1223d, plan 4 Stock, exécution, SAV ([audit](documentation/audits/usage-2026-12-24-T1223d.md), [plan](documentation/conception/plans/usage-t1223d-4-stock-execution.md), lots 1 à 7 faits le 25/12/2026) : restes
 
-- [ ] S12-4 : proposition d'approvisionnement sans fournisseur : l'écran ne dit pas d'ajouter un tarif à l'article.
+- [x] S12-4 : proposition d'approvisionnement sans fournisseur : l'écran ne dit pas d'ajouter un tarif à l'article (fait, plan 6 lot 7).
 - [ ] S11-2 : provenance d'une ligne (achat, stock, sous-traitance) invisible sur la ligne ; S11-6 : pas de vue
   « avancement de la commande par ligne ».
 - [ ] S14-4 : la tâche de validation d'une facture SAV à revoir avec les responsables désignés (plan 1, lot 3).
@@ -361,13 +361,20 @@ Reports :
 ### Campagne de nuit T1223d, plan 5 Transverse ([audit](documentation/audits/usage-2026-12-24-T1223d.md), [plan](documentation/conception/plans/usage-t1223d-5-transverse.md), lots 1 à 7 faits le 25/12/2026) : restes
 
 Démonstration :
-- [ ] Appliquer aux bases de démonstration `scripts/demo/completer-donnees-demo.sql`, `nettoyer-pieces-e2e.sql` puis `node scripts/demo/completer-demo.mjs`.
+- [x] Appliquer aux bases de démonstration `scripts/demo/completer-donnees-demo.sql`, `nettoyer-pieces-e2e.sql` puis `node scripts/demo/completer-demo.mjs`.
+
+Restes relus le 25/12/2026 : [analyse et questions](documentation/conception/plans/usage-t1223d-restes-questions.md) et [plan 6](documentation/conception/plans/usage-t1223d-6-restes.md).
+
+Restes du plan 6 (lots 1 à 13 faits le 25/12/2026) :
+- [ ] Rentabilité : les situations reprises après un avoir avant le 25/12/2026 n'ont pas de lien vers leur commande ; leur facture
+  reste comptée au budget (S10-9). Rattrapage des bases existantes à décider (`document_lien`, puis recalcul du chantier).
+- [ ] Pièces du poste non rejouées : TS2026-00060 à 0, CF2026-00105 (M6, N5), DV2026-00198.
+- [ ] `modules/document/CLAUDE.md` dit encore « Verrou sans expiration » : un verrou se libère après 12 h (Q14).
 
 Unité de l'interface (relevé § « Écarts par critère » de l'audit) : gabarit commun des pages « maison », chantier à analyser à part.
 - [ ] R3 Boutons : création nommée d'après la pièce (« Document ▾ », « Ordre ▾ », « + » sans texte) ; un seul « Enregistrer » en haut
   à droite des pages de paramétrage (9 formes aujourd'hui).
-- [ ] R5 Listes : recherche, tri, filtres, compteur, export et état vide unique sur les écrans hors liste générée (règlements,
-  Marchés à facturer, Relances, Rentabilité, Prévisionnel, 12 écrans de stock et d'exécution, paramétrage) ; « 100+ lignes » en haut et N en bas.
+- [ ] R5 Listes : recherche, tri, filtres, compteur, export et état vide unique sur les écrans hors liste générée (Relances, 12 écrans de stock et d'exécution, paramétrage) ; « 100+ lignes » en haut et N en bas.
 - [ ] R6 Fiches et pièces : onglet d'ouverture identique ; onglet Règlements masqué sur devis, commande, livraison ; mode et
   fermeture des fiches lot, inventaire, équipement ; brouillon numéroté au clic (voir Q26 (1) de T1223a).
 - [ ] R10 Fenêtres : focus sur le choix sûr (« Modifications non enregistrées »), bouton nommé par l'action (Transformer, Copier).
@@ -375,33 +382,29 @@ Unité de l'interface (relevé § « Écarts par critère » de l'audit) : gabar
   « En facturation » tronqué ; « Envoyé » d'une réception ou d'une facture fournisseur.
 - [ ] R15 Présentation : une taille de titre (19,2, 22 et 28 px) ; colonnes essentielles visibles à 1440 et 1024 px ; mots coupés ;
   police à chasse fixe des fils ; panneaux superposés à 390 px.
-- [ ] R16 Navigation : ✕ Fermer et retour sur les pages « maison » ; aperçu et « Note… » dans l'application ; Exécution › Paramètres.
+- [ ] R16 Navigation (✕ Fermer des pages « maison » fait, plan 6 lot 11) : retour ; aperçu et « Note… » dans l'application ; Exécution › Paramètres.
 
 Gênes des scénarios, par zone (relevées par l'audit du 24/12, à revérifier après les plans 1 à 5) :
-- [ ] Grille : clavier perdu après une insertion depuis la bibliothèque (RT-1) ; ligne enfant (Alt+Entrée) au niveau du titre une fois
-  sur deux ; Échap annule la saisie d'une cellule sans prévenir et ne ferme pas « Raccourcis » ; taux de remise de pied non saisissable.
-- [ ] Bibliothèque : « GEN:CODE » introuvable par la recherche ; la copie d'un article garde l'historique ; Entrée tapée vite insère
-  la mauvaise ligne.
+- [ ] Grille : Échap annule la saisie d'une cellule sans prévenir ; taux de remise de pied non saisissable.
+- [ ] Bibliothèque : la copie d'un article garde l'historique.
 - [ ] Ventes : ligne d'une demande d'acompte sans unité, « Reste à facturer » d'une situation déjà facturée, marché « En cours » alors
   qu'il est facturé et réceptionné, coordonnées du client remplacées par celles du contact, « Enregistrer » sans modification qui
   incrémente la version, ▶ « document suivant » pris pour un lancement.
 - [ ] Achats et sous-traitance : délais des offres non repris dans la commande ; règlement non réparti sans alerte ; fenêtre de
   validation d'un devis sans client ni montant ; intervenants d'autres lots repris en paiement direct ; TTC de la commande (TVA) et
   du marché (autoliquidation) différents sans explication ; vue « le client paie X à nous, Y au sous-traitant ».
-- [ ] Stock : dépôt oublié au retour sur Approvisionnement ; lot d'inventaire validé sans confirmation ; « Valeur d'inventaire » à 0
-  dans Stock valorisé ; écarts d'inventaire absents des mouvements ; reste d'une commande qui compte les réceptions en brouillon
+- [ ] Stock : écarts d'inventaire absents des mouvements ; reste d'une commande qui compte les réceptions en brouillon
   (RT-N3) ; sortie TS2026-00060 valorisée à 0.
 - [ ] Exécution : colisage créé vide et non supprimable ; demande d'approvisionnement créée vide ; Synthèse « Terminé » sans signaler
   le reste.
-- [ ] SAV : aucune entrée de menu au bureau ; interventions, factures et équipements absents de la fiche client ; compte rendu perdu
-  si l'on quitte ; « Bon envoyé » puis « Courriel non envoyé » ; liste du bureau inutilisable sur téléphone.
+- [ ] SAV : compte rendu perdu si l'on quitte ; liste du bureau inutilisable sur téléphone.
 - [ ] Pointage et RH : équipiers en saisie libre seulement, sans type « absence » au terrain (S13-6) ; « Congés et absences » absent
   du menu du terrain ; période d'export par défaut ; rubrique ZONE absente de l'export ; widgets de factures à l'accueil de la RH ;
   habilitations absentes de l'accueil et de la cloche (données à vérifier).
 - [ ] Rentabilité : « Réalisé » différent entre la liste et le détail (CH-2026-111) ; pas de colonne de marge dans la liste ;
   rattachement d'une facture payée modifiable, « Aucun » sur le chantier qui garde le projet et l'affaire.
-- [ ] e2e `fiches-lignes-documents` : jamais vert ; s'arrête à « Styles des lignes » (passer une ligne en Titre par la colonne Type), les 6 cas suivants
-  ne sont donc pas joués.
+- [x] e2e `fiches-lignes-documents` : jamais vert ; s'arrête à « Styles des lignes » (passer une ligne en Titre par la colonne Type), les 6 cas suivants
+  ne sont donc pas joués (fait, plan 6 lot 1).
 - [ ] Non vérifié à l'écran : question sur les composantes au même niveau que l'ouvrage (règle testée seule).
 
 ## Interface

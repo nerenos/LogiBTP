@@ -107,9 +107,17 @@
         "libelle": "H restantes",
         "info": "Heures du budget d'exécution − planifiées − pointées ; négatif : dépassement"
       },
+      "marge": {
+        "libelle": "Marge à ce jour",
+        "info": "Facturé − déboursé, postes de pied compris ; les commandes engagées ne sont pas déduites"
+      },
+      "pct_marge": {
+        "libelle": "% marge",
+        "info": "Marge à ce jour / facturé"
+      },
       "realise": {
-        "libelle": "Réalisé",
-        "info": "Lignes facturées, après déduction du précédent, sans factures d'acompte ni postes de pied"
+        "libelle": "Réalisé hors postes de pied",
+        "info": "Lignes facturées, après déduction du précédent, sans factures d'acompte ni postes de pied (remise, compte prorata…) : base des FAE et des PCA"
       },
       "production": {
         "libelle": "Production",

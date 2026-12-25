@@ -18,7 +18,7 @@ export class PageFilCrm extends PageBase {
     this.genres = new Set(this.requete.genres ? this.requete.genres.split(',') : GENRES_FIL.map((g) => g.code));
     const e = this.element ? (await api.crm.elements([this.element]))[0] : null;
     this.titre = e ? texte('crm_btp.page_fil.titre', { libelle: e.libelle }) : texte('crm_btp.routes.fil');
-    this.conteneur.innerHTML = `<div class="page-parametres page-crm-fil"><h1 class="page-titre">${iconeHtml('crm_btp_fil')} ${texteHtml('crm_btp.routes.fil')}${e ? ` : ${lienElement(e)}` : ''}</h1><div data-hote></div></div>`;
+    this.conteneur.innerHTML = `<div class="page-parametres page-crm-fil"><div class="entete-page"><h1 class="page-titre">${iconeHtml('crm_btp_fil')} ${texteHtml('crm_btp.routes.fil')}${e ? ` : ${lienElement(e)}` : ''}</h1></div><div data-hote></div></div>`;
     this.fil = new FilCrm(this.conteneur.querySelector('[data-hote]'), {
       app, element: this.element, libelle: e?.libelle, genres: this.genres,
       surGenres: () => app.routeur.remplacerUrl(this.urlCourante()),

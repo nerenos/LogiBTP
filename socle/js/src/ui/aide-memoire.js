@@ -67,11 +67,14 @@ export function basculerAideMemoire({ titre = texte('socle.aide_memoire.titre'),
     entete.addEventListener('pointerup', finir);
     entete.addEventListener('pointercancel', finir);
   });
-  const clavier = (e) => { if (e.key === 'Escape') { e.stopPropagation(); fermerAideMemoire(); } };
+  // Échap ferme l'aide aussi quand la saisie est restée dans la page (grille…) ; une saisie de cellule ou une fenêtre
+  // ouverte traite d'abord sa propre touche et ne la laisse pas remonter jusqu'ici.
+  const clavier = (e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); fermerAideMemoire(); } };
   fen.addEventListener('keydown', clavier);
+  document.addEventListener('keydown', clavier);
   fen.querySelector('[data-fermer]').addEventListener('click', fermerAideMemoire);
   fen.querySelector('[data-personnaliser]')?.addEventListener('click', () => { fermerAideMemoire(); ouvrirAideRaccourcis(); });
   const redimension = () => placer(fen.offsetLeft, fen.offsetTop);
   addEventListener('resize', redimension);
-  ouverte = () => { fen.remove(); removeEventListener('resize', redimension); };
+  ouverte = () => { fen.remove(); document.removeEventListener('keydown', clavier); removeEventListener('resize', redimension); };
 }

@@ -113,6 +113,7 @@ export async function garderLignes(page: Page, garde: string[]) {
   await onglet(page, 'Lignes');
   // Grille chargée : au moins une ligne gardée affichée
   await expect(lignesElements(page).filter({ hasText: garde[0] }).first()).toBeVisible({ timeout: 15000 });
+  let retirees = 0;
   for (;;) {
     const textes = await lignesElements(page).allInnerTexts();
     const i = textes.findIndex((t) => !garde.some((g) => t.includes(g)));
@@ -121,9 +122,11 @@ export async function garderLignes(page: Page, garde: string[]) {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Control+Delete');
     await expect(lignesElements(page)).toHaveCount(textes.length - 1);
+    retirees += 1;
   }
   expect(await lignesElements(page).count()).toBe(garde.length);
-  await enregistrer(page);
+  // Rien à retirer : rien de changé, aucune version à enregistrer.
+  if (retirees) await enregistrer(page);
 }
 
 /** Libellés des lignes d'éléments de la grille (onglet Lignes). */
@@ -159,6 +162,12 @@ export async function celluleEtape(page: Page, ligne: 'Prévisionnelle' | 'Valid
   return t.locator('tbody tr').filter({ has: page.locator('th', { hasText: ligne }) }).locator('td').nth(i - 1);
 }
 
+/** Nom montré pour un compte (auteurs affichés par leur nom), sinon son identifiant. */
+export async function nomAffiche(page: Page, identifiant: string): Promise<string> {
+  const comptes = await (await page.request.get('/api/auth/noms')).json() as { code: string; nom: string | null }[];
+  return comptes.find((c) => c.code.toLowerCase() === identifiant.toLowerCase())?.nom ?? identifiant;
+}
+
 /**
  * Validation d'une étape (bouton « Valider » de sa colonne ; les étapes masquées qui la précèdent sont validées d'office).
  * Sans `refus` : l'étape porte ensuite sa date de validation et son auteur ; avec `refus` : message d'erreur attendu.
@@ -169,23 +178,25 @@ export async function validerEtape(page: Page, etape: string, { auteur, refus }:
     await expect(page.getByText(refus).first()).toBeVisible({ timeout: 10000 });
     return;
   }
+  const nom = auteur && await nomAffiche(page, auteur);
   await expect(async () => {
     const cellule = await celluleEtape(page, 'Validation', etape);
     // Clic perdu (tableau redessiné à son chargement) : bouton encore là après l'attente, rejoué
     const bouton = cellule.getByRole('button', { name: /Valider/ });
     if (await bouton.count()) await bouton.click({ timeout: 3000 });
     await expect(cellule).toContainText(/\d{2}\/\d{2}\/\d{2}/, { timeout: 6000 });
-    if (auteur) await expect(cellule).toContainText(auteur, { timeout: 1000 });
+    if (nom) await expect(cellule).toContainText(nom, { timeout: 1000 });
   }).toPass({ timeout: 25000 });
 }
 
 /** Contrôle du N+1 d'une étape validée (case de la ligne « Contrôle N+1 ») ; la case porte ensuite la date et l'auteur. */
 export async function controlerEtape(page: Page, etape: string, auteur: string) {
+  const nom = await nomAffiche(page, auteur);
   await (await celluleEtape(page, 'Contrôle N+1', etape)).getByRole('checkbox').check();
   await expect(async () => {
     const cellule = await celluleEtape(page, 'Contrôle N+1', etape);
     await expect(cellule.getByRole('checkbox')).toBeChecked({ timeout: 1000 });
-    await expect(cellule).toContainText(auteur, { timeout: 1000 });
+    await expect(cellule).toContainText(nom, { timeout: 1000 });
   }).toPass({ timeout: 15000 });
 }
 

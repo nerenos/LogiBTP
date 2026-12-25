@@ -203,6 +203,17 @@ function diagnosticsDe(doc, liste, gravite) {
 // ------------------------------------------------------------------ éditeur
 
 /**
+ * Sélection à l'ouverture d'un métré : la valeur du « Renvoyer » final quand c'est un simple nombre (métré qui vient d'être
+ * créé), sinon la fin du script. Le curseur en tête de script écrivait dans le commentaire (T1223d, S7-4).
+ */
+export function selectionSaisie(script) {
+  const m = /(^|\n)([ \t]*Renvoyer[ \t]+)(-?\d+(?:\.\d+)?)(\s*)$/i.exec(script);
+  if (!m) return { de: script.length, a: script.length };
+  const de = m.index + m[1].length + m[2].length;
+  return { de, a: de + m[3].length };
+}
+
+/**
  * Éditeur d'un script de métré.
  * options : texte, surChangement(texte) (après chaque modification), surEchap(), dictionnaire() → entrées
  * [{ valeur: '{{ref}}', libelle, detail }], fonctions() → fonctions de l'hôte, diagnostics(texte) → { erreurs,
@@ -293,6 +304,13 @@ export class EditeurScript {
   }
 
   focus() { this.vue.focus(); }
+
+  /** Focus à l'ouverture : la valeur renvoyée est sélectionnée (la frappe la remplace), sinon curseur en fin de script. */
+  focusSaisie() {
+    const { de, a } = selectionSaisie(this.vue.state.doc.toString());
+    this.vue.dispatch({ selection: { anchor: de, head: a }, scrollIntoView: true });
+    this.vue.focus();
+  }
 
   /** Relance le contrôle (résultat d'exécution arrivé après le recalcul de l'hôte). */
   rafraichirDiagnostics() { forceLinting(this.vue); }

@@ -156,7 +156,7 @@ export async function ajouterRessource(page: Page, recherche: string, libelle: s
   const p = panneauTache(page);
   const combo = p.getByRole('combobox', { name: /Ajouter une ressource/ });
   await combo.fill(recherche);
-  await page.getByRole('option', { name: libelle }).first().click();
+  await page.locator('.liste-deroulante').getByRole('option', { name: libelle }).first().click();
   await expect(p.locator('ul').first()).toContainText(typeof libelle === 'string' ? libelle : recherche);
 }
 
@@ -170,7 +170,7 @@ export async function ajouterEquipe(page: Page, equipe: string) {
   await combo.click();
   await combo.fill(equipe);
   // Option : libellé de l'équipe, code en détail.
-  await page.getByRole('option').filter({ hasText: equipe }).first().click();
+  await page.locator('.liste-deroulante').getByRole('option').filter({ hasText: equipe }).first().click();
   const apercu = p.locator('.apercu-equipe');
   await expect(apercu).toContainText(equipe);
   const membres = (await apercu.locator('li').allInnerTexts()).map((t) => t.trim());
@@ -254,7 +254,7 @@ export async function composition(page: Page, du: string) {
 /** Membre ajouté à une composition (recherche dans le combo, option choisie). */
 export async function ajouterMembre(page: Page, bloc: Locator, recherche: string, libelle: string | RegExp) {
   await bloc.getByRole('combobox', { name: /Ajouter un membre/ }).fill(recherche);
-  await page.getByRole('option', { name: libelle }).first().click();
+  await page.locator('.liste-deroulante').getByRole('option', { name: libelle }).first().click();
   await expect(bloc.locator('li.ligne-ressource').filter({ hasText: libelle })).toBeVisible();
 }
 
