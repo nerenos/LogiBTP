@@ -78,10 +78,12 @@ export class PageFactureElectronique extends PageBase {
     this.titre = texte('facture_electronique_btp.routes.page');
     const modifier = this.app.peut(NOEUD_FE, ACTION_DROIT.MODIFIER);
     const parametrer = this.app.estAdmin() || this.app.peut('parametres', ACTION_DROIT.MODIFIER);
-    let onglet = lireStockage(CLE_ONGLET, ONGLETS[0]);
-    if (!ONGLETS.includes(onglet)) onglet = ONGLETS[0];
+    // Onglet Paramètres masqué sans le droit de le lire : chacun de ses chargeurs affichait son refus (T1225a, N10).
+    const onglets = this.app.estAdmin() || this.app.peut('parametres', ACTION_DROIT.CONSULTER) ? ONGLETS : ONGLETS.filter((o) => o !== 'parametres');
+    let onglet = lireStockage(CLE_ONGLET, onglets[0]);
+    if (!onglets.includes(onglet)) onglet = onglets[0];
     this.conteneur.innerHTML = `<div class="page-parametres page-facture-electronique"><div class="entete-page"><h1 class="page-titre">${iconeHtml('facture_electronique_btp_page')} ${texteHtml('facture_electronique_btp.routes.page')}</h1>
-        <div class="barre-outils"><div class="groupe-outils" role="tablist">${ONGLETS.map((o) => `<button type="button" role="tab" data-onglet="${o}" title="${echapper(texte(`facture_electronique_btp.onglets.${o}_titre`))}">${iconeHtml(`facture_electronique_btp_${o}`)} ${texteHtml(`facture_electronique_btp.onglets.${o}`)}</button>`).join('')}</div></div></div>
+        <div class="barre-outils"><div class="groupe-outils" role="tablist">${onglets.map((o) => `<button type="button" role="tab" data-onglet="${o}" title="${echapper(texte(`facture_electronique_btp.onglets.${o}_titre`))}">${iconeHtml(`facture_electronique_btp_${o}`)} ${texteHtml(`facture_electronique_btp.onglets.${o}`)}</button>`).join('')}</div></div></div>
       <p class="aide">${texteHtml('facture_electronique_btp.aide')}</p>
       <section data-zone="flux" hidden><div data-zone-detail></div></section>
       <section data-zone="a_emettre" hidden></section>

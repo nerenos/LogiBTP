@@ -214,7 +214,12 @@ public static partial class TerrainBtp
             d.Document.EntAffaireId = await db.Database.SqlQueryRaw<int?>("SELECT cha_aff_id AS \"Value\" FROM chantier WHERE cha_id = @c", new NpgsqlParameter("c", chantier)).FirstAsync(ct);
             d.Document.EntAdresseLivraison ??= await AdressesDocument.Chantier(db, chantier, ct);
             var client = await db.Database.SqlQueryRaw<long?>("SELECT cha_tiers_id AS \"Value\" FROM chantier WHERE cha_id = @c", new NpgsqlParameter("c", chantier)).FirstAsync(ct);
-            if (client is long per) d.Document.EntContactClient ??= await ContactsDocument.Instantane(db, per, null, ct);
+            if (client is long per)
+            {
+                // Client du chantier repris sur l'intervention (T1225a, N3) : avant, seul son contact l'était.
+                d.Document.EntTiersId ??= per;
+                d.Document.EntContactClient ??= await ContactsDocument.Instantane(db, per, null, ct);
+            }
             if (!d.Lignes.Any(l => l.LigParentId is null && l.LigTylId == TL.Tva))
                 d.Lignes.Add(new DocumentLigneBtp { LigId = -1, LigEntId = id, LigOrdre = 1, LigTylId = TL.Tva, LigLibelleHtml = "TVA", LigTypePrix = "V" });
             await documents.Enregistrer(id, d, systeme, ct);

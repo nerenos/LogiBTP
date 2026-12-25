@@ -23,7 +23,7 @@ public sealed record PieceMagasin(long EntId, string? Numero, string Type, int L
 public static class MagasinBtp
 {
     private sealed record SalarieSql(int Id, string? Code, string? Matricule, string Nom, string Prenom, string? Service, long? IndId, int? Chantier, bool Actif);
-    private sealed record ArticleSql(long Id, string Code, string? LibelleHtml, string Unite, int? NatId);
+    private sealed record ArticleSql(long Id, string Code, string? LibelleHtml, string Unite, int? NatId, decimal? Pmp);
     private sealed record MouvementDotationSql(int Salarie, long Ele, DateTimeOffset Date, decimal Quantite, long? EntId, string? Numero, string? TypeCode, string? Origine);
     private sealed record NetSql(int Salarie, long Ele, decimal Quantite);
     private sealed record DerniereSql(int Salarie, long Ele, DateTimeOffset Date, int? Duree);
@@ -86,7 +86,7 @@ public static class MagasinBtp
         var tva = await db.TauxTva.Where(t => t.TtvCategorie == "N" && t.TtvActif).OrderByDescending(t => t.TtvDefaut).ThenByDescending(t => t.TtvTaux).Select(t => (int?)t.TtvId).FirstOrDefaultAsync(ct);
         var ids = lignes.Select(l => l.Ele).Distinct().ToArray();
         var articles = (await db.Database.SqlQuery<ArticleSql>($"""
-            SELECT ele_id AS id, ele_code AS code, ele_libelle_html AS libelle_html, ele_unt_stock AS unite, ele_nat_id AS nat_id
+            SELECT ele_id AS id, ele_code AS code, ele_libelle_html AS libelle_html, ele_unt_stock AS unite, ele_nat_id AS nat_id, ele_pmp AS pmp
             FROM element WHERE ele_id = ANY({ids}) AND ele_gestion = 'STOCK'
             """).ToListAsync(ct)).ToDictionary(a => a.Id);
         if (ids.Any(i => !articles.ContainsKey(i))) throw ExceptionMetier.Invalide("STK_ARTICLE", "Article non géré en stock");
@@ -105,7 +105,8 @@ public static class MagasinBtp
             c.Lignes.Add(new DocumentLigneBtp
             {
                 LigId = -n, LigEntId = c.Document.EntId, LigOrdre = n, LigTylId = TL.Element, LigArtId = a.Id, LigCode = a.Code, LigLibelleHtml = a.LibelleHtml ?? a.Code,
-                LigQte = l.Quantite, LigUntCode = a.Unite, LigPa = 0, LigNatId = a.NatId, LigTvaId = tva, LigTypePrix = "V",
+                // Valorisée au PMP (unité de stock), comme le stock : la pièce ne reste plus à 0,00 (T1225a, N7).
+                LigQte = l.Quantite, LigUntCode = a.Unite, LigPa = a.Pmp ?? 0, LigNatId = a.NatId, LigTvaId = tva, LigTypePrix = "V",
             });
         }
         if (!c.Lignes.Any(l => l.LigParentId is null && l.LigTylId == TL.Tva))

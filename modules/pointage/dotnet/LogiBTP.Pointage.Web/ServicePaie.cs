@@ -313,12 +313,20 @@ public sealed class ServicePaie(PointageDbContext db, SpecialisationPointage spe
         var travailles = await conges.JoursTravaillesAsync(salaries.Select(s => s.Id).ToList(), du, au, ct);
         var aujourdhui = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
         var exportes = new List<int>();
+        // Salariés sans rien à exporter (T1225a, N8) : profil exporté sans heure ni absence sur des jours travaillés échus,
+        // ou hors profil exporté ; avant, ils n'apparaissaient nulle part.
+        var sansPointage = new List<object>();
+        var horsExport = 0;
         foreach (var s in salaries)
         {
-            if (s.PpfId is not int ppf || !c.Profils.TryGetValue(ppf, out var p) || !p.Profil.PpfExport) continue;
+            if (s.PpfId is not int ppf || !c.Profils.TryGetValue(ppf, out var p) || !p.Profil.PpfExport) { horsExport++; continue; }
             var jours = c.Retenus.Where(x => x.PoiSalId == s.Id).Select(x => x.PoiDate).Concat(c.Valeurs.Where(v => v.PvaSalId == s.Id).Select(v => v.PvaDate)).Distinct().ToList();
             var abs = absences.Where(a => a.Salarie == s.Id && a.Etat == "VALIDE" && a.Nature is not null).ToList();
-            if (jours.Count == 0 && abs.Count == 0) continue;
+            if (jours.Count == 0 && abs.Count == 0)
+            {
+                if (travailles[s.Id].Any(j => string.CompareOrdinal(j, aujourdhui) <= 0)) sansPointage.Add(new { salarie = s });
+                continue;
+            }
             var manquants = jours.Where(j => !c.ValidesRh.Contains((s.Id, j))).OrderBy(j => j).ToList();
             if (manquants.Count > 0)
             {
@@ -373,6 +381,7 @@ public sealed class ServicePaie(PointageDbContext db, SpecialisationPointage spe
         return new
         {
             id, du, au, csv = csv.ToString(), non_valides = nonValides, jours_vides = joursVides, salaries = exportes.Count,
+            sans_pointage = sansPointage, hors_export = horsExport, total_salaries = salaries.Count,
             conges_en_attente = absences.Where(a => a.Etat == "DEMANDE").GroupBy(a => a.Conge).Select(g => new
             {
                 conge = g.Key, salarie = salaries.First(s => s.Id == g.First().Salarie), du = g.Min(a => a.Date), au = g.Max(a => a.Date), jours = g.Sum(a => a.Part),

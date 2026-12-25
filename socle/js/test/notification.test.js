@@ -41,24 +41,31 @@ describe('infobulles (I8)', () => {
 });
 
 describe('décompte de la fenêtre des messages (P3)', () => {
+  // Pile partagée (le module la garde d'un appel à l'autre) : les fenêtres ouvertes y restent jusqu'à leur fermeture.
+  const pile = {
+    children: [], setAttribute() {}, remove() {}, isConnected: true,
+    get childElementCount() { return this.children.length; },
+    prepend(x) { this.children.unshift(x); },
+  };
   function faux() {
     const ecouteurs = {};
     const classes = new Set();
     const noeud = { querySelector: () => ({ addEventListener() {} }), querySelectorAll: () => [] };
     const d = {
-      ...noeud, className: '', isConnected: true, setAttribute() {}, innerHTML: '',
+      ...noeud, className: '', isConnected: true, setAttribute() {}, innerHTML: '', dataset: {},
       classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c) },
       addEventListener: (t, f) => { ecouteurs[t] = f; },
-      show() { document.activeElement = d; }, close() {}, remove() { d.isConnected = false; },
+      show() { document.activeElement = d; }, close() {}, remove() { d.isConnected = false; pile.children.splice(pile.children.indexOf(d), 1); },
     };
     return { d, ecouteurs, classes };
   }
+  let ouvertes = 0;
   async function ouvrir(options) {
     const { notifier } = await import('../src/ui/notification.js');
     const f = faux();
     const saisie = { focus() { globalThis.document.activeElement = saisie; } };
-    globalThis.document = { activeElement: saisie, body: { append() {} }, createElement: (t) => (t === 'dialog' ? f.d : { prepend() {}, setAttribute() {}, remove() {}, childElementCount: 0, isConnected: true }) };
-    const r = notifier({ message: 'x', ...options });
+    globalThis.document = { activeElement: saisie, body: { append() {} }, createElement: (t) => (t === 'dialog' ? f.d : pile) };
+    const r = notifier({ message: `x${ouvertes++}`, ...options });
     return { ...f, saisie, r };
   }
   it('ouverture : décompte actif et focus inchangé ; clic ou frappe : figé ; fin : fermeture', async () => {
@@ -79,6 +86,16 @@ describe('décompte de la fenêtre des messages (P3)', () => {
       expect(o.d.isConnected).toBe(false);
     }
     vi.useRealTimers();
+    delete globalThis.document;
+  });
+
+  it('même message déjà affiché : pas de seconde fenêtre (T1225a, N10)', async () => {
+    const a = await ouvrir({ message: 'Refus', delai: 0 });
+    const b = await ouvrir({ message: 'Refus', delai: 0 });
+    expect(b.r.element).toBe(a.d);
+    const c = await ouvrir({ message: 'Autre', delai: 0 });
+    expect(c.r.element).toBe(c.d);
+    a.r.fermer(); c.r.fermer();
     delete globalThis.document;
   });
 });
