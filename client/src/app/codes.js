@@ -150,6 +150,7 @@ export const AVERTISSEMENT_GESTION = Object.freeze({
   CLIENT_CHANTIER: 'CLIENT_CHANTIER',
   RECEPTION_DEPASSEE: 'RECEPTION_DEPASSEE',
   COPIE_EN_BROUILLON: 'COPIE_EN_BROUILLON',
+  SOUS_TRAITANT_NON_CONFORME: 'ST_NON_CONFORME',
 });
 
 /** Modèles d'édition connus du code (editions/modeles.js) ; FRAIS_ANNEXES (interne) n'est jamais le dernier imprimé du document. */

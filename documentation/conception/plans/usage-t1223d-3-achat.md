@@ -8,8 +8,8 @@
 | Lot | Titre | Module | Dépend de | Statut |
 |---|---|---|---|---|
 | 1 | Point d'accroche « paiement bloqué pour le tiers », forçable | `modules/reglement` | — | FAIT (25/12/2026) |
-| 2 | Sous-traitant non conforme : paiement bloqué, avertissements, pastille | cœur (serveur, client) | 1 | À FAIRE |
-| 3 | Fenêtre de validation des achats : fournisseur, TTC, chantier | cœur (client) | — | À FAIRE |
+| 2 | Sous-traitant non conforme : paiement bloqué, avertissements, pastille | cœur (serveur, client) | 1 | FAIT (25/12/2026) |
+| 3 | Fenêtre de validation des achats : fournisseur, TTC, chantier | cœur (client) | — | FAIT (25/12/2026) |
 | 4 | Solde d'une ligne (date, motif, auteur) | `modules/document` | — | À FAIRE |
 | 5 | Solder une ligne ou clore une commande fournisseur | cœur | 4 | À FAIRE |
 | 6 | Retour fournisseur → avoir, aux prix de la commande | cœur (`db`, serveur) | — | À FAIRE |

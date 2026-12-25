@@ -2,7 +2,7 @@ import { texte, texteHtml, pluriel, icone, iconeHtml, textesParCode, pairesParCo
 import { urlDocument, urlFiche, TYPE_FICHE, TYPE_POSTE_MARCHE, TYPE_DOCUMENT, MODULE_FACULTATIF } from '../codes.js';
 import { MODES } from '@logibtp/fiche';
 import { echapper, formatDate, formatNombre, formatLibre, lireNombre, creerCombo, lirePreferences, ecrirePreferences, confirmer, actionDe } from '@logibtp/socle/ui';
-import { rendrePieces } from '../sous-traitance/pieces.js';
+import { rendrePieces, enDefaut } from '../sous-traitance/pieces.js';
 import { rendrePaiements, rendreRetenue } from '../sous-traitance/paiements.js';
 import { rendreRevision } from '../structure/revision-marche.js';
 import { D, Dz, aujourdhui } from '@logibtp/socle';
@@ -402,6 +402,14 @@ export class FicheMarche extends FicheStructure {
 
   /** Marché de sous-traitance (ST2) : groupe Sous-traitance ; marché de vente : pas ce groupe. */
   groupeVisible(g) { return g.titre !== 'Sous-traitance' || this.valeur('sens') === 'ST'; }
+
+  /** Marché de sous-traitance : pièces obligatoires en défaut, annoncées dans l'encart (T1223d, S9-1). */
+  async ouvrir() {
+    await super.ouvrir();
+    if (this.id === null || this.valeur('sens') !== 'ST' || !this.moduleActif(MODULE_FACULTATIF.SOUS_TRAITANCE)) return;
+    this.piecesEnDefaut = await api.sousTraitance.conformiteMarche(Number(this.id)).then(enDefaut).catch(() => []);
+    if (this.piecesEnDefaut.length) this.rendre();
+  }
 
   /** Marché de vente lié : marchés de vente du même chantier. */
   filtreReference(champ) {
@@ -804,12 +812,15 @@ export class FicheMarche extends FicheStructure {
   /** Commandes du marché (db/170 : marche_document) : la commande de base puis les avenants, avec leur montant. */
   rendreInformations(v) {
     const commandes = (this.refs.marche_documents ?? []).filter((x) => x.mar_id === Number(this.id));
-    if (!commandes.length) return super.rendreInformations(v);
+    const defauts = this.piecesEnDefaut ?? [];
+    const conformite = defauts.length ? `<div class="fiche-info" title="${echapper(defauts.map((p) => p.libelle).join(', '))}"><span>${texteHtml('fiches_btp.infos.conformite')}</span>
+      <b class="erreur">${iconeHtml('sous_traitance_btp_non_conforme')} ${echapper(pluriel('sous_traitance_btp.pieces.en_defaut', defauts.length))}</b></div>` : '';
+    if (!commandes.length) return super.rendreInformations(v) + conformite;
     const ligne = (x) => `<a href="${urlDocument(Number(x.ent_id))}">${echapper(x.numero ?? texte('fiches_btp.structure.document', { id: x.ent_id }))}</a> ${echapper(x.objet ?? '')}`
       + ` <small>${texteHtml('fiches_btp.structure.montant_ht', { montant: formatNombre(x.total_ht ?? 0, 2) })}</small>`;
     const base = commandes.filter((x) => x.role === 'BASE');
     const avenants = commandes.filter((x) => x.role === 'AVENANT');
-    return super.rendreInformations(v)
+    return super.rendreInformations(v) + conformite
       + (base.length ? `<div class="fiche-info"><span>${texteHtml('fiches_btp.structure.commande')}</span> <b>${base.map(ligne).join(' · ')}</b></div>` : '')
       + (avenants.length ? `<div class="fiche-info"><span>${texteHtml('fiches_btp.structure.avenants')}</span> <b>${avenants.map((x) => `${texteHtml('fiches_btp.structure.numero_rang', { rang: x.rang })} : ${ligne(x)}`).join(' · ')}</b></div>` : '');
   }

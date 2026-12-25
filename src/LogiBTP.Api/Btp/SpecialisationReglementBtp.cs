@@ -86,6 +86,10 @@ public sealed class SpecialisationReglementBtp : SpecialisationReglement
         }
     }
 
+    /// <summary>Paiement d'un sous-traitant dont une pièce bloquante (Kbis, URSSAF dans le paramétrage livré) est en défaut (T1223d, Q7).</summary>
+    public override Task<IReadOnlyList<string>> PaiementBloqueAsync(ReglementDbContext db, long tiers, CancellationToken ct) =>
+        SpecialisationSousTraitanceBtp.PaiementBloqueAsync(db, SpecialisationBtp.Http?.HttpContext?.RequestServices, tiers, ct);
+
     public override async Task<List<TiersReglement>> TiersAsync(ReglementDbContext db, CancellationToken ct)
     {
         var json = await db.Database.SqlQueryRaw<string>(SqlTiers).FirstAsync(ct);

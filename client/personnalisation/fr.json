@@ -3677,7 +3677,9 @@
       "ajouter_tiers": "Ajouter une pièce exigée pour ce sous-traitant :",
       "deposee": "{{piece}} déposée",
       "motif": "Dispenser « {{piece}} » : motif (tracé) ?",
-      "ajoutee": "Ajoutée sur la fiche"
+      "ajoutee": "Ajoutée sur la fiche",
+      "en_defaut_un": "{{nombre}} pièce en défaut",
+      "en_defaut_autre": "{{nombre}} pièces en défaut"
     },
     "assistant": {
       "titre": "Sous-traiter",
@@ -5796,7 +5798,8 @@
       "homonymes": "Homonymes",
       "condition": "Condition",
       "condition_hs": "Hors service",
-      "condition_endommage": "Endommagé"
+      "condition_endommage": "Endommagé",
+      "conformite": "Pièces du sous-traitant"
     },
     "controles": {
       "entree_future": "Date d'entrée dans le futur",
@@ -6488,7 +6491,9 @@
         "effet_A_COMMANDE": "Envoyé : la commande sera marquée comme transmise au fournisseur.",
         "effet_T_COMMANDE": "Envoyé : la commande sera marquée comme transmise au sous-traitant.",
         "effet_A_RECEPTION": "Reçu : les quantités entrent en stock (articles gérés en stock).",
-        "effet_A_FACTURE": "Approuvée : la facture est prête pour la comptabilité et le règlement."
+        "effet_A_FACTURE": "Approuvée : la facture est prête pour la comptabilité et le règlement.",
+        "chantier": "Chantier : {{chantier}}",
+        "montant_ttc": "Montant TTC : {{montant}}"
       },
       "avancement": {
         "marche": "Marché : {{marche}}",
@@ -6839,6 +6844,17 @@
       "a_imputer": "À imputer",
       "sans_echeancier_avoir": "Un avoir ne s'encaisse pas : validé, son montant est à imputer sur une facture du tiers.",
       "sans_echeancier_situation": "Situation : aucune échéance. La facture d'avancement de la période porte le net à payer et ses échéances."
+    },
+    "blocage": {
+      "annonce": "Paiement bloqué : {{motifs}}.",
+      "forcable": "Vous pouvez le forcer : un motif sera demandé à l'enregistrement et gardé avec le règlement.",
+      "non_forcable": "Le règlement sera refusé tant que ces pièces ne sont pas fournies ; seul un compte qui a le droit de forcer peut passer outre.",
+      "pieces": "Voir les pièces du tiers",
+      "titre": "Forcer le paiement",
+      "motif": "Paiement bloqué : {{motifs}}. Motif du paiement malgré ce blocage :",
+      "forcer": "Forcer le paiement",
+      "force": "Forcé : {{motif}}",
+      "force_par": "Paiement forcé par {{par}} le {{le}}"
     }
   },
   "relances_btp": {

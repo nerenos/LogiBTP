@@ -175,6 +175,39 @@ public class SpecialisationSousTraitanceBtp : SpecialisationSousTraitance
     }
 
     /// <summary>
+    /// Sous-traitant non conforme à la validation d'un appel d'offres, d'une commande, d'une situation ou d'une facture de
+    /// sous-traitance (T1223d, S9-1) : pièces obligatoires manquantes ou expirées, du marché de la pièce s'il est de
+    /// sous-traitance, sinon du sous-traitant ; non bloquant. Un avoir n'avertit pas.
+    /// </summary>
+    public static async Task AvertirConformiteAsync(DbContext db, IServiceProvider? services, TypeDocument type, DocumentBtp d, List<LogiBTP.Socle.MessageCalcul> avertissements,
+        CancellationToken ct)
+    {
+        if (type.TydFamille != FamillesDocument.SousTraitance || type.TydCode == TypesDocument.TAvoir || d.EntTiersId is not long tiers || services is null) return;
+        if (services.GetService<ServiceSousTraitance>() is not { } service || !await services.GetRequiredService<ModulesSociete>().EstActifAsync(ModulesFacultatifs.SousTraitance, ct)) return;
+        var marche = d.EntMarcheId is int m && await db.Database.SqlQuery<bool>($"SELECT EXISTS (SELECT 1 FROM marche WHERE mar_id = {m} AND mar_sens = 'ST') AS \"Value\"").FirstAsync(ct);
+        var pieces = ServiceSousTraitance.EnDefaut(marche ? await service.ConformiteMarcheAsync(d.EntMarcheId!.Value, ct) : await service.ConformiteTiersAsync(tiers, ct));
+        if (pieces.Count > 0)
+        {
+            avertissements.Add(new LogiBTP.Socle.MessageCalcul(null, AvertissementsGestion.SousTraitantNonConforme, $"Sous-traitant non conforme : {string.Join(", ", pieces)}"));
+        }
+    }
+
+    /// <summary>
+    /// Pièces en défaut qui bloquent le paiement d'un tiers (action PAIEMENT des pièces exigées) : tiers sous-traitant
+    /// seulement (marché de sous-traitance ou pièce de sous-traitance à son nom), module actif.
+    /// </summary>
+    public static async Task<IReadOnlyList<string>> PaiementBloqueAsync(DbContext db, IServiceProvider? services, long tiers, CancellationToken ct)
+    {
+        if (services?.GetService<ServiceSousTraitance>() is not { } service) return [];
+        if (!await services.GetRequiredService<ModulesSociete>().EstActifAsync(ModulesFacultatifs.SousTraitance, ct)) return [];
+        var sousTraitant = await db.Database.SqlQuery<bool>($"""
+            SELECT EXISTS (SELECT 1 FROM marche WHERE mar_sens = 'ST' AND mar_tiers_id = {tiers})
+                OR EXISTS (SELECT 1 FROM document JOIN type_document ON tyd_id = ent_tyd_id WHERE ent_tiers_id = {tiers} AND tyd_famille = 'T' AND ent_verrouille) AS "Value"
+            """).FirstAsync(ct);
+        return sousTraitant ? [.. (await service.BloquantsTiersAsync(tiers, "PAIEMENT", ct)).Select(p => $"sous-traitant non conforme, {p}")] : [];
+    }
+
+    /// <summary>
     /// Contrôle des pièces à la validation (ST13) : commande de sous-traitance (action COMMANDE) et facture de
     /// sous-traitance (FACTURE) refusées tant qu'une pièce bloquante manque ou a expiré ; module actif seulement.
     /// </summary>

@@ -803,6 +803,7 @@ export const api = {
   pointagesPiece: (piece) => appel('GET', `/reglements/pointages?piece=${encodeURIComponent(piece)}`),
   imputer: (i) => appel('POST', '/reglements/imputations', i),
   reglements: ({ tiers, sens } = {}) => appel('GET', `/reglements?${new URLSearchParams(Object.entries({ tiers, sens }).filter(([, v]) => v !== undefined && v !== null)).toString()}`),
+  blocageReglement: (tiers) => appel('GET', `/reglements/blocage?tiers=${Number(tiers)}`),
   enregistrerReglement: (r) => appel('POST', '/reglements', r),
   supprimerReglement: (id) => appel('DELETE', `/reglements/${id}`),
   cautions: ({ tiers } = {}) => appel('GET', `/reglements/cautions${tiers ? `?tiers=${tiers}` : ''}`),

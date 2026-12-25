@@ -136,6 +136,8 @@ public static class AvertissementsGestion
     public const string ReceptionDepassee = "RECEPTION_DEPASSEE";
     /// <summary>Autre devis en brouillon du même tiers et du même projet, de montant voisin (T1223a, lot 14).</summary>
     public const string CopieEnBrouillon = "COPIE_EN_BROUILLON";
+    /// <summary>Pièces obligatoires du sous-traitant manquantes ou expirées (T1223d, S9-1).</summary>
+    public const string SousTraitantNonConforme = "ST_NON_CONFORME";
 }
 
 /// <summary>Modules facultatifs d'une société (module_societe) : <c>EstActifAsync</c>, <c>ExigeModule</c>.</summary>

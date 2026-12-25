@@ -424,6 +424,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         var d = document.Document;
         await AvertirTvaAutoliqueeAsync(db, document, type, avertissements, ct);
         await AvertirClientAsync(db, d, type, avertissements, ct);
+        await SpecialisationSousTraitanceBtp.AvertirConformiteAsync(db, requete?.RequestServices, type, d, avertissements, ct);
         await AvertirReceptionDepasseeAsync(db, document, type, avertissements, ct);
         await AvertirCopieEnBrouillonAsync(db, d, type, avertissements, ct);
         var parId = document.Lignes.ToDictionary(l => l.LigId);

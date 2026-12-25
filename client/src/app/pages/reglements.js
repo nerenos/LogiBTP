@@ -1,10 +1,10 @@
 import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { urlFiche, urlDocument, TYPE_FICHE } from '../codes.js';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, formatNombre, formatDate, lireNombre, creerCombo, confirmer } from '@logibtp/socle/ui';
+import { echapper, formatNombre, formatDate, lireNombre, creerCombo, confirmer, saisir } from '@logibtp/socle/ui';
 import { Dz, aujourdhui } from '@logibtp/socle';
 import { MODES_REGLEMENT } from '@logibtp/document';
-import { proposerPointage, nonPointe, MODE_REGLEMENT_SYSTEME } from '@logibtp/reglement';
+import { proposerPointage, nonPointe, MODE_REGLEMENT_SYSTEME, ERREUR_REGLEMENT } from '@logibtp/reglement';
 import { api } from '../api.js';
 import { aRepartir, retenueNonExigible } from '../documents/exigibilite.js';
 
@@ -26,6 +26,23 @@ export function repartirDepuisPiece(montant, echeances, piece, aRepartir) {
   const surplus = connue ? reste : nonPointe(montant, pointages);
   const retenueEcartee = !Dz(surplus).isZero() && echeances.some((e) => (!connue || dePiece(e)) && !aRepartir(e));
   return { pointages, autresPieces: propres.length > 0 && autres.length > 0, retenueEcartee };
+}
+
+/**
+ * Règlement enregistré ; paiement bloqué par le serveur (PAIEMENT_BLOQUE, tiers non conforme) : motif demandé à qui peut
+ * forcer, puis règlement renvoyé avec ce motif. Renvoie false si l'utilisateur renonce ; sans le droit, le refus remonte.
+ */
+export async function enregistrerPaiement(saisie, { enregistrer = api.enregistrerReglement, demander = saisir } = {}) {
+  try {
+    await enregistrer(saisie);
+    return true;
+  } catch (e) {
+    if (e.code !== ERREUR_REGLEMENT.PAIEMENT_BLOQUE || !e.details?.forcable) throw e;
+    const motif = await demander(texte('reglements_btp.blocage.motif', { motifs: (e.details.motifs ?? []).join(' ; ') }), '', { titre: texte('reglements_btp.blocage.titre'), ok: texte('reglements_btp.blocage.forcer'), obligatoire: true });
+    if (!motif?.trim()) return false;
+    await enregistrer({ ...saisie, motif_forcage: motif.trim() });
+    return true;
+  }
 }
 
 /**
@@ -111,12 +128,13 @@ export class PageReglements extends PageBase {
   async rendre() {
     const corps = this.conteneur.querySelector('[data-corps]');
     if (!this.tiers) { corps.innerHTML = `<p class="aide">${texteHtml('reglements_btp.choisir_tiers')}</p>`; return; }
-    let toutes; let reglements; let cautions;
+    let toutes; let reglements; let cautions; let blocage;
     try {
-      [toutes, reglements, cautions] = await Promise.all([
+      [toutes, reglements, cautions, blocage] = await Promise.all([
         api.echeancesReglement({ tiers: this.tiers, sens: this.sens }),
         api.reglements({ tiers: this.tiers, sens: this.sens }),
         api.cautions({ tiers: this.tiers }),
+        this.sens === 'D' ? api.blocageReglement(this.tiers).catch(() => null) : null,
       ]);
     } catch (e) { corps.innerHTML = `<p class="erreur">${echapper(e.message)}</p>`; return; }
     const f = (v) => formatNombre(v ?? 0, 2);
@@ -141,6 +159,9 @@ export class PageReglements extends PageBase {
         <td class="nombre"><input data-pointer="${e.id}" size="10" inputmode="decimal" ${e.reglee ? 'disabled' : ''}></td></tr>`).join('')}</tbody></table>`
         : `<p class="aide">${texteHtml('reglements_btp.aucune_echeance_ouverte')}</p>`}
       <h2>${texteHtml('reglements_btp.nouveau')}</h2>
+      ${blocage?.motifs?.length ? `<p class="avertissement">${texteHtml('reglements_btp.blocage.annonce', { motifs: blocage.motifs.join(' ; ') })}
+        ${texteHtml(blocage.forcable ? 'reglements_btp.blocage.forcable' : 'reglements_btp.blocage.non_forcable')}
+        <a href="${urlFiche(TYPE_FICHE.PERSONNE, this.tiers)}?onglet=pieces-st" data-lien>${texteHtml('reglements_btp.blocage.pieces')}</a></p>` : ''}
       <div class="formulaire">
         <label>${texteHtml('reglements_btp.champs.date')} <input type="date" data-r="date" value="${aujourdhui()}"></label>
         <label>${texteHtml('reglements_btp.champs.mode')} <span data-r="mode"></span></label>
@@ -152,7 +173,7 @@ export class PageReglements extends PageBase {
       <h2>${texteHtml('reglements_btp.reglements')}</h2>
       ${reglements.length ? `<table><thead><tr><th>${texteHtml('reglements_btp.colonnes.date')}</th><th>${texteHtml('reglements_btp.colonnes.mode')}</th><th>${texteHtml('reglements_btp.colonnes.reference')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.montant')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.non_pointe')}</th><th>${texteHtml('reglements_btp.colonnes.pieces')}</th><th></th></tr></thead>
         <tbody>${reglements.map((r) => `<tr><td>${formatDate(r.date)}</td><td>${r.mode === MODE_REGLEMENT_SYSTEME.IMPUTATION ? texteHtml('reglements_btp.imputation') : echapper(this.modes.find(([c]) => c === r.mode)?.[1] ?? r.mode)}</td>
-        <td>${echapper(r.reference ?? '')}</td><td class="nombre">${f(r.montant)}</td><td class="nombre">${f(r.non_pointe)}</td>
+        <td>${echapper(r.reference ?? '')}${r.force_motif ? ` <small class="aide" title="${texteHtml('reglements_btp.blocage.force_par', { par: r.force_par ?? '', le: formatDate(r.force_le) })}">${texteHtml('reglements_btp.blocage.force', { motif: r.force_motif })}</small>` : ''}</td><td class="nombre">${f(r.montant)}</td><td class="nombre">${f(r.non_pointe)}</td>
         <td>${r.pointages.map((p) => echapper(parId.get(p.echeance_id)?.piece ?? texte('reglements_btp.echeance_id', { id: p.echeance_id }))).join(', ')}</td>
         <td><button type="button" data-supprimer="${r.id}" title="${texteHtml('reglements_btp.supprimer_aide')}">${iconeHtml('retirer')}</button></td></tr>`).join('')}</tbody></table>`
         : `<p class="aide">${texteHtml('reglements_btp.aucun')}</p>`}
@@ -198,11 +219,12 @@ export class PageReglements extends PageBase {
     corps.querySelector('[data-enregistrer]').addEventListener('click', async () => {
       const montant = lireNombre(champ('montant').value);
       if (montant === null || montant === undefined || Dz(montant).isZero()) { this.app.message(texte('reglements_btp.messages.montant'), 'avertissement'); return; }
+      const saisie = {
+        tiers_id: this.tiers, sens: this.sens, date: champ('date').value, mode: mode.valeurCombo, montant,
+        reference: champ('reference').value.trim() || null, commentaire: null, pointages: pointages(),
+      };
       try {
-        await api.enregistrerReglement({
-          tiers_id: this.tiers, sens: this.sens, date: champ('date').value, mode: mode.valeurCombo, montant,
-          reference: champ('reference').value.trim() || null, commentaire: null, pointages: pointages(),
-        });
+        if (!(await enregistrerPaiement(saisie))) return;
         this.app.message(texte('reglements_btp.messages.enregistre'), 'succes');
         await this.rendre();
       } catch (e) { this.app.message(e.message, 'erreur'); }
