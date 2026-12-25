@@ -518,4 +518,96 @@ public static class MouvementsStockBtp
         if (type.TydCode == TypesDocument.SSortie && d.EntStkOrigineId is null)
             erreurs.Add(new MessageCalcul(null, "STK_LIEUX", "Sortie de stock : origine obligatoire"));
     }
+
+    /// <summary>
+    /// Posé dans les éléments de la requête par la borne : l'article est déjà pris par le salarié, sa sortie reste acceptée
+    /// (la pièce attend la validation du magasinier), seulement avertie.
+    /// </summary>
+    public const string ElementBorne = "logibtp.stock.borne";
+
+    private static readonly string[] PiecesStock = [TypesDocument.SEntree, TypesDocument.SSortie, TypesDocument.STransfert];
+
+    private sealed record LieuPresentSql(string Code, bool Tenu);
+    private sealed record PresentSql(long EleId, decimal Quantite, DateTimeOffset? DernierComptage);
+    private sealed record GestionSql(long EleId, string? Code);
+
+    /// <summary>Sortie d'un article du lieu d'origine : demandé, présent et réservé par d'autres pièces, en unité de stock.</summary>
+    public sealed record SortieArticle(long LigId, string? Code, string Lieu, decimal Demande, decimal Present, decimal Reserve, string? Unite)
+    {
+        public bool Negatif => Present < Demande;
+        public bool AuDelaDuDisponible => Present - Reserve < Demande;
+        public string Message => Reserve > 0
+            ? $"{Code} : {N(Demande)} {Unite} à sortir pour {N(Present)} en stock à {Lieu}, dont {N(Reserve)} réservé(s)"
+            : $"{Code} : {N(Demande)} {Unite} à sortir pour {N(Present)} en stock à {Lieu}";
+        private static string N(decimal v) => ArrondiCalcul.FormatNombre(v);
+    }
+
+    /// <summary>Articles d'une entrée, d'une sortie ou d'un transfert non gérés en stock (S12-1) : la pièce serait validée sans effet.</summary>
+    public static async Task ControlerGestionAsync(DbContext db, IReadOnlyList<DocumentLigneBtp> lignes, TypeDocument type, List<MessageCalcul> erreurs, CancellationToken ct)
+    {
+        if (!PiecesStock.Contains(type.TydCode)) return;
+        var articles = lignes.Where(l => l.LigArtId is not null && l.LigTypePrix == "V").ToList();
+        var ids = articles.Select(l => l.LigArtId!.Value).Distinct().ToArray();
+        if (ids.Length == 0) return;
+        var hors = (await db.Database.SqlQuery<GestionSql>($"SELECT ele_id, ele_code AS code FROM element WHERE ele_id = ANY({ids}) AND ele_type = 'ARTICLE' AND ele_gestion <> 'STOCK'")
+            .ToListAsync(ct)).ToDictionary(x => x.EleId, x => x.Code);
+        foreach (var l in articles.Where(l => hors.ContainsKey(l.LigArtId!.Value)))
+            erreurs.Add(new MessageCalcul(l.LigId, ErreursPieceStock.ArticleNonGere,
+                $"{hors[l.LigArtId!.Value]} n'est pas géré en stock : la pièce n'aurait aucun effet (fiche de l'article, « Gestion »)"));
+    }
+
+    /// <summary>
+    /// Sorties et transferts d'un lieu qui tient un stock (Q18) : articles demandés au-delà du disponible (en stock moins
+    /// réservé par d'autres pièces que celles dont vient la sortie). Un mouvement antérieur au dernier comptage ne change
+    /// pas le stock présent : il n'est pas contrôlé.
+    /// </summary>
+    public static async Task<List<SortieArticle>> SortiesAuDelaAsync(DbContext db, DocumentBtp d, IReadOnlyList<DocumentLigneBtp> lignes, TypeDocument type, CancellationToken ct)
+    {
+        if (type.TydCode is not (TypesDocument.SSortie or TypesDocument.STransfert) || d.EntStkOrigineId is not { } origine) return [];
+        if (!await db.Database.SqlQuery<bool>($"SELECT f_module_actif('stock') AS \"Value\"").FirstAsync(ct)) return [];
+        var lieu = await db.Database.SqlQuery<LieuPresentSql>($"SELECT cha_code AS code, (cha_depot OR cha_stock_tenu) AS tenu FROM chantier WHERE cha_id = {origine}").FirstOrDefaultAsync(ct);
+        if (lieu is not { Tenu: true }) return [];
+        var ids = lignes.Where(l => l.LigArtId is not null && l.LigTypePrix == "V").Select(l => l.LigArtId!.Value).Distinct().ToArray();
+        var geres = (await db.Database.SqlQuery<GestionSql>($"SELECT ele_id, ele_unt_stock AS code FROM element WHERE ele_id = ANY({ids}) AND ele_type = 'ARTICLE' AND ele_gestion = 'STOCK'")
+            .ToListAsync(ct)).ToDictionary(x => x.EleId, x => x.Code);
+        var articles = lignes.Where(l => l.LigTypePrix == "V" && l.LigArtId is { } a && geres.ContainsKey(a)).ToList();
+        if (articles.Count == 0) return [];
+        var quantites = await UnitesLignesBtp.QuantitesStockAsync(db, articles, ct);
+        var presents = (await db.Database.SqlQuery<PresentSql>($"SELECT ele_id, quantite, dernier_comptage FROM v_stk_stock WHERE lieu_id = {origine} AND ele_id = ANY({ids})")
+            .ToListAsync(ct)).ToDictionary(x => x.EleId);
+        var sources = await db.Database.SqlQuery<long>($"""
+            SELECT DISTINCT s.lig_ent_id AS "Value" FROM document_ligne_lien k JOIN document_ligne s ON s.lig_id = k.lil_source_lig_id
+            JOIN document_ligne c ON c.lig_id = k.lil_cible_lig_id WHERE c.lig_ent_id = {d.EntId}
+            """).ToListAsync(ct);
+        var reserves = (await SpecialisationStockBtp.PrevisionsLieuAsync(db, origine, ct))
+            .Where(p => p.Type == "SORTIE" && !sources.Contains(p.EntId)).ToLookup(p => p.Ele, p => p.Quantite);
+        var date = Minute(d.EntDateMouvement);
+        var r = new List<SortieArticle>();
+        foreach (var g in articles.GroupBy(l => l.LigArtId!.Value))
+        {
+            var demande = g.Sum(l => quantites.GetValueOrDefault(l.LigId) ?? 0);
+            var present = presents.GetValueOrDefault(g.Key);
+            if (demande <= 0 || present?.DernierComptage is { } c && date <= c) continue;
+            var l = g.First();
+            var x = new SortieArticle(l.LigId, l.LigCode, lieu.Code, demande, present?.Quantite ?? 0, reserves[g.Key].Sum(), geres[g.Key]);
+            if (x.AuDelaDuDisponible) r.Add(x);
+        }
+        return r;
+    }
+
+    /// <summary>Sortie qui rendrait négatif le stock du lieu : refusée, sauf droit FORCER ou saisie à la borne (avertissement seul).</summary>
+    public static async Task ControlerSortiesAsync(DbContext db, DocumentBtp d, IReadOnlyList<DocumentLigneBtp> lignes, TypeDocument type, HttpContext? requete,
+        List<MessageCalcul> erreurs, CancellationToken ct)
+    {
+        var negatives = (await SortiesAuDelaAsync(db, d, lignes, type, ct)).Where(x => x.Negatif).ToList();
+        if (negatives.Count == 0 || requete?.Items.ContainsKey(ElementBorne) == true) return;
+        if (requete is not null && await EnvoiFactureBtp.ForceAsync(type, Utilisateur.Depuis(requete), requete.RequestServices.GetService<IDroits>(), ct)) return;
+        erreurs.AddRange(negatives.Select(x => new MessageCalcul(x.LigId, ErreursPieceStock.Negatif, $"{x.Message} : le stock deviendrait négatif")));
+    }
+
+    /// <summary>Avertissement avant la validation : sortie au-delà du disponible (Q18).</summary>
+    public static async Task AvertirSortiesAsync(DbContext db, DocumentBtp d, IReadOnlyList<DocumentLigneBtp> lignes, TypeDocument type, List<MessageCalcul> avertissements,
+        CancellationToken ct) =>
+        avertissements.AddRange((await SortiesAuDelaAsync(db, d, lignes, type, ct)).Select(x => new MessageCalcul(x.LigId, AvertissementsGestion.StockDisponible,
+            x.Negatif ? $"{x.Message} : le stock deviendrait négatif" : x.Message)));
 }

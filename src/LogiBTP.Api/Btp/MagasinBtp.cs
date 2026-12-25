@@ -2,6 +2,7 @@ using LogiBTP.Documents;
 using LogiBTP.Documents.Web;
 using LogiBTP.Domaine;
 using LogiBTP.Socle;
+using LogiBTP.Socle.Donnees;
 using LogiBTP.Socle.Web;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,7 +10,8 @@ namespace LogiBTP.Api.Btp;
 
 public sealed record LigneMagasin(long Ele, decimal Quantite, bool Rebut = false);
 public sealed record SaisieMagasin(long? Lieu, int? Salarie, int? Chantier, List<LigneMagasin>? Lignes, string? Commentaire, DateTimeOffset? Date);
-public sealed record PieceMagasin(long EntId, string? Numero, string Type, int Lignes);
+/// <summary>Pièce du magasin ; avertissements : sorties au-delà du disponible (en stock moins réservé).</summary>
+public sealed record PieceMagasin(long EntId, string? Numero, string Type, int Lignes, IReadOnlyList<string>? Avertissements = null);
 
 /// <summary>
 /// Module Stock, lot 4 (ANALYSE-MODULE-STOCK.md § 5.5, § 5.6, S16 à S19) : magasin (comptoir) et dotations des
@@ -109,8 +111,11 @@ public static class MagasinBtp
         if (!c.Lignes.Any(l => l.LigParentId is null && l.LigTylId == TL.Tva))
             c.Lignes.Add(new DocumentLigneBtp { LigId = -1000, LigEntId = c.Document.EntId, LigOrdre = n + 100, LigTylId = TL.Tva, LigLibelleHtml = "TVA", LigTypePrix = "V" });
         var r = await documents.Enregistrer(c.Document.EntId, c, u, ct);
-        var v = await documents.Valider(c.Document.EntId, new DemandeVersion { EntVersion = (r.Document ?? c).Document.EntVersion }, u, ct);
-        return new PieceMagasin(c.Document.EntId, (v.Document ?? c).Document.EntNumero, type, n);
+        var saisie = r.Document ?? c;
+        var avertissements = new List<MessageCalcul>();
+        await MouvementsStockBtp.AvertirSortiesAsync(db, saisie.Document, saisie.Lignes, await db.TypesDocument.AsNoTracking().FirstAsync(t => t.TydId == tyd, ct), avertissements, ct);
+        var v = await documents.Valider(c.Document.EntId, new DemandeVersion { EntVersion = saisie.Document.EntVersion }, u, ct);
+        return new PieceMagasin(c.Document.EntId, (v.Document ?? c).Document.EntNumero, type, n, [.. avertissements.Select(a => a.Message)]);
     }
 
     private static void Controler(SaisieMagasin s)
@@ -144,10 +149,13 @@ public static class MagasinBtp
             var u = Utilisateur.Depuis(http);
             await Exiger(db, u, ct);
             Controler(s);
+            // Refusée (stock négatif) : aucun brouillon ne reste.
+            await using var tx = await db.Unite().CommencerAsync(ct);
             var cible = s.Salarie is { } sal ? await ChantierDotationAsync(db, sal, ct) : s.Chantier!.Value;
             var objet = s.Salarie is null ? "Sortie du magasin" : "Dotation du magasin";
             var p = await PieceAsync(db, documents, TypesDocument.STransfert, (int)s.Lieu!.Value, cible, cible, s.Lignes!, string.IsNullOrWhiteSpace(s.Commentaire) ? objet : $"{objet} : {s.Commentaire.Trim()}", s.Date, u, ct);
             if (s.Salarie is { } sa) await MarquerDotationAsync(db, [p.EntId], sa, ct);
+            await tx.CommitAsync(ct);
             return Results.Ok(new[] { p });
         });
         // Retour : réutilisable → transfert vers le dépôt ; rebut → sortie du chantier (ou de la dotation).
@@ -156,6 +164,7 @@ public static class MagasinBtp
             var u = Utilisateur.Depuis(http);
             await Exiger(db, u, ct);
             Controler(s);
+            await using var tx = await db.Unite().CommencerAsync(ct);
             var source = s.Salarie is { } sal ? await ChantierDotationAsync(db, sal, ct) : s.Chantier!.Value;
             var pieces = new List<PieceMagasin>();
             var bons = s.Lignes!.Where(l => !l.Rebut).ToList();
@@ -164,6 +173,7 @@ public static class MagasinBtp
             if (bons.Count > 0) pieces.Add(await PieceAsync(db, documents, TypesDocument.STransfert, source, (int)s.Lieu!.Value, source, bons, $"Retour au magasin{com}", s.Date, u, ct));
             if (rebuts.Count > 0) pieces.Add(await PieceAsync(db, documents, TypesDocument.SSortie, source, null, source, rebuts, $"Mise au rebut{com}", s.Date, u, ct));
             if (s.Salarie is { } sa) await MarquerDotationAsync(db, pieces.Select(p => p.EntId), sa, ct);
+            await tx.CommitAsync(ct);
             return Results.Ok(pieces);
         });
         // Dotations sur une période : par salarié et article, sorti, rendu (réutilisable ou rebut), net actuel, dates.

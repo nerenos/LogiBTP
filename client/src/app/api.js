@@ -391,6 +391,7 @@ export const api = {
     parametres: () => appel('GET', '/stock/parametres'),
     enregistrerParametres: (p) => appel('PUT', '/stock/parametres', p),
     lieux: () => appel('GET', '/stock/lieux'),
+    emplacementsLieux: (lieux) => appel('GET', `/stock/emplacements?${lieux.map((l) => `lieux=${l}`).join('&')}`),
     emplacements: (lieu) => appel('GET', `/stock/lieux/${lieu}/emplacements`),
     enregistrerEmplacements: (lieu, l) => appel('PUT', `/stock/lieux/${lieu}/emplacements`, l),
     // Lot 10 : clôture du stock (aperçu, création, liste, annulation).

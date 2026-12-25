@@ -126,6 +126,15 @@ public static class ErreursReception
     public const string DepasseeMagasinier = "RECEPTION_DEPASSEE_MAGASINIER";
 }
 
+/// <summary>Refus des pièces de stock du cœur à la validation (campagne T1223d, plan 4 lot 3).</summary>
+public static class ErreursPieceStock
+{
+    /// <summary>Sortie ou transfert qui rendrait négatif le stock du lieu d'origine, sans le droit FORCER.</summary>
+    public const string Negatif = "STK_NEGATIF";
+    /// <summary>Entrée, sortie ou transfert d'un article non géré en stock : la pièce serait sans effet.</summary>
+    public const string ArticleNonGere = "STK_ARTICLE_NON_GERE";
+}
+
 /// <summary>Codes des avertissements de gestion du cœur à la validation d'une pièce (non bloquants).</summary>
 
 public static class AvertissementsGestion
@@ -139,6 +148,8 @@ public static class AvertissementsGestion
     public const string CopieEnBrouillon = "COPIE_EN_BROUILLON";
     /// <summary>Pièces obligatoires du sous-traitant manquantes ou expirées (T1223d, S9-1).</summary>
     public const string SousTraitantNonConforme = "ST_NON_CONFORME";
+    /// <summary>Sortie ou transfert au-delà du disponible du lieu : en stock moins réservé (T1223d, plan 4 lot 3).</summary>
+    public const string StockDisponible = "STK_DISPONIBLE";
 }
 
 /// <summary>Modules facultatifs d'une société (module_societe) : <c>EstActifAsync</c>, <c>ExigeModule</c>.</summary>

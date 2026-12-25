@@ -5726,6 +5726,7 @@
       }
     },
     "application": {
+      "reessayer": "Réessayer",
       "erreur_technique": "Une erreur technique est survenue. Rechargez la page si elle persiste ; le détail est dans la console du navigateur.",
       "injoignable_aide_html": "<p class=\"aide\">L'API LogiBTP ne répond pas. Nouvel essai toutes les 15 secondes : la page se rechargera à son retour.</p><p class=\"aide\">Pour travailler sans serveur, l'application doit avoir été ouverte en ligne sur ce poste, avec une session.</p>",
       "quitter": "Quitter",

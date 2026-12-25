@@ -145,6 +145,12 @@ export const ERREUR_RECEPTION = Object.freeze({
   DEPASSEE_MAGASINIER: 'RECEPTION_DEPASSEE_MAGASINIER',
 });
 
+/** Refus des pièces de stock du cœur à la validation (campagne T1223d, plan 4 lot 3). */
+export const ERREUR_PIECE_STOCK = Object.freeze({
+  NEGATIF: 'STK_NEGATIF',
+  ARTICLE_NON_GERE: 'STK_ARTICLE_NON_GERE',
+});
+
 /** Avertissements de gestion du cœur à la validation d'une pièce (non bloquants). */
 export const AVERTISSEMENT_GESTION = Object.freeze({
   TVA_NON_AUTOLIQUEE: 'TVA_NON_AUTOLIQUEE',
@@ -152,6 +158,7 @@ export const AVERTISSEMENT_GESTION = Object.freeze({
   RECEPTION_DEPASSEE: 'RECEPTION_DEPASSEE',
   COPIE_EN_BROUILLON: 'COPIE_EN_BROUILLON',
   SOUS_TRAITANT_NON_CONFORME: 'ST_NON_CONFORME',
+  STOCK_DISPONIBLE: 'STK_DISPONIBLE',
 });
 
 /** Modèles d'édition connus du code (editions/modeles.js) ; FRAIS_ANNEXES (interne) n'est jamais le dernier imprimé du document. */

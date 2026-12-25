@@ -203,6 +203,8 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         // Stock : date du mouvement, lieux des entrées, sorties et transferts (module Stock, S9, S10).
         MouvementsStockBtp.Controler(document.Document, type, erreurs);
         await MouvementsStockBtp.ControlerLotsAsync(db, document.Lignes, type, erreurs, ct);
+        await MouvementsStockBtp.ControlerGestionAsync(db, document.Lignes, type, erreurs, ct);
+        await MouvementsStockBtp.ControlerSortiesAsync(db, document.Document, document.Lignes, type, Http?.HttpContext, erreurs, ct);
         await ControlerAvancementNumerote(db, document, type, erreurs, ct);
         await ControlerProductionMois(db, document, type, erreurs, ct);
         await ControlerNumeroSituation(db, document, type, erreurs, ct);
@@ -421,6 +423,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
             requete?.RequestServices.GetService<IDroits>(), avertissements, ct);
         // Lots et numéros de série (S24.2) : entrée d'un article suivi dont une partie reste sans lot.
         await MouvementsStockBtp.AvertirLotsAsync(db, document.Lignes, type, avertissements, ct);
+        await MouvementsStockBtp.AvertirSortiesAsync(db, document.Document, document.Lignes, type, avertissements, ct);
         var d = document.Document;
         await AvertirTvaAutoliqueeAsync(db, document, type, avertissements, ct);
         await AvertirClientAsync(db, d, type, avertissements, ct);

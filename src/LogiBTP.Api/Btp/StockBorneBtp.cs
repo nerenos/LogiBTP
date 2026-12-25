@@ -111,6 +111,7 @@ public static class StockBorneBtp
             if (x.Lignes is not { Count: > 0 } || x.Lignes.Any(l => l.Quantite <= 0)) throw ExceptionMetier.Invalide("STK_QUANTITE", "Au moins un article à quantité positive");
             if (!x.Dotation && x.Chantier is null) throw ExceptionMetier.Invalide("STK_BENEFICIAIRE", "Chantier ou dotation personnelle");
             if (test) return Results.Ok(new { essai = true, pieces = Array.Empty<PieceMagasin>() });
+            http.Items[MouvementsStockBtp.ElementBorne] = true;
             // Pièce créée au nom du compte du salarié ; droits de création portés par la borne : profil BORNE (D16, appareil enregistré, PIN).
             var auteur = await ComptesBtp.AuteurBorneAsync(db, s, appareil, ct);
             var cible = x.Dotation ? await MagasinBtp.ChantierDotationAsync(db, s, ct) : x.Chantier!.Value;

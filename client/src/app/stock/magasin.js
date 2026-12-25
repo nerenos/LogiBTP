@@ -171,6 +171,9 @@ export class PageMagasin extends PageBase {
       this.conteneur.querySelector('[data-resultat]').innerHTML = `<p class="succes">${iconeHtml('stock_btp_valider')} ${pieces.map((p) => `<a href="${urlDocument(p.ent_id)}" data-doc>${echapper(p.numero ?? '')}</a> (${echapper(pluriel('stock_btp.magasin.lignes', p.lignes))})`).join(', ')}</p>`;
       this.conteneur.querySelectorAll('[data-doc]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); this.app.naviguer(a.getAttribute('href'), { nouvelleFenetre: true }); }));
       this.app.message(this.mode === 'retour' ? texte('stock_btp.magasin.retour_ok') : texte('stock_btp.magasin.sortie_ok'), 'succes');
+      // Sortie acceptée au-delà du disponible (réservé par d'autres pièces, ou stock négatif forcé).
+      const avertis = pieces.flatMap((p) => p.avertissements ?? []);
+      if (avertis.length) this.app.message(avertis.join('\n'), 'avertissement');
       await this.#chargerDisponibles();
     } catch (e) { this.app.erreur(e); }
   }

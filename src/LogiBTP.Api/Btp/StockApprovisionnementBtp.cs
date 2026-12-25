@@ -29,7 +29,10 @@ public sealed partial class SpecialisationStockBtp
     /// commandes (A_COMMANDE livrées au lieu) : reste = quantité − reçue (le plus grand des quantités reçues et facturées).
     /// Pièces de référence validées, ni annulées, remplacées ou soldées ; lignes soldées écartées.
     /// </summary>
-    public override async Task<List<PrevisionStock>> PrevisionsAsync(StockDbContext db, long lieu, CancellationToken ct)
+    public override Task<List<PrevisionStock>> PrevisionsAsync(StockDbContext db, long lieu, CancellationToken ct) => PrevisionsLieuAsync(db, lieu, ct);
+
+    /// <summary>Prévisions d'un lieu, lues aussi par les contrôles des pièces de stock (contexte des documents).</summary>
+    public static async Task<List<PrevisionStock>> PrevisionsLieuAsync(DbContext db, long lieu, CancellationToken ct)
     {
         var l = await db.Database.SqlQuery<PrevisionSql>($"""
             SELECT d.ent_id, d.ent_numero AS numero, t.tyd_code AS code, t.tyd_libelle AS type_piece,
