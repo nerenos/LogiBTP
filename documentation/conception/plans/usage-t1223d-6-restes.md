@@ -10,7 +10,7 @@
 | 2 | Socle : nom d'un champ pendant l'infobulle, focus sur « Annuler » (D4), Échap de « Raccourcis » (D5), Alt+Entrée et Ctrl+Entrée en saisie (Q6) | `infobulle.js`, `dialogue.js`, `aide-memoire.js`, `grille.js`, `application.js` | Tests du socle | FAIT |
 | 3 | Recherche de la bibliothèque : Entrée (D1), « GEN:CODE » (D2) | module Bibliothèque (serveur), `bibliotheque/appel.js` | Tests ; « GEN:PARP20 » trouve l'article | FAIT |
 | 4 | Pièces : droits du cycle de vie (D3), rien à enregistrer (Q5), pièce vide retirée à la fermeture (Q4), verrou libéré après 12 h (Q14) | `pages/document.js`, `VerrouDocument.cs` | Tests des règles ; scénario devis vert | FAIT |
-| 5 | Ventes : unité de l'acompte (D8), `REMISE_MAX` (D11), devis voisin (D12), « Solder le marché » (Q13) | `Acomptes.cs`, `SpecialisationBtp.cs`, `structure/` | Tests du cœur | À FAIRE |
+| 5 | Ventes : unité de l'acompte (D8), `REMISE_MAX` (D11), devis voisin (D12), « Solder le marché » (Q13) | `Acomptes.cs`, `SpecialisationBtp.cs`, `structure/` | Tests du cœur | FAIT |
 | 6 | Achats et règlements : imputation (D10), règlement non réparti (D16), unité et délai du comparatif (D14), dernier prix (Q11) | module Règlement, `pages/reglements.js`, `pages/consultation.js` | Tests ; comparatif avec unité | À FAIRE |
 | 7 | Stock : inventaire (D6), stock valorisé (D7), approvisionnement (D13) | `client/src/app/stock/` | Tests du client | À FAIRE |
 | 8 | Exécution et SAV : responsables (D15), provenance (Q10), menu et onglet SAV (Q8), courriel du bon (D9) | `execution/`, `navigation/menus.js`, `fiches/`, `pages/terrain-sav.js` | Tests du client | À FAIRE |
