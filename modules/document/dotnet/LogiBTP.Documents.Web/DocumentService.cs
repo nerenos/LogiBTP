@@ -1221,6 +1221,16 @@ public class DocumentService<TDoc, TLigne, TComplet>(
             d.EntNumero = source.Document.EntNumero;
             d.EntRangAvancement = source.Document.EntRangAvancement;
         }, u, ct, contenu => PoserOrigines(contenu, origines)); // mêmes parents que la version précédente
+        if (revision)
+        {
+            // Situation révisée : reliée aux mêmes commandes, sinon sa facture passe pour une facture sans commande et s'ajoute
+            // au budget de la rentabilité (T1223d, S10-9).
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO document_lien (lie_source_ent_id, lie_cible_ent_id, lie_type)
+                SELECT lie_source_ent_id, {copie.Document.Document.EntId}, lie_type FROM document_lien WHERE lie_cible_ent_id = {id} AND lie_type = 'TRANSFORMATION'
+                ON CONFLICT DO NOTHING
+                """, ct);
+        }
         await tx.CommitAsync(ct);
         return revision ? await persistance.Charger(copie.Document.Document.EntId, ct) : copie.Document;
     }

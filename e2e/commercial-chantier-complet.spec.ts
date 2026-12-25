@@ -22,6 +22,7 @@ test.describe.serial('Cycle commercial : chantier complet, acompte, avenant, avo
   const avenant = { libelle: `Travaux en plus e2e ${s}`, qte: '1', unite: 'u', pv: '520' };
   let page: Page;
   let marche = { id: 0, code: '' };
+  let chantier = 0;
   const retenues: number[] = [];
 
   test.beforeAll(async ({ browser }) => {
@@ -102,6 +103,7 @@ test.describe.serial('Cycle commercial : chantier complet, acompte, avenant, avo
       id: Number((await ratt.locator('a[href^="/fiche/marche/"]').getAttribute('href'))!.split('/').pop()),
       code: await ratt.getByRole('textbox', { name: 'Marché', exact: true }).inputValue(),
     };
+    chantier = Number((await ratt.locator('a[href^="/fiche/chantier/"]').getAttribute('href'))!.split('/').pop());
 
     await page.goto(`/fiche/marche/${marche.id}`);
     await page.getByRole('button', { name: 'Modifier', exact: true }).click();
@@ -211,5 +213,13 @@ test.describe.serial('Cycle commercial : chantier complet, acompte, avenant, avo
     const acompte = page.locator('[data-acomptes] tbody tr td');
     await expect(acompte.nth(6)).toHaveText(/1\s565,60/);
     await expect(acompte.nth(7)).toHaveText('0,00');
+  });
+
+  test('Rentabilité : la facture de la situation reprise ne s’ajoute pas au budget (S10-9)', async () => {
+    const recalcul = await page.request.post(`/api/rentabilite/chantiers/${chantier}/recalculer`);
+    expect(recalcul.ok()).toBe(true);
+    const detail = await (await page.request.get(`/api/rentabilite/chantiers/${chantier}`)).json() as { agregats: { indicateur: string; pv: string | number }[] };
+    const total = (indicateur: string) => detail.agregats.filter((a) => a.indicateur === indicateur).reduce((t, a) => t + Number(a.pv), 0);
+    expect([total('BUDGET'), total('FACTURE')]).toEqual([8348, 8348]);
   });
 });
