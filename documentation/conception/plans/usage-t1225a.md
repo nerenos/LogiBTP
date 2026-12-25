@@ -45,8 +45,18 @@
 - **Q3** Congé sur une semaine validée : refuser (dévalider d'abord) ? Recommandé : oui.
 - **Q4** Règlement négatif : le refuser sauf s'il pointe un avoir ? Recommandé : oui.
 
+Réponse du user (25/12/2026) : « Oui partout ». Réalisé :
+
+| Question | Règle | Où |
+|---|---|---|
+| Q1 | Validation d'une facture d'avancement refusée (`AVANCEMENT_ORDRE`) tant qu'une plus ancienne du même marché, numérotée, non vide, est en brouillon | `SpecialisationBtp.ControlerAvancementNumerote` |
+| Q2 | Avertissement `AVOIR_SANS_ORIGINE` à la validation d'un avoir fournisseur sans origine quand un retour validé du même fournisseur n'est passé dans aucun avoir | `SpecialisationBtp.RetoursSansAvoirAsync` |
+| Q3 | Congé validé, annulé (s'il était validé) ou modifié (période, nature) sur des jours validés par le RH : refusé (`CNG_SEMAINE_VALIDEE`, avec les jours) ; à la validation d'une semaine, avertissement si un congé encore demandé la couvre ; l'export signalait déjà les congés demandés | `ServiceConges.SemainesValideesAsync`, `ServiceSynthese.AgirAsync` |
+| Q4 | Règlement négatif refusé s'il ne pointe aucune échéance négative (avoir) | `ServiceReglement.MontantAdmis`, `MontantNegatifTests` |
+
 ## 4. À appliquer et à vérifier
 
-- SQL, avec accord écrit : appliquer `db/1.17_marches_vente_chantier.sql`, puis rejouer `db/256_affaire_responsable.sql` (logibtp, logibtp_demo, logibtp_reprise).
+- SQL : `db/1.17` appliqué et `db/256` rejoué le 25/12/2026 sur logibtp, logibtp_demo et logibtp_reprise (accord écrit). Affaires
+  sans responsable rapproché d'un individu, à choisir dans la fiche : AFF-2026-001, AFF-2026-002, AFF-GEST-2026.
 - Relancer l'API et le client.
 - Non joués ici : tests sur base (`LOGIBTP_TEST_PG`), e2e, écrans.
