@@ -20,6 +20,8 @@
 Les plans 1 à 3 sont détaillés lot par lot. Les plans 4 et 5 donnent les lots, leurs fichiers principaux et leur
 critère de fin ; leurs fichiers seront relus au lancement, après la fusion des plans 1 à 3 (les mêmes fichiers bougent).
 
+> Points non traités : [usage-t1223d-restes-questions.md](usage-t1223d-restes-questions.md) (analyse du 25/12/2026, réponses attendues).
+
 ## Règles communes
 
 - Un lot = un module ou le cœur seul, une dizaine de fichiers au plus ; ordre socle, modules, cœur dans chaque plan.
