@@ -2,7 +2,7 @@ import { texte, texteHtml, pluriel, icone, iconeHtml } from '@logibtp/socle/dict
 import { urlFiche, TYPE_FICHE } from '../codes.js';
 import { dateLocale } from '@logibtp/socle';
 import { PageBase } from '@logibtp/navigation';
-import { echapper } from '@logibtp/socle/ui';
+import { echapper, outillerTableau } from '@logibtp/socle/ui';
 import { api } from '../api.js';
 import { pastilleHabilitation, jourRessource } from '../ressources/ressources-ui.js';
 import { tableauEcheances } from '../ressources/entretiens-ui.js';
@@ -38,6 +38,7 @@ export class PageHabilitations extends PageBase {
       ${l.map((h) => `<tr><td><a href="${urlFiche(h.type_element, h.id_element)}">${iconeHtml(h.type_element === TYPE_FICHE.SALARIE ? 'ressources_btp_salarie' : 'ressources_btp_materiel')} ${echapper(h.element ?? '')}</a></td>
         <td>${echapper(h.libelle)}</td><td>${jourRessource(h.obtenue_le)}</td><td>${jourRessource(h.fin)}</td><td>${pastilleHabilitation(h)}</td><td>${echapper(h.organisme ?? '')}</td></tr>`).join('')}
       </tbody></table>` : `<p class="aide">${texteHtml('ressources_btp.surveiller.aucune')}</p>`;
+    outillerTableau(zone.querySelector('table'), { etat: (this.outils ??= {}) });
     // Matériels : fins de location et de garantie (db/230) dans le même délai.
     if (this.element === 'salarie') return;
     // Entretiens des plans (lot 5c-4) : en retard ou date estimée dans le délai.

@@ -29,3 +29,4 @@ export { activerInfobulles, bulleHtml, positionBulle } from './infobulle.js';
 export { activerTitresCourts, afficherTitres, ongletsDebordent } from './onglets.js';
 export { suivreTraitement, boutonTraitement, ErreurTraitement, traitementActif, surChangementTraitements, marquerTraitementsActifs, libelleEtatTraitement, iconeEtatTraitement, etatTraitementHtml } from './suivi-traitement.js';
 export { declarerComptes, nomCompte } from './comptes.js';
+export { outillerTableau, correspond, valeurTri, comparerTri, triSuivant, boutonTriHtml, texteCompteur } from './outils-tableau.js';

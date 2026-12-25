@@ -1,7 +1,7 @@
 import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { urlFiche, urlDocument, TYPE_FICHE } from '../codes.js';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, formatNombre, formatDate, lireNombre, creerCombo, confirmer, saisir } from '@logibtp/socle/ui';
+import { echapper, formatNombre, formatDate, lireNombre, creerCombo, confirmer, saisir, outillerTableau } from '@logibtp/socle/ui';
 import { Dz, aujourdhui } from '@logibtp/socle';
 import { MODES_REGLEMENT } from '@logibtp/document';
 import { proposerPointage, nonPointe, MODE_REGLEMENT_SYSTEME, ERREUR_REGLEMENT } from '@logibtp/reglement';
@@ -95,6 +95,12 @@ export class PageReglements extends PageBase {
     await this.#rendrePerimetre();
   }
 
+  /** Recherche, tri et compteur des tableaux longs, gardés d'un rendu à l'autre. */
+  #outiller(corps) {
+    this.outils ??= {};
+    corps.querySelectorAll('table[data-outils]').forEach((t) => outillerTableau(t, { etat: (this.outils[t.dataset.outils] ??= {}) }));
+  }
+
   async #rendrePerimetre() {
     const corps = this.conteneur.querySelector('[data-corps]');
     let l;
@@ -109,15 +115,16 @@ export class PageReglements extends PageBase {
       const lignes = visibles.filter((e) => e.sens === sens);
       if (!lignes.length) return `<h2>${titre}</h2><p class="aide">${texteHtml(this.toutes ? 'reglements_btp.aucune_echeance' : 'reglements_btp.aucune_echeance_ouverte')}</p>`;
       const total = (cle) => lignes.reduce((t, e) => t.plus(Dz(e[cle])), Dz(0)).toString();
-      return `<h2>${titre}</h2><table class="tableau-compact largeur-contenu"><thead><tr><th>${texteHtml('reglements_btp.colonnes.tiers')}</th><th>${texteHtml('reglements_btp.colonnes.piece')}</th><th>${texteHtml('reglements_btp.colonnes.type')}</th><th>${texteHtml('reglements_btp.colonnes.echeance')}</th>
+      return `<h2>${titre}</h2><table class="tableau-compact largeur-contenu" data-outils="${sens}"><thead><tr><th>${texteHtml('reglements_btp.colonnes.tiers')}</th><th>${texteHtml('reglements_btp.colonnes.piece')}</th><th>${texteHtml('reglements_btp.colonnes.type')}</th><th>${texteHtml('reglements_btp.colonnes.echeance')}</th>
         <th class="nombre">${texteHtml('reglements_btp.colonnes.montant')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.pointe')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.reste')}</th></tr></thead><tbody>
         ${lignes.map((e) => `<tr${e.reglee ? ' class="discret"' : ''}><td><a href="/reglements?sens=${sens}&tiers=${Number(e.tiers_id)}" title="${texteHtml('reglements_btp.pointer_tiers')}">${echapper(e.tiers ?? '')}</a></td>
           <td><a href="${urlDocument(Number(e.piece_id))}">${echapper(e.piece ?? `#${e.piece_id}`)}</a></td><td>${echapper(e.type)}</td>
-          <td>${e.nature === 'RETENUE' ? `${texteHtml('reglements_btp.retenue')}${e.date ? ` · ${formatDate(e.date)}` : ''}` : formatDate(e.date)}</td>
+          <td data-tri-valeur="${e.date ? formatDate(e.date) : ''}">${e.nature === 'RETENUE' ? `${texteHtml('reglements_btp.retenue')}${e.date ? ` · ${formatDate(e.date)}` : ''}` : formatDate(e.date)}</td>
           <td class="nombre">${f(e.montant)}</td><td class="nombre">${f(e.pointe)}</td><td class="nombre">${f(e.reste)}</td></tr>`).join('')}</tbody>
         <tfoot><tr><th colspan="4">${texteHtml('commun.total')}</th><th class="nombre">${f(total('montant'))}</th><th class="nombre">${f(total('pointe'))}</th><th class="nombre">${f(total('reste'))}</th></tr></tfoot></table>${mentionNonExigible(lignes)}`;
     };
     corps.innerHTML = bloc('E', texteHtml('reglements_btp.blocs.E')) + bloc('D', texteHtml('reglements_btp.blocs.D'));
+    this.#outiller(corps);
   }
 
   urlCourante() {
@@ -151,9 +158,9 @@ export class PageReglements extends PageBase {
     const lien = (e) => `<a href="${urlDocument(Number(e.piece_id))}">${echapper(e.piece ?? `#${e.piece_id}`)}</a>`;
     corps.innerHTML = `
       <h2>${texteHtml('reglements_btp.echeances')}</h2>
-      ${echeances.length ? `<table><thead><tr><th>${texteHtml('reglements_btp.colonnes.piece')}</th><th>${texteHtml('reglements_btp.colonnes.type')}</th><th>${texteHtml('reglements_btp.colonnes.echeance')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.montant')}</th><th class="nombre" title="${texteHtml('reglements_btp.colonnes.cautionne_aide')}">${texteHtml('reglements_btp.colonnes.cautionne')}</th>
-        <th class="nombre">${texteHtml('reglements_btp.colonnes.pointe')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.reste')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.a_pointer')}</th></tr></thead><tbody>${echeances.map((e) => `<tr${e.reglee ? ' class="discret"' : ''}>
-        <td>${lien(e)}</td><td>${echapper(e.type)}</td><td>${e.nature === 'RETENUE' ? `${texteHtml('reglements_btp.retenue')}${e.date ? ` · ${formatDate(e.date)}` : ''}` : formatDate(e.date)}</td>
+      ${echeances.length ? `<table data-outils="echeances"><thead><tr><th>${texteHtml('reglements_btp.colonnes.piece')}</th><th>${texteHtml('reglements_btp.colonnes.type')}</th><th>${texteHtml('reglements_btp.colonnes.echeance')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.montant')}</th><th class="nombre" title="${texteHtml('reglements_btp.colonnes.cautionne_aide')}">${texteHtml('reglements_btp.colonnes.cautionne')}</th>
+        <th class="nombre">${texteHtml('reglements_btp.colonnes.pointe')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.reste')}</th><th class="nombre" data-sans-tri>${texteHtml('reglements_btp.colonnes.a_pointer')}</th></tr></thead><tbody>${echeances.map((e) => `<tr${e.reglee ? ' class="discret"' : ''}>
+        <td>${lien(e)}</td><td>${echapper(e.type)}</td><td data-tri-valeur="${e.date ? formatDate(e.date) : ''}">${e.nature === 'RETENUE' ? `${texteHtml('reglements_btp.retenue')}${e.date ? ` · ${formatDate(e.date)}` : ''}` : formatDate(e.date)}</td>
         <td class="nombre">${f(e.montant)}</td><td class="nombre">${Dz(e.cautionne ?? 0).isZero() ? '' : f(e.cautionne)}</td>
         <td class="nombre">${f(e.pointe)}</td><td class="nombre">${f(e.reste)}</td>
         <td class="nombre"><input data-pointer="${e.id}" size="10" inputmode="decimal" ${e.reglee ? 'disabled' : ''}></td></tr>`).join('')}</tbody></table>`
@@ -171,7 +178,7 @@ export class PageReglements extends PageBase {
         <button type="button" class="principal" data-enregistrer>${texteHtml('reglements_btp.enregistrer')}</button>
       </div>
       <h2>${texteHtml('reglements_btp.reglements')}</h2>
-      ${reglements.length ? `<table><thead><tr><th>${texteHtml('reglements_btp.colonnes.date')}</th><th>${texteHtml('reglements_btp.colonnes.mode')}</th><th>${texteHtml('reglements_btp.colonnes.reference')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.montant')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.non_pointe')}</th><th>${texteHtml('reglements_btp.colonnes.pieces')}</th><th></th></tr></thead>
+      ${reglements.length ? `<table data-outils="reglements"><thead><tr><th>${texteHtml('reglements_btp.colonnes.date')}</th><th>${texteHtml('reglements_btp.colonnes.mode')}</th><th>${texteHtml('reglements_btp.colonnes.reference')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.montant')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.non_pointe')}</th><th>${texteHtml('reglements_btp.colonnes.pieces')}</th><th></th></tr></thead>
         <tbody>${reglements.map((r) => `<tr><td>${formatDate(r.date)}</td><td>${r.mode === MODE_REGLEMENT_SYSTEME.IMPUTATION ? texteHtml('reglements_btp.imputation') : echapper(this.modes.find(([c]) => c === r.mode)?.[1] ?? r.mode)}</td>
         <td>${echapper(r.reference ?? '')}${r.force_motif ? ` <small class="aide" title="${texteHtml('reglements_btp.blocage.force_par', { par: r.force_par ?? '', le: formatDate(r.force_le) })}">${texteHtml('reglements_btp.blocage.force', { motif: r.force_motif })}</small>` : ''}</td><td class="nombre">${f(r.montant)}</td><td class="nombre">${f(r.non_pointe)}</td>
         <td>${r.pointages.map((p) => echapper(parId.get(p.echeance_id)?.piece ?? texte('reglements_btp.echeance_id', { id: p.echeance_id }))).join(', ')}</td>
@@ -196,6 +203,7 @@ export class PageReglements extends PageBase {
         <label>${texteHtml('reglements_btp.colonnes.portee')} <span data-c-portee></span></label>
         <button type="button" data-caution title="${texteHtml('reglements_btp.cautions.ajouter_aide')}">${iconeHtml('ajouter')} ${texteHtml('reglements_btp.cautions.ajouter')}</button>
       </div>`;
+    this.#outiller(corps);
     const mode = creerCombo({ options: this.modes.filter(([, , actif]) => actif !== false).map(([valeur, libelle]) => ({ valeur, libelle })), valeur: this.modes[0]?.[0] ?? 'VIREMENT', vide: false });
     corps.querySelector('[data-r="mode"]').replaceWith(mode);
     const portee = creerCombo({ options: [{ valeur: '', libelle: texte('reglements_btp.cautions.toutes_tiers') }, ...[...marches].map(([valeur, libelle]) => ({ valeur, libelle }))],

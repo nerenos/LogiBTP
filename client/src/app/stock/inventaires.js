@@ -1,6 +1,6 @@
 import { texte, texteHtml, pairesParCode, pluriel, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, formatNombre, creerCombo, nombreSaisi, confirmer, nomCompte } from '@logibtp/socle/ui';
+import { echapper, formatNombre, creerCombo, nombreSaisi, confirmer, nomCompte, outillerTableau } from '@logibtp/socle/ui';
 import { controlerLot, MESSAGES_INVENTAIRE } from '@logibtp/stock';
 import { api } from '../api.js';
 import { urlDocument } from '../codes.js';
@@ -54,6 +54,7 @@ export class PageInventaires extends PageBase {
         <td class="nombre">${l.bordereaux}</td><td class="nombre">${l.comptees} / ${l.lignes}</td><td>${echapper(nomCompte(l.cree_par))}</td>
         <td>${l.valide_le ? `${dateHeureLocale(l.valide_le)} ${echapper(nomCompte(l.valide_par))}` : ''}</td></tr>`).join('')}</tbody></table>`
       : `<p class="aide">${texteHtml('stock_btp.inventaire.aucun')}</p>`;
+    outillerTableau(this.conteneur.querySelector('[data-corps] table'), { etat: (this.outils ??= {}) });
     this.conteneur.querySelectorAll('tr[data-id]').forEach((tr) => tr.addEventListener('click', (e) => {
       e.preventDefault();
       this.app.naviguer(`/stock/inventaire/${tr.dataset.id}`, { nouvelleFenetre: e.ctrlKey });

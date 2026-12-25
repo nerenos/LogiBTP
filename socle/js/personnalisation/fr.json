@@ -47,6 +47,14 @@
       "information": "Information",
       "saisie": "Saisie"
     },
+    "tableau": {
+      "rechercher": "Rechercher dans le tableau",
+      "trier": "Trier : croissant, décroissant, puis ordre d'origine",
+      "lignes_un": "{{nombre}} ligne",
+      "lignes_autre": "{{nombre}} lignes",
+      "lignes_filtrees_un": "{{visibles}} sur {{nombre}} ligne",
+      "lignes_filtrees_autre": "{{visibles}} sur {{nombre}} lignes"
+    },
     "aide_memoire": {
       "titre": "Raccourcis",
       "personnaliser": "Personnaliser les raccourcis…"

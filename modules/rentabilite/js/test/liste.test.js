@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { arbreListe, lignesListe, clesJusqua, valeursColonnes, lignesDetail, COLONNES_LISTE, COUT, INDICATEUR, COMPOSANTE, NIVEAU_LISTE, arrondiAffiche } from '../src/index.js';
+import { arbreListe, lignesListe, clesJusqua, valeursColonnes, lignesDetail, COLONNES_LISTE, COUT, INDICATEUR, COMPOSANTE, NIVEAU_LISTE, arrondiAffiche, filtrerListe, trierArbre } from '../src/index.js';
 
 const A = (cha_id, indicateur, pa, pr, pv, { ordre_id = null, composante = COMPOSANTE.VENTE, heures = null, periode = null } = {}) => ({
   cha_id, ordre_id, indicateur, composante, pa, pr, pv, heures,
@@ -102,5 +102,22 @@ describe('Liste multi-origine', () => {
   it('le Détail ignore les acomptes', () => {
     const l = lignesDetail({ agregats: AGREGATS.filter((a) => a.cha_id === 2).map((a) => ({ ...a, nat_id: null })), natures: [] });
     expect(l.map((x) => x.type)).toEqual(['total', 'non_ventile']);
+  });
+
+  it('recherche : chantiers, agrégats et total réduits ensemble ; tri niveau par niveau, valeurs absentes en fin (T1223d, Q2)', () => {
+    const chantiers = [
+      { id: 1, code: 'CH1', libelle: 'École', affaire_id: 9, affaire_code: 'AF9', affaire: 'Mairie' },
+      { id: 2, code: 'CH2', libelle: 'Gymnase', affaire_id: 9, affaire_code: 'AF9', affaire: 'Mairie' },
+      { id: 3, code: 'CH3', libelle: 'Halle', affaire_id: 9, affaire_code: 'AF9', affaire: 'Mairie' },
+    ];
+    const agregats = [A(1, INDICATEUR.FACTURE, 0, 0, 100), A(2, INDICATEUR.FACTURE, 0, 0, 300)];
+    const donnees = { chantiers, agregats, ordres: [{ cha_id: 2, id: 5, numero: 'OE7', libelle: 'Pose' }] };
+    const ids = (r) => filtrerListe(donnees, r).chantiers.map((c) => c.id);
+    expect([ids('ecole'), ids('oe7'), ids('mairie'), ids('rien'), ids(' ')]).toEqual([[1], [2], [1, 2, 3], [], [1, 2, 3]]);
+    expect(arbreListe({ ...filtrerListe(donnees, 'gymnase'), niveau: NIVEAU_LISTE.AFFAIRE }).valeurs.facture.toString()).toBe('300');
+    const ordre = (tri) => trierArbre(arbreListe({ ...donnees, niveau: NIVEAU_LISTE.AFFAIRE }), tri).enfants[0].enfants.map((n) => n.chantier);
+    expect(ordre(null)).toEqual([1, 2, 3]);
+    expect(ordre({ colonne: 'facture', sens: 'desc' })).toEqual([2, 1, 3]);
+    expect(ordre({ colonne: 'pct_marge', sens: 'asc' })[2]).toBe(3);
   });
 });
