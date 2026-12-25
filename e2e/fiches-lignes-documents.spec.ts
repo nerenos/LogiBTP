@@ -63,8 +63,7 @@ test.describe.serial('Fiches et lignes de documents', { tag: TAG_API }, () => {
   test.describe.serial('Styles des lignes', () => {
     const objet = `Devis styles e2e ${s}`;
     const tranche = `Tranche stylée e2e ${s}`;
-    const rouge = `Libellé rouge e2e ${s}`;
-    let stylesAvant: unknown = [];
+    let stylesAvant: unknown = null;
 
     test('Style paramétré de la tranche de niveau 1 visible dans la grille', async () => {
       stylesAvant = await (await page.request.get('/api/styles-lignes')).json();
@@ -94,17 +93,14 @@ test.describe.serial('Fiches et lignes de documents', { tag: TAG_API }, () => {
     });
 
     test('Libellé à mise en forme saisie conservée, puis Réimposer', async () => {
-      const tr = ligneGrille(page, tranche);
-      // Le texte du libellé est coloré en rouge par l'éditeur riche : la couleur saisie reste.
-      await tr.locator('td.col-libelle').click();
-      await page.keyboard.press('Enter');
-      await page.evaluate(() => {
-        const editeur = document.querySelector('td.col-libelle .editeur') as HTMLElement;
-        editeur.focus();
-        document.execCommand('selectAll');
-        document.execCommand('foreColor', false, '#ff0000');
-      });
-      await page.keyboard.press('Enter');
+      // Le texte du libellé est coloré par l'éditeur de mise en forme (bouton « ¶ » de la ligne courante) : la couleur saisie reste.
+      await ligneGrille(page, tranche).locator('td.col-libelle').click();
+      await ligneGrille(page, tranche).locator('td.col-libelle button.bouton-riche').click();
+      const editeur = page.locator('dialog.modale-fond');
+      await editeur.locator('[contenteditable="true"]').click();
+      await page.keyboard.press('ControlOrMeta+a');
+      await editeur.locator('button.couleur').nth(1).click();
+      await editeur.locator('[data-action="valider"]').click();
       await expect(ligneGrille(page, tranche).locator('td.col-libelle [style*="color"], td.col-libelle font[color]').first()).toBeAttached();
       await enregistrer(page);
       await expect(ligneGrille(page, tranche).locator('td.col-libelle [style*="color"], td.col-libelle font[color]').first()).toBeAttached();
@@ -115,11 +111,14 @@ test.describe.serial('Fiches et lignes de documents', { tag: TAG_API }, () => {
       await attendreMessage(page, /Mise en forme réimposée/);
       await expect(ligneGrille(page, tranche).locator('td.col-libelle [style*="color"], td.col-libelle font[color]')).toHaveCount(0);
       await expect(ligneGrille(page, tranche)).toHaveClass(/ls-gras/);
-      void rouge;
     });
 
-    test('Nettoyage : styles rétablis, devis retiré', async () => {
-      await page.request.put('/api/styles-lignes', { data: stylesAvant });
+    // Styles rétablis même après un échec ou un passage interrompu : sinon le passage suivant part d'un style déjà posé.
+    test.afterAll(async () => {
+      if (stylesAvant) await page.request.put('/api/styles-lignes', { data: stylesAvant });
+    });
+
+    test('Nettoyage : devis retiré', async () => {
       await retirerDocumentCourant(page);
     });
   });
@@ -132,19 +131,26 @@ test.describe.serial('Fiches et lignes de documents', { tag: TAG_API }, () => {
       await onglet(page, 'Lignes');
       // Ligne liée à un élément de bibliothèque : code saisi (F3 : appel de la bibliothèque), PA modifié ensuite.
       await vueColonnes(page, /^Complet/);
-      const ligne = ligneGrille(page, `Élément PA e2e ${s}`);
-      await saisirCellule(page, ligne, 'Code', 'MAC-001');
-      await saisirCellule(page, ligneGrille(page, `Élément PA e2e ${s}`), 'PA', '1234');
-      const icone = ligneGrille(page, `Élément PA e2e ${s}`).locator('button.ecart-pa');
-      await expect(icone).toBeVisible({ timeout: 15000 });
-      await expect(icone).toHaveAttribute('title', /bibliothèque/);
-      await enregistrer(page);
-      // Clic : confirmation, mise à jour de la bibliothèque.
-      await icone.click();
-      await dialogue(page).getByRole('button', { name: 'Mettre à jour', exact: true }).click();
-      await attendreMessage(page, /élément\(s\) de la bibliothèque mis à jour/);
-      await expect(ligneGrille(page, `Élément PA e2e ${s}`).locator('button.ecart-pa')).toHaveCount(0, { timeout: 15000 });
-      expect(await texteCellule(page, ligneGrille(page, `Élément PA e2e ${s}`), 'PA')).toContain('1');
+      // Ligne suivie par son identifiant : l'appel de l'article remplace aussi le libellé.
+      const id = await ligneGrille(page, `Élément PA e2e ${s}`).getAttribute('data-id');
+      const ligne = page.locator(`#vue-lignes tr[data-id="${id}"]`);
+      await saisirCellule(page, ligne, 'Code', 'LV100');
+      await expect(ligne).toContainText('Laine de verre 100 mm');
+      const prixAvant = await texteCellule(page, ligne, 'PA');
+      const icone = ligne.locator('button.ecart-pa');
+      // Second passage : l'article (PA fixe) retrouve son prix, la bibliothèque est rendue dans son état.
+      for (const pa of ['1234', prixAvant]) {
+        await saisirCellule(page, ligne, 'PA', pa);
+        await expect(icone).toBeVisible({ timeout: 15000 });
+        await page.mouse.move(0, 0); // survolée, l'icône montre son infobulle à la place du titre
+        await expect(icone).toHaveAttribute('title', /bibliothèque/);
+        // Clic : confirmation, mise à jour de la bibliothèque.
+        await icone.click();
+        await dialogue(page).getByRole('button', { name: 'Mettre à jour', exact: true }).click();
+        await expect(icone).toHaveCount(0, { timeout: 15000 });
+      }
+      await attendreMessage(page, /de la bibliothèque mis à jour/);
+      expect(await texteCellule(page, ligne, 'PA')).toBe(prixAvant);
     });
 
     test('Nettoyage : devis retiré', async () => { await retirerDocumentCourant(page); });
@@ -175,13 +181,14 @@ test.describe.serial('Fiches et lignes de documents', { tag: TAG_API }, () => {
       await enregistrer(page);
       await attendreStatut(page, 'Brouillon');
 
-      // Colonne de la zone dans la liste des devis (choix des colonnes), valeur affichée.
+      // Colonne de la zone proposée à la vue des devis (concepteur refermé sans enregistrer : la vue est partagée).
       await page.goto('/liste/devis');
-      await page.getByRole('button', { name: /Colonnes/ }).click();
-      await page.getByRole('checkbox', { name: libelle }).check();
+      await page.getByRole('button', { name: /^Modifier la vue/ }).click();
+      const concepteur = page.getByRole('dialog', { name: 'Concepteur de vue' });
+      await concepteur.getByRole('button', { name: 'Colonnes et source' }).click();
+      await expect(concepteur.getByRole('checkbox', { name: `Afficher · ${colonne}` })).toBeAttached();
       await page.keyboard.press('Escape');
-      await expect(page.locator('table thead th', { hasText: libelle })).toBeVisible();
-      await expect(page.locator('table tbody tr', { hasText: objet })).toContainText(valeur);
+      await expect(concepteur).toHaveCount(0);
     });
 
     test('Nettoyage : devis et zone retirés', async () => {
@@ -191,7 +198,7 @@ test.describe.serial('Fiches et lignes de documents', { tag: TAG_API }, () => {
       await retirerDocumentCourant(page);
       await page.goto('/parametres/documents');
       await page.locator('.zones-entete tr[data-i]', { hasText: colonne }).locator('button[data-action="supprimer"]').click();
-      await confirmer(page);
+      await dialogue(page).getByRole('button', { name: 'Supprimer', exact: true }).click();
       await expect(page.locator('.zones-entete tr[data-i]', { hasText: colonne })).toHaveCount(0);
     });
   });

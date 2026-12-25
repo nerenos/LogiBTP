@@ -245,7 +245,9 @@ export const LIBELLE_VIDE = /^[\s¶]*$/;
 
 /** Saisie d'une cellule : éditeur ouvert (clic, Entrée si besoin), remplacement du texte, Entrée (validation). */
 export async function saisirCellule(page: Page, ligne: Locator, colonne: string, valeur: string) {
-  await ouvrirEditeur(page, await cellule(page, ligne, colonne));
+  // Ligne fixée par son identifiant : repérée par son libellé, elle serait perdue dès que l'éditeur du libellé le remplace.
+  const id = await ligne.getAttribute('data-id');
+  await ouvrirEditeur(page, await cellule(page, grille(page).locator(`tbody tr[data-id="${id}"]`), colonne));
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.type(valeur);
   await page.keyboard.press('Enter');

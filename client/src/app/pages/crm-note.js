@@ -6,7 +6,7 @@ import { ExplorateurGed } from '@logibtp/ged/ui';
 import { NATURES_NOTE, ETATS_NOTE, controlerNote, MESSAGES_NOTE, LONGUEUR_OBJET, TYPES_RAPPEL, controlerRappel, MESSAGES_RAPPEL, NATURE_NOTE } from '@logibtp/crm';
 import { api } from '../api.js';
 import { choisirRattachement } from '../structure/selection.js';
-import { contexteCrm, individusCrm, saisieDepuisAdresse, saisieDeNote, versChampDate, depuisChampDate, zoneRiche, lienElement, pastilleEtat, iconeNature, libelleEtat, pastilleRappel, libelleRappel, appliquerDemande, quiRecoit } from '../crm/crm.js';
+import { contexteCrm, individusCrm, saisieDepuisAdresse, saisieDeNote, versChampDate, depuisChampDate, zoneRiche, lienElement, pastilleEtat, iconeNature, libelleEtat, pastilleRappel, libelleRappel, appliquerDemande, confierAuService, quiRecoit } from '../crm/crm.js';
 
 const QUOI = textesParCode('crm_btp.historique', ['CREATION', 'ETAT', 'RESPONSABLE', 'SERVICE', 'ECHEANCE', HISTORIQUE_NOTE.SUPPRESSION]);
 const STRUCTURE = { projet: 'projets', affaire: 'affaires', chantier: 'chantiers', marche: 'marches' };
@@ -125,13 +125,22 @@ export class PageNoteCrm extends PageBase {
       c.readOnly = lecture;
       c.addEventListener('change', () => { n[cle] = c.valeurCombo === '' ? null : (typeof options[0]?.valeur === 'number' ? Number(c.valeurCombo) : c.valeurCombo); this.marquer(); this.controler(); });
       $(`[data-c="${cle}"]`).replaceWith(c);
+      return c;
     };
     combo('nature', NATURES_NOTE.map((x) => ({ valeur: x.valeur, libelle: `${x.icone} ${x.libelle}` })), false);
     combo('etat', ETATS_NOTE, false);
     combo('tno_id', this.ctx.types.filter((t) => t.actif || t.id === n.tno_id).map((t) => ({ valeur: t.id, libelle: `${t.icone ?? ''} ${t.libelle}`.trim() })));
-    combo('srv_id', this.ctx.tous_services.map((s) => ({ valeur: s.id, libelle: s.libelle })));
+    const service = combo('srv_id', this.ctx.tous_services.map((s) => ({ valeur: s.id, libelle: s.libelle })));
     const propose = this.demande?.responsable;
-    combo('responsable_id', propose && !this.individus.some((x) => Number(x.valeur) === propose.id) ? [{ valeur: propose.id, libelle: propose.libelle }, ...this.individus] : this.individus);
+    const responsable = combo('responsable_id', propose && !this.individus.some((x) => Number(x.valeur) === propose.id) ? [{ valeur: propose.id, libelle: propose.libelle }, ...this.individus] : this.individus);
+    // Note neuve : le responsable posé d'office (l'auteur) cède la place au service choisi ; choisi à la main, il reste.
+    let parDefaut = this.detail || this.demande ? null : n.responsable_id;
+    responsable.addEventListener('change', () => { parDefaut = null; });
+    service.addEventListener('change', () => {
+      if (!confierAuService(n, { parDefaut })) return;
+      responsable.definirValeur('');
+      this.controler();
+    });
     this.conteneur.querySelectorAll('input[data-c]').forEach((i) => i.addEventListener('input', () => {
       const c = i.dataset.c;
       n[c] = i.type === 'checkbox' ? i.checked : c === 'echeance' ? depuisChampDate(i.value) : i.value;

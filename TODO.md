@@ -363,7 +363,7 @@ Reports :
 Démonstration :
 - [x] Appliquer aux bases de démonstration `scripts/demo/completer-donnees-demo.sql`, `nettoyer-pieces-e2e.sql` puis `node scripts/demo/completer-demo.mjs`.
 
-Restes relus le 25/12/2026 : [analyse et questions](documentation/conception/plans/usage-t1223d-restes-questions.md) (14 questions, réponses attendues).
+Restes relus le 25/12/2026 : [analyse et questions](documentation/conception/plans/usage-t1223d-restes-questions.md) et [plan 6](documentation/conception/plans/usage-t1223d-6-restes.md).
 
 Unité de l'interface (relevé § « Écarts par critère » de l'audit) : gabarit commun des pages « maison », chantier à analyser à part.
 - [ ] R3 Boutons : création nommée d'après la pièce (« Document ▾ », « Ordre ▾ », « + » sans texte) ; un seul « Enregistrer » en haut

@@ -7,7 +7,8 @@
 > Chaque constat porte sa preuve : **lu** (cause trouvée dans le code), **mesuré** (navigateur ou API, base de test),
 > **à rejouer** (cause non trouvée : ne pas coder avant d'avoir reproduit).
 >
-> 14 questions, dont 4 bloquantes (B). État : toutes `OUVERT`.
+> 14 questions, dont 4 bloquantes (B). **Toutes répondues** (utilisateur, 25/12/2026 : « Ok pour les propositions lance le plan
+> puis le dev ») : la recommandation est retenue partout. Plan : [usage-t1223d-6-restes.md](usage-t1223d-6-restes.md).
 
 ## 0. Ce qui change par rapport aux restes notés
 
@@ -156,7 +157,7 @@ a) Proposer « Solder le marché » sur la fiche. b) Le solder automatiquement. 
 Aujourd'hui sans expiration ; un administrateur la déverrouille.
 a) Libérer après 12 h sans activité. b) Rien ne change. *Recommandation : a.* La version de la pièce protège déjà d'un écrasement (409).
 
-## 7. Découpage proposé (à confirmer après les réponses)
+## 7. Découpage proposé (repris et détaillé dans le plan 6)
 
 | Lot | Contenu | Zone | Dépend de |
 | --- | --- | --- | --- |

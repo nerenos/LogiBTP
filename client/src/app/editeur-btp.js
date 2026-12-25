@@ -530,7 +530,7 @@ export class EditeurDevisBtp extends EditeurDocument {
     const ecart = this.ecartLigne(r.item);
     if (ecart) {
       const plus = ecart.sens === SENS_ECART_PA.PLUS_CHER;
-      return { html: `<button type="button" class="ecart-pa ${plus ? 'plus-cher' : 'moins-cher'}" data-ecart-pa="${r.item.lig_id}" tabindex="-1">${echapper(icone(plus ? 'document_btp_ecart_pa_plus' : 'document_btp_ecart_pa_moins'))}</button>${echapper(nombre)}` };
+      return { html: `<button type="button" class="ecart-pa ${plus ? 'plus-cher' : 'moins-cher'}" data-ecart-pa="${r.item.lig_id}" tabindex="-1" title="${echapper(this.titrePa(r))}">${echapper(icone(plus ? 'document_btp_ecart_pa_plus' : 'document_btp_ecart_pa_moins'))}</button>${echapper(nombre)}` };
     }
     if (this.composanteEnEcart(r.item)) return { html: `<span class="ecart-pa-ouvrage">${echapper(icone('document_btp_ecart_pa_ouvrage'))}</span>${echapper(nombre)}` };
     return nombre;
