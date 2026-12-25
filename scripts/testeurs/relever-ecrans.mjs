@@ -1,13 +1,14 @@
 // Relevé d'unité des écrans pour l'agent testeur-touche-a-tout : ouvre chaque écran des menus et des routes, mesure
 // (titres, boutons, champs, couleurs, textes, erreurs) et compare. Lecture seule : aucun clic, aucun enregistrement.
-// Usage, à la racine : node scripts/testeurs/relever-ecrans.mjs [adresse] [--dossier .testeurs/T1223b/ecrans] [--zone U5]
+// Usage, à la racine : node scripts/testeurs/relever-ecrans.mjs [adresse] [--dossier .testeurs/T1223b/ecrans] [--zone U5] [--ecrans adresses.txt]
+// --ecrans : adresses à relever en plus (une par ligne : pièces, fiches), que ni les menus ni les routes sans paramètre ne donnent.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DOSSIER, adresseLocale, ouvrir, pause } from './commun.mjs';
 
 const options = process.argv.slice(2);
 const option = (nom) => { const i = options.indexOf(nom); return i < 0 ? undefined : options[i + 1]; };
-const positionnel = options.find((o, i) => !o.startsWith('--') && !['--dossier', '--zone'].includes(options[i - 1]));
+const positionnel = options.find((o, i) => !o.startsWith('--') && !['--dossier', '--zone', '--ecrans'].includes(options[i - 1]));
 const dossier = option('--dossier') ?? join(DOSSIER, 'ecrans');
 
 /** Zones du tour des écrans (unite.md) ; première expression qui convient. */
@@ -34,6 +35,7 @@ function ecrans() {
     const chemin = c.replace(/\/:[a-z]+\?$/, '');
     if (!chemin.includes(':') && !vus.has(chemin) && chemin !== '/liste') urls.add(chemin);
   }
+  if (option('--ecrans')) for (const u of readFileSync(option('--ecrans'), 'utf8').split(/\r?\n/)) if (u.trim()) urls.add(u.trim());
   // Créations (certaines écrivent dès l'ouverture), connexion et autorisation d'agent : jamais ouvertes.
   return [...urls].filter((u) => !/nouveau|^\/connexion|^\/agents\/autoriser|#/.test(u)).map((url) => ({ url, zone: zoneDe(url) }))
     .filter((e) => !option('--zone') || e.zone === option('--zone')).sort((a, b) => a.zone.localeCompare(b.zone));
@@ -67,6 +69,7 @@ function mesurer() {
     tableaux: tableaux.length, tableaux_vides: tableaux.filter((t) => t.tBodies[0] && !t.tBodies[0].rows.length).length,
     listes_natives: tous('select').length, debordement: document.documentElement.scrollWidth > innerWidth + 1,
     dates_iso: chercher(/\b20\d\d-\d\d-\d\d\b/g), nombres_point: chercher(/(?<![\d.\w])\d+\.\d{2}(?![\d.\w])/g),
+    nombres_colles: chercher(/(?<![\d.,\w])\d{4,},\d+/g), accords: chercher(/(?<![\d.,/\s]\s?)\b[01] [a-zà-ü]{3,}s\b/g),
     codes: chercher(/\b[A-Z]{3,}(?:_[A-Z0-9]+)+\b/g), cles: chercher(/\b[a-z]+(?:_[a-z]+)*\.[a-z_]+\.[a-z_]+\b/g),
     valeurs_brutes: chercher(/\b(?:undefined|NaN|null)\b|\[object \w+\]/g), vide: !racine.textContent.trim(),
   };
@@ -118,7 +121,7 @@ function rapport(releve, adresse) {
         if (m.boutons_sans_nom) a.push(`${m.boutons_sans_nom} bouton(s) sans nom`);
         if (m.tableaux_vides) a.push(`${m.tableaux_vides} tableau(x) sans ligne`);
         if (m.debordement) a.push('défilement horizontal');
-        for (const [cle, nom] of [['dates_iso', 'dates ISO'], ['nombres_point', 'point décimal'], ['codes', 'codes'], ['cles', 'clés de texte'], ['valeurs_brutes', 'valeurs brutes']]) if (m[cle].length) a.push(`${nom} : ${m[cle].join(', ')}`);
+        for (const [cle, nom] of [['dates_iso', 'dates ISO'], ['nombres_point', 'point décimal'], ['nombres_colles', 'montant sans séparateur'], ['accords', 'accord'], ['codes', 'codes'], ['cles', 'clés de texte'], ['valeurs_brutes', 'valeurs brutes']]) if (m[cle].length) a.push(`${nom} : ${m[cle].join(', ')}`);
       }
       if (e.reponses.length) a.push(`réponses ${e.reponses.join(', ')}`);
       if (e.erreurs.length) a.push(`${e.erreurs.length} erreur(s) console : ${e.erreurs[0]}`);
@@ -128,8 +131,9 @@ function rapport(releve, adresse) {
   return `${l.join('\n')}\n`;
 }
 
-/** Écran chargé : plus de réponse de l'API depuis 700 ms (12 s au plus) ; `networkidle` n'arrive jamais, le flux /api/diffusion reste ouvert. */
+/** Écran affiché puis chargé : plus de réponse de l'API depuis 700 ms (12 s au plus) ; `networkidle` n'arrive jamais, le flux /api/diffusion reste ouvert. */
 async function calme(page) {
+  await page.waitForFunction(() => document.querySelector('#pages')?.textContent.trim(), null, { timeout: 15000 }).catch(() => {});
   let derniere = Date.now();
   const debut = derniere;
   const noter = (r) => { if (r.url().includes('/api/')) derniere = Date.now(); };

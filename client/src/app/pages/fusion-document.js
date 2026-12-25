@@ -1,7 +1,7 @@
 import { texte, texteHtml, icone, iconeHtml, textesParCode } from '@logibtp/socle/dictionnaire';
 import { urlDocument } from '../codes.js';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, confirmer } from '@logibtp/socle/ui';
+import { echapper, confirmer, formatDateHeure } from '@logibtp/socle/ui';
 import { api } from '../api.js';
 import { VERSION_MOTEUR } from '../../calcul/index.js';
 import { lireAttente, ecrireAttente, retirerAttente, marquerAttente, ETAT_ATTENTE } from '../hors-ligne/attente.js';
@@ -61,7 +61,7 @@ export class PageFusionDocument extends PageBase {
     const corps = this.conteneur.querySelector('[data-corps]');
     const f = fusionner(this.contenus, { choix: this.choix });
     this.fusion = f;
-    const le = (d) => (d ? new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '?');
+    const le = (d) => formatDateHeure(d, { vide: '?' });
     const s = this.serveur.document;
     corps.innerHTML = `<div class="entete-page"><h1 class="page-titre">${iconeHtml('hors_ligne_btp_fusion')} ${echapper(this.titre)}</h1><span>
         ${this.figee ? '' : `<button type="button" data-action="fusionner" class="principal" title="${texteHtml('hors_ligne_btp.fusion.fusionner_aide')}">${iconeHtml('hors_ligne_btp_fusionner')} ${texteHtml('hors_ligne_btp.fusion.fusionner')}</button>`}

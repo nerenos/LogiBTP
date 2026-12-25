@@ -20,6 +20,16 @@ export const PREFERENCE_DETAILS = 'logibtp.facture_electronique.chronologie.deta
 /** Libellé d'un code sous un préfixe du dictionnaire, sinon le code lui-même (code d'une PA, motif non traduit). */
 export const libelleCode = (prefixe, code) => (existe(`facture_electronique.${prefixe}.${code}`) ? texte(`facture_electronique.${prefixe}.${code}`) : String(code ?? ''));
 
+/** Libellé d'une erreur de flux : motif d'accusé de la plateforme ou erreur du module (miroir : MotifsErreurFe), sinon le code. */
+export const libelleMotif = (code) => (existe(`facture_electronique.motifs_accuse.${code}`) ? libelleCode('motifs_accuse', code) : libelleCode('motifs_erreur', code));
+
+/** Dernière erreur lisible : le serveur l'écrit en clair ; les flux d'avant T1223d gardent « CODE : message ». */
+export function motifErreur(erreur) {
+  const m = /^([A-Za-z][A-Za-z_]+) : (.*)$/s.exec(erreur ?? '');
+  if (!m || libelleMotif(m[1]) === m[1]) return erreur ?? '';
+  return m[2] ? texte('facture_electronique.tableau.motif', { libelle: libelleMotif(m[1]), message: m[2] }) : libelleMotif(m[1]);
+}
+
 /** Libellé d'un état avant / après : état de la file, statut de cycle de vie, sinon la valeur brute. */
 export function libelleEtat(valeur) {
   if (valeur === null || valeur === undefined || valeur === '') return '';

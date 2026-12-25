@@ -1,6 +1,6 @@
 import { texte, texteHtml, pluriel, icone, iconeHtml, pairesParCode, textesParCode } from '@logibtp/socle/dictionnaire';
 import { aujourdhui } from '@logibtp/socle';
-import { echapper, confirmer, formatDate, activerArbre } from '@logibtp/socle/ui';
+import { echapper, confirmer, formatDate, activerArbre, formatJour } from '@logibtp/socle/ui';
 import { SCENARIOS_PA, TYPES_NATURE, coefficientsEffectifs } from '../src/calcul.js';
 
 // Paramétrage de la bibliothèque (classe mère) : bibliothèques (code d'appel, bibliothèque par défaut), familles éditées
@@ -11,8 +11,10 @@ import { SCENARIOS_PA, TYPES_NATURE, coefficientsEffectifs } from '../src/calcul
 
 const ONGLETS = pairesParCode('bibliotheque.referentiels.onglets', ['bibliotheques', 'familles', 'natures', 'regroupements', 'coefficients', 'prix']);
 const TYPES_COURTS = textesParCode('bibliotheque.referentiels.types_courts', TYPES_NATURE.map(([c]) => c));
-const date = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 const coef = (v) => (v === null || v === undefined || v === '' ? '—' : String(v).replace('.', ','));
+
+/** Identifiant provisoire d'une nouvelle famille, tant qu'elle n'est pas en base. */
+const FAMILLE_A_CREER = 'nouvelle';
 
 export class GestionReferentiels {
   constructor(conteneur, { fournisseur, message = () => {}, admin = false }) {
@@ -25,9 +27,9 @@ export class GestionReferentiels {
     this.racine.classList.add('bib-referentiels');
     this.racine.innerHTML = `<nav class="bib-onglets">${ONGLETS.map(([c, t]) => `<button type="button" data-onglet="${c}">${echapper(t)}</button>`).join('')}</nav>
       ${admin ? '' : `<p class="aide">${texteHtml('bibliotheque.referentiels.consultation')}</p>`}<div class="bib-zone"></div>`;
-    this.racine.querySelector('.bib-onglets').addEventListener('click', (e) => {
+    this.racine.querySelector('.bib-onglets').addEventListener('click', async (e) => {
       const b = e.target.closest('[data-onglet]');
-      if (b) { this.onglet = b.dataset.onglet; this.rendre().catch((x) => this.#erreur(x)); }
+      if (b && await this.#abandonner()) { this.onglet = b.dataset.onglet; this.rendre().catch((x) => this.#erreur(x)); }
     });
   }
 
@@ -97,13 +99,27 @@ export class GestionReferentiels {
   }
 
   /** Familles en arbre : sélection d'un nœud, ＋ crée une racine (rien de sélectionné) ou une sous-famille du nœud sélectionné. */
+  /** Nouvelle famille en cours de saisie : modification non enregistrée de la page. */
+  get modifiee() { return Boolean(this.nouvelleFamille); }
+
+  /** Avant de laisser une nouvelle famille : question, puis abandon (rien n'est en base). Vrai s'il n'y en a pas ou plus. */
+  async #abandonner() {
+    if (this.nouvelleFamille && !await confirmer(texte('bibliotheque.referentiels.familles.abandonner', { famille: this.nouvelleFamille.libelle }))) return false;
+    this.nouvelleFamille = null;
+    return true;
+  }
+
   async #familles(zone) {
     const bibs = await this.fournisseur.bibliotheques();
     this.bibId ??= bibs.find((b) => b.defaut)?.id ?? bibs[0]?.id ?? null;
     const familles = this.bibId ? await this.fournisseur.familles(this.bibId) : [];
     if (!familles.some((f) => f.id === this.familleChoisie)) this.familleChoisie = null;
     this.famillesOuvertes ??= new Set();
-    const choisie = familles.find((f) => f.id === this.familleChoisie) ?? null;
+    // Nouvelle famille : ligne de l'arbre et formulaire, écrite en base à « Enregistrer » seulement (T1223d, U-4).
+    const nouvelle = this.nouvelleFamille;
+    if (nouvelle) familles.push(nouvelle);
+    const choisie = nouvelle ?? familles.find((f) => f.id === this.familleChoisie) ?? null;
+    if (nouvelle) this.familleChoisie = nouvelle.id;
     const enfants = (parent) => familles.filter((f) => (f.parent_id ?? null) === parent).sort((a, b) => a.ordre - b.ordre || a.libelle.localeCompare(b.libelle, 'fr'));
     const descendants = (id) => enfants(id).flatMap((f) => [f.id, ...descendants(f.id)]);
     const noeud = (f) => {
@@ -121,23 +137,25 @@ export class GestionReferentiels {
     zone.innerHTML = `<label class="bib-ligne">${texteHtml('bibliotheque.referentiels.familles.bibliotheque')} <select data-bib>${bibs.map((b) => `<option value="${b.id}" ${b.id === this.bibId ? 'selected' : ''}>${echapper(`${b.code} – ${b.libelle}`)}</option>`).join('')}</select></label>
       <div class="bib-familles">
         <div class="bib-familles-arbre">
-          ${this.admin ? `<div class="bib-familles-outils"><button type="button" class="principal" data-ajouter>${iconeHtml('ajouter')} ${choisie ? texteHtml('bibliotheque.referentiels.familles.sous_famille', { libelle: choisie.libelle }) : texteHtml('bibliotheque.referentiels.familles.racine')}</button>
+          ${this.admin && !nouvelle ? `<div class="bib-familles-outils"><button type="button" class="principal" data-ajouter>${iconeHtml('ajouter')} ${choisie ? texteHtml('bibliotheque.referentiels.familles.sous_famille', { libelle: choisie.libelle }) : texteHtml('bibliotheque.referentiels.familles.racine')}</button>
             ${choisie ? `<button type="button" data-deselectionner title="${texteHtml('bibliotheque.referentiels.familles.deselectionner_aide')}">${texteHtml('bibliotheque.referentiels.familles.deselectionner')}</button>` : ''}</div>` : ''}
           <ul class="bib-arbre-familles" role="tree" aria-label="${texteHtml('bibliotheque.arbres.familles')}">${enfants(null).map(noeud).join('') || `<li class="aide" role="treeitem" aria-disabled="true">${texteHtml('bibliotheque.referentiels.familles.aucune', { icone: icone('ajouter') })}</li>`}</ul>
         </div>
         <div class="bib-familles-edition">${choisie ? `
-          <h3>${echapper(choisie.chemin)}</h3>
+          <h3>${echapper(nouvelle ? nouvelle.libelle : choisie.chemin)}</h3>${nouvelle ? `<p class="aide">${texteHtml('bibliotheque.referentiels.familles.a_creer')}</p>` : ''}
           <div class="bib-formulaire">
             <label>${texteHtml('commun.code')} <input data-f="code" value="${echapper(choisie.code)}" ${this.admin ? '' : 'readonly'}></label>
             <label>${texteHtml('commun.libelle')} <input data-f="libelle" value="${echapper(choisie.libelle)}" ${this.admin ? '' : 'readonly'}></label>
             <label>${texteHtml('bibliotheque.referentiels.colonnes.ordre')} <input data-f="ordre" type="number" value="${choisie.ordre ?? 0}" ${this.admin ? '' : 'readonly'}></label>
             <label>${texteHtml('bibliotheque.referentiels.familles.parente')} <select data-f="parent_id" ${this.admin ? '' : 'disabled'}><option value="">${texteHtml('bibliotheque.referentiels.familles.racine_option')}</option>
               ${familles.filter((f) => !exclus.has(f.id)).map((f) => `<option value="${f.id}" ${f.id === choisie.parent_id ? 'selected' : ''}>${echapper(f.chemin)}</option>`).join('')}</select></label>
-            ${this.admin ? `<p><button type="button" class="principal" data-enregistrer>${texteHtml('commun.enregistrer')}</button> <button type="button" class="danger" data-supprimer>${texteHtml('commun.supprimer')}</button></p>` : ''}
+            ${this.admin ? `<p><button type="button" class="principal" data-enregistrer>${texteHtml('commun.enregistrer')}</button> ${nouvelle ? `<button type="button" data-annuler>${texteHtml('commun.annuler')}</button>` : `<button type="button" class="danger" data-supprimer>${texteHtml('commun.supprimer')}</button>`}</p>` : ''}
           </div>` : `<p class="aide">${texteHtml('bibliotheque.referentiels.familles.aide', { icone: icone('ajouter') })}</p>`}
         </div>
       </div>`;
-    zone.querySelector('[data-bib]').addEventListener('change', (e) => { this.bibId = Number(e.target.value); this.familleChoisie = null; this.rendre().catch((x) => this.#erreur(x)); });
+    zone.querySelector('[data-bib]').addEventListener('change', async (e) => {
+      if (!await this.#abandonner()) { e.target.value = String(this.bibId); return; }
+      this.bibId = Number(e.target.value); this.familleChoisie = null; this.rendre().catch((x) => this.#erreur(x)); });
     // Arbre des familles au clavier : → / ← déplient ou replient, Entrée ou Espace choisissent la famille.
     this.arretArbre?.();
     this.arretArbre = activerArbre(zone.querySelector('.bib-arbre-familles'), {
@@ -147,7 +165,7 @@ export class GestionReferentiels {
     });
     // Arbre reconstruit après un choix au clavier : focus rendu à la même famille.
     if (this.focusFamille != null) { zone.querySelector(`.bib-arbre-familles [data-k="${this.focusFamille}"]`)?.focus(); this.focusFamille = null; }
-    zone.querySelector('.bib-arbre-familles').addEventListener('click', (e) => {
+    zone.querySelector('.bib-arbre-familles').addEventListener('click', async (e) => {
       const o = e.target.closest('[data-ouvrir]');
       if (o && o.tagName === 'BUTTON') {
         const id = Number(o.dataset.ouvrir);
@@ -156,29 +174,41 @@ export class GestionReferentiels {
         return;
       }
       const n = e.target.closest('[data-famille]');
+      if (n && nouvelle && n.dataset.famille === nouvelle.id) return;
+      if (n && !await this.#abandonner()) return;
       if (n) { this.familleChoisie = Number(n.dataset.famille) === this.familleChoisie ? null : Number(n.dataset.famille); this.rendre().catch((x) => this.#erreur(x)); }
     });
     zone.querySelector('[data-deselectionner]')?.addEventListener('click', () => { this.familleChoisie = null; this.rendre().catch((x) => this.#erreur(x)); });
-    zone.querySelector('[data-ajouter]')?.addEventListener('click', async () => {
+    zone.querySelector('[data-ajouter]')?.addEventListener('click', () => {
       // Nouvelle famille en fin de liste (racine, ou sous la famille sélectionnée), code provisoire unique, à renommer.
       const parent = choisie?.id ?? null;
       let n = 1;
       while (familles.some((f) => f.code === `NOUV${n}`)) n++;
-      try {
-        const liste = await this.fournisseur.enregistrerFamille({ bib_id: this.bibId, parent_id: parent, code: `NOUV${n}`, libelle: texte('bibliotheque.referentiels.familles.nouvelle'),
-          ordre: Math.max(0, ...enfants(parent).map((f) => f.ordre ?? 0)) + 1 });
-        const creee = liste.find((f) => f.code === `NOUV${n}`);
-        if (parent) this.famillesOuvertes.add(parent);
-        this.familleChoisie = creee?.id ?? null;
-        await this.rendre();
-        zone.querySelector('[data-f="libelle"]')?.select();
-        this.message(texte('bibliotheque.referentiels.familles.creee'), 'succes');
-      } catch (x) { this.#erreur(x); }
+      this.nouvelleFamille = { id: FAMILLE_A_CREER, parent_id: parent, code: `NOUV${n}`, libelle: texte('bibliotheque.referentiels.familles.nouvelle'),
+        ordre: Math.max(0, ...enfants(parent).map((f) => f.ordre ?? 0)) + 1 };
+      if (parent) this.famillesOuvertes.add(parent);
+      this.rendre().then(() => zone.querySelector('[data-f="libelle"]')?.select()).catch((x) => this.#erreur(x));
     });
+    zone.querySelector('[data-annuler]')?.addEventListener('click', () => {
+      this.familleChoisie = nouvelle.parent_id;
+      this.nouvelleFamille = null;
+      this.rendre().catch((x) => this.#erreur(x));
+    });
+    // Saisie gardée sur la nouvelle famille : l'arbre se redessine sans la perdre.
+    if (nouvelle) {
+      zone.querySelectorAll('[data-f]').forEach((el) => el.addEventListener('input', () => {
+        const v = el.value;
+        nouvelle[el.dataset.f] = el.dataset.f === 'ordre' ? Number(v) || 0 : el.dataset.f === 'parent_id' ? (v ? Number(v) : null) : v;
+      }));
+    }
     zone.querySelector('[data-enregistrer]')?.addEventListener('click', async () => {
       const f = (c) => zone.querySelector(`[data-f="${c}"]`).value;
       try {
-        await this.fournisseur.enregistrerFamille({ id: choisie.id, bib_id: this.bibId, code: f('code'), libelle: f('libelle'), ordre: Number(f('ordre')) || 0, parent_id: f('parent_id') ? Number(f('parent_id')) : null });
+        const liste = await this.fournisseur.enregistrerFamille({ ...(nouvelle ? {} : { id: choisie.id }), bib_id: this.bibId, code: f('code'), libelle: f('libelle'), ordre: Number(f('ordre')) || 0, parent_id: f('parent_id') ? Number(f('parent_id')) : null });
+        if (nouvelle) {
+          this.familleChoisie = liste?.find((x) => x.code === f('code'))?.id ?? null;
+          this.nouvelleFamille = null;
+        }
         this.message(texte('bibliotheque.referentiels.familles.enregistree'), 'succes');
         await this.rendre();
       } catch (x) { this.#erreur(x); }
@@ -227,7 +257,7 @@ export class GestionReferentiels {
     const jour = aujourdhui();
     const enVigueur = { coef_fg: liste.find((x) => x.debut <= jour && x.coef_fg !== null)?.id, coef_benef: liste.find((x) => x.debut <= jour && x.coef_benef !== null)?.id };
     const effectifs = coefficientsEffectifs({ nat_id: nat }, periodes, jour, p);
-    const source = (s) => (['nature', 'global', 'defaut'].includes(s.portee) ? texte(`bibliotheque.referentiels.coefficients.sources.${s.portee}`, { debut: date(s.debut) }) : s.portee);
+    const source = (s) => (['nature', 'global', 'defaut'].includes(s.portee) ? texte(`bibliotheque.referentiels.coefficients.sources.${s.portee}`, { debut: formatJour(s.debut) }) : s.portee);
     zone.innerHTML = `<div class="bib-coefficients">
       <label class="bib-ligne">${texteHtml('bibliotheque.referentiels.coefficients.portee')} <select data-portee><option value="">${texteHtml('bibliotheque.referentiels.coefficients.global')}</option>
         ${natures.map((n) => `<option value="${n.id}" ${String(n.id) === this.portee ? 'selected' : ''}>${echapper(n.libelle)}</option>`).join('')}</select></label>
@@ -235,7 +265,7 @@ export class GestionReferentiels {
       <table class="bib-table tableau-compact largeur-contenu"><thead><tr><th>${texteHtml('bibliotheque.referentiels.coefficients.debut')}</th><th>${texteHtml('bibliotheque.referentiels.coefficients.fg')}</th><th>${texteHtml('bibliotheque.referentiels.coefficients.benef')}</th><th>${texteHtml('bibliotheque.referentiels.coefficients.commentaire')}</th><th>${texteHtml('bibliotheque.referentiels.coefficients.creee')}</th><th>${texteHtml('bibliotheque.referentiels.coefficients.etat')}</th><th></th></tr></thead><tbody>
         ${liste.map((x) => {
           const etat = x.debut > jour ? 'a_venir' : (x.id === enVigueur.coef_fg || x.id === enVigueur.coef_benef ? 'en_vigueur' : 'passee');
-          return `<tr class="periode-${etat.replace('_', '-')}"><td>${date(x.debut)}</td><td class="nombre">${coef(x.coef_fg)}</td><td class="nombre">${coef(x.coef_benef)}</td>
+          return `<tr class="periode-${etat.replace('_', '-')}"><td>${formatJour(x.debut)}</td><td class="nombre">${coef(x.coef_fg)}</td><td class="nombre">${coef(x.coef_benef)}</td>
             <td>${echapper(x.commentaire ?? '')}</td><td><small>${echapper(x.cree_par ?? '')} ${formatDate(x.cree_le)}</small></td><td>${texteHtml(`bibliotheque.referentiels.etats.${etat}`)}</td>
             <td>${this.admin && etat === 'a_venir' ? `<button type="button" data-supprimer-periode="${x.id}" title="${texteHtml('bibliotheque.referentiels.coefficients.supprimer_aide')}">${iconeHtml('supprimer')}</button>` : ''}</td></tr>`;
         }).join('') || `<tr><td colspan="7" class="aide">${nat === null ? texteHtml('bibliotheque.referentiels.coefficients.aucune_globale', { fg: coef(p.coef_fg_defaut), benef: coef(p.coef_benef_defaut) }) : texteHtml('bibliotheque.referentiels.coefficients.aucune_nature')}</td></tr>`}

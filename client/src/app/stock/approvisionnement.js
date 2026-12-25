@@ -1,7 +1,7 @@
 import { texte, texteHtml, textesParCode, pluriel, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { urlDocument } from '../codes.js';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, formatNombre, creerCombo, nombreSaisi } from '@logibtp/socle/ui';
+import { echapper, formatNombre, creerCombo, nombreSaisi, formatJour } from '@logibtp/socle/ui';
 import { api } from '../api.js';
 
 // Module Stock, lot 3 (ANALYSE-MODULE-STOCK.md § 5.4, S13 à S15) : approvisionnement d'un dépôt : ruptures à venir
@@ -11,7 +11,7 @@ import { api } from '../api.js';
 // honorées à leur date, commandes en retard).
 
 const ONGLETS = textesParCode('stock_btp.appro.onglets', ['ruptures', 'propositions', 'seuils']);
-const jourFr = (d) => (d ? new Date(`${d}T00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' }) : '');
+const jourFr = (d) => formatJour(d, { longueur: 'semaine' });
 
 /** Approvisionnement d'un dépôt : /stock/approvisionnement?lieu=&onglet=. */
 export class PageApprovisionnement extends PageBase {

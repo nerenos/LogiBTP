@@ -4,6 +4,7 @@ import { PageBase } from '@logibtp/navigation';
 import { echapper, creerCombo, lirePreferences, ecrirePreferences, formatDate } from '@logibtp/socle/ui';
 import { NATURES_NOTE, ETATS_NOTE } from '@logibtp/crm';
 import { api } from '../api.js';
+import { titreMenu } from '../navigation/menus.js';
 import { contexteCrm, iconeNature, pastilleEtat, echeanceNote, lienElement, estClose } from '../crm/crm.js';
 
 /** Vues de la liste des notes (module CRM). */
@@ -14,6 +15,9 @@ export const VUES_CRM = [
   { code: 'creees', libelle: texte('crm_btp.vues.creees.libelle'), aide: texte('crm_btp.vues.creees.aide') },
   { code: 'toutes', libelle: texte('crm_btp.vues.toutes.libelle'), aide: texte('crm_btp.vues.toutes.aide') },
 ];
+
+/** Titre d'une vue : le libellé de son entrée de menu, sinon celui de la vue (« Créées par moi »). */
+const titreVue = (code) => titreMenu(`/crm?vue=${code}`) ?? VUES_CRM.find((v) => v.code === code).libelle;
 
 /**
  * Notes du CRM : `/crm?vue=mes|a_prendre|recues|creees|toutes&etat=&nature=&srv=&recherche=`. Liste par page, triée
@@ -26,7 +30,7 @@ export class PageCrm extends PageBase {
     const app = this.app;
     const r = this.requete;
     this.filtre = { vue: VUES_CRM.some((v) => v.code === r.vue) ? r.vue : 'mes', etat: r.etat ?? 'ouvertes', nature: r.nature ?? '', srv: r.srv ?? '', recherche: r.recherche ?? '', page: 1 };
-    this.titre = VUES_CRM.find((v) => v.code === this.filtre.vue).libelle;
+    this.titre = titreVue(this.filtre.vue);
     this.ctx = await contexteCrm(app);
     // Panneau de gauche (vues et filtres) réductible : état gardé dans le navigateur, réduit d'office sur un petit écran.
     const prefReduit = lirePreferences().crmPanneauReduit;
@@ -49,7 +53,7 @@ export class PageCrm extends PageBase {
     const basculer = (r) => { racine.classList.toggle('panneau-reduit', r); ecrirePreferences({ crmPanneauReduit: r }); };
     $('[data-replier]').addEventListener('click', () => basculer(true));
     $('[data-deplier]').addEventListener('click', () => basculer(!racine.classList.contains('panneau-reduit')));
-    this.conteneur.querySelectorAll('[data-vue]').forEach((b) => b.addEventListener('click', () => { this.filtre.vue = b.dataset.vue; this.filtre.page = 1; this.titre = VUES_CRM.find((v) => v.code === b.dataset.vue).libelle; this.charger(); }));
+    this.conteneur.querySelectorAll('[data-vue]').forEach((b) => b.addEventListener('click', () => { this.filtre.vue = b.dataset.vue; this.filtre.page = 1; this.titre = titreVue(b.dataset.vue); this.charger(); }));
     const combo = (sel, options, cle, vide = true) => {
       const c = creerCombo({ options, valeur: this.filtre[cle], vide });
       c.addEventListener('change', () => { this.filtre[cle] = c.valeurCombo; this.filtre.page = 1; this.charger(); });
@@ -86,7 +90,7 @@ export class PageCrm extends PageBase {
       if (b.dataset.vue === this.filtre.vue) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     const titre = this.conteneur.querySelector('[data-titre]');
-    if (titre) titre.textContent = VUES_CRM.find((v) => v.code === this.filtre.vue).libelle;
+    if (titre) titre.textContent = this.titre;
     this.app.routeur?.remplacerUrl(this.urlCourante());
     let page;
     try {

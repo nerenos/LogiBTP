@@ -4,7 +4,7 @@ import { PageBase } from '@logibtp/navigation';
 import { echapper, creerCombo, formatNombre, alerter, confirmer, saisir, formatDate, formatDateHeure, PadSignature } from '@logibtp/socle/ui';
 import { ecrireDuree, lireDuree, ERREUR_POINTAGE } from '@logibtp/pointage';
 import { EcranEtapesAtelier } from '@logibtp/execution/ui';
-import { texte, texteHtml, icone, iconeHtml, langue, messageErreur } from '@logibtp/socle/dictionnaire';
+import { texte, texteHtml, icone, iconeHtml, langue, messageErreur, pluriel } from '@logibtp/socle/dictionnaire';
 import { api } from '../api.js';
 import { choixMultiple } from '../choix-multiple.js';
 import { tuilesChoix, filtrerChoix, tuileExacte } from '../pointage/choix-borne.js';
@@ -894,7 +894,7 @@ export class PageBorne extends PageBase {
     const total = this.#totalJour();
     const membres = this.etat.membres;
     const fin = () => {
-      this.#accueil(`${icone('pointage_ok')} ${texte(this.test ? 'pointage.borne.fin_essai' : 'pointage.borne.fin', { date: dateLongue(j.date), duree: ecrireDuree(total) || '0:00' })}${membres ? ` ${texte('pointage.borne.fin_equipe', { nombre: membres.length })}` : ''}.`);
+      this.#accueil(`${icone('pointage_ok')} ${texte(this.test ? 'pointage.borne.fin_essai' : 'pointage.borne.fin', { date: dateLongue(j.date), duree: ecrireDuree(total) || '0:00' })}${membres ? ` ${pluriel('pointage.borne.fin_equipe', membres.length)}` : ''}.`);
       this.#minuterie(8000);
     };
     // Pointage sur un ordre : son étape en cours est proposée (E52), sinon retour à l'accueil.

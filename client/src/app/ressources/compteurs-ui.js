@@ -1,7 +1,7 @@
 import { texte, texteHtml, icone, iconeHtml, textesParCode } from '@logibtp/socle/dictionnaire';
 import { urlDocument } from '../codes.js';
 import { aujourdhui } from '@logibtp/socle';
-import { echapper, creerCombo, formatNombre, ouvrirDialogue, confirmer } from '@logibtp/socle/ui';
+import { echapper, creerCombo, formatNombre, ouvrirDialogue, confirmer, formatJour } from '@logibtp/socle/ui';
 import { ecrireDuree } from '@logibtp/pointage';
 import { api } from '../api.js';
 import {
@@ -14,7 +14,6 @@ import { creerOrdreEntretien, tableauOrdres, rendrePlansMateriel } from './entre
 // événements et entretiens), journal des relevés et des événements ; saisie d'un relevé, d'un plein de carburant ou
 // d'un événement dans une fenêtre <dialog>. Contrôles de compteurs.js (↔ ReglesCompteurs.cs) avant l'envoi.
 
-const jour = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 const SOURCES = textesParCode('ressources_btp.compteurs.sources', ['SAISIE', 'CARBURANT', 'ORDRE', 'BORNE', 'REPRISE', 'TERRAIN', 'INVENTAIRE']);
 const message = (e) => MESSAGES_COMPTEURS[e.code] ?? e.message;
 
@@ -29,7 +28,7 @@ function frise(d, unites) {
   const L = 800, G = 60, D = 16, bande = 34, hauteurSerie = 90;
   const x = (date) => G + ((t(date) - debut) / Math.max(fin - debut, 1)) * (L - G - D);
   const H = bande + series.length * (hauteurSerie + 14) + 18;
-  const evts = d.evenements.map((e) => `<g class="frise-evenement frise-${e.type.toLowerCase()}"><title>${echapper(`${jour(e.date)} · ${LIBELLES_EVENEMENT[e.type] ?? e.type}${e.libelle ? ` : ${e.libelle}` : ''}`)}</title>
+  const evts = d.evenements.map((e) => `<g class="frise-evenement frise-${e.type.toLowerCase()}"><title>${echapper(`${formatJour(e.date)} · ${LIBELLES_EVENEMENT[e.type] ?? e.type}${e.libelle ? ` : ${e.libelle}` : ''}`)}</title>
       ${e.fin ? `<rect x="${x(String(e.date).slice(0, 10))}" y="${bande - 8}" width="${Math.max(x(String(e.fin).slice(0, 10)) - x(String(e.date).slice(0, 10)), 2)}" height="4" class="frise-duree"/>` : ''}
       <text x="${x(String(e.date).slice(0, 10))}" y="${bande - 14}" text-anchor="middle">${ICONES_EVENEMENT[e.type] ?? icone('ressources_btp_point')}</text></g>`).join('');
   const courbes = series.map((s, i) => {
@@ -41,12 +40,12 @@ function frise(d, unites) {
       <text x="${G - 6}" y="${y0 + hauteurSerie}" text-anchor="end" class="frise-axe">${formatNombre(min, 0)}</text>
       <line x1="${G}" x2="${L - D}" y1="${y0 + hauteurSerie}" y2="${y0 + hauteurSerie}" class="frise-ligne"/>
       <polyline points="${pts}" class="frise-courbe"/>
-      ${s.points.map((p) => `<circle cx="${x(p.date).toFixed(1)}" cy="${y(p.cumul).toFixed(1)}" r="2.5" class="frise-point"><title>${jour(p.date)} : ${formatNombre(p.valeur, 0)} ${LIBELLES_UNITE[s.u]}</title></circle>`).join('')}</g>`;
+      ${s.points.map((p) => `<circle cx="${x(p.date).toFixed(1)}" cy="${y(p.cumul).toFixed(1)}" r="2.5" class="frise-point"><title>${formatJour(p.date)} : ${formatNombre(p.valeur, 0)} ${LIBELLES_UNITE[s.u]}</title></circle>`).join('')}</g>`;
   }).join('');
   return `<svg class="frise-materiel" viewBox="0 0 ${L} ${H}" role="img" aria-label="${texteHtml('ressources_btp.compteurs.frise')}">
     <line x1="${G}" x2="${L - D}" y1="${bande - 6}" y2="${bande - 6}" class="frise-ligne"/>${evts}${courbes}
-    <text x="${G}" y="${H - 4}" class="frise-axe">${jour(new Date(debut).toISOString())}</text>
-    <text x="${L - D}" y="${H - 4}" text-anchor="end" class="frise-axe">${jour(new Date(fin).toISOString())}</text></svg>`;
+    <text x="${G}" y="${H - 4}" class="frise-axe">${formatJour(new Date(debut).toISOString())}</text>
+    <text x="${L - D}" y="${H - 4}" text-anchor="end" class="frise-axe">${formatJour(new Date(fin).toISOString())}</text></svg>`;
 }
 
 /**
@@ -146,13 +145,13 @@ export async function rendreCompteursMateriel(corps, { app, materiel }) {
     const ligne = (x) => {
       if (x.genre === 'releve') {
         const r = x.r;
-        return `<tr><td>${jour(r.date)}</td><td>${iconeHtml('ressources_btp_releve')} ${texteHtml('ressources_btp.compteurs.journal.releve')}</td><td>${echapper(r.commentaire ?? '')}${r.remise ? ` <span class="pastille-compte attention">${texteHtml('ressources_btp.compteurs.journal.remise')}</span>` : ''}${r.source === 'INVENTAIRE' ? ` <span class="pastille-compte attention">${texteHtml('ressources_btp.compteurs.journal.rectification')}</span>` : ''}</td>
+        return `<tr><td>${formatJour(r.date)}</td><td>${iconeHtml('ressources_btp_releve')} ${texteHtml('ressources_btp.compteurs.journal.releve')}</td><td>${echapper(r.commentaire ?? '')}${r.remise ? ` <span class="pastille-compte attention">${texteHtml('ressources_btp.compteurs.journal.remise')}</span>` : ''}${r.source === 'INVENTAIRE' ? ` <span class="pastille-compte attention">${texteHtml('ressources_btp.compteurs.journal.rectification')}</span>` : ''}</td>
           <td class="nombre">${formatNombre(r.valeur, 1)} ${LIBELLES_UNITE[r.unite]}</td><td></td><td></td>
           <td>${r.numero ? `<a href="${urlDocument(r.ent_id)}">${echapper(r.numero)}</a>` : echapper(SOURCES[r.source] ?? r.source)}</td>
           <td class="cellule-boutons">${r.source !== 'ORDRE' ? `<button type="button" class="bouton-icone" data-retirer-releve="${r.id}" title="${texteHtml('ressources_btp.compteurs.journal.retirer_releve')}">${iconeHtml('retirer')}</button>` : ''}</td></tr>`;
       }
       const e = x.e;
-      return `<tr><td>${jour(e.date)}${e.fin ? ` → ${jour(e.fin)}` : ''}</td><td>${ICONES_EVENEMENT[e.type] ?? ''} ${echapper(LIBELLES_EVENEMENT[e.type] ?? e.type)}</td>
+      return `<tr><td>${formatJour(e.date)}${e.fin ? ` → ${formatJour(e.fin)}` : ''}</td><td>${ICONES_EVENEMENT[e.type] ?? ''} ${echapper(LIBELLES_EVENEMENT[e.type] ?? e.type)}</td>
         <td>${echapper(e.libelle ?? '')}${e.litres ? ` ${texteHtml('ressources_btp.compteurs.journal.litres', { litres: formatNombre(e.litres, 2) })}` : ''}</td>
         <td class="nombre">${e.releve ? `${formatNombre(e.releve.valeur, 1)} ${LIBELLES_UNITE[e.releve.unite]}` : ''}</td>
         <td class="nombre">${e.cout != null ? formatNombre(e.cout, 2) : ''}</td><td></td>
@@ -216,7 +215,7 @@ export async function rendreCompteursMateriel(corps, { app, materiel }) {
       const z = corps.querySelector('[data-pointages-materiel]');
       if (z && p.length) {
         z.innerHTML = `<h4>${texteHtml('ressources_btp.compteurs.pointages.titre')}</h4><table class="tableau-compact"><thead><tr><th>${texteHtml('ressources_btp.compteurs.champs.date')}</th><th>${texteHtml('ressources_btp.compteurs.pointages.chantier')}</th><th>${texteHtml('ressources_btp.compteurs.pointages.conducteur')}</th><th class="nombre">${texteHtml('ressources_btp.compteurs.pointages.duree')}</th><th>${texteHtml('ressources_btp.compteurs.champs.commentaire')}</th></tr></thead>
-          <tbody>${p.map((x) => `<tr><td>${jour(x.date)}</td><td>${echapper(x.chantier ?? '')}</td><td>${echapper(x.salarie ?? '')}</td><td class="nombre">${ecrireDuree(x.minutes)}</td><td>${echapper(x.commentaire ?? '')}</td></tr>`).join('')}</tbody></table>`;
+          <tbody>${p.map((x) => `<tr><td>${formatJour(x.date)}</td><td>${echapper(x.chantier ?? '')}</td><td>${echapper(x.salarie ?? '')}</td><td class="nombre">${ecrireDuree(x.minutes)}</td><td>${echapper(x.commentaire ?? '')}</td></tr>`).join('')}</tbody></table>`;
       }
     }).catch(() => {});
     rendrePlansMateriel(corps.querySelector('[data-plans]'), {

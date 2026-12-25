@@ -100,7 +100,11 @@
         "PA_INDISPONIBLE": "Prix d'achat indisponible pour ce scénario (tarif principal, dernier PA ou PMP absent)",
         "UNITE": "Une unité de tarif n'a pas de correspondance avec l'unité de stock",
         "DONNEE": "Une donnée technique utilisée par une formule d'unité n'est pas renseignée",
-        "RATIO": "Une correspondance d'unité est nulle ou négative"
+        "RATIO": "Une correspondance d'unité est nulle ou négative",
+        "FORMULE_VIDE": "Correspondance d'unité à saisir (onglet Unités)",
+        "SYNTAXE": "La formule d'une correspondance d'unité est mal écrite",
+        "DIVISION_ZERO": "La formule d'une correspondance d'unité divise par zéro",
+        "REFERENCE_INVALIDE": "La formule d'une correspondance d'unité cite une donnée inconnue"
       },
       "impose": "imposé",
       "achat": "Prix d'achat",
@@ -242,7 +246,8 @@
         "racine_option": "(racine)",
         "aide": "Sélectionnez une famille pour la modifier, ou {{icone}} pour créer une famille racine (ajoutée en fin de liste). Avec une famille sélectionnée, {{icone}} crée une sous-famille.",
         "nouvelle": "Nouvelle famille",
-        "creee": "Famille créée : renseignez son code et son libellé",
+        "a_creer": "Nouvelle famille : elle sera créée à l'enregistrement.",
+        "abandonner": "La nouvelle famille « {{famille}} » n'est pas enregistrée. L'abandonner ?",
         "enregistree": "Famille enregistrée",
         "supprimer": "Supprimer la famille « {{famille}} » ? Les éléments rattachés n'auront plus de famille.",
         "supprimee": "Famille supprimée"

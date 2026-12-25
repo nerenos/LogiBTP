@@ -6,9 +6,11 @@
 // avec les vrais textes. Hors navigateur (tests, Jint), initialiserDictionnaire() pose un dictionnaire synchrone.
 
 import { resoudre, resoudrePluriel, valeurBrute, developper, variablesDe, interpoler } from './resolution.js';
+import { accordNouveau, initialeMinuscule } from './nouveau.js';
 import { segmenterEmojis, contientEmoji, baliseEmoji, emojisEnHtml, emojisDansHtml, estEmoji } from './emojis.js';
 
 export { resoudre, resoudrePluriel, valeurBrute, interpoler, variablesDe, developper, clePluriel, cles, fusionner } from './resolution.js';
+export { accordNouveau } from './nouveau.js';
 export { MOTIF_SHORTCODE, segmenterEmojis } from './emojis.js';
 
 // Échappement HTML (même règle qu'echapperHtml du calcul, sans charger decimal.js au démarrage).
@@ -158,6 +160,12 @@ export const langue = () => etat.langue;
 
 /** Version du dictionnaire chargé (_meta.version, empreinte posée par la construction) et son origine. */
 export const versionDictionnaire = () => ({ version: etat.version, origine: etat.origine });
+
+/** « Nouveau » accordé au libellé d'un type : « Nouvelle situation de travaux », « Nouvel ordre », « Nouveau devis ». */
+export function nouveau(libelle) {
+  const feminins = texte('socle.nouveau.mots_feminins').split(',').map((m) => m.trim());
+  return texte(`socle.nouveau.${accordNouveau(libelle, feminins)}`, { libelle: initialeMinuscule(libelle) });
+}
 
 /** Clés demandées absentes du dictionnaire depuis le chargement (débogage). */
 export const clesManquantes = () => [...etat.manquantes];

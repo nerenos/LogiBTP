@@ -5,6 +5,7 @@ import { PageBase } from '@logibtp/navigation';
 import { echapper, creerCombo, formatNombre, formatDate, activerOnglets } from '@logibtp/socle/ui';
 import { ETATS_DEMANDE, ETATS_DEMANDE_CLOS, MOTIFS_SANS_SUITE } from '@logibtp/crm';
 import { api } from '../api.js';
+import { titreMenu } from '../navigation/menus.js';
 import { lienElement, marqueRetard } from '../crm/crm.js';
 
 const VUES = [
@@ -13,6 +14,9 @@ const VUES = [
   { code: 'creees', libelle: texte('crm_btp.demandes.vues.creees.libelle'), aide: texte('crm_btp.demandes.vues.creees.aide') },
   { code: 'toutes', libelle: texte('crm_btp.demandes.vues.toutes.libelle'), aide: texte('crm_btp.demandes.vues.toutes.aide') },
 ];
+
+/** Titre d'une vue : le libellé de son entrée de menu, sinon celui de la page. */
+const titreDemandes = (vue) => titreMenu(`/crm/demandes?vue=${vue}`) ?? texte('crm_btp.routes.demandes');
 
 /** Pastille d'état d'une demande. */
 export const pastilleDemande = (d) => `<span class="crm-etat crm-dem-${String(d.etat).toLowerCase()}">${echapper(ETATS_DEMANDE.find((e) => e.valeur === d.etat)?.libelle ?? d.etat)}${d.motif ? ` · ${echapper(MOTIFS_SANS_SUITE.find((m) => m.valeur === d.motif)?.libelle ?? d.motif)}` : ''}</span>`;
@@ -28,8 +32,8 @@ export class PageDemandesCrm extends PageBase {
     const app = this.app;
     const r = this.requete;
     this.filtre = { vue: VUES.some((v) => v.code === r.vue) ? r.vue : 'toutes', etat: r.etat ?? 'ouvertes', recherche: r.recherche ?? '', page: 1 };
-    this.titre = texte('crm_btp.routes.demandes');
-    this.conteneur.innerHTML = `<div class="page-parametres page-crm"><h1 class="page-titre">${iconeHtml('crm_btp_demandes')} ${texteHtml('crm_btp.demandes.titre')}</h1>
+    this.titre = titreDemandes(this.filtre.vue);
+    this.conteneur.innerHTML = `<div class="page-parametres page-crm"><h1 class="page-titre">${iconeHtml('crm_btp_demandes')} <span data-titre>${echapper(this.titre)}</span></h1>
       <nav class="onglets crm-vues">${VUES.map((v) => `<button type="button" data-vue="${v.code}" title="${echapper(v.aide)}">${echapper(v.libelle)}</button>`).join('')}</nav>
       <div class="crm-filtres"><input type="search" data-recherche placeholder="${texteHtml('crm_btp.demandes.recherche')}" value="${echapper(this.filtre.recherche)}"><span data-etat></span>
         <button type="button" class="principal" data-nouvelle title="${texteHtml('crm_btp.demandes.nouvelle_titre')}">${iconeHtml('ajouter')} ${texteHtml('crm_btp.demandes.nouvelle')}</button></div>
@@ -61,6 +65,8 @@ export class PageDemandesCrm extends PageBase {
     const corps = this.conteneur.querySelector('[data-corps]');
     if (!corps) return;
     this.conteneur.querySelectorAll('[data-vue]').forEach((b) => b.classList.toggle('actif', b.dataset.vue === this.filtre.vue));
+    this.titre = titreDemandes(this.filtre.vue);
+    this.conteneur.querySelector('[data-titre]').textContent = this.titre;
     this.app.routeur?.remplacerUrl(this.urlCourante());
     let page;
     try { page = await api.crm.demandes({ ...this.filtre, taille: 50 }); } catch (e) { corps.innerHTML = `<p class="erreur">${echapper(e.message)}</p>`; return; }

@@ -34,9 +34,12 @@ public class CongeEntite
 }
 
 public sealed record NatureAbsenceDto(string Code, string Libelle, string? CodePaie, string? Couleur, int Ordre, bool Actif);
-/// <summary>Demande saisie : salarié, période, demi-journées aux bornes, commentaire ; le RH peut la valider d'office (nature).</summary>
+/// <summary>
+/// Demande saisie : salarié, période, demi-journées aux bornes, commentaire ; le RH peut la valider d'office (nature).
+/// `Confirme` : l'utilisateur a vu que des jours sont déjà pointés (409 CNG_JOUR_POINTE sinon).
+/// </summary>
 public sealed record CongeSaisi(int Salarie, DateOnly Du, DateOnly Au, bool DebutMidi, bool FinMidi, string? Commentaire, int? Version = null,
-    string? Nature = null, bool Valider = false);
+    string? Nature = null, bool Valider = false, bool Confirme = false);
 public sealed record TraitementConge(int? Version, string? Nature, string? Reponse);
 /// <summary>Jour d'absence d'un salarié (jours travaillés seulement) : part 1 ou 0,5, congé, état, nature.</summary>
 public sealed record JourAbsence(int Salarie, DateOnly Date, decimal Part, long Conge, string Etat, string? Nature);
@@ -177,6 +180,17 @@ public sealed class ServiceConges(PointageDbContext db, SpecialisationPointage s
         if (codes.Count > 0) throw ExceptionMetier.Invalide(codes[0], string.Join(" · ", codes.Select(k => ReglesConges.Messages[k])), codes);
     }
 
+    /// <summary>Congé posé sur des jours déjà pointés (T1223d, S13-3) : refusé avec ces jours tant que ce n'est pas confirmé.</summary>
+    private async Task JoursPointesAsync(CongeEntite c, bool confirme, CancellationToken ct)
+    {
+        if (confirme) return;
+        var pointes = (await db.Pointages.AsNoTracking().Where(p => p.PoiSalId == c.PcoSalId && p.PoiMinutes > 0 && p.PoiDate >= c.PcoDu && p.PoiDate <= c.PcoAu
+            && p.PoiCouche == (db.Semaines.Any(x => x.PsmSalId == p.PoiSalId && x.PsmLundi <= p.PoiDate && x.PsmLundi.AddDays(6) >= p.PoiDate) ? Couches.Valide : Couches.Saisie))
+            .Select(p => p.PoiDate).Distinct().ToListAsync(ct)).Select(d => d.ToString("yyyy-MM-dd"));
+        var jours = ReglesConges.JoursPointes(Periode(c), pointes);
+        if (jours.Count > 0) throw ExceptionMetier.Conflit(ErreursPointage.CngJourPointe, ReglesConges.Messages[ErreursPointage.CngJourPointe], jours);
+    }
+
     private async Task NatureActiveAsync(string? nature, CancellationToken ct)
     {
         if (nature is not null && !await db.NaturesAbsence.AnyAsync(n => n.PnaCode == nature && n.PnaActif, ct))
@@ -199,6 +213,7 @@ public sealed class ServiceConges(PointageDbContext db, SpecialisationPointage s
         var c = new CongeEntite { PcoSalId = d.Salarie, PcoDemandePar = u.Code };
         Remplir(c, d);
         await ControlerAsync(c, ct);
+        await JoursPointesAsync(c, d.Confirme, ct);
         if (d.Valider)
         {
             await Rh(u, ct);
@@ -236,8 +251,10 @@ public sealed class ServiceConges(PointageDbContext db, SpecialisationPointage s
         var s = await pointage.SalarieAsync(c.PcoSalId, u, ct);
         var rh = await RhAsync(u, ct);
         if (c.PcoEtat != "DEMANDE" && !(rh && c.PcoEtat == "VALIDE")) throw ExceptionMetier.Conflit("CNG_ETAT", ReglesConges.Messages["CNG_ETAT"]);
+        var avant = Periode(c);
         Remplir(c, d);
         await ControlerAsync(c, ct);
+        if (Periode(c) != avant) await JoursPointesAsync(c, d.Confirme, ct);
         if (rh && c.PcoEtat == "VALIDE" && d.Nature is not null && d.Nature != c.PcoNature)
         {
             await NatureActiveAsync(d.Nature, ct);

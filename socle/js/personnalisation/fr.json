@@ -3,6 +3,7 @@
     "langue": "fr-FR"
   },
   "commun": {
+    "erreur_serveur": "Le serveur a rencontré une erreur ({{statut}}) sur {{route}}. Réessayez ; si elle persiste, transmettez ce message à votre administrateur.",
     "ok": "OK",
     "oui": "Oui",
     "non": "Non",
@@ -35,6 +36,12 @@
     }
   },
   "socle": {
+    "nouveau": {
+      "masculin": "Nouveau {{libelle}}",
+      "voyelle": "Nouvel {{libelle}}",
+      "feminin": "Nouvelle {{libelle}}",
+      "mots_feminins": "affaire, commande, demande, entrée, facture, intervention, livraison, personne, reprise, réservation, situation, sortie, tâche, vue"
+    },
     "dialogue": {
       "confirmation": "Confirmation",
       "information": "Information",

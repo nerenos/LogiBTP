@@ -1,5 +1,5 @@
 import { texteHtml, iconeHtml } from '@logibtp/socle/dictionnaire';
-import { echapper } from '@logibtp/socle/ui';
+import { echapper, formatDateHeure } from '@logibtp/socle/ui';
 import { genreApercu, formatTaille } from '../src/fichiers.js';
 
 // Aperçu d'un document, à la façon de l'explorateur Windows : images, PDF, textes et mails. Le contenu n'est
@@ -18,7 +18,7 @@ function liberer(zone) {
 /** Bloc d'en-tête d'un mail (objet, expéditeur, destinataires, date, message). */
 export function htmlMail(mail) {
   if (!mail) return '';
-  const date = mail.date ? new Date(mail.date).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  const date = formatDateHeure(mail.date);
   return `<div class="ged-mail">
     <dl>
       <dt>${texteHtml('ged.apercu.objet')}</dt><dd><strong>${echapper(mail.objet ?? '')}</strong></dd>

@@ -1,9 +1,9 @@
-import { texte, texteHtml, textesParCode, pairesParCode, iconeHtml } from '@logibtp/socle/dictionnaire';
+import { texte, texteHtml, pluriel, textesParCode, pairesParCode, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { urlFiche, TYPE_FICHE, urlDocument, MODULE_FACULTATIF } from '../codes.js';
 import { GESTION_ELEMENT, elementVendu } from '@logibtp/bibliotheque';
 import { ajouterJours, aujourdhui } from '@logibtp/socle';
 import { MODES } from '@logibtp/fiche';
-import { echapper, formatNombre, creerCombo, formatDate } from '@logibtp/socle/ui';
+import { echapper, confirmer, formatNombre, creerCombo, formatDate, formatJour } from '@logibtp/socle/ui';
 import { GestionVuesDocument } from '@logibtp/document/ui';
 import { OngletPrix, OngletUnites, OngletTarifs, formatPrix } from '@logibtp/bibliotheque/ui';
 
@@ -13,7 +13,7 @@ import { rendreStockArticle } from '../stock/article.js';
 import { PanneauMetre } from '@logibtp/metre/ui';
 import { EditeurDevisBtp, DictionnaireBtp } from '../editeur-btp.js';
 import { PanneauxBtp } from '../panneaux-btp.js';
-import { calculerOuvrage, documentComposition } from '../bibliotheque/bibliotheque.js';
+import { calculerOuvrage, controlerComposition, documentComposition } from '../bibliotheque/bibliotheque.js';
 import { AppelBibliotheque } from '../bibliotheque/appel.js';
 import { FicheLogiBTP } from './fiches.js';
 import { sectionVariablesTranche, lierVariablesTranche } from '../variables-tranche.js';
@@ -82,6 +82,25 @@ export class FicheElement extends FicheLogiBTP {
   /** Élément vendu (article, ouvrage) : nature obligatoire. Réplique de SpecialisationFicheBtp.ValiderMetier (élément). */
   validerMetier(v) {
     return elementVendu(v.type) && (v.nat_id ?? '') === '' ? [{ champ: 'nat_id', message: texte('fiches_btp.controles.nature_vendu') }] : [];
+  }
+
+  /** Astérisque de la nature, exigée d'un élément vendu (validerMetier) sans l'être de tous les éléments. */
+  rendreGroupe(g) {
+    const vendu = elementVendu(this.valeur('type'));
+    return super.rendreGroupe(vendu ? { ...g, champs: g.champs.map((c) => (c.code === 'nat_id' ? { ...c, obligatoire: true } : c)) } : g);
+  }
+
+  /**
+   * Ouvrage dont des composantes ne sont pas sous sa ligne (T1223d, S7-7) : son prix ne les compte pas, question avant
+   * d'enregistrer. Ouvrage sans aucune composante ni prix fixe : enregistré, signalé après.
+   */
+  async enregistrer() {
+    const ouvrage = this.valeur('type') === 'OUVRAGE' && this.estEnSaisie();
+    const { horsOuvrage, vide } = ouvrage ? controlerComposition(json(this.valeur('composition'), null) ?? this.#compositionInitiale()) : { horsOuvrage: 0, vide: false };
+    if (horsOuvrage && !await confirmer(pluriel('fiches_btp.element.hors_ouvrage', horsOuvrage))) return false;
+    const fait = await super.enregistrer();
+    if (fait && vide && !horsOuvrage && !Number(this.valeur('pv'))) this.message(texte('fiches_btp.element.ouvrage_vide'), 'avertissement');
+    return fait;
   }
 
   sousTitre(v) {
@@ -232,7 +251,6 @@ export class FicheElement extends FicheLogiBTP {
     const id = Number(this.id);
     const composes = await api.composesElement(id);
     const icones = { OUVRAGE: 'fiches_btp_ouvrage', ENSEMBLE: 'fiches_btp_ensemble' };
-    const jour = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
     const filtre = { periode: '365', encours: false };
     corps.innerHTML = `<div class="element-utilisations"><h3>${texteHtml('fiches_btp.element.utilisations_titre')}</h3>
       ${composes.length ? `<table class="tableau-compact largeur-contenu"><thead><tr><th></th><th>${texteHtml('commun.code')}</th><th>${texteHtml('commun.libelle')}</th><th>${texteHtml('fiches_btp.element.quantite')}</th><th>${texteHtml('fiches_btp.element.unite')}</th></tr></thead><tbody>
@@ -248,7 +266,7 @@ export class FicheElement extends FicheLogiBTP {
       const l = await api.achatsElement(id, { du, encours: filtre.encours });
       zone.innerHTML = l.length ? `<table class="tableau-compact largeur-contenu"><thead><tr><th>${texteHtml('fiches_btp.element.date')}</th><th>${texteHtml('fiches_btp.element.piece')}</th><th>${texteHtml('fiches_btp.element.type')}</th><th>${texteHtml('fiches_btp.element.fournisseur')}</th><th>${texteHtml('fiches_btp.element.statut')}</th>
           <th>${texteHtml('fiches_btp.element.qte')}</th><th>${texteHtml('fiches_btp.element.unite')}</th><th>${texteHtml('fiches_btp.element.pu')}</th><th>${texteHtml('fiches_btp.element.montant')}</th><th></th></tr></thead><tbody>
-        ${l.map((a) => `<tr><td>${jour(a.date)}</td><td><a href="${urlDocument(a.ent_id)}">${echapper(a.numero ?? texte('fiches_btp.element.brouillon'))}</a></td><td>${echapper(a.type)}</td>
+        ${l.map((a) => `<tr><td>${formatJour(a.date)}</td><td><a href="${urlDocument(a.ent_id)}">${echapper(a.numero ?? texte('fiches_btp.element.brouillon'))}</a></td><td>${echapper(a.type)}</td>
           <td>${echapper(a.tiers ?? '')}</td><td>${echapper(a.statut)}</td><td class="nombre">${formatNombre(a.qte ?? 0, 2)}</td><td>${echapper(a.unite ?? '')}</td>
           <td class="nombre">${prix(a.pu)}</td><td class="nombre">${formatNombre(a.montant ?? 0, 2)}</td><td>${a.en_cours ? `<span class="pastille-compte attention">${texteHtml('fiches_btp.element.en_cours')}</span>` : a.solde ? `<span class="pastille-compte neutre">${texteHtml('fiches_btp.element.soldee')}</span>` : ''}</td></tr>`).join('')}</tbody></table>`
         : `<p class="aide">${texteHtml('fiches_btp.element.aucun_achat')}</p>`;

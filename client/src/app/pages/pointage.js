@@ -1,12 +1,12 @@
 import { gabaritPanneau, brancherPanneau } from '../panneau-lateral.js';
 import { ajouterJours, aujourdhui } from '@logibtp/socle';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, creerCombo, actionDe, lirePreferences, ecrirePreferences, confirmer, saisir, formatDateHeure, formatDate, telechargerCsv } from '@logibtp/socle/ui';
+import { echapper, creerCombo, actionDe, lirePreferences, ecrirePreferences, confirmer, saisir, formatDateHeure, formatDate, telechargerCsv, formatJour } from '@logibtp/socle/ui';
 import {
-  controlerSemaine, MESSAGES_POINTAGE, lundiDe, joursSemaine, lireDuree, ecrireDuree,
-  ETATS_VALIDATION, MESSAGES_VALIDATION, estBloque, UNITES_RUBRIQUE, SAISIES_RUBRIQUE, TYPES_REGLE, controlerProfil, MESSAGES_PAIE, ETATS_CONGE, ETAT_CONGE, ERREUR_POINTAGE, enCours,
+  controlerSemaine, MESSAGES_POINTAGE, lundiDe, semainesDuMois, joursSemaine, lireDuree, ecrireDuree,
+  ETATS_VALIDATION, MESSAGES_VALIDATION, estBloque, UNITES_RUBRIQUE, SAISIES_RUBRIQUE, TYPES_REGLE, controlerProfil, MESSAGES_PAIE, ETATS_CONGE, ETAT_CONGE, ERREUR_POINTAGE, enCours, joursPointesConge,
 } from '@logibtp/pointage';
-import { texte, texteHtml, icone, iconeHtml, langue, couleurTheme } from '@logibtp/socle/dictionnaire';
+import { texte, texteHtml, icone, iconeHtml, langue, couleurTheme, pluriel } from '@logibtp/socle/dictionnaire';
 import { api } from '../api.js';
 import { ouvrirConge, pastilleConge, periodeConge } from '../pointage/conges.js';
 import { rendreRepasSemaine } from '../pointage/repas.js';
@@ -17,8 +17,12 @@ import { rendreRepasSemaine } from '../pointage/repas.js';
 // ReglesPointage.cs, validation.js ↔ ReglesValidation.cs) : erreurs refusées par le serveur, avertissements signalés.
 
 const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'].map((j) => texte(`commun.jours_courts.${j}`));
-const jourCourt = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+const jourCourt = (d) => formatJour(d, { longueur: 'court' });
 const nomSalarie = (s, ordre) => (ordre === 'PN' ? `${s.prenom} ${s.nom}` : `${s.nom} ${s.prenom}`);
+/** « Girard Paul (ven. 18/12) ; … » : jours travaillés sans pointage ni absence de chaque salarié. */
+const listeJoursVides = (l, ordre) => l.map((x) => `${nomSalarie(x.salarie, ordre)} (${x.jours.map((j) => formatJour(j, { longueur: 'semaine' })).join(', ')})`).join(' ; ');
+/** Jour `i` de la synthèse pointé alors qu'un congé demandé ou validé le couvre en entier. */
+const congePointe = (l, i) => l.jours[i] > 0 && (l.absences?.[i] ?? []).reduce((s, a) => s + Number(a.part), 0) >= 1;
 /**
  * Propositions de motifs de non-conformité (motifs NON_CONFORMITE des paramètres des ressources) : liste de suggestions
  * des champs de motif (datalist partagée, lue une fois) ; toute autre raison reste saisissable.
@@ -103,6 +107,18 @@ class GrillePointage {
   }
 
   pointages() { return pointagesDepuis(this.lignes, this.jours); }
+
+  /** Congés du salarié (demandés ou validés) : les jours pointés qu'ils couvrent en entier sont marqués dans l'entête (S13-3). */
+  marquerConges(conges) {
+    this.conges = conges;
+    const pointes = this.pointages().filter((p) => p.minutes > 0).map((p) => p.date);
+    const jours = new Set(conges.filter(enCours).flatMap((c) => joursPointesConge(c, pointes)));
+    this.zone.querySelectorAll('th[data-jh]').forEach((th) => {
+      th.querySelector('.conge-pointe')?.remove();
+      if (!jours.has(this.jours[Number(th.dataset.jh)])) return;
+      th.insertAdjacentHTML('afterbegin', `<span class="conge-pointe" role="img" aria-label="${echapper(MESSAGES_VALIDATION.EXC_CONGE_POINTE)}" title="${echapper(MESSAGES_VALIDATION.EXC_CONGE_POINTE)}">${iconeHtml('avertissement')}</span> `);
+    });
+  }
 
   #options() {
     const d = this.#o.donnees;
@@ -232,7 +248,7 @@ class GrillePointage {
         const fin = debutGroupe ? finGroupe(i) : i;
         const dansGroupe = this.#o.regrouper && (fin > i || (i > 0 && cleGroupe(this.lignes[i - 1]) === cleGroupe(l)));
         const titre = debutGroupe && fin > i
-          ? `<tr class="groupe-pointage" data-groupe="${i}-${fin}"><td colspan="${nbDescr}">${iconeHtml('replier')} ${echapper(libelleGroupe(l))} <small>${texteHtml('pointage.grille.lignes', { nombre: fin - i + 1 })}</small></td>
+          ? `<tr class="groupe-pointage" data-groupe="${i}-${fin}"><td colspan="${nbDescr}">${iconeHtml('replier')} ${echapper(libelleGroupe(l))} <small>${echapper(pluriel('pointage.grille.lignes', fin - i + 1))}</small></td>
             ${jours.map((_, j) => `<td class="nombre" data-sous-total="${j}"></td>`).join('')}<td class="nombre" data-sous-total-semaine></td><td></td></tr>` : '';
         return `${titre}<tr data-i="${i}"${dansGroupe ? ' class="dans-groupe"' : ''}>${tableau
           ? `<td class="cellule-double"><div data-c="cha"></div><div data-c="ordre"></div></td><td class="cellule-double"><div data-c="type"></div><div data-c="st"></div>
@@ -538,6 +554,7 @@ export class PageSaisiePointage extends PageBase {
   async #rendreConges(zone) {
     try { this.conges = await api.pointage.conges({ salarie: this.salarie, du: this.lundi, au: ajouterJours(this.lundi, 62) }); } catch (e) { zone.innerHTML = `<p class="aide">${echapper(e.message)}</p>`; return; }
     const l = this.conges.conges.filter(enCours);
+    this.grille?.marquerConges(l);
     zone.innerHTML = l.length ? `<table class="tableau-compact largeur-contenu"><thead><tr><th>${texteHtml('pointage.conges.periode')}</th><th class="nombre">${texteHtml('pointage.conges.jours')}</th><th>${texteHtml('pointage.conges.nature')}<br><small>${texteHtml('pointage.conges.etat')}</small></th><th>${texteHtml('pointage.conges.commentaire')}</th></tr></thead><tbody>
       ${l.map((c) => `<tr class="cliquable" data-id="${c.id}"><td>${periodeConge(c)}</td><td class="nombre">${String(c.jours).replace('.', ',')}</td>
         <td>${pastilleConge(c, this.conges.natures)} ${echapper(c.etat === ETAT_CONGE.VALIDE ? (this.conges.natures.find((n) => n.code === c.nature)?.libelle ?? c.nature) : texte('pointage.conges.a_valider'))}</td><td>${echapper(c.commentaire ?? '')}</td></tr>`).join('')}</tbody></table>`
@@ -693,13 +710,21 @@ export class PageSynthesePointage extends PageBase {
     return (this.donnees?.lignes ?? []).filter((l) => !l.exceptions.length && l.etats.some((e) => e !== 'VALIDE') && (this.donnees.rh || l.chef));
   }
 
+  /** Avertit avant de valider une semaine dont un jour travaillé n'a ni pointage ni absence (T1223d, S13-5). */
+  async #confirmerJoursVides(salaries) {
+    const { du, au } = this.#periode();
+    const vides = this.donnees.lignes.filter((l) => salaries.includes(l.salarie.id))
+      .map((l) => ({ salarie: l.salarie, jours: (l.jours_vides ?? []).filter((j) => (!du || j >= du) && (!au || j <= au)) })).filter((x) => x.jours.length);
+    return !vides.length || confirmer(texte('pointage.synthese.confirmer_jours_vides', { liste: listeJoursVides(vides, this.ref.parametres.ordre_nom) }));
+  }
+
   async #agir(action, salaries) {
     if (!salaries.length) { this.app.message(texte('pointage.synthese.aucune_selection'), 'avertissement'); return; }
     let motif = null;
     if (action === 'devalider') {
       motif = await saisir(texte('pointage.synthese.motif_devalidation'));
       if (motif === null) return;
-    }
+    } else if (!await this.#confirmerJoursVides(salaries)) return;
     try {
       const r = await api.pointage[action]({ salaries, lundi: this.lundi, ...this.#periode(), motif });
       const refus = r.resultats.filter((x) => x.codes.length);
@@ -752,7 +777,7 @@ export class PageSynthesePointage extends PageBase {
           <td><input type="checkbox" data-choix ${this.selection.has(l.salarie.id) ? 'checked' : ''} ${d.rh || l.chef ? '' : 'disabled'}></td>
           <td class="synthese-nom">${echapper(nomSalarie(l.salarie, this.ref.parametres.ordre_nom))}${l.corrigee ? ` <span title="${texteHtml('pointage.synthese.corrige')}">${iconeHtml('pointage_corrige')}</span>` : ''}
             <br><small class="aide">${echapper(l.salarie.matricule)}${l.salarie.code ? ` · ${echapper(l.salarie.code)}` : ''}${l.salarie.interimaire ? ` · ${texteHtml('pointage.panneau.interim')}` : ''}</small></td>
-          ${visibles.map((i) => `<td class="nombre etat-${l.etats[i].toLowerCase()}" title="${echapper(ETATS_VALIDATION[l.etats[i]].libelle)}">${(l.absences?.[i] ?? []).map((a) => pastilleConge(a, d.natures)).join('')}${ecrireDuree(l.jours[i]) || '·'}<br>${pastilleEtat(l.etats[i])}</td>`).join('')}
+          ${visibles.map((i) => `<td class="nombre etat-${l.etats[i].toLowerCase()}" title="${echapper(ETATS_VALIDATION[l.etats[i]].libelle)}">${congePointe(l, i) ? `<span class="conge-pointe" role="img" aria-label="${echapper(MESSAGES_VALIDATION.EXC_CONGE_POINTE)}" title="${echapper(MESSAGES_VALIDATION.EXC_CONGE_POINTE)}">${iconeHtml('avertissement')}</span>` : ''}${(l.absences?.[i] ?? []).map((a) => pastilleConge(a, d.natures)).join('')}${ecrireDuree(l.jours[i]) || '·'}<br>${pastilleEtat(l.etats[i])}</td>`).join('')}
           <td class="nombre"><b>${ecrireDuree(l.jours.reduce((a, b) => a + b, 0))}</b></td>
           <td class="synthese-exceptions">${l.exceptions.map((x) => `<span class="badge-exception" title="${echapper(MESSAGES_VALIDATION[x])}">${echapper(MESSAGES_VALIDATION[x])}</span>`).join(' ')}</td></tr>`).join('')}</tbody></table>` : ''}
       ${masques ? `<p class="aide">${texteHtml('pointage.synthese.masques', { nombre: masques })}</p>` : ''}`;
@@ -886,10 +911,9 @@ export class PageExportPointage extends PageBase {
 
   async ouvrir() {
     this.titre = texte('pointage.export.titre');
-    const lundi = lundiDe(ajouterJours(aujourdhui(), -28));
-    const dimanche = ajouterJours(lundiDe(aujourdhui()), -1);
+    const mois = semainesDuMois(aujourdhui());
     this.conteneur.innerHTML = `<div class="page-parametres page-pointage"><div class="entete-page"><h1 class="page-titre">${iconeHtml('pointage_export')} ${texteHtml('pointage.export.titre')}</h1>
-      <p class="ligne">${texteHtml('pointage.export.du')} <input type="date" data-du value="${lundi}"> ${texteHtml('pointage.synthese.au')} <input type="date" data-au value="${dimanche}"> · <span data-service></span>
+      <p class="ligne">${texteHtml('pointage.export.du')} <input type="date" data-du value="${mois.du}"> ${texteHtml('pointage.synthese.au')} <input type="date" data-au value="${mois.au}"> · <span data-service></span>
         <button type="button" class="bouton-icone" data-apercu title="${texteHtml('pointage.export.apercu_aide')}" aria-label="${texteHtml('pointage.export.apercu')}">${iconeHtml('pointage_apercu')}</button>
         <button type="button" class="bouton-icone" data-exporter title="${texteHtml('pointage.export.exporter_aide')}" aria-label="${texteHtml('pointage.export.exporter')}">${iconeHtml('pointage_export')}</button></p></div>
       <p class="aide">${texteHtml('pointage.export.aide')}</p>
@@ -909,6 +933,9 @@ export class PageExportPointage extends PageBase {
         ${r.conges_en_attente?.length ? `<details class="avertissement"><summary>${iconeHtml('avertissement')} ${texteHtml('pointage.export.conges_attente', { nombre: r.conges_en_attente.length })} — <a href="/pointage/conges?etat=DEMANDE">${texteHtml('pointage.export.conges_a_traiter')}</a></summary>
           <div class="tableau-defilant largeur-contenu"><table class="tableau-compact"><thead><tr>${ENTETE_SALARIE}<th>${texteHtml('pointage.conges.periode')}</th><th class="nombre">${texteHtml('pointage.conges.jours')}</th></tr></thead><tbody>
           ${r.conges_en_attente.map((x) => `<tr><td class="synthese-nom">${echapper(x.salarie.nom)} ${echapper(x.salarie.prenom)}<br><small class="aide">${echapper(x.salarie.matricule ?? '')}</small></td><td>${jourCourt(x.du)} – ${jourCourt(x.au)}</td><td class="nombre">${String(x.jours).replace('.', ',')}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+        ${r.jours_vides?.length ? `<details class="avertissement" open><summary>${iconeHtml('avertissement')} ${echapper(pluriel('pointage.export.jours_vides', r.jours_vides.length))}</summary>
+          <div class="tableau-defilant largeur-contenu"><table class="tableau-compact"><thead><tr>${ENTETE_SALARIE}<th>${texteHtml('pointage.export.jours_sans_pointage')}</th></tr></thead><tbody>
+          ${r.jours_vides.map((x) => `<tr><td class="synthese-nom">${echapper(x.salarie.nom)} ${echapper(x.salarie.prenom)}<br><small class="aide">${echapper(x.salarie.matricule ?? '')}</small></td><td>${x.jours.map(jourCourt).join(', ')}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
         ${r.non_valides.length ? `<details class="avertissement"><summary>${iconeHtml('avertissement')} ${texteHtml('pointage.export.non_valides', { nombre: r.non_valides.length })}</summary>
           <div class="tableau-defilant largeur-contenu"><table class="tableau-compact"><thead><tr>${ENTETE_SALARIE}<th>${texteHtml('pointage.export.jours_non_valides')}</th></tr></thead><tbody>
           ${r.non_valides.map((x) => `<tr><td class="synthese-nom">${echapper(x.salarie.nom)} ${echapper(x.salarie.prenom)}<br><small class="aide">${echapper(x.salarie.matricule ?? '')}</small></td><td>${x.jours.map(jourCourt).join(', ')}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
@@ -925,8 +952,9 @@ export class PageExportPointage extends PageBase {
     };
     c.querySelector('[data-apercu]').addEventListener('click', async () => { try { afficher(await api.pointage.apercuExport(demande())); } catch (e) { this.app.erreur(e); } });
     c.querySelector('[data-exporter]').addEventListener('click', async () => {
-      if (!await confirmer(texte('pointage.export.confirmer'))) return;
       try {
+        const a = await api.pointage.apercuExport(demande());
+        if (!await confirmer(a.jours_vides?.length ? texte('pointage.export.confirmer_jours_vides', { liste: listeJoursVides(a.jours_vides, ref.parametres?.ordre_nom) }) : texte('pointage.export.confirmer'))) return;
         const r = await api.pointage.exporter(demande());
         afficher(r);
         telecharger(r.csv, texte('pointage.export.fichier', { du: r.du, au: r.au }));

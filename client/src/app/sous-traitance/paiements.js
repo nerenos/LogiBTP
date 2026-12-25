@@ -1,7 +1,7 @@
 import { texte, texteHtml, iconeHtml, pluriel } from '@logibtp/socle/dictionnaire';
 import { urlDocument } from '../codes.js';
 import { D, aujourdhui } from '@logibtp/socle';
-import { echapper, formatNombre, lireNombre, creerCombo, confirmer, ouvrirDialogue } from '@logibtp/socle/ui';
+import { echapper, formatNombre, lireNombre, creerCombo, confirmer, ouvrirDialogue, formatJour } from '@logibtp/socle/ui';
 import { ETATS_PAIEMENT_DIRECT, MESSAGES_PAIEMENT_DIRECT, MESSAGES_RETENUE, controlerAcceptation } from '@logibtp/sous-traitance';
 import { api } from '../api.js';
 
@@ -12,7 +12,6 @@ import { api } from '../api.js';
 // constaté ; cumul accepté et reste du montant agréé. Réception et retenue de garantie (aussi pour un marché de vente) :
 // échéance de libération (retenue.js ↔ ReglesRetenue.cs), retenues des pièces, cautions, libération.
 
-const jour = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 const f = (v) => formatNombre(v, 2);
 
 /** Onglet complet d'un marché de sous-traitance : paiements puis retenue. */
@@ -35,7 +34,7 @@ async function rendreDemandes(zone, { marche, message }) {
   const lienDoc = (id, numero) => `<a href="${urlDocument(Number(id))}" title="${texteHtml('sous_traitance_btp.paiements.ouvrir')}">${echapper(numero ?? `#${id}`)}</a>`;
   const clients = s.factures_clients ?? [];
   const client = (id) => clients.find((c) => Number(c.id) === Number(id));
-  const delai = (d) => (d.etat !== 'RECUE' ? '' : `<span class="${d.delai.depasse ? 'erreur' : d.delai.alerte ? 'avertissement' : 'aide'}">${iconeHtml('sous_traitance_btp_delai')} ${texteHtml('sous_traitance_btp.paiements.avant', { date: jour(d.delai.echeance) })}</span>`);
+  const delai = (d) => (d.etat !== 'RECUE' ? '' : `<span class="${d.delai.depasse ? 'erreur' : d.delai.alerte ? 'avertissement' : 'aide'}">${iconeHtml('sous_traitance_btp_delai')} ${texteHtml('sous_traitance_btp.paiements.avant', { date: formatJour(d.delai.echeance) })}</span>`);
   zone.innerHTML = `<h3>${direct ? texteHtml('sous_traitance_btp.paiements.direct') : texteHtml('sous_traitance_btp.paiements.delegation')}</h3>
     <p class="ligne">${s.montant_agree !== null && direct ? `${texteHtml('sous_traitance_btp.paiements.agree')} <strong>${f(s.montant_agree)}</strong> · ` : ''}${texteHtml('sous_traitance_btp.paiements.accepte')} <strong>${f(s.cumul_accepte)}</strong>
       ${s.reste_agree !== null && direct ? ` · ${texteHtml('sous_traitance_btp.paiements.reste')} <strong>${f(s.reste_agree)}</strong>` : ''} · ${texteHtml('sous_traitance_btp.paiements.paye')} <strong>${f(s.cumul_paye)}</strong></p>
@@ -50,8 +49,8 @@ async function rendreDemandes(zone, { marche, message }) {
       const modifiable = d && (d.etat === 'RECUE' || d.etat === 'ACCEPTEE' || d.etat === 'PARTIELLE');
       return `<tr data-i="${i}">
         <td>${lienDoc(fa.id, fa.numero)}${fa.reference ? `<br><small class="aide">${echapper(fa.reference)}</small>` : ''}${fa.valide ? '' : ` <small class="aide">${texteHtml('sous_traitance_btp.paiements.brouillon')}</small>`}</td>
-        <td>${jour(fa.date)}</td><td class="nombre">${f(d ? d.montant_demande : l.montant_propose)}</td>
-        <td>${d ? `${etat?.icone ?? ''} ${echapper(etat?.libelle ?? d.etat)}<br><small class="aide">${texteHtml('sous_traitance_btp.paiements.recue', { date: jour(d.recue_le) })}${d.transmise_le ? `, ${texteHtml('sous_traitance_btp.paiements.transmise', { date: jour(d.transmise_le) })}` : ''}${d.payee_le ? `, ${texteHtml('sous_traitance_btp.paiements.payee', { date: jour(d.payee_le) })}` : ''}</small> ${delai(d)}`
+        <td>${formatJour(fa.date)}</td><td class="nombre">${f(d ? d.montant_demande : l.montant_propose)}</td>
+        <td>${d ? `${etat?.icone ?? ''} ${echapper(etat?.libelle ?? d.etat)}<br><small class="aide">${texteHtml('sous_traitance_btp.paiements.recue', { date: formatJour(d.recue_le) })}${d.transmise_le ? `, ${texteHtml('sous_traitance_btp.paiements.transmise', { date: formatJour(d.transmise_le) })}` : ''}${d.payee_le ? `, ${texteHtml('sous_traitance_btp.paiements.payee', { date: formatJour(d.payee_le) })}` : ''}</small> ${delai(d)}`
           : (fa.valide && !fa.annule ? '<span class="aide">—</span>' : `<span class="aide">${texteHtml('sous_traitance_btp.paiements.a_valider')}</span>`)}</td>
         <td class="nombre">${modifiable ? `<input data-montant size="10" value="${echapper(d.montant_accepte ?? d.montant_demande)}">` : f(d?.montant_accepte)}</td>
         <td>${modifiable ? `<input data-motif size="20" value="${echapper(d.motif ?? '')}" placeholder="${texteHtml('sous_traitance_btp.paiements.motif_aide')}">` : echapper(d?.motif ?? '')}</td>
@@ -74,7 +73,7 @@ async function rendreDemandes(zone, { marche, message }) {
     const place = tr.querySelector('[data-client]');
     if (place) {
       combo = creerCombo({
-        options: clients.map((c) => ({ valeur: String(c.id), libelle: `${c.numero ?? `#${c.id}`} · ${jour(c.date)} · ${f(c.ttc)}${c.valide ? ` ${texte('sous_traitance_btp.paiements.validee')}` : ''}` })),
+        options: clients.map((c) => ({ valeur: String(c.id), libelle: `${c.numero ?? `#${c.id}`} · ${formatJour(c.date)} · ${f(c.ttc)}${c.valide ? ` ${texte('sous_traitance_btp.paiements.validee')}` : ''}` })),
         valeur: d?.facture_client_id ? String(d.facture_client_id) : String(clients.find((c) => !c.valide)?.id ?? ''),
         titre: texte('sous_traitance_btp.paiements.facture_client'),
       });
@@ -114,7 +113,7 @@ async function rendreDemandes(zone, { marche, message }) {
 async function demanderLiberation(r) {
   const montant = f(r.retenues.filter((x) => !x.date).reduce((t, x) => t.plus(D(x.montant)), D(0)).toString());
   if (!r.reserves || r.levees_le) {
-    const date = jour(r.liberation.liberable ? aujourdhui() : r.liberation.date);
+    const date = formatJour(r.liberation.liberable ? aujourdhui() : r.liberation.date);
     return (await confirmer(texte('sous_traitance_btp.retenue.liberer_confirmer', { montant, date }))) ? { le: aujourdhui() } : null;
   }
   return ouvrirDialogue({
@@ -135,35 +134,35 @@ async function demanderLiberation(r) {
 export async function rendreRetenue(zone, { marche, message, surLiberee = null }) {
   const r = await api.retenueMarche(marche);
   const lib = r.liberation;
-  const etat = r.liberee_le ? `${iconeHtml('sous_traitance_btp_liberee')} ${texteHtml('sous_traitance_btp.retenue.liberee', { date: jour(r.liberee_le) })}`
+  const etat = r.liberee_le ? `${iconeHtml('sous_traitance_btp_liberee')} ${texteHtml('sous_traitance_btp.retenue.liberee', { date: formatJour(r.liberee_le) })}`
     : lib.bloquee ? `${iconeHtml('sous_traitance_btp_bloquee')} ${echapper(MESSAGES_RETENUE[lib.motif] ?? lib.motif)}`
-      : lib.liberable ? `${iconeHtml('sous_traitance_btp_liberable')} ${texteHtml('sous_traitance_btp.retenue.liberable_depuis', { date: jour(lib.date) })}` : `${iconeHtml('sous_traitance_btp_attente')} ${texteHtml('sous_traitance_btp.retenue.liberable', { date: jour(lib.date) })}`;
+      : lib.liberable ? `${iconeHtml('sous_traitance_btp_liberable')} ${texteHtml('sous_traitance_btp.retenue.liberable_depuis', { date: formatJour(lib.date) })}` : `${iconeHtml('sous_traitance_btp_attente')} ${texteHtml('sous_traitance_btp.retenue.liberable', { date: formatJour(lib.date) })}`;
   const nonDatees = r.retenues.filter((x) => !x.date);
   zone.innerHTML = `<h3>${texteHtml('sous_traitance_btp.retenue.titre')}</h3>
-    <p class="ligne">${texteHtml('sous_traitance_btp.retenue.reception')} ${r.reception ? `<strong>${texteHtml('sous_traitance_btp.retenue.reception_le', { date: jour(r.reception) })}</strong>` : `<strong>${texteHtml('sous_traitance_btp.retenue.non_faite')}</strong>`}
-      · ${r.reserves ? (r.levees_le ? texteHtml('sous_traitance_btp.retenue.levees', { date: jour(r.levees_le) }) : texteHtml('sous_traitance_btp.retenue.en_cours')) : texteHtml('sous_traitance_btp.retenue.sans')}
-      ${lib.echeance ? ` · ${texteHtml('sous_traitance_btp.retenue.echeance', { date: jour(lib.echeance) })}` : ''} · ${etat}
+    <p class="ligne">${texteHtml('sous_traitance_btp.retenue.reception')} ${r.reception ? `<strong>${texteHtml('sous_traitance_btp.retenue.reception_le', { date: formatJour(r.reception) })}</strong>` : `<strong>${texteHtml('sous_traitance_btp.retenue.non_faite')}</strong>`}
+      · ${r.reserves ? (r.levees_le ? texteHtml('sous_traitance_btp.retenue.levees', { date: formatJour(r.levees_le) }) : texteHtml('sous_traitance_btp.retenue.en_cours')) : texteHtml('sous_traitance_btp.retenue.sans')}
+      ${lib.echeance ? ` · ${texteHtml('sous_traitance_btp.retenue.echeance', { date: formatJour(lib.echeance) })}` : ''} · ${etat}
       ${nonDatees.length ? `<button type="button" data-liberer title="${texteHtml('sous_traitance_btp.retenue.liberer_titre')}">${iconeHtml('sous_traitance_btp_liberable')} ${texteHtml('sous_traitance_btp.retenue.liberer')}</button>` : ''}</p>
     ${r.reserves_ouvertes > 0 ? `<p class="avertissement">${iconeHtml('avertissement')} ${echapper(pluriel('sous_traitance_btp.retenue.reserves_ouvertes', r.reserves_ouvertes))}</p>` : ''}
     ${Number(r.retenue_pct) > 0 ? `<p class="ligne">${texteHtml('sous_traitance_btp.retenue.base', { taux: formatNombre(r.retenue_pct, 2) })}</p>` : ''}
     <p class="aide">${texteHtml('sous_traitance_btp.retenue.aide')}</p>
     <table class="tableau-compact"><thead><tr><th>${texteHtml('sous_traitance_btp.retenue.piece')}</th><th>${texteHtml('sous_traitance_btp.paiements.date')}</th><th class="nombre">${texteHtml('sous_traitance_btp.retenue.retenue')}</th><th class="nombre" title="${texteHtml('sous_traitance_btp.retenue.cautionne_aide')}">${texteHtml('sous_traitance_btp.retenue.cautionne')}</th><th>${texteHtml('sous_traitance_btp.retenue.echeance_titre')}</th></tr></thead><tbody>
     ${r.retenues.length ? r.retenues.map((x) => `<tr><td><a href="${urlDocument(Number(x.ent_id))}">${echapper(x.numero ?? `#${x.ent_id}`)}</a> <small class="aide">${echapper(x.type)}</small></td>
-      <td>${jour(x.date_document)}</td><td class="nombre">${f(x.montant)}</td><td class="nombre">${!D(x.cautionne ?? 0).isZero() ? f(x.cautionne) : ''}</td><td>${x.date ? jour(x.date) : `<span class="aide">${texteHtml('sous_traitance_btp.retenue.a_liberation')}</span>`}</td></tr>`).join('')
+      <td>${formatJour(x.date_document)}</td><td class="nombre">${f(x.montant)}</td><td class="nombre">${!D(x.cautionne ?? 0).isZero() ? f(x.cautionne) : ''}</td><td>${x.date ? formatJour(x.date) : `<span class="aide">${texteHtml('sous_traitance_btp.retenue.a_liberation')}</span>`}</td></tr>`).join('')
     : `<tr><td colspan="5" class="aide">${texteHtml('sous_traitance_btp.retenue.aucune')}</td></tr>`}
     </tbody><tfoot><tr><th colspan="2">${texteHtml('commun.total')}</th><th class="nombre">${f(r.total)}</th><th class="nombre">${!D(r.cautionne ?? 0).isZero() ? f(r.cautionne) : ''}</th><th></th></tr></tfoot></table>
     ${r.cautions.length ? `<h4>${texteHtml('sous_traitance_btp.retenue.cautions')}</h4><p class="aide">${texteHtml('sous_traitance_btp.retenue.cautions_aide')}</p>
       <table class="tableau-compact"><thead><tr><th>${texteHtml('sous_traitance_btp.retenue.organisme')}</th><th>${texteHtml('sous_traitance_btp.retenue.reference')}</th><th class="nombre">${texteHtml('sous_traitance_btp.paiements.montant')}</th><th class="nombre">${texteHtml('sous_traitance_btp.retenue.consomme')}</th><th>${texteHtml('sous_traitance_btp.retenue.portee')}</th><th>${texteHtml('sous_traitance_btp.retenue.du')}</th><th>${texteHtml('sous_traitance_btp.retenue.au')}</th><th>${texteHtml('sous_traitance_btp.retenue.mainlevee')}</th></tr></thead><tbody>
       ${r.cautions.map((c) => `<tr><td>${echapper(c.organisme)}</td><td>${echapper(c.reference ?? '')}</td><td class="nombre">${f(c.montant)}</td><td class="nombre">${f(c.consomme)}</td>
-        <td>${c.objet_id ? texteHtml('sous_traitance_btp.retenue.portee_marche') : texteHtml('sous_traitance_btp.retenue.portee_tiers')}</td><td>${jour(c.date)}</td>
-        <td>${jour(c.date_fin)}</td><td>${jour(c.mainlevee)}</td></tr>`).join('')}</tbody></table>` : ''}`;
+        <td>${c.objet_id ? texteHtml('sous_traitance_btp.retenue.portee_marche') : texteHtml('sous_traitance_btp.retenue.portee_tiers')}</td><td>${formatJour(c.date)}</td>
+        <td>${formatJour(c.date_fin)}</td><td>${formatJour(c.mainlevee)}</td></tr>`).join('')}</tbody></table>` : ''}`;
   zone.querySelector('[data-liberer]')?.addEventListener('click', async () => {
     const demande = await demanderLiberation(r);
     if (!demande) return;
     if ('reservesLeveesLe' in demande && !demande.reservesLeveesLe) { message(texte('sous_traitance_btp.retenue.liberer_reserves_date'), 'erreur'); return; }
     try {
       const lue = await api.libererRetenue(marche, demande);
-      message(lue.liberee_le ? texte('sous_traitance_btp.retenue.liberee_ok') : texte('sous_traitance_btp.retenue.datee_ok', { date: jour(lue.liberation.date) }), 'succes');
+      message(lue.liberee_le ? texte('sous_traitance_btp.retenue.liberee_ok') : texte('sous_traitance_btp.retenue.datee_ok', { date: formatJour(lue.liberation.date) }), 'succes');
       if (surLiberee) await surLiberee();
       else await rendreRetenue(zone, { marche, message });
     } catch (e) { message(e.message, 'erreur'); }

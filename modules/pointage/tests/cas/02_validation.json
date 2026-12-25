@@ -23,8 +23,14 @@
     { "nom": "chef dévalide la sienne", "action": "DEVALIDER", "role": "CHEF", "mode": "DOUBLE", "etats": ["VALIDE_CHEF", "NON_VALIDE"], "motif": "Oubli", "attendu": [] },
     { "nom": "RH dévalide", "action": "DEVALIDER", "role": "RH", "mode": "DOUBLE", "etats": ["VALIDE", "VALIDE_CHEF"], "motif": "Correction", "attendu": [] }
   ],
+  "jours_vides": [
+    { "nom": "jour vide au milieu de la semaine, jour à zéro heure compté vide", "jours_travailles": ["2026-10-21", "2026-10-20", "2026-10-19"], "pointages": [{ "date": "2026-10-19", "minutes": 420 }, { "date": "2026-10-21", "minutes": 0 }], "attendu": ["2026-10-20", "2026-10-21"] },
+    { "nom": "semaine complète", "jours_travailles": ["2026-10-19"], "pointages": [{ "date": "2026-10-19", "minutes": 420 }], "attendu": [] }
+  ],
   "exceptions": [
     { "nom": "semaine normale", "jours_travailles": ["2026-10-19", "2026-10-20"], "pointages": [{ "date": "2026-10-19", "minutes": 420 }, { "date": "2026-10-20", "minutes": 420 }], "attendu": [] },
+    { "nom": "congé demandé ou validé sur un jour pointé", "jours_travailles": ["2026-10-19", "2026-10-20"], "jours_conge": ["2026-10-20"], "pointages": [{ "date": "2026-10-19", "minutes": 420 }, { "date": "2026-10-20", "minutes": 420 }], "attendu": ["EXC_CONGE_POINTE"] },
+    { "nom": "congé sur un jour sans heure", "jours_travailles": ["2026-10-19"], "jours_conge": ["2026-10-20"], "pointages": [{ "date": "2026-10-19", "minutes": 420 }, { "date": "2026-10-20", "minutes": 0 }], "attendu": [] },
     { "nom": "jour sans pointage", "jours_travailles": ["2026-10-19", "2026-10-20"], "pointages": [{ "date": "2026-10-19", "minutes": 420 }], "attendu": ["EXC_SANS_POINTAGE"] },
     { "nom": "heures supplémentaires et non-conformité", "seuil_semaine": 2100, "jours_travailles": ["2026-10-19"],
       "pointages": [{ "date": "2026-10-19", "minutes": 600 }, { "date": "2026-10-20", "minutes": 600 }, { "date": "2026-10-21", "minutes": 600 }, { "date": "2026-10-22", "minutes": 360, "non_conformite": true }],

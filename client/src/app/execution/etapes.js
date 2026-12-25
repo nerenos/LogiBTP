@@ -1,5 +1,5 @@
 import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
-import { echapper, creerCombo, saisir } from '@logibtp/socle/ui';
+import { echapper, creerCombo, saisir, formatJour } from '@logibtp/socle/ui';
 import { NATURES_ETAPE } from '@logibtp/execution';
 import { api } from '../api.js';
 
@@ -8,7 +8,7 @@ import { api } from '../api.js';
 // calculée), validation (date et auteur), contrôle du N+1, ressource principale (celle de l'ordre par défaut). Les
 // règles (ordre de validation, dates) sont celles du serveur (ReglesEtapes.cs ↔ etapes.js).
 
-const jour = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '');
+const jour = (d) => formatJour(d);
 const TYPES_RESSOURCE = { SALARIE: 'execution_btp_salarie', EQUIPE: 'execution_btp_equipe', MATERIEL: 'execution_btp_materiel', SOUS_TRAITANT: 'execution_btp_sous_traitant', SERVICE: 'execution_btp_service' };
 
 /** Options de combo des ressources principales (valeur : « TYPE:id »). */

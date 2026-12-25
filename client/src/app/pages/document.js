@@ -1,6 +1,5 @@
-import { texte, texteHtml, icone, iconeHtml, pluriel } from '@logibtp/socle/dictionnaire';
+import { texte, texteHtml, icone, iconeHtml, pluriel, nouveau } from '@logibtp/socle/dictionnaire';
 import { urlDocument, TYPE_FICHE, TYPE_DOCUMENT, TYPES_AVANCEMENT_MARCHE, TYPES_SOUS_TRAITABLES, MODULE_FACULTATIF, SUJET_FENETRE, CHAMPS_ERREUR_DOCUMENT, MODELE_EDITION, AVERTISSEMENT_GESTION } from '../codes.js';
-import { objetNouveau } from '../accord.js';
 import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat, libelleValidationTiers, montantRetenue, referenceAjout } from '@logibtp/document';
 import { PageBase } from '@logibtp/navigation';
 import { ExplorateurGed } from '@logibtp/ged/ui';
@@ -502,7 +501,7 @@ export class PageDocument extends PageBase {
     }
     zone.hidden = !verrou;
     if (verrou) {
-      const h = (d) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const h = formatDateHeure;
       // Plus de battement depuis deux minutes : fenêtre fermée ou poste hors ligne (sa saisie sera envoyée à son retour).
       const inactif = Date.now() - Date.parse(verrou.vu) > 120000;
       zone.innerHTML = `${iconeHtml('verrou')} ${texteHtml('document_btp.page.verrou.ouvert_html', { utilisateur: verrou.utilisateur, depuis: h(verrou.depuis) })}
@@ -927,7 +926,7 @@ export class PageDocument extends PageBase {
     const a = this.attente;
     zone.hidden = !a;
     if (!a) return;
-    const le = new Date(a.le).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const le = formatDateHeure(a.le);
     zone.classList.toggle('probleme', a.etat !== ETAT_ATTENTE.ATTENTE);
     zone.innerHTML = a.etat === ETAT_ATTENTE.CONFLIT
       ? `${iconeHtml('avertissement')} <b>${echapper(ETATS_ATTENTE.CONFLIT)}</b> : ${texteHtml('document_btp.page.attente.conflit', { le })}
@@ -949,7 +948,7 @@ export class PageDocument extends PageBase {
       throw e;
     }
     const brouillon = definition.statuts?.find((s) => s.std_code === STATUT_DOCUMENT.BROUILLON) ?? definition.statuts?.[0];
-    const params = { ent_tyd_id: type.tyd_id, ent_tiers_id: null, ent_objet: objetNouveau(type.tyd_libelle) };
+    const params = { ent_tyd_id: type.tyd_id, ent_tiers_id: null, ent_objet: nouveau(type.tyd_libelle) };
     const id = -Date.now();
     const document = {
       ent_id: id, ent_tyd_id: type.tyd_id, ent_numero: null, ent_std_id: brouillon?.std_id ?? 1, ent_version: 1, ent_indice: null,
@@ -1003,7 +1002,7 @@ export class PageDocument extends PageBase {
     }
     if (this.app.apiPerdue) { await this.#nouveauHorsLigne(type); return; }
     // Tiers choisi ensuite dans l'annuaire du document (obligatoire à la validation).
-    const cree = await api.creer({ ent_tyd_id: type.tyd_id, ent_tiers_id: null, ent_objet: objetNouveau(type.tyd_libelle) });
+    const cree = await api.creer({ ent_tyd_id: type.tyd_id, ent_tiers_id: null, ent_objet: nouveau(type.tyd_libelle) });
     this.app.routeur.remplacerUrl(urlDocument(cree.document.ent_id));
     await this.chargerDocument(cree.document.ent_id);
     this.#trancheInitiale();

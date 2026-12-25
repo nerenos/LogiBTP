@@ -334,8 +334,7 @@ Reports :
 - [ ] Causes non trouvées, à rejouer : S7-3 (deux prix après Ctrl+←), S7-4 (métré au clavier), S7-7 (ouvrage à 0,0000),
   S10-9 (rentabilité : acompte payé à 0, reste à facturer).
 - [ ] S10-11 : lien « Nouvelle condition » (administrateur) depuis la liste des conditions de paiement.
-- [ ] Gênes S7 : codes bruts « NON_GERE » et « FORMULE_VIDE » en bibliothèque, Nature obligatoire sans astérisque, sélection
-  revenue à la ligne 1 après l'enregistrement, « prix client » refusé sur un PV fixe malgré « écrit sur 6 ligne(s) »,
+- [ ] Gênes S7 : sélection revenue à la ligne 1 après l'enregistrement, « prix client » refusé sur un PV fixe malgré « écrit sur 6 ligne(s) »,
   coefficient de remise pris pour un pourcentage, montant et marge absents de la liste des devis, message de doublon qui
   désigne l'original, client et montant absents de la fenêtre de validation d'un devis.
 - [ ] Gênes S10 : Entrée dans un combo de la grille quitte la ligne, échéancier au format ISO, « Répartir » sert
@@ -356,8 +355,54 @@ Reports :
 - [ ] S11-2 : provenance d'une ligne (achat, stock, sous-traitance) invisible sur la ligne ; S11-6 : pas de vue
   « avancement de la commande par ligne ».
 - [ ] S14-4 : la tâche de validation d'une facture SAV à revoir avec les responsables désignés (plan 1, lot 3).
-- [ ] S12-3 : aucun article EPI dans la démonstration (plan 5).
+- [x] S12-3 : articles EPI et outillage de la démonstration (fait, plan 5 lot 7 : `scripts/demo/completer-donnees-demo.sql`).
 - [ ] Bon SAV : pièces d'un article suivi par lot ou numéro de série, non essayées dans un navigateur.
+
+### Campagne de nuit T1223d, plan 5 Transverse ([audit](documentation/audits/usage-2026-12-24-T1223d.md), [plan](documentation/conception/plans/usage-t1223d-5-transverse.md), lots 1 à 7 faits le 25/12/2026) : restes
+
+Démonstration :
+- [ ] Appliquer aux bases de démonstration `scripts/demo/completer-donnees-demo.sql`, `nettoyer-pieces-e2e.sql` puis `node scripts/demo/completer-demo.mjs`.
+
+Unité de l'interface (relevé § « Écarts par critère » de l'audit) : gabarit commun des pages « maison », chantier à analyser à part.
+- [ ] R3 Boutons : création nommée d'après la pièce (« Document ▾ », « Ordre ▾ », « + » sans texte) ; un seul « Enregistrer » en haut
+  à droite des pages de paramétrage (9 formes aujourd'hui).
+- [ ] R5 Listes : recherche, tri, filtres, compteur, export et état vide unique sur les écrans hors liste générée (règlements,
+  Marchés à facturer, Relances, Rentabilité, Prévisionnel, 12 écrans de stock et d'exécution, paramétrage) ; « 100+ lignes » en haut et N en bas.
+- [ ] R6 Fiches et pièces : onglet d'ouverture identique ; onglet Règlements masqué sur devis, commande, livraison ; mode et
+  fermeture des fiches lot, inventaire, équipement ; brouillon numéroté au clic (voir Q26 (1) de T1223a).
+- [ ] R10 Fenêtres : focus sur le choix sûr (« Modifications non enregistrées »), bouton nommé par l'action (Transformer, Copier).
+- [ ] R13 Statuts : même pastille dans l'entête de pièce que dans la liste ; « OUVERT », « DISPO », « REBUT » en casse normale ;
+  « En facturation » tronqué ; « Envoyé » d'une réception ou d'une facture fournisseur.
+- [ ] R15 Présentation : une taille de titre (19,2, 22 et 28 px) ; colonnes essentielles visibles à 1440 et 1024 px ; mots coupés ;
+  police à chasse fixe des fils ; panneaux superposés à 390 px.
+- [ ] R16 Navigation : ✕ Fermer et retour sur les pages « maison » ; aperçu et « Note… » dans l'application ; Exécution › Paramètres.
+
+Gênes des scénarios, par zone (relevées par l'audit du 24/12, à revérifier après les plans 1 à 5) :
+- [ ] Grille : clavier perdu après une insertion depuis la bibliothèque (RT-1) ; ligne enfant (Alt+Entrée) au niveau du titre une fois
+  sur deux ; Échap annule la saisie d'une cellule sans prévenir et ne ferme pas « Raccourcis » ; taux de remise de pied non saisissable.
+- [ ] Bibliothèque : « GEN:CODE » introuvable par la recherche ; la copie d'un article garde l'historique ; Entrée tapée vite insère
+  la mauvaise ligne.
+- [ ] Ventes : ligne d'une demande d'acompte sans unité, « Reste à facturer » d'une situation déjà facturée, marché « En cours » alors
+  qu'il est facturé et réceptionné, coordonnées du client remplacées par celles du contact, « Enregistrer » sans modification qui
+  incrémente la version, ▶ « document suivant » pris pour un lancement.
+- [ ] Achats et sous-traitance : délais des offres non repris dans la commande ; règlement non réparti sans alerte ; fenêtre de
+  validation d'un devis sans client ni montant ; intervenants d'autres lots repris en paiement direct ; TTC de la commande (TVA) et
+  du marché (autoliquidation) différents sans explication ; vue « le client paie X à nous, Y au sous-traitant ».
+- [ ] Stock : dépôt oublié au retour sur Approvisionnement ; lot d'inventaire validé sans confirmation ; « Valeur d'inventaire » à 0
+  dans Stock valorisé ; écarts d'inventaire absents des mouvements ; reste d'une commande qui compte les réceptions en brouillon
+  (RT-N3) ; sortie TS2026-00060 valorisée à 0.
+- [ ] Exécution : colisage créé vide et non supprimable ; demande d'approvisionnement créée vide ; Synthèse « Terminé » sans signaler
+  le reste.
+- [ ] SAV : aucune entrée de menu au bureau ; interventions, factures et équipements absents de la fiche client ; compte rendu perdu
+  si l'on quitte ; « Bon envoyé » puis « Courriel non envoyé » ; liste du bureau inutilisable sur téléphone.
+- [ ] Pointage et RH : équipiers en saisie libre seulement, sans type « absence » au terrain (S13-6) ; « Congés et absences » absent
+  du menu du terrain ; période d'export par défaut ; rubrique ZONE absente de l'export ; widgets de factures à l'accueil de la RH ;
+  habilitations absentes de l'accueil et de la cloche (données à vérifier).
+- [ ] Rentabilité : « Réalisé » différent entre la liste et le détail (CH-2026-111) ; pas de colonne de marge dans la liste ;
+  rattachement d'une facture payée modifiable, « Aucun » sur le chantier qui garde le projet et l'affaire.
+- [ ] e2e `fiches-lignes-documents` : jamais vert ; s'arrête à « Styles des lignes » (passer une ligne en Titre par la colonne Type), les 6 cas suivants
+  ne sont donc pas joués.
+- [ ] Non vérifié à l'écran : question sur les composantes au même niveau que l'ouvrage (règle testée seule).
 
 ## Interface
 

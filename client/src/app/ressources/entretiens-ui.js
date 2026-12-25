@@ -2,7 +2,7 @@ import { texte, texteHtml, icone, iconeHtml, textesParCode } from '@logibtp/socl
 import { pastille } from '../pastilles.js';
 import { urlFiche, TYPE_FICHE, urlDocument } from '../codes.js';
 import { aujourdhui } from '@logibtp/socle';
-import { echapper, creerCombo, formatNombre, ouvrirDialogue } from '@logibtp/socle/ui';
+import { echapper, creerCombo, formatNombre, ouvrirDialogue, formatJour } from '@logibtp/socle/ui';
 import { api } from '../api.js';
 import { ETATS_EXECUTION } from '../execution/execution.js';
 import { LIBELLES_UNITE, MESSAGES_COMPTEURS, unitesCompteurs } from './compteurs.js';
@@ -14,7 +14,6 @@ import { ETATS_ECHEANCE } from './entretiens.js';
 
 export const NATURES_ENTRETIEN = textesParCode('ressources_btp.entretiens.natures', ['PREVENTIF', 'CURATIF', 'REGLEMENTAIRE']);
 
-const jour = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 const optionsNature = () => Object.entries(NATURES_ENTRETIEN).map(([valeur, libelle]) => ({ valeur, libelle }));
 
 /** Bloc « Matériel entretenu » de l'entête d'un ordre d'entretien. */
@@ -91,7 +90,7 @@ export async function creerOrdreEntretien(app, materiel, valeurs) {
 export function tableauOrdres(ordres) {
   if (!ordres.length) return `<p class="aide">${texteHtml('ressources_btp.entretiens.ordres.aucun')}</p>`;
   return `<table class="tableau-compact largeur-contenu"><thead><tr><th>${texteHtml('ressources_btp.entretiens.colonnes.ordre')}</th><th>${texteHtml('ressources_btp.entretiens.colonnes.date')}</th><th>${texteHtml('ressources_btp.entretiens.champs.objet')}</th><th>${texteHtml('ressources_btp.entretiens.champs.nature')}</th><th>${texteHtml('ressources_btp.entretiens.colonnes.etat')}</th><th>${texteHtml('ressources_btp.entretiens.colonnes.statut')}</th></tr></thead><tbody>
-    ${ordres.map((o) => `<tr><td><a href="${urlDocument(o.id)}">${echapper(o.numero ?? texte('ressources_btp.entretiens.ordres.brouillon'))}</a></td><td>${jour(o.date)}</td><td>${echapper(o.objet ?? '')}</td>
+    ${ordres.map((o) => `<tr><td><a href="${urlDocument(o.id)}">${echapper(o.numero ?? texte('ressources_btp.entretiens.ordres.brouillon'))}</a></td><td>${formatJour(o.date)}</td><td>${echapper(o.objet ?? '')}</td>
       <td>${echapper(NATURES_ENTRETIEN[o.nature] ?? '')}</td><td>${o.etat ? `${ETATS_EXECUTION[o.etat]?.icone ?? ''} ${echapper(ETATS_EXECUTION[o.etat]?.libelle ?? o.etat)}` : ''}</td><td>${echapper(o.statut ?? '')}</td></tr>`).join('')}</tbody></table>`;
 }
 
@@ -109,10 +108,10 @@ export function pastilleEcheance(etat) {
 /** Détail des critères d'une échéance : reste en heures, kilomètres ou jours, date estimée. */
 function criteres(e) {
   return e.criteres.map((c) => {
-    if (c.critere === 'MOIS') return texte('ressources_btp.entretiens.criteres.le', { date: jour(c.echeance) });
+    if (c.critere === 'MOIS') return texte('ressources_btp.entretiens.criteres.le', { date: formatJour(c.echeance) });
     const u = c.critere === 'H' ? LIBELLES_UNITE.H : LIBELLES_UNITE.KM;
     const reste = Number(c.reste);
-    return `${reste <= 0 ? texte('ressources_btp.entretiens.criteres.depasse', { valeur: formatNombre(-reste, 0), unite: u }) : texte('ressources_btp.entretiens.criteres.dans', { valeur: formatNombre(reste, 0), unite: u })}${c.date && reste > 0 ? ` (≈ ${jour(c.date)})` : ''}`;
+    return `${reste <= 0 ? texte('ressources_btp.entretiens.criteres.depasse', { valeur: formatNombre(-reste, 0), unite: u }) : texte('ressources_btp.entretiens.criteres.dans', { valeur: formatNombre(reste, 0), unite: u })}${c.date && reste > 0 ? ` (≈ ${formatJour(c.date)})` : ''}`;
   }).join(' · ');
 }
 
@@ -122,7 +121,7 @@ export function tableauEcheances(l, { materiel = false, actions = false } = {}) 
   return `<table class="tableau-compact largeur-contenu"><thead><tr>${materiel ? `<th>${texteHtml('ressources_btp.entretiens.colonnes.materiel')}</th>` : ''}<th>${texteHtml('ressources_btp.entretiens.colonnes.plan')}</th><th>${texteHtml('ressources_btp.entretiens.colonnes.periodicite')}</th><th>${texteHtml('ressources_btp.entretiens.colonnes.dernier')}</th><th>${texteHtml('ressources_btp.entretiens.colonnes.echeance')}</th><th>${texteHtml('ressources_btp.entretiens.colonnes.etat')}</th>${actions ? '<th></th>' : ''}</tr></thead><tbody>
     ${l.map((x, i) => `<tr>${materiel ? `<td><a href="${urlFiche(TYPE_FICHE.MATERIEL, x.materiel_id)}">${iconeHtml('ressources_btp_materiel')} ${echapper(x.materiel_code)} ${echapper(x.designation ?? '')}</a></td>` : ''}
       <td>${echapper(x.libelle ?? x.code)} <small class="aide">${echapper(x.code)} · ${echapper(ORIGINES_PLAN[x.origine] ?? '')}</small></td>
-      <td>${periodicite(x)}</td><td>${x.dernier_le ? jour(x.dernier_le) : `<span class="aide">${texteHtml('ressources_btp.entretiens.jamais')}</span>`}</td>
+      <td>${periodicite(x)}</td><td>${x.dernier_le ? formatJour(x.dernier_le) : `<span class="aide">${texteHtml('ressources_btp.entretiens.jamais')}</span>`}</td>
       <td>${criteres(x.echeance)}</td><td>${pastilleEcheance(x.echeance.etat)}</td>
       ${actions ? `<td class="cellule-boutons"><button type="button" class="bouton-icone" data-creer-ordre="${i}" title="${texteHtml('ressources_btp.entretiens.creer_ordre')}">${iconeHtml('ressources_btp_entretien')}</button></td>` : ''}</tr>`).join('')}</tbody></table>`;
 }

@@ -3,7 +3,7 @@ import { seConnecter, TAG_API } from './outils/connexion';
 import { suffixe, patienterSurLimiteDebit, attendreMessage } from './outils/documents';
 import {
   PLANNING, VUES, jourOuvre, decaler, ouvrirPlanning, rechercher, creerTache, barres, barresSurLigne, ligneVue, finTache, selectionner, supprimerSelection,
-  panneauTache, ongletPanneau, decorationsSurLigne, choisirDansCombo, choisirEtat, enregistrerTache, type Vue,
+  panneauTache, ongletPanneau, decorationsSurLigne, choisirDansCombo, choisirEtat, enregistrerTache, type Vue, dateFr, saisirChamp,
 } from './outils/planning';
 
 /**
@@ -54,7 +54,7 @@ test.describe.serial('Planning : vue « Atelier par jour »', { tag: TAG_API }, 
       ressources: [{ recherche: PLANNING.SALARIE_ATELIER, libelle: new RegExp(PLANNING.SALARIE_ATELIER) }],
     });
     // 7 h depuis 8 h, pause de midi comprise : fin à 16 h le même jour.
-    await expect(finTache(p)).toHaveValue(`${jour}T16:00`);
+    await expect(finTache(p)).toHaveValue(`${dateFr(jour)} 16:00`);
     await expect(await barresSurLigne(p, PLANNING.SALARIE_ATELIER, libelle)).toHaveCount(1);
     await expect(barres(p, libelle).first()).toContainText(PLANNING.CHANTIER);
   });
@@ -99,7 +99,7 @@ test.describe.serial('Planning : vue « Pose par semaine »', { tag: TAG_API }, 
     });
     // 14 h depuis 8 h : plus d'une journée, fin un jour suivant (selon le calendrier du service).
     await expect.poll(async () => {
-      const fin = (await finTache(p).inputValue()).slice(0, 10);
+      const fin = (await finTache(p).inputValue()).slice(0, 10).split('/').reverse().join('-');
       return fin > jour && fin <= decaler(jour, 5);
     }).toBe(true);
     await rechercher(p, PLANNING.SALARIE_CHANTIER);
@@ -112,12 +112,11 @@ test.describe.serial('Planning : vue « Pose par semaine »', { tag: TAG_API }, 
     const p = page();
     await rechercher(p, PLANNING.SALARIE_CHANTIER);
     await selectionner(p, barres(p, libelle).first(), libelle);
-    const heures = panneauTache(p).getByRole('textbox', { name: 'Heures', exact: true });
-    await heures.fill('7:00');
-    await heures.press('Tab');
+    // Le détail de la tâche se relit après la sélection : la durée est resaisie s'il l'a remplacée.
     await choisirEtat(p, /Confirm/);
+    await saisirChamp(panneauTache(p).getByRole('textbox', { name: 'Heures', exact: true }), '7:00');
     await enregistrerTache(p);
-    await expect(finTache(p)).toHaveValue(`${jour}T16:00`);
+    await expect(finTache(p)).toHaveValue(`${dateFr(jour)} 16:00`);
     await expect(barres(p, libelle).first()).toHaveClass(/etat-/);
   });
 });
@@ -144,7 +143,7 @@ test.describe.serial('Planning : vue « Chantiers (Gantt) »', { tag: TAG_API },
 
   test('Jalon saisi sur le chantier : listé dans l’onglet Jalons et posé sur la ligne du chantier', async () => {
     const p = page();
-    await ongletPanneau(p, 'Jalons');
+    await ongletPanneau(p, /^Jalons/);
     const zone = p.locator('[data-panneau="jalons"]');
     // L'onglet se redessine après chaque chargement du planning (saisie perdue) : saisie reprise jusqu'à être complète.
     await expect(async () => {
@@ -152,7 +151,7 @@ test.describe.serial('Planning : vue « Chantiers (Gantt) »', { tag: TAG_API },
       await zone.locator('[data-jalon-libelle]').fill(jalon);
       await choisirDansCombo(p, zone.locator('[data-jalon-chantier]').getByRole('combobox'), new RegExp(`^${PLANNING.CHANTIER_GANTT}`));
       await expect(zone.locator('[data-jalon-libelle]')).toHaveValue(jalon, { timeout: 500 });
-      await expect(zone.locator('[data-jalon-quand]')).toHaveValue(`${jour}T12:00`, { timeout: 500 });
+      await expect(zone.locator('[data-jalon-quand]')).toHaveValue(`${dateFr(jour)} 12:00`, { timeout: 500 });
       await expect(zone.locator('[data-jalon-chantier]').getByRole('combobox')).toHaveValue(new RegExp(`^${PLANNING.CHANTIER_GANTT}`), { timeout: 500 });
     }).toPass({ timeout: 20000 });
     await zone.locator('[data-ajouter-jalon]').click();
@@ -185,7 +184,7 @@ test.describe.serial('Planning : vue « Charge par service »', { tag: TAG_API }
   test('Charge du jour du service : planifié au-delà de la capacité (service sans ressource)', async () => {
     const p = page();
     // Bloc de charge du jour sur la ligne du service (bulle « date : planifié … · capacité … »).
-    const bloc = (await decorationsSurLigne(p, "Bureau d'études")).and(p.locator(`.vp-deco[title^="${jour} "]`));
+    const bloc = (await decorationsSurLigne(p, "Bureau d'études")).and(p.locator(`.vp-deco[title^="${dateFr(jour)} "]`));
     await expect(bloc).toHaveCount(1);
     await expect(bloc).toHaveAttribute('title', /planifié \d+:\d\d h/);
     // Les tâches théoriques de passages précédents peuvent s'ajouter le même jour : au moins les 3 h 30 de celle-ci.
@@ -205,7 +204,7 @@ test.describe.serial('Planning : vue « Livraisons »', { tag: TAG_API }, () => 
   test('Tâche de deux heures du service Logistique : fin à l’heure près, barre sur la ligne du service', async () => {
     const p = page();
     await creerTache(p, { libelle, chantier: PLANNING.CHANTIER, service: 'Logistique (colisage, livraison)', debut: jour, heure: '09:00', heures: '2:00' });
-    await expect(finTache(p)).toHaveValue(`${jour}T11:00`);
+    await expect(finTache(p)).toHaveValue(`${dateFr(jour)} 11:00`);
     // Échelle de l'heure : seules les barres de la partie visible sont dessinées, période ouverte au jour de la tâche.
     await ouvrirPlanning(p, VUES.LIVRAISONS, jour);
     await expect(await barresSurLigne(p, /Logistique/, libelle)).toHaveCount(1);

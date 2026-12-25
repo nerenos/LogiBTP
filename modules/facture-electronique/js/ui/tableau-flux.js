@@ -2,11 +2,11 @@
 // statut affiché, erreurs et jours de création (gardés dans le navigateur), pages par identifiant décroissant, relève
 // à la demande, vérification de la chaîne du journal. Le module Liste ne s'y prête pas (ses vues sont générées par le
 // cœur) : tableau propre au module. L'ouverture d'un flux est fournie par l'application.
-import { texte, texteHtml, iconeHtml, messageErreur, existe } from '@logibtp/socle/dictionnaire';
+import { texte, texteHtml, iconeHtml, messageErreur, existe, pluriel } from '@logibtp/socle/dictionnaire';
 import { echapper, creerCombo, champDate, alerter, formatDateHeure, lireStockage, ecrireStockage, declarerRaccourcis, actionDe } from '@logibtp/socle/ui';
 import { SENS_FLUX, ETAT_FLUX, TYPE_FLUX, STATUT_CDV } from '../src/codes.js';
 import { FILTRES_VIDES, filtresValables, requeteFlux, filtrerParStatut, pageSuivante, ajouterPage, graviteEtat, graviteStatut, actionsFlux, LIMITE_PAGE } from './modeles.js';
-import { libelleEtat } from './chronologie.js';
+import { libelleEtat, motifErreur } from './chronologie.js';
 
 export const GROUPE_RACCOURCIS_TABLEAU = 'facture_electronique_tableau';
 declarerRaccourcis(GROUPE_RACCOURCIS_TABLEAU, {
@@ -97,7 +97,7 @@ export class TableauFlux {
         <td><span class="fe-pastille fe-${graviteEtat(x.etat)}">${echapper(libelleEtat(x.etat))}</span>${a.confirmerDepot ? ` ${iconeHtml('fe_depot')}` : ''}</td>
         <td>${x.statut_affiche ? `<span class="fe-pastille fe-${graviteStatut(x.statut_affiche)}">${echapper(libelleEtat(x.statut_affiche))}</span>` : ''}</td>
         <td>${element}</td><td class="montant">${x.essais || ''}</td><td>${echapper(formatDateHeure(x.cree_le))}</td>
-        <td class="fe-erreur-courte" title="${echapper(x.derniere_erreur ?? '')}">${x.derniere_erreur ? `${iconeHtml('fe_avertissement')} ${echapper(x.derniere_erreur)}` : ''}</td>
+        <td class="fe-erreur-courte" title="${echapper(motifErreur(x.derniere_erreur))}">${x.derniere_erreur ? `${iconeHtml('fe_avertissement')} ${echapper(motifErreur(x.derniere_erreur))}` : ''}</td>
         <td class="cellule-boutons"><button type="button" data-ouvrir="${x.id}" title="${echapper(texte('facture_electronique.tableau.ouvrir'))}">${iconeHtml('fe_ouvrir')}</button></td></tr>`;
     };
     const colonnes = ['sens', 'type', 'numero', 'nom', 'etat', 'statut', 'element', 'essais', 'cree_le', 'erreur', ''];
@@ -121,7 +121,7 @@ export class TableauFlux {
       </div>
       ${lignes.length ? `<table class="tableau-compact fe-table"><thead><tr>${colonnes.map((c) => `<th>${c ? texteHtml(`facture_electronique.colonnes.${c}`) : ''}</th>`).join('')}</tr></thead>
         <tbody>${lignes.map(ligne).join('')}</tbody></table>` : `<p class="aide">${texteHtml('facture_electronique.tableau.aucun')}</p>`}
-      <p class="fe-actions"><span class="aide">${echapper(texte('facture_electronique.tableau.nombre', { nombre: lignes.length }))}</span>
+      <p class="fe-actions"><span class="aide">${echapper(pluriel('facture_electronique.tableau.nombre', lignes.length))}</span>
         ${this.#suivant !== null ? `<button type="button" data-suivants>${iconeHtml('fe_suivants')} ${texteHtml('facture_electronique.tableau.suivants')}</button>` : ''}</p>`;
     const options = {
       sens: Object.values(SENS_FLUX).map((v) => ({ valeur: v, libelle: texte(`facture_electronique.sens.${v}`) })),

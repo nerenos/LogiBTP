@@ -1,6 +1,6 @@
 import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { TYPE_FICHE, TYPE_DOCUMENT, TYPES_ARC, NATURE_FE } from './codes.js';
-import { echapper, formatNombre, formatLibre, lireNombre, creerCombo, ListeDeroulante, activerDates, confirmer } from '@logibtp/socle/ui';
+import { echapper, formatNombre, formatLibre, lireNombre, creerCombo, ListeDeroulante, activerDates, confirmer, formatJour } from '@logibtp/socle/ui';
 import { rendreExecution, sectionRepartition } from './execution/execution.js';
 import { rendreEntretienOrdre } from './ressources/entretiens-ui.js';
 import { sectionLots } from './stock/lots-ligne.js';
@@ -225,7 +225,7 @@ export class PanneauxBtp extends PanneauxDocument {
       [a.code_postal, a.ville].filter(Boolean).map(echapper).join(' ') + (a.pays && a.pays !== 'FR' ? ` (${echapper(a.pays)})` : ''),
       [c.email ? `${icone('courriel')} ${echapper(c.email)}` : '', c.telephone ? `${icone('telephone')} ${echapper(c.telephone)}` : ''].filter(Boolean).join(' · '),
       [c.siret ? texteHtml('document_btp.panneaux.siret', { valeur: c.siret }) : '', c.tva_intra ? texteHtml('document_btp.panneaux.tva_intra', { valeur: c.tva_intra }) : ''].filter(Boolean).join(' · '),
-      c.releve_le ? `<small class="aide">${texteHtml('document_btp.panneaux.releve_le', { date: c.releve_le })}</small>` : '',
+      c.releve_le ? `<small class="aide">${texteHtml('document_btp.panneaux.releve_le', { date: formatJour(c.releve_le) })}</small>` : '',
     ].filter((x) => x && x.trim()) : [`<span class="aide">${texteHtml(role === 'PAYEUR' ? 'document_btp.panneaux.identique_client' : 'document_btp.panneaux.non_renseignees')}</span>`];
     bloc.className = 'contact-document';
     bloc.innerHTML = `<div class="contact-titre"><b>${echapper(titre)}</b>${lecture ? '' : ` <button type="button" class="bouton-icone" data-recharger title="${texteHtml('document_btp.panneaux.recharger')}">${icone('document_btp_recharger')}</button>`}</div>

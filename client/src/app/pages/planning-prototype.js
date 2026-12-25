@@ -3,7 +3,7 @@ import { dateLocale } from '@logibtp/socle';
 import { PageBase } from '@logibtp/navigation';
 import { ECHELLES, versMinutes, debutUnite, depuisMinutes } from '@logibtp/planning';
 import { VuePlanning } from '@logibtp/planning/ui';
-import { creerCombo } from '@logibtp/socle/ui';
+import { creerCombo, formatJourHeure } from '@logibtp/socle/ui';
 
 // Prototype du composant de planning (lot 1, ANALYSE-MODULE-PLANNING.md § 5.1) : volume réaliste généré dans le
 // navigateur (500 ressources, 3 mois, 20 000 tâches par défaut), mesures du chargement et du dessin.
@@ -63,7 +63,7 @@ export class PagePlanningPrototype extends PageBase {
       debut, fin: debut + jours * 1440, echelle: 'JOUR', largeurColonne: 48,
       actions: {
         deplacer: ({ tache, debut: d, fin: f, ligne, copie }) => {
-          action.textContent = texte('planning_btp.prototype.deplacement', { operation: copie ? texte('planning_btp.prototype.copie') : texte('planning_btp.prototype.deplacer'), tache: tache.libelle, debut: depuisMinutes(d).replace('T', ' '), vers: icone('planning_vers'), fin: depuisMinutes(f).replace('T', ' '), ligne });
+          action.textContent = texte('planning_btp.prototype.deplacement', { operation: copie ? texte('planning_btp.prototype.copie') : texte('planning_btp.prototype.deplacer'), tache: tache.libelle, debut: formatJourHeure(depuisMinutes(d), { longueur: 'complet' }), vers: icone('planning_vers'), fin: formatJourHeure(depuisMinutes(f), { longueur: 'complet' }), ligne });
           if (copie) this.vue.ajouterTache({ ...tache, cle: `${tache.cle}-copie-${Date.now()}`, debut: d, fin: f, ligne });
           return true;
         },
@@ -72,7 +72,7 @@ export class PagePlanningPrototype extends PageBase {
           const fin = tache.fin;
           this.vue.majTache(tache, { fin: instant });
           this.vue.ajouterTache({ ...tache, cle: `${tache.cle}-suite`, debut: instant, fin });
-          action.textContent = texte('planning_btp.prototype.scindee', { tache: tache.libelle, instant: depuisMinutes(instant).replace('T', ' ') });
+          action.textContent = texte('planning_btp.prototype.scindee', { tache: tache.libelle, instant: formatJourHeure(depuisMinutes(instant), { longueur: 'complet' }) });
         },
         selection: (x) => { if (x) action.textContent = texte('planning_btp.prototype.selection', { tache: x.libelle }); },
       },

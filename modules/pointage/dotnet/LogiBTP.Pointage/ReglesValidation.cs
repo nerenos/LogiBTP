@@ -26,6 +26,7 @@ public static class ReglesValidation
         ["DEV_RH_FAIT"] = "Validé par le service RH : seul le RH peut dévalider",
         ["EXC_CORRECTION"] = "Demande de correction en attente",
         ["EXC_SANS_POINTAGE"] = "Jour travaillé sans pointage",
+        ["EXC_CONGE_POINTE"] = "Congé demandé ou validé sur un jour pointé",
         ["EXC_NON_CONFORMITE"] = "Non-conformité signalée",
         ["EXC_HEURES_SUP"] = "Heures supplémentaires",
         ["EXC_CONTROLE"] = "Contrôle à vérifier (amplitude, chantier clos…)",
@@ -64,12 +65,17 @@ public static class ReglesValidation
         return r;
     }
 
+    /// <summary>Jours travaillés sans aucune heure pointée (absences validées déjà retirées), triés.</summary>
+    public static List<string> JoursVides(IEnumerable<string> joursTravailles, IReadOnlyCollection<PointageSynthese> pointages) =>
+        joursTravailles.Where(d => !pointages.Any(p => p.Date == d && p.Minutes > 0)).Order(StringComparer.Ordinal).ToList();
+
     public static List<string> Exceptions(IReadOnlyCollection<string> joursTravailles, IReadOnlyCollection<PointageSynthese> pointages, int seuilSemaine,
-        int avertissements = 0, int corrections = 0, bool modifie = false, int zonesManquantes = 0)
+        int avertissements = 0, int corrections = 0, bool modifie = false, int zonesManquantes = 0, IReadOnlyCollection<string>? joursConge = null)
     {
         var r = new List<string>();
         if (corrections > 0) r.Add("EXC_CORRECTION");
-        if (joursTravailles.Any(d => !pointages.Any(p => p.Date == d && p.Minutes > 0))) r.Add("EXC_SANS_POINTAGE");
+        if (JoursVides(joursTravailles, pointages).Count > 0) r.Add("EXC_SANS_POINTAGE");
+        if (joursConge?.Any(d => pointages.Any(p => p.Date == d && p.Minutes > 0)) == true) r.Add("EXC_CONGE_POINTE");
         if (pointages.Any(p => p.NonConformite)) r.Add("EXC_NON_CONFORMITE");
         if (seuilSemaine > 0 && pointages.Sum(p => p.Minutes > 0 ? p.Minutes : 0) > seuilSemaine) r.Add("EXC_HEURES_SUP");
         if (avertissements > 0) r.Add("EXC_CONTROLE");

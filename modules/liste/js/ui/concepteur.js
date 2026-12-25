@@ -8,14 +8,17 @@ import { PERIODE_AVEC_NOMBRE, OPERATEUR_PERIODE } from '../src/codes.js';
 
 const SANS_VALEUR = new Set(['vide', 'nonvide', 'vrai', 'faux']);
 
-/** Libellé lisible d'un filtre de vue : « Actif est coché (vrai) », « Montant entre 10 et 20 »… */
-export function libelleFiltreVue(f, titre = f.colonne) {
+/**
+ * Libellé lisible d'un filtre de vue : « Actif est coché », « Montant entre 10 et 20 »… `libelleValeur(valeur)` rend le
+ * libellé d'un code (option de la colonne, type de pièce…), la valeur elle-même sinon.
+ */
+export function libelleFiltreVue(f, titre = f.colonne, libelleValeur = (v) => v) {
   const op = OPERATEURS_VUE.find(([v]) => v === f.op)?.[1] ?? f.op;
   if (SANS_VALEUR.has(f.op)) return `${titre} ${op}`;
   if (f.op === OPERATEUR_PERIODE) return `${titre} ${op} ${libellePeriode(f.valeur, f.nombre ?? null)}`;
-  if (f.op === 'dans') return texte('liste.concepteur.filtre_dans', { titre, valeurs: (f.valeurs ?? []).join(', ') });
+  if (f.op === 'dans') return texte('liste.concepteur.filtre_dans', { titre, valeurs: (f.valeurs ?? []).map(libelleValeur).join(', ') });
   if (f.op === 'entre') return texte('liste.concepteur.filtre_entre', { titre, valeur: f.valeur ?? '', valeur2: f.valeur2 ?? '' });
-  return `${titre} ${op} ${f.valeur ?? ''}`;
+  return `${titre} ${op} ${libelleValeur(f.valeur ?? '')}`;
 }
 
 // Concepteur de vue de liste, en trois onglets :

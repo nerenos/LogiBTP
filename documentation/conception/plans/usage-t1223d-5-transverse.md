@@ -5,13 +5,13 @@
 
 | Lot | Titre | Module | Dépend de | Statut |
 |---|---|---|---|---|
-| 1 | Formateurs communs de dates (JJ/MM/AAAA) et de montants (1 234,56) | socle | — | À FAIRE |
-| 2 | Écrans qui affichent des dates et montants bruts | cœur (client) | 1 | À FAIRE |
-| 3 | Titre de page = entrée de menu ; « Nouveau » accordé au genre du type | `modules/navigation`, `modules/liste` | — | À FAIRE |
-| 4 | Pointage et planning : congé sur jour pointé, salarié en congé planifié, jour ouvré vide | `modules/pointage`, `modules/planning` | — | À FAIRE |
-| 5 | Facturation électronique : 500 des paramètres, motif lisible des flux | cœur | — | À FAIRE |
-| 6 | Bibliothèque : famille écrite à « Enregistrer », ouvrage sans composante, textes bruts | cœur (client) | — | À FAIRE |
-| 7 | Données de démonstration ; TODO (restes d'unité et GENE par zone) | `scripts/demo`, docs | plans 1 à 4 | À FAIRE |
+| 1 | Formateurs communs de dates (JJ/MM/AAAA) et de montants (1 234,56) | socle | — | FAIT (25/12/2026) |
+| 2 | Écrans qui affichent des dates et montants bruts | cœur (client) | 1 | FAIT (25/12/2026) |
+| 3 | Titre de page = entrée de menu ; « Nouveau » accordé au genre du type | `modules/navigation`, `modules/liste` | — | FAIT (25/12/2026) |
+| 4 | Pointage et planning : congé sur jour pointé, salarié en congé planifié, jour ouvré vide | `modules/pointage`, `modules/planning` | — | FAIT (25/12/2026) |
+| 5 | Facturation électronique : 500 des paramètres, motif lisible des flux | cœur | — | FAIT (25/12/2026) |
+| 6 | Bibliothèque : famille écrite à « Enregistrer », ouvrage sans composante, textes bruts | cœur (client) | — | FAIT (25/12/2026) |
+| 7 | Données de démonstration ; TODO (restes d'unité et GENE par zone) | `scripts/demo`, docs | plans 1 à 4 | FAIT (25/12/2026) |
 
 ## Lot 1 : formateurs communs (R8, R9)
 

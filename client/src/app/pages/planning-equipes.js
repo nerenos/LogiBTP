@@ -1,7 +1,7 @@
 import { texte, texteHtml, textesParCode, pluriel, icone, iconeHtml, motifRefus } from '@logibtp/socle/dictionnaire';
 import { ajouterJours, aujourdhui } from '@logibtp/socle';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, creerCombo, lirePreferences, ecrirePreferences, confirmer, formatHeure } from '@logibtp/socle/ui';
+import { echapper, creerCombo, lirePreferences, ecrirePreferences, confirmer, formatHeure, formatJour } from '@logibtp/socle/ui';
 import { api } from '../api.js';
 import { choisirRessources } from '../planning/ressources-tache.js';
 import { finsPeriodes, controlerEquipe, periodeA, peutModifierEquipe, peutCreerEquipe, servicesCreation, MESSAGES_EQUIPES, TYPES_CHEF } from '../ressources/equipes.js';
@@ -19,7 +19,7 @@ const BATTEMENT = 30000;
 const TYPES_MEMBRE = textesParCode('planning_btp.types_ressource', ['SALARIE', 'INTERIM', 'MATERIEL', 'SOUS_TRAITANT', 'EQUIPE']);
 // Icône de chaque type de membre (module Personnalisation).
 const ICONES = { SALARIE: 'planning_btp_salarie', INTERIM: 'planning_btp_interim', MATERIEL: 'planning_btp_materiel', SOUS_TRAITANT: 'planning_btp_service', EQUIPE: 'planning_btp_equipe' };
-const jour = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '');
+const jour = (d) => formatJour(d);
 const cle = (m) => `${m.type}:${m.id}`;
 
 export class PageEquipes extends PageBase {

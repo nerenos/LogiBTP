@@ -1,6 +1,6 @@
 import { texte, texteHtml, pluriel, iconeHtml, motifRefus } from '@logibtp/socle/dictionnaire';
-import { echapper, creerCombo, confirmer, formatDateHeure, formatDate, ouvrirModale } from '@logibtp/socle/ui';
-import { controlerConge, MESSAGES_CONGES, ETATS_CONGE, ETAT_CONGE } from '@logibtp/pointage';
+import { echapper, creerCombo, confirmer, formatDateHeure, formatDate, formatJour, ouvrirModale } from '@logibtp/socle/ui';
+import { controlerConge, MESSAGES_CONGES, ETATS_CONGE, ETAT_CONGE, ERREUR_POINTAGE } from '@logibtp/pointage';
 import { api } from '../api.js';
 
 // Congés et absences (module Pointage) : fenêtre commune de demande et de traitement, utilisée par la page des congés,
@@ -92,14 +92,26 @@ export function ouvrirConge(app, { conge = null, initial = {}, salarieLibelle = 
     const agir = async (f) => {
       erreur();
       dlg.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-      try { finir(await f()); } catch (e) { erreur(e.message); } finally { dlg.querySelectorAll('button:not([data-reserve])').forEach((b) => { b.disabled = false; }); }
+      try {
+        const r = await f();
+        if (r !== undefined) finir(r);
+      } catch (e) { erreur(e.message); } finally { dlg.querySelectorAll('button:not([data-reserve])').forEach((b) => { b.disabled = false; }); }
+    };
+    /** Enregistre la saisie ; des jours déjà pointés sont confirmés d'abord (T1223d, S13-3). Rien si l'utilisateur renonce. */
+    const enregistrer = async (s, valider = false) => {
+      const envoyer = (x) => (nouveau ? api.pointage.demanderConge(valider ? { ...x, valider: true } : x) : api.pointage.modifierConge(c.id, x));
+      try { return await envoyer(s); } catch (e) {
+        if (e.code !== ERREUR_POINTAGE.CNG_JOUR_POINTE) throw e;
+        const jours = (e.details ?? []).map((j) => formatJour(j, { longueur: 'semaine' })).join(', ');
+        return await confirmer(texte('pointage.conge.jours_pointes', { jours })) ? envoyer({ ...s, confirme: true }) : undefined;
+      }
     };
     dlg.addEventListener('close', () => finir(null));
     q('[data-fermer]').addEventListener('click', () => finir(null));
     q('[data-enregistrer]')?.addEventListener('click', () => {
       const s = saisie();
       if (!controler(s)) return;
-      agir(() => (nouveau ? api.pointage.demanderConge(s) : api.pointage.modifierConge(c.id, s)));
+      agir(() => enregistrer(s));
     });
     q('[data-valider]')?.addEventListener('click', () => {
       const s = saisie();
@@ -107,8 +119,8 @@ export function ouvrirConge(app, { conge = null, initial = {}, salarieLibelle = 
       if (!s.nature) { erreur(MESSAGES_CONGES.CNG_NATURE); return; }
       const reponse = q('[data-reponse]')?.value.trim() || null;
       agir(async () => {
-        if (nouveau) return api.pointage.demanderConge({ ...s, valider: true });
-        const m = await api.pointage.modifierConge(c.id, s);
+        const m = await enregistrer(s, true);
+        if (nouveau || !m) return m;
         return api.pointage.traiterConge(c.id, 'valider', { version: m.version, nature: s.nature, reponse });
       });
     });

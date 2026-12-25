@@ -45,8 +45,8 @@
       "dans": "parmi (valeurs séparées par ;)",
       "vide": "est vide",
       "nonvide": "n'est pas vide",
-      "vrai": "est coché (vrai)",
-      "faux": "n'est pas coché (faux)",
+      "vrai": "est coché",
+      "faux": "n'est pas coché",
       "periode": "dans la période"
     },
     "formule": {

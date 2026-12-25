@@ -19,6 +19,19 @@ public class ReglesChargeTests
 
     private static long M(JsonNode? n) => Temps.VersMinutes(n!.GetValue<string>());
 
+    /// <summary>T1223d, S13-4 : tâche posée pendant un congé demandé ou accepté.</summary>
+    [Fact]
+    public void Affectation_pendant_une_absence()
+    {
+        long H(string s) => Temps.VersMinutes(s);
+        TacheCharge T(string cle, string du, string au, params string[] res) => new(cle, 1, H(du), H(au), 0, res.Select(r => new AffectationCharge(r)).ToList(), null);
+        var absences = new List<AbsenceCalcul> { new("SALARIE:7", H("2026-12-18T00:00"), H("2026-12-23T00:00")) };
+        var r = ReglesCharge.Absentes(
+            [T("1", "2026-12-22T08:00", "2026-12-22T17:00", "SALARIE:7", "SALARIE:8"), T("2", "2026-12-23T00:00", "2026-12-23T17:00", "SALARIE:7"),
+             T("3", "2026-12-17T08:00", "2026-12-24T17:00", "SALARIE:7")], absences);
+        Assert.Equal(["1|SALARIE:7", "3|SALARIE:7"], r.Select(x => $"{x.Tache}|{x.Ressource}"));
+    }
+
     [Fact]
     public void Charge_identique_au_js()
     {

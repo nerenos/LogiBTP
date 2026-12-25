@@ -48,6 +48,9 @@
 - C# : `TargetFramework` net10.0, `InvariantGlobalization` (Directory.Build.props ; exception : `LogiBTP.Api` et les tests Import / Calcul, pour le pilote SQL Server de la reprise, cultures fixées à l'invariante au démarrage) ; sérialiser avec `JsonCalcul.Options` (ou `JsonCalcul.Web` : options web en snake_case) pour garder les noms de colonnes du DDL. Paramétrage (pages /parametres) : `u.ExigerParametres()` (droit MODIFIER du nœud `parametres`, l'administrateur toujours ; renseigné par le module Droits à chaque requête) ; comptes, profils, installation et modules restent `u.ExigerAdmin()` (ou `ExceptionMetier.ParametrageRefuse()`), jamais `AccesRefuse("PARAMETRER")`.
 - Cache singleton dépendant du schéma : l'indexer par base (`SocieteCourante.Connexion`).
 
+- Dates affichées (T1223d, plan 5) : `formatJour(v, { longueur })` (`complet`, `court`, `semaine`) pour un jour civil « AAAA-MM-JJ », `formatJourHeure` pour un instant local ; jamais `new Date('AAAA-MM-JJ')` ni la chaîne de l'API telle quelle. « Nouveau » accordé au type : `nouveau(libelle)` du dictionnaire (mots féminins : `socle.nouveau.mots_feminins`).
+- Erreur 500 au corps illisible (`api.js`) : code `ERREUR_SERVEUR`, texte `commun.erreur_serveur` (route et statut) ; 500 vide et 502 à 504 : `HTTP`, lu comme hors ligne.
+
 ## Tests
 - JS : `npm test --workspace socle/js` (vitest) ; tout le dépôt : `npm test` à la racine.
 - .NET : `dotnet test socle/dotnet/LogiBTP.Socle.Tests` ; tout : `dotnet test LogiBTP.slnx`.

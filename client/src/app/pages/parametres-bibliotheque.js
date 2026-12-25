@@ -6,6 +6,10 @@ import { GestionReferentiels } from '@logibtp/bibliotheque/ui';
 export class PageParametresBibliotheque extends PageBase {
   icone = icone('parametres_btp_bibliotheque');
 
+  #gestion = null;
+
+  get modifiee() { return this.#gestion?.modifiee ?? false; }
+
   async ouvrir() {
     const app = this.app;
     this.titre = texte('parametres_btp.bibliotheque.titre');
@@ -14,6 +18,7 @@ export class PageParametresBibliotheque extends PageBase {
     const gestion = new GestionReferentiels(this.conteneur.querySelector('.page-bibliotheque-corps'), {
       fournisseur: s.bibliotheque, message: (t, n) => app.message(t, n), admin: app.estAdmin(),
     });
+    this.#gestion = gestion;
     await gestion.ouvrir();
   }
 }

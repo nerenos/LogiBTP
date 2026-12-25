@@ -11,7 +11,7 @@ export const ETATS_CONGE = textesParCode('pointage.etats_conge', Object.values(E
 
 /** Libellés des refus d'une demande (fr.json : pointage.conges.<CODE>). */
 export const MESSAGES_CONGES = textesParCode('pointage.conges', [
-  'CNG_DATES', 'CNG_DEMI', 'CNG_CHEVAUCHEMENT', 'CNG_ETAT', 'CNG_NATURE',
+  'CNG_DATES', 'CNG_DEMI', 'CNG_CHEVAUCHEMENT', 'CNG_JOUR_POINTE', 'CNG_ETAT', 'CNG_NATURE',
 ]);
 
 const jourNumero = (d) => Date.parse(`${d}T00:00:00Z`) / 86400000;
@@ -51,6 +51,9 @@ export function joursConge(c, joursTravailles) {
   }
   return r;
 }
+
+/** Jours pointés couverts en entier par le congé (une demi-journée laisse place à un pointage), triés. */
+export const joursPointesConge = (c, datesPointees) => joursConge(c, datesPointees).filter((j) => j.part === 1).map((j) => j.date);
 
 /** Total des jours décomptés. */
 export const totalJours = (jours) => jours.reduce((s, j) => s + j.part, 0);

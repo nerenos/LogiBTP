@@ -4,7 +4,7 @@ import { echapper, formatLibre, htmlSur, editerLibelle, creerCombo, creerJetons,
 import { MODES, LIBELLES_MODES, enSaisie, titreFiche } from '../src/modes.js';
 import { validerFiche, MESSAGES } from '../src/validation.js';
 import { ParametrageFiche } from './parametrage.js';
-import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
+import { texte, texteHtml, icone, iconeHtml, nouveau } from '@logibtp/socle/dictionnaire';
 
 const BATTEMENT = 30000;
 
@@ -299,7 +299,7 @@ export class FicheBase {
     const c = this.conteneur;
     c.classList.toggle('fiche-saisie', enSaisie(this.mode));
     c.querySelector('.fiche-type').textContent = def.libelle;
-    c.querySelector('h2').textContent = titreFiche(def.titre, v) || (this.mode === MODES.CREATION || this.mode === MODES.COPIE ? texte('fiche.fiche.nouveau', { libelle: def.libelle.toLowerCase() }) : texte('fiche.fiche.titre_defaut', { libelle: def.libelle, id: this.id }));
+    c.querySelector('h2').textContent = titreFiche(def.titre, v) || (this.mode === MODES.CREATION || this.mode === MODES.COPIE ? nouveau(def.libelle) : texte('fiche.fiche.titre_defaut', { libelle: def.libelle, id: this.id }));
     c.querySelector('.fiche-sous-titre').textContent = this.sousTitre(v);
     const mode = c.querySelector('.fiche-mode');
     mode.textContent = this.copieDe ? texte('fiche.fiche.mode_copie', { mode: LIBELLES_MODES[this.mode], code: this.copieDe }) : LIBELLES_MODES[this.mode];
@@ -452,7 +452,7 @@ export class FicheBase {
     const groupes = section.groupes.map((g) => (g.supplementaire ? g : { ...g, champs: g.champs.map((code) => this.definition.champs.find((c) => c.code === code)).filter(Boolean) }));
     corps.innerHTML = '<div class="fiche-groupes"></div>';
     const zone = corps.firstElementChild;
-    for (const g of groupes.filter((x) => x.champs.length && this.groupeVisible(x, section))) zone.append(this.#groupe(g));
+    for (const g of groupes.filter((x) => x.champs.length && this.groupeVisible(x, section))) zone.append(this.rendreGroupe(g));
     if (!zone.children.length) zone.innerHTML = `<p class="aide">${texteHtml('fiche.fiche.aucun_champ')}</p>`;
     for (const o of this.ongletsSpecifiques().filter((x) => x.dans === section.code)) {
       const bloc = document.createElement('div');

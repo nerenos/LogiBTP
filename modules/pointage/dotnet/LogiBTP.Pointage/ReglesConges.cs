@@ -17,6 +17,7 @@ public static class ReglesConges
         ["CNG_DATES"] = "Dates du congé : début et fin obligatoires, la fin après le début",
         ["CNG_DEMI"] = "Un congé d'une seule journée ne peut pas commencer l'après-midi et finir à midi",
         ["CNG_CHEVAUCHEMENT"] = "Le salarié a déjà un congé demandé ou validé sur cette période",
+        ["CNG_JOUR_POINTE"] = "Des jours de ce congé sont déjà pointés",
         ["CNG_ETAT"] = "Ce congé n'est plus à traiter",
         ["CNG_NATURE"] = "La nature de l'absence est obligatoire pour valider",
     };
@@ -56,6 +57,10 @@ public static class ReglesConges
         }
         return r;
     }
+
+    /// <summary>Jours pointés couverts en entier par le congé (une demi-journée laisse place à un pointage), triés.</summary>
+    public static List<string> JoursPointes(CongePeriode c, IEnumerable<string> datesPointees) =>
+        Jours(c, datesPointees).Where(j => j.Part == 1m).Select(j => j.Date).ToList();
 
     public static decimal Total(IEnumerable<JourConge> jours) => jours.Sum(j => j.Part);
 

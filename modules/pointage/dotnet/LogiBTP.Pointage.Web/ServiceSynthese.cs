@@ -72,16 +72,18 @@ public sealed class ServiceSynthese(PointageDbContext db, SpecialisationPointage
             var corrigee = corrigees.Contains(s.Id);
             var abs = absences.Where(a => a.Salarie == s.Id).ToList();
             var absents = abs.Where(a => a.Etat == "VALIDE").GroupBy(a => a.Date).Where(g => g.Sum(a => a.Part) >= 1).Select(g => g.Key).ToHashSet();
-            var exceptions = ReglesValidation.Exceptions(travailles.GetValueOrDefault(s.Id, []).Where(d => !absents.Contains(d)).Select(d => d.ToString("yyyy-MM-dd")).ToList(),
-                l.Select(p => new PointageSynthese(p.PoiDate.ToString("yyyy-MM-dd"), p.PoiMinutes, p.PoiSousType is not null && nc.Contains(p.PoiSousType))).ToList(),
+            var attendus = travailles.GetValueOrDefault(s.Id, []).Where(d => !absents.Contains(d)).Select(d => d.ToString("yyyy-MM-dd")).ToList();
+            var pointes = l.Select(p => new PointageSynthese(p.PoiDate.ToString("yyyy-MM-dd"), p.PoiMinutes, p.PoiSousType is not null && nc.Contains(p.PoiSousType))).ToList();
+            var joursConge = abs.GroupBy(a => a.Date).Where(g => g.Sum(a => a.Part) >= 1).Select(g => g.Key.ToString("yyyy-MM-dd")).ToList();
+            var exceptions = ReglesValidation.Exceptions(attendus, pointes,
                 p0.SeuilSemaine, controles.Count, corrections.Count(c => c.PcoSalId == s.Id),
                 corrigee && Empreinte(l) != Empreinte(saisiesCorrigees.Where(p => p.PoiSalId == s.Id)),
                 s.PpfId is int ppf && profilsZone.Contains(ppf) && s.Agence is not null
-                    ? l.Select(p => p.PoiChaId).Distinct().Count(c => chantiers.TryGetValue(c, out var ch) && !ch.Interne && !zones.Contains((c, s.Agence))) : 0);
+                    ? l.Select(p => p.PoiChaId).Distinct().Count(c => chantiers.TryGetValue(c, out var ch) && !ch.Interne && !zones.Contains((c, s.Agence))) : 0, joursConge);
             lignes.Add(new
             {
                 salarie = s, jours = Enumerable.Range(0, 7).Select(i => l.Where(p => p.PoiDate == lundi.AddDays(i)).Sum(p => p.PoiMinutes)).ToList(),
-                etats = etats[s.Id], exceptions, corrigee, chef = roles.Chef.Contains(s.Id),
+                etats = etats[s.Id], exceptions, jours_vides = ReglesValidation.JoursVides(attendus, pointes), corrigee, chef = roles.Chef.Contains(s.Id),
                 absences = Enumerable.Range(0, 7).Select(i => abs.Where(a => a.Date == lundi.AddDays(i))
                     .Select(a => new { conge = a.Conge, etat = a.Etat, nature = a.Nature, part = a.Part }).ToList()).ToList(),
             });
