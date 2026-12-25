@@ -960,6 +960,15 @@ const ETATS_FLUX = [
   { valeur: 'ABANDONNE', libelle: 'Abandonné', teinte: 'neutre' },
 ];
 const SENS_FLUX_LISTE = [{ valeur: 'Out', libelle: 'Émis', teinte: 'envoye' }, { valeur: 'In', libelle: 'Reçu', teinte: 'info' }];
+const ACCUSES_FLUX = [
+  { valeur: 'Pending', libelle: 'En attente', teinte: 'neutre' }, { valeur: 'Ok', libelle: 'Accepté', teinte: 'succes' },
+  { valeur: 'Error', libelle: 'Refusé', teinte: 'erreur' },
+];
+const TYPES_FLUX_LISTE = [
+  { valeur: 'CustomerInvoice', libelle: 'Facture émise', teinte: 'envoye' }, { valeur: 'SupplierInvoice', libelle: 'Facture reçue', teinte: 'info' },
+  { valeur: 'CustomerInvoiceLC', libelle: "Statut d'une facture émise", teinte: 'neutre' }, { valeur: 'SupplierInvoiceLC', libelle: "Statut d'une facture reçue", teinte: 'neutre' },
+  { valeur: 'MultiFlowReport', libelle: 'E-reporting', teinte: 'neutre' },
+];
 const vueFlux = (vli_id, vli_nom, filtres) => ({
   vli_id, vli_nom, vli_contexte: null, vli_partage: 'T', vli_proprietaire: 'admin', vli_groupe: null,
   definition: {
@@ -971,11 +980,11 @@ const vueFlux = (vli_id, vli_nom, filtres) => ({
       col('id_plateforme', 'N° de la\nplateforme', { ...fixe(150) }),
       col('cree_le', 'Créé le', { format: 'date', ...fixe(92), recherche: false }),
       col('sens', 'Sens', { format: 'pastille', ...fixe(70), options: SENS_FLUX_LISTE }),
-      col('type_flux', 'Type', { ...fixe(150) }),
+      col('type_flux', 'Type', { format: 'pastille', ...fixe(180), options: TYPES_FLUX_LISTE }),
       col('numero', 'N° de\nla facture', { ...fixe(120) }),
       col('tiers', 'Tiers', { ...prop(2, 140) }),
       col('etat', 'État', { format: 'pastille', ...fixe(100), options: ETATS_FLUX }),
-      col('accuse', 'Accusé', { ...fixe(80) }),
+      col('accuse', 'Accusé', { format: 'pastille', ...fixe(90), options: ACCUSES_FLUX }),
       col('type_piece', 'Pièce', { ...fixe(110) }),
       col('numero_piece', 'N° de\nla pièce', { ...fixe(110) }),
       col('erreur', 'Erreur', { ...prop(2, 120) }),

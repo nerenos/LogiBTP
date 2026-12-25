@@ -6,7 +6,7 @@ import { texte, texteHtml, iconeHtml, messageErreur, existe, pluriel } from '@lo
 import { echapper, creerCombo, champDate, alerter, formatDateHeure, lireStockage, ecrireStockage, declarerRaccourcis, actionDe } from '@logibtp/socle/ui';
 import { SENS_FLUX, ETAT_FLUX, TYPE_FLUX, STATUT_CDV } from '../src/codes.js';
 import { FILTRES_VIDES, filtresValables, requeteFlux, filtrerParStatut, pageSuivante, ajouterPage, graviteEtat, graviteStatut, actionsFlux, LIMITE_PAGE } from './modeles.js';
-import { libelleEtat } from './chronologie.js';
+import { libelleEtat, motifErreur } from './chronologie.js';
 
 export const GROUPE_RACCOURCIS_TABLEAU = 'facture_electronique_tableau';
 declarerRaccourcis(GROUPE_RACCOURCIS_TABLEAU, {
@@ -97,7 +97,7 @@ export class TableauFlux {
         <td><span class="fe-pastille fe-${graviteEtat(x.etat)}">${echapper(libelleEtat(x.etat))}</span>${a.confirmerDepot ? ` ${iconeHtml('fe_depot')}` : ''}</td>
         <td>${x.statut_affiche ? `<span class="fe-pastille fe-${graviteStatut(x.statut_affiche)}">${echapper(libelleEtat(x.statut_affiche))}</span>` : ''}</td>
         <td>${element}</td><td class="montant">${x.essais || ''}</td><td>${echapper(formatDateHeure(x.cree_le))}</td>
-        <td class="fe-erreur-courte" title="${echapper(x.derniere_erreur ?? '')}">${x.derniere_erreur ? `${iconeHtml('fe_avertissement')} ${echapper(x.derniere_erreur)}` : ''}</td>
+        <td class="fe-erreur-courte" title="${echapper(motifErreur(x.derniere_erreur))}">${x.derniere_erreur ? `${iconeHtml('fe_avertissement')} ${echapper(motifErreur(x.derniere_erreur))}` : ''}</td>
         <td class="cellule-boutons"><button type="button" data-ouvrir="${x.id}" title="${echapper(texte('facture_electronique.tableau.ouvrir'))}">${iconeHtml('fe_ouvrir')}</button></td></tr>`;
     };
     const colonnes = ['sens', 'type', 'numero', 'nom', 'etat', 'statut', 'element', 'essais', 'cree_le', 'erreur', ''];

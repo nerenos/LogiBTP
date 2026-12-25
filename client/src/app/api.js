@@ -849,6 +849,8 @@ export const api = {
   // Lot 24 : émission de la pièce validée (état, bouton « Émettre ») ; option de la société (émission automatique).
   envoiFeDocument: (id) => appel('GET', `/facture-electronique/documents/${id}/envoi`),
   emettreFeDocument: (id) => appel('POST', `/facture-electronique/documents/${id}/envoi`),
+  // Factures validées pas encore parties, avec leurs anomalies (onglet « À émettre »).
+  facturesAEmettreFe: () => appel('GET', '/facture-electronique/emission/a-emettre'),
   annulerFeDocument: (id, transmission) => appel('POST', `/facture-electronique/documents/${id}/annulation`, { transmission }),
   // Lot 26 : statuts Encaissée (212) à valider (pointages des règlements reçus non déclarés), envoyés ou écartés.
   encaissementsFe: (piece) => appel('GET', `/facture-electronique/encaissements${piece ? `?piece=${piece}` : ''}`),

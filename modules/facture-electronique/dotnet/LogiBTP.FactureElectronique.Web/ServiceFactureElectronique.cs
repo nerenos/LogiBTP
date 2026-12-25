@@ -325,7 +325,7 @@ public class ServiceFactureElectronique(
             FerFflId = f.FflId, FerCode = code.Length > 60 ? code[..60] : code, FerNiveau = niveau, FerElement = element, FerMessage = Masquage.Texte(message),
             FerStatutHttp = statutHttp, FerRequestId = requestId, FerEssai = f.FflEssais, FerCreeLe = Maintenant,
         });
-        f.FflDerniereErreur = Masquage.Texte($"{code} : {message}");
+        f.FflDerniereErreur = Masquage.Texte(MotifsErreurFe.Lisible(code, message));
     }
 
     /// <summary>
@@ -346,7 +346,10 @@ public class ServiceFactureElectronique(
         f.FflModifiePaLe = meta.ModifieLe;
         f.FflModifieLe = Maintenant;
         if (!succes)
+        {
             foreach (var d in details) AjouterErreur(f, d.Motif, d.Message, d.Niveau, d.Element);
+            if (details.Count == 0) AjouterErreur(f, MotifAccuse.AutreErreurTechnique, MotifsErreurFe.SansMotif, NiveauAccuse.Erreur);
+        }
         await db.SaveChangesAsync(ct);
         await JournalFe.AjouterAsync(db, EtapeFe.Du(f, EvenementFe.Accuse, acteur, utilisateur) with
         {

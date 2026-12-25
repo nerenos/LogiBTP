@@ -226,6 +226,7 @@ public sealed class ServiceFactureElectroniqueTests : IAsyncLifetime
         Assert.Equal(EtatFlux.Acquitte, (await s.Detail(f.Id, default)).Flux.Etat);
         var dr = await s.Detail(rejet.Id, default);
         Assert.Equal((EtatFlux.Erreur, MotifAccuse.AutreErreurTechnique), (dr.Flux.Etat, Assert.Single(dr.Erreurs).Code));
+        Assert.StartsWith("Autre erreur technique : ", dr.Flux.DerniereErreur);
         Assert.Contains(specialisation.Signalements, x => x.Flux.FflId == rejet.Id);
         Assert.Equal(EtatFlux.Acquitte, (await s.Detail(deja.Id, default)).Flux.Etat);
         Assert.Equal("ACCUSE:ENVOYE>ACQUITTE", (await Etapes(db, f.Id))[^1]);

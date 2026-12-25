@@ -5,7 +5,7 @@ import { texte, texteHtml, iconeHtml, messageErreur } from '@logibtp/socle/dicti
 import { echapper, confirmer, alerter, formatDateHeure, formatNombre, declarerRaccourcis, actionDe } from '@logibtp/socle/ui';
 import { SENS_FLUX } from '../src/codes.js';
 import { actionsFlux, documentsFlux, graviteEtat, graviteStatut, tailleKo, champsDetail, empreinteCourte } from './modeles.js';
-import { Chronologie, libelleEtat, libelleCode } from './chronologie.js';
+import { Chronologie, libelleEtat, libelleCode, libelleMotif, motifErreur } from './chronologie.js';
 import { libelleType } from './tableau-flux.js';
 import { libelleConnecteur } from './parametres-fe.js';
 import { telechargerDocumentFlux, confirmerDepotManuel } from './depot-manuel.js';
@@ -101,7 +101,7 @@ export class DetailFlux {
       <td>${echapper(s.motif ? libelleCode('motifs', s.motif) : '')}</td><td>${echapper(s.action ? libelleCode('actions_cdv', s.action) : '')}</td>
       <td class="montant">${s.montant === null || s.montant === undefined ? '' : formatNombre(String(s.montant), 2)}</td><td>${echapper(formatDateHeure(s.date))}</td>
       <td>${s.flux_cdar_id ? `<button type="button" class="lien" data-ouvrir-flux="${s.flux_cdar_id}">${echapper(texte('facture_electronique.chronologie.flux', { id: s.flux_cdar_id }))}</button>` : ''}</td></tr>`).join('');
-    const erreurs = d.erreurs.map((x) => `<tr><td>${x.essai}</td><td><code>${echapper(x.code)}</code></td><td>${echapper(x.niveau ?? '')}</td><td>${echapper(x.element ?? '')}</td>
+    const erreurs = d.erreurs.map((x) => `<tr><td>${x.essai}</td><td title="${echapper(x.code)}">${echapper(libelleMotif(x.code))}</td><td>${echapper(x.niveau ?? '')}</td><td>${echapper(x.element ?? '')}</td>
       <td>${echapper(messageErreur(x.code, x.message ?? ''))}</td><td>${valeur(x.statut_http)}</td><td><code>${echapper(x.request_id ?? '')}</code></td>
       <td>${echapper(formatDateHeure(x.cree_le))}</td></tr>`).join('');
     const entetes = (cles) => `<thead><tr>${cles.map((c) => `<th>${c ? texteHtml(`facture_electronique.detail.colonnes.${c}`) : ''}</th>`).join('')}</tr></thead>`;
@@ -116,7 +116,7 @@ export class DetailFlux {
         ${a.tentative && peut.modifier ? `<button type="button" class="principal" data-tentative>${iconeHtml('fe_tentative')} ${texteHtml('facture_electronique.detail.tentative')}</button>` : ''}
         ${a.relire && peut.modifier ? `<button type="button" class="principal" data-relire title="${echapper(texte('facture_electronique.detail.relire_titre'))}">${iconeHtml('fe_relire')} ${texteHtml('facture_electronique.detail.relire')}</button>` : ''}
       </span></span></div>
-      ${f.derniere_erreur ? `<p class="fe-erreur">${iconeHtml('fe_avertissement')} ${echapper(f.derniere_erreur)}</p>` : ''}
+      ${f.derniere_erreur ? `<p class="fe-erreur">${iconeHtml('fe_avertissement')} ${echapper(motifErreur(f.derniere_erreur))}</p>` : ''}
       <div class="fe-detail">
         <section><h3>${texteHtml('facture_electronique.detail.metadonnees')}</h3>
           <dl class="fe-meta">${meta.map(([k, v]) => `<dt>${texteHtml(`facture_electronique.detail.champs.${k}`)}</dt><dd>${echapper(v)}</dd>`).join('')}

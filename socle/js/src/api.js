@@ -2,7 +2,7 @@
 // Réponse d'erreur du serveur (UseErreursMetier) : { status, code, title, details } → ErreurApi (ou la classe dérivée
 // du module, pour qu'il garde son nom d'erreur). Le message affiché est « erreurs.<code> » du dictionnaire s'il existe
 // (module Personnalisation, lot P2 ; détails objet en valeurs), sinon le title du serveur, gardé dans `titre`.
-import { messageErreur } from './dictionnaire/index.js';
+import { messageErreur, texte as libelleTexte } from './dictionnaire/index.js';
 
 export class ErreurApi extends Error {
   constructor(statut, code, message, details = null) {
@@ -28,8 +28,15 @@ export async function appelApi(url, { methode = 'GET', corps, entetes = {}, keep
     keepalive,
   });
   const texte = await r.text();
-  const data = texte ? JSON.parse(texte) : null;
-  if (!r.ok) throw new Erreur(r.status, data?.code ?? 'HTTP', data?.title ?? r.statusText, data?.details ?? null);
+  let data = null;
+  let illisible = false;
+  if (texte) try { data = JSON.parse(texte); } catch (e) { if (r.ok) throw e; illisible = true; }
+  if (!r.ok) {
+    // Panne du serveur au corps illisible (exception, page HTML) : message qui donne la route et l'erreur, à transmettre
+    // tel quel. Un 500 sans corps ou un 502 à 504 garde « HTTP » : serveur absent (mode hors ligne du client).
+    if (illisible && r.status === 500) throw new Erreur(r.status, 'ERREUR_SERVEUR', libelleTexte('commun.erreur_serveur', { route: String(url).split('?')[0], statut: r.status }));
+    throw new Erreur(r.status, data?.code ?? 'HTTP', data?.title ?? r.statusText, data?.details ?? null);
+  }
   // 202 : traitement long accepté, le corps est l'instantané de la tâche (son identifiant suffit au suivi).
   if (r.status === 202 && data && typeof data === 'object') Object.defineProperty(data, TRAITEMENT_ACCEPTE, { value: true });
   return data;

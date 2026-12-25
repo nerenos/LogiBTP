@@ -108,6 +108,8 @@
 .document-completude-fe summary { cursor: pointer; }
 .document-completude-fe ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
 .document-completude-fe li.bloquant b { color: var(--erreur); }
+.liste-anomalies-fe { margin: 0; padding: 0; list-style: none; }
+.liste-anomalies-fe .bloquant { color: var(--erreur); }
 /* Facturation électronique, lot 24 : émission de la pièce validée (pastille, bouton « Émettre »). */
 .document-envoi-fe[hidden] { display: none; }
 /* Pièce créée par un agent IA (module MCP, lot 11) : pastille 🤖 sous la barre de la pièce. */

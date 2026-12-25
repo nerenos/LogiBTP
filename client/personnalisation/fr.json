@@ -5767,7 +5767,7 @@
     },
     "application": {
       "reessayer": "Réessayer maintenant",
-      "erreur_technique": "Une erreur technique est survenue. Rechargez la page si elle persiste ; le détail est dans la console du navigateur.",
+      "erreur_technique": "Une erreur technique est survenue. Rechargez la page ; si elle persiste, dites à votre administrateur ce que vous faisiez et sur quel écran.",
       "injoignable_aide_html": "<p class=\"aide\">L'API LogiBTP ne répond pas. Nouvel essai toutes les 15 secondes : la page se rechargera à son retour.</p><p class=\"aide\">Pour travailler sans serveur, l'application doit avoir été ouverte en ligne sur ce poste, avec une session.</p>",
       "quitter": "Quitter",
       "nouvelle_version": "Nouvelle version de LogiBTP installée : rechargez la page (F5) une fois vos saisies enregistrées",
@@ -6996,10 +6996,35 @@
       "depot_titre": "Flux à déposer sur le portail de la plateforme, import d'un fichier reçu",
       "parametres": "Paramètres",
       "parametres_titre": "Plateforme, connexion, adresses, syntaxe et relève",
+      "a_emettre": "À émettre",
+      "a_emettre_titre": "Factures validées pas encore parties, avec leurs anomalies",
       "encaissements": "Encaissements",
       "encaissements_titre": "Statuts Encaissée à valider avant l'envoi (factures de services sans TVA sur les débits)",
       "ereporting": "E-reporting",
       "ereporting_titre": "Ventes B2C et internationales et leurs encaissements transmis à la plateforme (flux 10)"
+    },
+    "a_emettre": {
+      "aide": "Factures validées pas encore parties vers la plateforme, les plus anciennes d'abord : anomalies à corriger, envois différés et refus de la plateforme. Une facture validée avant l'activation du module s'émet depuis la pièce.",
+      "aucune": "Aucune facture à émettre.",
+      "resume": "{{pretes}}, {{a_completer}}.",
+      "pretes_un": "{{nombre}} facture prête à partir",
+      "pretes_autre": "{{nombre}} factures prêtes à partir",
+      "a_completer_un": "{{nombre}} à compléter",
+      "a_completer_autre": "{{nombre}} à compléter",
+      "colonnes": {
+        "piece": "Facture",
+        "date": "Date",
+        "tiers": "Client",
+        "ttc": "TTC",
+        "etat": "État",
+        "anomalies": "Anomalies"
+      },
+      "anomalie_ligne": "{{libelle}} (ligne {{ligne}})",
+      "aucune_anomalie": "Aucune anomalie",
+      "emettre_aide": "Envoyer la facture à la plateforme",
+      "confirmer": "Émettre la facture {{numero}} vers la plateforme ?",
+      "partie": "Facture {{numero}} mise en file pour la plateforme.",
+      "non_partie": "Facture {{numero}} non partie : voir ses anomalies."
     },
     "encaissements": {
       "aide": "Règlements reçus pointés sur les factures émises de services ou mixtes sans option de TVA sur les débits : chaque versement (échéance, versement partiel, retenue libérée) donne un statut Encaissée avec le montant encaissé par taux de TVA, envoyé à la plateforme et au PPF après votre validation. Un règlement diminué ou supprimé après l'envoi donne une annulation d'encaissement (montants négatifs).",

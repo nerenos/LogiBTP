@@ -39,8 +39,8 @@ public static partial class AnnuaireFeBtp
     private sealed record LignePersonne(long Id, string? Siren, string? Siret, string? Pays, string? FeType, bool? DansAnnuaire, DateTimeOffset? VerifieLe);
 
     private const string SqlPersonne = """
-        SELECT per_id AS "Id", per_siren AS "Siren", per_siret AS "Siret", per_pays AS "Pays", per_fe_type AS "FeType",
-               per_fe_dans_annuaire AS "DansAnnuaire", per_fe_verifie_le AS "VerifieLe"
+        SELECT per_id AS id, per_siren AS siren, per_siret AS siret, per_pays::text AS pays, per_fe_type AS fe_type,
+               per_fe_dans_annuaire AS dans_annuaire, per_fe_verifie_le AS verifie_le
         FROM personne WHERE per_id = {0}
         """;
 
@@ -98,7 +98,7 @@ public static partial class AnnuaireFeBtp
     public static async Task<OptionAnnuaireFe> OptionAsync(DbContext db, CancellationToken ct)
     {
         var l = await db.Database.SqlQueryRaw<LigneOption>("""
-            SELECT fan_nuit AS "Nuit", fan_dernier_passage AS "DernierPassage", fan_dernier_nombre AS "DernierNombre" FROM facture_electronique_annuaire_option WHERE fan_id = 1
+            SELECT fan_nuit AS nuit, fan_dernier_passage AS dernier_passage, fan_dernier_nombre AS dernier_nombre FROM facture_electronique_annuaire_option WHERE fan_id = 1
             """).FirstOrDefaultAsync(ct);
         return l is null ? new(false) : new(l.Nuit, l.DernierPassage, l.DernierNombre);
     }

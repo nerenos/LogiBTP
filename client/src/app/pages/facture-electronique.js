@@ -6,6 +6,7 @@ import { ParametresFe, DetailFlux, PanneauDepotManuel } from '@logibtp/facture-e
 import { TYPE_ELEMENT_FE, urlDocument } from '../codes.js';
 import { apiFe } from '../facture-electronique/api-fe.js';
 import { libelleElementFe, NOEUD_FE } from '../documents/chronologie-document.js';
+import { ListeAEmettreFe } from '../facture-electronique/a-emettre-fe.js';
 import { ListeEncaissementsFe } from '../facture-electronique/encaissements-fe.js';
 import { ListeEreportingFe } from '../facture-electronique/ereporting-fe.js';
 import { ParametrageFeBtp } from '../facture-electronique/parametrage-fe.js';
@@ -20,10 +21,10 @@ import { api } from '../api.js';
 // (périodes du flux 10, préparation, envoi, correction, relance). 19/11/2026 : le suivi des flux passe par la liste
 // « fe_flux » (vues Total, Émis, Reçus) ; /facture-electronique?flux=<id> est la fiche du flux (détail seul, sans onglets).
 // 13/12/2026 : onglet Paramètres complété par les signaux, le code BT-3 par type de pièce et la nature par nature d'article
-// (facture-electronique/parametrage-fe.js).
+// (facture-electronique/parametrage-fe.js). 25/12/2026 : onglet « À émettre », factures validées pas encore parties et anomalies.
 
 const CLE_ONGLET = 'factureElectroniqueOnglet';
-const ONGLETS = Object.freeze(['encaissements', 'ereporting', 'depot', 'parametres']);
+const ONGLETS = Object.freeze(['a_emettre', 'encaissements', 'ereporting', 'depot', 'parametres']);
 
 export class PageFactureElectronique extends PageBase {
   icone = icone('facture_electronique_btp_page');
@@ -83,6 +84,7 @@ export class PageFactureElectronique extends PageBase {
         <div class="barre-outils"><div class="groupe-outils" role="tablist">${ONGLETS.map((o) => `<button type="button" role="tab" data-onglet="${o}" title="${echapper(texte(`facture_electronique_btp.onglets.${o}_titre`))}">${iconeHtml(`facture_electronique_btp_${o}`)} ${texteHtml(`facture_electronique_btp.onglets.${o}`)}</button>`).join('')}</div></div></div>
       <p class="aide">${texteHtml('facture_electronique_btp.aide')}</p>
       <section data-zone="flux" hidden><div data-zone-detail></div></section>
+      <section data-zone="a_emettre" hidden></section>
       <section data-zone="encaissements" hidden></section>
       <section data-zone="ereporting" hidden></section>
       <section data-zone="depot" hidden></section>
@@ -100,6 +102,11 @@ export class PageFactureElectronique extends PageBase {
 
     this.detail = new DetailFlux(zoneDetail, { ...commun, apresEcriture: () => this.depot.charger() });
     this.depot = new PanneauDepotManuel(zone('depot'), { ...commun, apresEcriture: async () => {} });
+    this.aEmettre = new ListeAEmettreFe(zone('a_emettre'), {
+      api: { lire: () => api.facturesAEmettreFe(), emettre: (id) => api.emettreFeDocument(id) },
+      peutModifier: modifier, confirmer, erreur, message: (m, niveau) => this.app.message(m, niveau),
+      ouvrirPiece: (id, nouvelleFenetre) => this.app.naviguer(urlDocument(id), { nouvelleFenetre }),
+    });
     this.encaissements = new ListeEncaissementsFe(zone('encaissements'), {
       api: { lire: () => api.encaissementsFe(), valider: (propositions, ecarter) => api.validerEncaissementsFe(propositions, ecarter) },
       peutModifier: modifier, confirmer, erreur, message: (m, niveau) => this.app.message(m, niveau),
@@ -127,7 +134,7 @@ export class PageFactureElectronique extends PageBase {
       if (charges.has(o)) return;
       charges.add(o);
       if (o === 'parametres') await Promise.all([this.#chargerConnexions(), this.#afficherOptions(parametrer), this.parametrageBtp.charger()]);
-      await { encaissements: this.encaissements, ereporting: this.ereporting, depot: this.depot, parametres: this.parametres }[o].charger();
+      await { a_emettre: this.aEmettre, encaissements: this.encaissements, ereporting: this.ereporting, depot: this.depot, parametres: this.parametres }[o].charger();
     };
     this.conteneur.querySelectorAll('[data-onglet]').forEach((b) => b.addEventListener('click', () => afficher(b.dataset.onglet)));
     const flux = Number(this.requete?.flux);
