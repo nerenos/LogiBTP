@@ -113,6 +113,7 @@ export async function garderLignes(page: Page, garde: string[]) {
   await onglet(page, 'Lignes');
   // Grille chargée : au moins une ligne gardée affichée
   await expect(lignesElements(page).filter({ hasText: garde[0] }).first()).toBeVisible({ timeout: 15000 });
+  let retirees = 0;
   for (;;) {
     const textes = await lignesElements(page).allInnerTexts();
     const i = textes.findIndex((t) => !garde.some((g) => t.includes(g)));
@@ -121,9 +122,11 @@ export async function garderLignes(page: Page, garde: string[]) {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Control+Delete');
     await expect(lignesElements(page)).toHaveCount(textes.length - 1);
+    retirees += 1;
   }
   expect(await lignesElements(page).count()).toBe(garde.length);
-  await enregistrer(page);
+  // Rien à retirer : rien de changé, aucune version à enregistrer.
+  if (retirees) await enregistrer(page);
 }
 
 /** Libellés des lignes d'éléments de la grille (onglet Lignes). */
