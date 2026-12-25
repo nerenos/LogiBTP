@@ -187,6 +187,9 @@ public class SpecialisationDocument<TDoc, TLigne, TComplet>
     /// </summary>
     public virtual void PreparerEnteteTransformee(TDoc cible, TypeDocument typeSource, TypeDocument typeCible) { }
 
+    /// <summary>Entête selon les lignes de prix reprises (document partagé en plusieurs : une commande par chantier…). Par défaut : rien.</summary>
+    public virtual void PreparerEnteteLignes(TDoc cible, IReadOnlyList<TLigne> reprises, TypeDocument typeCible) { }
+
     /// <summary>Entête d'un document créé depuis plusieurs sources (il part de la première) : rattachements communs…</summary>
     public virtual void PreparerEntetePlusieurs(TDoc cible, IReadOnlyList<TDoc> sources) { }
 

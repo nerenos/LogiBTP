@@ -1166,6 +1166,19 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     }
 
     /// <summary>
+    /// Achat repris en partie (demande de prix de deux chantiers → une commande par chantier, T1223d, S8-3) : l'entête
+    /// prend le chantier commun des lignes ; l'adresse de livraison d'un autre chantier n'est pas gardée.
+    /// </summary>
+    public override void PreparerEnteteLignes(DocumentBtp cible, IReadOnlyList<DocumentLigneBtp> reprises, TypeDocument typeCible)
+    {
+        if (!FamillesDocument.EstAchat(typeCible.TydFamille)) return;
+        var chantiers = reprises.Select(l => l.LigChaId ?? cible.EntChantierId).Distinct().ToList();
+        if (chantiers.Count != 1 || chantiers[0] is not int chantier || chantier == cible.EntChantierId) return;
+        if (cible.EntChantierId is not null) cible.EntAdresseLivraison = null;
+        cible.EntChantierId = chantier;
+    }
+
+    /// <summary>
     /// Document créé depuis plusieurs sources : un rattachement (projet, affaire, chantier, marché) n'est gardé que s'il
     /// est commun à toutes (une facture fournisseur peut couvrir plusieurs chantiers).
     /// </summary>

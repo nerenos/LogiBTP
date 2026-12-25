@@ -75,6 +75,7 @@ public class TransformationService<TDoc, TLigne, TComplet>(
         {
             PreparerEntete(d, typeCible, numero, intermediaire);
             specialisation.PreparerEnteteTransformee(d, p.TypeSource, typeCible);
+            specialisation.PreparerEnteteLignes(d, [.. p.Source.Lignes.Where(l => p.Retenues.GetValueOrDefault(l.LigId) != 0)], typeCible);
         }, u, ct,
             contenu => PreparerAvancement(Filtrer(contenu, p.Garder, p.Retenues, p.EnVendu), p));
         await EcrireLiens(p, cible.Document.Document.EntId, cible.Document.Lignes, ct);

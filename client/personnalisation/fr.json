@@ -3793,7 +3793,8 @@
       "sans_fournisseur_court": "sans fournisseur",
       "confirmer": "Retenir l’offre {{numero}} ({{tiers}}) ? Elle sera transformée{{autres}}.",
       "retenue": "Offre retenue",
-      "cree": "{{document}} créé(e) ; {{non_retenues}}"
+      "cree": "{{document}} créé(e) ; {{non_retenues}}",
+      "retenir_a_valider": "Offre pas encore validée : validez-la, ou demandez sa validation, avant de la retenir"
     }
   },
   "comptabilite_btp": {
@@ -6685,7 +6686,10 @@
       "unite": "Unité",
       "excedent": "{{recu}} reçu(s) pour {{commande}} commandé(s), soit {{excedent}} de plus que la commande",
       "quantite_invalide": "Quantité invalide",
-      "aucune": "Aucune ligne à transformer"
+      "aucune": "Aucune ligne à transformer",
+      "chantier": "Chantier",
+      "par_chantier": "Une pièce par chantier, cocher seulement :",
+      "montant": "Montant HT des lignes choisies : {{montant}}"
     }
   },
   "reglements_btp": {

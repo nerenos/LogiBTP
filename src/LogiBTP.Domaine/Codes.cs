@@ -30,6 +30,7 @@ public static class TypesDocument
     public const string VRepriseAvt = "V_REPRISE_AVT";
     public const string VAvoir = "V_AVOIR";
     public const string VDemandeAcompte = "V_DEMANDE_ACOMPTE";
+    public const string ADevis = "A_DEVIS";
     public const string ACommande = "A_COMMANDE";
     public const string AReception = "A_RECEPTION";
     public const string ARetour = "A_RETOUR";

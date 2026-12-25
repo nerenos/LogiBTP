@@ -10,7 +10,7 @@ namespace LogiBTP.Calcul.Tests;
 /// </summary>
 public class SoldeLigneTests
 {
-    private static async Task<List<long>> CommandeAsync(ServeurDocumentsEssai s, long id, int lignes)
+    private static async Task<List<long>> CommandeAsync(ServeurDocumentsEssai s, long id, int lignes, bool valider = true)
     {
         await ServeurDocumentsEssai.ExecuterAsync("""
             INSERT INTO document_ligne (lig_ent_id, lig_ordre, lig_tyl_id, lig_code, lig_libelle_html, lig_qte, lig_qte_vendue, lig_unt_code, lig_pa, lig_pv, lig_pv_fixe, lig_nat_id, lig_tva_id, lig_type_prix)
@@ -19,7 +19,7 @@ public class SoldeLigneTests
             """, ("e", id), ("n", lignes - 1));
         var tiers = await ServeurDocumentsEssai.ScalaireAsync<long>("SELECT per_id::bigint FROM personne WHERE NOT per_societe_base ORDER BY per_id LIMIT 1");
         await ServeurDocumentsEssai.ExecuterAsync("UPDATE document SET ent_tiers_id = @t, ent_chantier_id = (SELECT min(cha_id) FROM chantier) WHERE ent_id = @e", ("t", tiers), ("e", id));
-        await s.ValiderAsync(id);
+        if (valider) await s.ValiderAsync(id);
         return [.. (await s.LireAsync(id))["lignes"]!.AsArray().Select(l => l!["lig_id"]!.GetValue<long>())];
     }
 
@@ -111,6 +111,26 @@ public class SoldeLigneTests
         suivi = await SuiviAsync(s, id);
         Assert.Equal(2m, Etape(suivi, l[0], "RECEPTION")["reliquat"]!.GetValue<decimal>());
         Assert.Equal(2m, Etape(suivi, l[0], "FACTURATION")["reliquat"]!.GetValue<decimal>());
+    }
+
+    /// <summary>Demande de prix de deux chantiers (S8-3) : la commande des lignes d'un chantier porte ce chantier.</summary>
+    [Fact]
+    public async Task Une_demande_de_prix_de_deux_chantiers_donne_une_commande_par_chantier()
+    {
+        await using var s = await ServeurDocumentsEssai.DemarrerAsync();
+        if (s is null) return;
+        var chantiers = await ServeurDocumentsEssai.ScalaireAsync<int[]>("SELECT array_agg(cha_id ORDER BY cha_id) FROM (SELECT cha_id FROM chantier ORDER BY cha_id LIMIT 2) x");
+        if (chantiers.Length < 2) return;
+        var id = await s.CreerAsync(TypesDocument.ADevis);
+        var l = await CommandeAsync(s, id, 2, valider: false);
+        await ServeurDocumentsEssai.ExecuterAsync("UPDATE document_ligne SET lig_cha_id = @c WHERE lig_id = @l", ("c", chantiers[1]), ("l", l[1]));
+        await s.ValiderAsync(id);
+        foreach (var (ligne, chantier) in new[] { (l[0], chantiers[0]), (l[1], chantiers[1]) })
+        {
+            var commande = await TransformerAsync(s, id, TypesDocument.ACommande, [new { lig_id = ligne, qte = 10 }]);
+            Assert.Equal(chantier, commande["document"]!["ent_chantier_id"]!.GetValue<int>());
+            Assert.Single(commande["lignes"]!.AsArray(), x => x!["lig_qte_vendue"]?.GetValue<decimal>() is > 0);
+        }
     }
 
     private static async Task<JsonNode> SuiviAsync(ServeurDocumentsEssai s, long id) => await s.ReussirAsync(HttpMethod.Get, $"/api/documents/{id}/suivi");

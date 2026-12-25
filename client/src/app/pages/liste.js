@@ -126,7 +126,7 @@ function actionsDepuisVue(vue, app, services, themes = []) {
         code: 'transformer', icone: icone('pages_btp_transformer'), libelle: texte('pages_btp.liste.transformer'), titre: texte('pages_btp.liste.transformer_aide'),
         actif: ([l]) => (l.verrouille ?? (l.statut ? l.statut !== 'Brouillon' : true)) !== false,
         action: async ([l], e) => {
-          const cree = await transformerDocument({ entId: l._id, typeCode: l._type, numero: l.numero, objet: l.objet, message: (t, n) => app.message(t, n) });
+          const cree = await transformerDocument({ entId: l._id, typeCode: l._type, numero: l.numero, objet: l.objet, app, message: (t, n) => app.message(t, n) });
           if (!cree) return;
           app.publier(SUJET_FENETRE.ENREGISTRE, { ids: [cree.ent_id], cree: true });
           app.message(`${cree.libelle} ${cree.ent_numero ?? ''} créé`, 'succes');

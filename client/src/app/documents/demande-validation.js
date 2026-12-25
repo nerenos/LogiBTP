@@ -1,4 +1,4 @@
-import { texte } from '@logibtp/socle/dictionnaire';
+import { texte, icone } from '@logibtp/socle/dictionnaire';
 import { ACTION_DROIT } from '@logibtp/socle';
 import { confirmer, formatNombre } from '@logibtp/socle/ui';
 import { construire } from '@logibtp/navigation';
@@ -38,6 +38,23 @@ export function etatValidation(app, { definition, document, modifiable }) {
   const valider = peutValider(definition);
   const demander = !valider && modifiable && document.ent_id > 0 && demandePossible(app);
   return { valider, demander, active: demander && !app.apiPerdue };
+}
+
+/**
+ * Transformation d'un brouillon (campagnes T1223a, lot 8, et T1223d, plan 3, lot 7) : seule une pièce validée se
+ * transforme. Avec le droit, il faut valider d'abord ; sans lui, la demande de validation est proposée, ou ce qui manque
+ * est nommé. demander : action de l'écran (la page document enregistre avant) ; par défaut, ouvre la tâche préremplie.
+ */
+export async function refuserBrouillon(app, { definition, document, totalHt, modifiable = !document.ent_verrouille, demander = null }) {
+  const etat = etatValidation(app, { definition, document, modifiable });
+  const type = definition?.type?.tyd_libelle ?? texte('document_btp.page.document');
+  if (etat.valider) { app.message(texte('document_btp.page.transformer_brouillon.valider'), 'avertissement'); return; }
+  if (!etat.demander) { app.message(texte('document_btp.page.transformer_brouillon.sans_droit', { type }), 'avertissement'); return; }
+  if (!await confirmer(texte('document_btp.page.transformer_brouillon.demander', { type }),
+    { titre: texte('document_btp.page.actions.transformer'), ok: texte('document_btp.page.actions.demander_validation', { icone: icone('document_btp_demander_validation') }) })) return;
+  if (demander) { await demander(); return; }
+  if (!etat.active) { app.message(texte('document_btp.page.demande_validation.hors_ligne'), 'avertissement'); return; }
+  app.naviguer(urlDemandeValidation({ document, type: definition.type, totalHt: totalHt ?? document.ent_total_ht }), { nouvelleFenetre: true });
 }
 
 /**
