@@ -732,6 +732,7 @@ export class PageSynthesePointage extends PageBase {
       this.app.message(`${texte(`pointage.synthese.${action === 'valider' ? 'valides' : 'devalides'}`, { nombre: faits, niveau: r.role })}${refus.length ? ` · ${texte('pointage.synthese.refus', { nombre: refus.length, motifs: [...new Set(refus.flatMap((x) => x.codes))].map((x) => MESSAGES_VALIDATION[x] ?? x).join(', ') })}` : ''}`,
         refus.length ? 'avertissement' : 'succes');
       if (r.resultats.some((x) => x.apres_export)) this.app.message(texte('pointage.synthese.apres_export'), 'avertissement');
+      if (r.resultats.some((x) => x.conges_demandes)) this.app.message(texte('pointage.synthese.conges_demandes'), 'avertissement');
       this.selection.clear();
       await this.#charger();
     } catch (e) { this.app.erreur(e); }

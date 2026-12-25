@@ -11,7 +11,7 @@ export const ETATS_CONGE = textesParCode('pointage.etats_conge', Object.values(E
 
 /** Libellés des refus d'une demande (fr.json : pointage.conges.<CODE>). */
 export const MESSAGES_CONGES = textesParCode('pointage.conges', [
-  'CNG_DATES', 'CNG_DEMI', 'CNG_CHEVAUCHEMENT', 'CNG_JOUR_POINTE', 'CNG_ETAT', 'CNG_NATURE',
+  'CNG_DATES', 'CNG_DEMI', 'CNG_CHEVAUCHEMENT', 'CNG_JOUR_POINTE', 'CNG_SEMAINE_VALIDEE', 'CNG_ETAT', 'CNG_NATURE',
 ]);
 
 const jourNumero = (d) => Date.parse(`${d}T00:00:00Z`) / 86400000;

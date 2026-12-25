@@ -121,6 +121,7 @@
       "devalides": "{{nombre}} salarié(s) dévalidé(s) (niveau {{niveau}})",
       "refus": "{{nombre}} refus : {{motifs}}",
       "apres_export": "Dévalidation après un export de paie : un export correctif sera à faire (tracé au journal).",
+      "conges_demandes": "Des congés encore demandés couvrent la période validée : ils ne pourront être validés qu'après dévalidation.",
       "salarie": "Salarié {{id}}",
       "aucun": "Aucun salarié (choisissez un service ; un chef de service ne voit que ses salariés).",
       "tout_selectionner": "Tout sélectionner",
