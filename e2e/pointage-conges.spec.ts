@@ -130,10 +130,19 @@ test.describe.serial('Pointage : congés et absences', { tag: TAG_API }, () => {
   test('Congé demandé sur un jour déjà pointé : avertissement, puis marque dans la synthèse', async () => {
     const jour = jourPasse(4 + (Number(s) % 5));
     const motifPointe = `Pointé e2e ${s}`;
-    const semaine = await (await page.request.get('/api/pointage/referentiels')).json();
-    const { salaries } = await (await page.request.get(`/api/pointage/conges?recherche=${encodeURIComponent(salarie.nom)}`)).json();
+    // Lectures directes de l'API : reprises si la limite de débit les refuse (la page a déjà beaucoup appelé).
+    const lire = async (adresse: string) => {
+      let reponse = await page.request.get(adresse);
+      await expect(async () => {
+        if (!reponse.ok()) reponse = await page.request.get(adresse);
+        expect(reponse.status(), adresse).toBe(200);
+      }).toPass({ timeout: 30000 });
+      return reponse.json();
+    };
+    const semaine = await lire('/api/pointage/referentiels');
+    const { salaries } = await lire(`/api/pointage/conges?recherche=${encodeURIComponent(salarie.nom)}`);
     const id = salaries.find((x: { nom: string; prenom: string }) => x.nom === salarie.nom && x.prenom === salarie.prenom).id;
-    const [chantier] = await (await page.request.get('/api/pointage/chantiers')).json();
+    const [chantier] = await lire('/api/pointage/chantiers');
     const lundi = lundiDe(jour);
     const pose = await page.request.put(`/api/pointage/semaine/${id}/${lundi}`, {
       data: { pointages: [{ date: jour, cha_id: chantier.id, type_mo: semaine.types_mo[0].id, minutes: 420 }] },

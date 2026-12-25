@@ -15,7 +15,7 @@
 | 2 | [usage-t1223d-2-vente.md](usage-t1223d-2-vente.md) | Argent mal compté en vente : retenue, acompte, ouvrages, PV, avoirs, Ctrl+S, copie, solde client, avenant, situations (**FAIT** le 24/12/2026) | 13 | BLOQUANT (S7-1) et MAJEUR urgents |
 | 3 | [usage-t1223d-3-achat.md](usage-t1223d-3-achat.md) | Achats et sous-traitance : sous-traitant non conforme, fenêtre de validation, solde de ligne, retour → avoir, marché de sous-traitance (**FAIT** le 25/12/2026) | 10 | MAJEUR urgents |
 | 4 | [usage-t1223d-4-stock-execution.md](usage-t1223d-4-stock-execution.md) | Stock, exécution, SAV : 429, sorties, transformation d'un OE, réception de pose, bon d'intervention (**FAIT** le 25/12/2026) | 7 | BLOQUANT (S14-1) et MAJEUR |
-| 5 | [usage-t1223d-5-transverse.md](usage-t1223d-5-transverse.md) | Pointage et planning, FE, bibliothèque, unité (dates, montants, titres), données de démonstration, TODO | 7 | MAJEUR et unité |
+| 5 | [usage-t1223d-5-transverse.md](usage-t1223d-5-transverse.md) | Pointage et planning, FE, bibliothèque, unité (dates, montants, titres), données de démonstration, TODO (**FAIT** le 25/12/2026) | 7 | MAJEUR et unité |
 
 Les plans 1 à 3 sont détaillés lot par lot. Les plans 4 et 5 donnent les lots, leurs fichiers principaux et leur
 critère de fin ; leurs fichiers seront relus au lancement, après la fusion des plans 1 à 3 (les mêmes fichiers bougent).
