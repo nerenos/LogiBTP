@@ -16,7 +16,7 @@
 | 7 | Transformer une pièce d'achat non validée : demander la validation ; choix des lignes | cœur (client) | plan 1 lot 3 | FAIT (25/12/2026) |
 | 8 | Marché de sous-traitance : pièces d'achat, récapitulatif, DC4, situation précédente | cœur | — | FAIT (25/12/2026) |
 | 9 | Réception : lot saisi dans l'unité de la ligne | cœur (serveur, client) | — | FAIT (25/12/2026) |
-| 10 | e2e S8 achats, TODO | e2e, docs | 1 à 9 | À FAIRE |
+| 10 | e2e S8 achats, TODO | e2e, docs | 1 à 9 | FAIT (25/12/2026) |
 
 **Fichiers partagés** : `client/src/app/pages/document.js` (lots 3, 5, 7) ; `client/personnalisation/fr.json` (lots 2,
 3, 5 à 9) ; `src/LogiBTP.Api/Btp/SpecialisationBtp.cs` (lots 2, 5, 6).

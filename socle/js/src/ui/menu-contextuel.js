@@ -45,7 +45,15 @@ export function ouvrirMenuContextuel(e, elements, { aide = true } = {}) {
   const retour = document.activeElement;
   boutons[0]?.focus();
 
+  // Écouteurs posés au tour suivant : jamais ceux d'un menu refermé entre-temps, ils fermeraient le menu d'après.
+  const pose = setTimeout(() => {
+    document.addEventListener('pointerdown', dehors, true);
+    addEventListener('blur', fermerMenuContextuel);
+    addEventListener('resize', fermerMenuContextuel);
+    document.addEventListener('scroll', fermerMenuContextuel, true);
+  });
   const fermer = () => {
+    clearTimeout(pose);
     menu.remove();
     document.removeEventListener('pointerdown', dehors, true);
     document.removeEventListener('keydown', clavier, true);
@@ -78,12 +86,6 @@ export function ouvrirMenuContextuel(e, elements, { aide = true } = {}) {
     if (b) choisir(Number(b.dataset.i));
   });
   menu.addEventListener('contextmenu', (ev) => ev.preventDefault());
-  setTimeout(() => {
-    document.addEventListener('pointerdown', dehors, true);
-    addEventListener('blur', fermerMenuContextuel);
-    addEventListener('resize', fermerMenuContextuel);
-    document.addEventListener('scroll', fermerMenuContextuel, true);
-  });
   document.addEventListener('keydown', clavier, true);
   ouvert = fermer;
   return menu;

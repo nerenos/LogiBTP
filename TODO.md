@@ -341,6 +341,16 @@ Reports :
 - [ ] Gênes S10 : Entrée dans un combo de la grille quitte la ligne, échéancier au format ISO, « Répartir » sert
   d'anciennes échéances d'autres pièces, ligne de demande d'acompte sans unité, marché absent de « Marchés à facturer ».
 
+### Campagne de nuit T1223d, plan 3 Achat ([audit](documentation/audits/usage-2026-12-24-T1223d.md), [plan](documentation/conception/plans/usage-t1223d-3-achat.md), lots 1 à 10 faits le 25/12/2026) : restes
+
+- [ ] Comparatif des offres : ni unité ni délai de livraison par fournisseur.
+- [ ] Objet d'une pièce copiée ou transformée : repris tel quel, à distinguer de l'original.
+- [ ] Statuts « Envoyé » et « Validé » employés pour la même étape selon les écrans.
+- [ ] Imputation d'un règlement : le point décimal n'est pas accepté comme la virgule.
+- [ ] Dernier prix négocié avec le fournisseur absent de la saisie d'une commande.
+- [ ] S8-7 : écart de prix facture / commande signalé à la validation seulement ; date abrégée « 24/12 » perdue avec Tab.
+- [ ] Sous-traitant non conforme refusé au règlement : couvert par un test .NET, pas par un parcours e2e.
+
 ## Interface
 
 ### Ergonomie ([analyse du 31/10/2026](documentation/conception/ANALYSE-ERGONOMIE.md), décisions Q1–Q16 prises)

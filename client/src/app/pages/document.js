@@ -525,9 +525,11 @@ export class PageDocument extends PageBase {
   }
 
   async charger(definition, complet) {
-    const zone = this.$('#grille');
+    // Rechargement : conteneur neuf, sinon la grille précédente y garde ses écouteurs (menu et clavier en double).
+    const ancienne = this.$('#grille');
+    const zone = ancienne.cloneNode(false);
+    ancienne.replaceWith(zone);
     this.panneaux = null;
-    zone.replaceChildren();
     this.selection = null;
     this.editeur = new EditeurDevisBtp(zone, {
       definition,

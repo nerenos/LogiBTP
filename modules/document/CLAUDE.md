@@ -23,6 +23,7 @@
 - Aucune ligne de prix sans nature ; un ouvrage sans composante devient à la validation un élément de nature Prestation (`PRE`), PV fixe conservé.
 - Colonnes modifiables des lignes teintées, jamais le libellé. Remise : seul `lig_coef_remise` est enregistré (saisie en % convertie).
 - Reste à solder = quantité du parent − transformé (brouillons compris) ; solde par case ou seuil par famille ; tout le reliquat reprend toutes les lignes de prix. Tiers figé à la transformation (`TIERS_FIGE`).
+- Solde à la main (T1223d) : ligne ou pièce entière d'une pièce validée, avec motif, sans nouvel indice (`POST` / `DELETE …/solder`, droit MODIFIER) ; s'annule tant qu'aucune pièce n'a été créée après lui (`SOLDE_SUIVI`). Statut « entamé » d'une facture : factures réelles seulement (`db/1.4`).
 - Quantité de tranche (TITRE hors frais annexes, vide = 1, imbrication cumulée) : montants des lignes de prix multipliés (`qteMontant`), PU de tranche = montant ÷ quantité totale ; refusée en tranche F (`QTE_TRANCHE_FA`) ; jeux `tests/cas/17` à `19`.
 - Composantes dans un BL ou une facture : quantités unitaires × quantité du parent, jamais absolues. Options et variantes : chaque unité retenue ou non (`OPTION_NON_TRAITEE`) ; pour mémoire et tranches F reprises.
 - Achats : avoir seulement pour une erreur de quantité ; ni correction de quantité ni avenant (nouvelles commandes) ; facture fournisseur : prix modifiables avec avertissement et marqueur.

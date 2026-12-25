@@ -56,11 +56,11 @@ export async function confirmer(page: Page, ok = true) {
 }
 
 /** Répond à une saisie du socle (`saisir`) : texte puis OK. */
-export async function saisirDansDialogue(page: Page, valeur: string) {
+export async function saisirDansDialogue(page: Page, valeur: string, bouton = 'OK') {
   const d = dialogue(page);
   await expect(d).toBeVisible();
   await d.getByRole('textbox').fill(valeur);
-  await d.getByRole('button', { name: 'OK', exact: true }).click();
+  await d.getByRole('button', { name: bouton, exact: true }).click();
 }
 
 /**
