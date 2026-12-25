@@ -769,6 +769,7 @@
       "nature": "Nature",
       "pv_fixe": "PV fixe",
       "pv_affiche_fixe": "PV affiché imposé",
+      "pa": "Prix d'achat",
       "creation_metre": "Création du métré",
       "creation_metre_tranche": "Création du métré de la tranche",
       "creation_metre_document": "Création du métré du document",

@@ -465,7 +465,7 @@ export class EditeurDevisBtp extends EditeurDocument {
     // Saisir un PV impose un prix fixe (avant frais annexes et remise) ; vider la cellule le retire.
     modifierColonne(colonnes, 'pv', {
       editable: chiffree,
-      lire: (l) => (l.lig_pv_fixe ? formatLibre(l.lig_pv) : ''),
+      lire: (l) => (this.prixSaisiEnPa() && !l.lig_pv_fixe ? formatLibre(l.lig_pa ?? '') : l.lig_pv_fixe ? formatLibre(l.lig_pv) : ''),
       valeur: (r) => this.baseAffichee(r.calcule) ?? (estChiffree(r.calcule) ? `${r.item.lig_pv_fixe ? `${icone('verrou')} ` : r.calcule.lig_pv_fixe ? `${icone('document_btp_pv_impose')} ` : ''}${formatNombre(r.calcule.lig_pv, r.calcule.lig_precision_pv ?? 2)}` : ''),
       titreCellule: (r) => (!estChiffree(r.calcule) || this.baseAffichee(r.calcule) !== null ? ''
         : r.item.lig_pv_fixe ? texte('document_btp.editeur.pv_fixe', { icone: icone('verrou') })
@@ -887,6 +887,9 @@ export class EditeurDevisBtp extends EditeurDocument {
     }, texte('document_btp.etapes.pv_affiche_fixe'));
   }
 
+  /** Pièce d'achat ou de sous-traitance : le prix saisi dans la colonne PV est le PA (T1225a, N14). */
+  prixSaisiEnPa() { return estFamilleAchat(this.definition.type?.tyd_famille); }
+
   /** PV net saisissable : ligne de prix chiffrée sans remise ni prorata (PV net = PV affiché) (T1225a, N5). */
   pvNetSaisissable(l) {
     return this.saisissable(l) && estChiffree(l) && this.regles.estLigneDePrix(this.saisie.lignes, l)
@@ -915,6 +918,17 @@ export class EditeurDevisBtp extends EditeurDocument {
     if (champ !== 'lig_pv') return super.modifierCellule(id, champ, brut, colonne);
     const valeur = lireNombre(brut);
     if (valeur === undefined) { this.surMessage?.(texte('document_btp.editeur.nombre_invalide')); return false; }
+    // Achat et sous-traitance : le prix saisi est le prix d'achat (PV = PA, sans coefficients, comme une ligne reprise
+    // de la bibliothèque) ; il reste comparable à la bibliothèque (T1225a, N14 : il devenait un PV fixe).
+    const ligne = this.saisie.lignes.find((y) => y.lig_id === id);
+    if (this.prixSaisiEnPa() && ligne && !this.estCompose(ligne)) {
+      this.magasin.modifier((d) => {
+        const x = d.lignes.find((y) => y.lig_id === id);
+        Object.assign(x, { lig_pa: valeur, lig_coef_fg: '1', lig_coef_benef: '1', lig_pv_fixe: false });
+        this.regles.apresModification(d, id, 'lig_pa');
+      }, texte('document_btp.etapes.pa'));
+      return true;
+    }
     this.magasin.modifier((d) => {
       const x = d.lignes.find((y) => y.lig_id === id);
       x.lig_pv = valeur;

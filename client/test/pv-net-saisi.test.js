@@ -48,3 +48,23 @@ describe('PV net saisi (T1225a, N5)', () => {
     expect(ed.pvNetSaisissable({ lig_tyl_id: 3, lig_coef_prorata: '1.02' })).toBe(false);
   });
 });
+
+describe('prix saisi dans une pièce d\'achat (T1225a, N14)', () => {
+  it('colonne PV d\'une commande fournisseur : PA saisi, sans coefficient ni PV fixe', () => {
+    const ligne = { lig_id: 1, lig_tyl_id: 3, lig_pa: '6.42', lig_coef_fg: '1.1', lig_coef_benef: '1.2', lig_pv_fixe: false };
+    const { ed } = editeur(ligne);
+    ed.definition.type = { tyd_famille: 'A' };
+    ed.estCompose = () => false;
+    expect(ed.modifierCellule(1, 'lig_pv', '6,30')).toBe(true);
+    expect(ligne).toMatchObject({ lig_coef_fg: '1', lig_coef_benef: '1', lig_pv_fixe: false });
+    expect(Number(ligne.lig_pa)).toBe(6.3);
+  });
+
+  it('vente : PV fixe comme avant', () => {
+    const ligne = { lig_id: 1, lig_tyl_id: 3, lig_pa: '6.42' };
+    const { ed } = editeur(ligne);
+    ed.estCompose = () => false;
+    expect(ed.modifierCellule(1, 'lig_pv', '7')).toBe(true);
+    expect(ligne).toMatchObject({ lig_pa: '6.42', lig_pv_fixe: true });
+  });
+});
