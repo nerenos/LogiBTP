@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seConnecter, TAG_API } from './outils/connexion';
-import { suffixe, patienterSurLimiteDebit, attendreMessage } from './outils/documents';
+import { suffixe, patienterSurLimiteDebit, attendreMessage, confirmer } from './outils/documents';
 import {
   POINTAGE, jourPasse, lundiDe, creerBorne, poserPin, ouvrirBorne, identifierBorne, allerAuJourBorne, choisirChantierBorne, lignesBorne,
   totalJourBorne, zoneBorne, ouvrirSynthese, ligneSynthese, celluleJourSynthese, devalider, libererJour,
@@ -51,8 +51,8 @@ test.describe.serial('Pointage : borne d’atelier et validation', { tag: TAG_AP
       await borne.locator('.borne-carte').filter({ hasText: `${salarie.prenom} ${salarie.nom}` }).click();
       for (const k of '0000') await borne.locator(`[data-k="${k}"]`).click();
       await borne.locator('[data-k="ok"]').click();
+      await expect(zoneBorne(borne)).toContainText('PIN incorrect');
       await expect(zoneBorne(borne).locator('.borne-entete-saisie')).toHaveCount(0);
-      await expect(zoneBorne(borne)).toContainText(/PIN/);
       if (await borne.locator('[data-annuler]').isVisible()) await borne.locator('[data-annuler]').click();
 
       await identifierBorne(borne, salarie, pin);
@@ -94,6 +94,9 @@ test.describe.serial('Pointage : borne d’atelier et validation', { tag: TAG_AP
     await expect(cellule).toContainText('7:30');
     await ligne.locator('[data-choix]').check();
     await page.locator('[data-valider]').click();
+    // Un seul jour pointé : les autres jours travaillés, vides, sont signalés avant de valider (T1223d, S13-5).
+    await expect(page.locator('dialog[open]')).toContainText('Jours travaillés sans pointage ni absence');
+    await confirmer(page);
     await attendreMessage(page, /1 salarié\(s\) validé\(s\)/);
     await expect(await celluleJourSynthese(page, ligneSynthese(page, salarie), jour)).toHaveClass(/etat-valide/);
   });

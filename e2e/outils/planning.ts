@@ -84,9 +84,14 @@ export async function ouvrirPlanning(page: Page, vue: Vue, du?: string) {
 /** Recherche de la barre (ressource, chantier, service…) : le serveur ne rend que les lignes qui correspondent. */
 export async function rechercher(page: Page, texte: string) {
   const champ = page.locator('[data-recherche]');
+  // Entrée lance un chargement quand le texte change, l'évènement un autre : attendre les deux, sinon la vue se redessine
+  // pendant la suite (lignes renumérotées, sélection perdue). Les alertes sont lues une fois la vue dessinée.
+  let attendus = (await champ.inputValue()) === texte ? 1 : 2;
+  const dessinee = page.waitForResponse((r) => r.url().includes('/api/planning/notifications') && --attendus === 0, { timeout: 15000 });
   await champ.fill(texte);
   await champ.press('Enter');
   await champ.dispatchEvent('change');
+  await dessinee;
   await expect(page.locator('.vp-ligne').first()).toBeVisible();
 }
 
@@ -134,7 +139,7 @@ export type SaisieTache = {
 };
 
 /** Champ de date et heure du panneau, validé par Tab (le panneau peut se redessiner après). */
-async function saisirChamp(champ: Locator, valeur: string) {
+export async function saisirChamp(champ: Locator, valeur: string) {
   await expect(async () => {
     await champ.fill(valeur);
     await champ.press('Tab');
@@ -225,7 +230,7 @@ export async function supprimerSelection(page: Page, barre: Locator, libelle: st
 
 /** Onglet du panneau du planning (par son titre). */
 export async function ongletPanneau(page: Page, nom: 'À planifier' | 'Ressources et équipes' | 'Tâche' | 'Alertes' | 'Jalons' | RegExp) {
-  const b = page.locator('.panneau-planning .entete-panneau').getByRole('button', { name: nom, exact: typeof nom === 'string' ? true : undefined });
+  const b = page.locator('.panneau-planning .entete-panneau').getByRole('tab', { name: nom, exact: typeof nom === 'string' ? true : undefined });
   await b.click();
   await expect(b).toHaveClass(/actif/);
 }

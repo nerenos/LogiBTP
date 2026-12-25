@@ -6,6 +6,8 @@ public sealed record RessourceCharge(string Cle, int? SrvId, IReadOnlyList<(long
 public sealed record AffectationCharge(string Ressource, decimal? Quantite = null);
 public sealed record TacheCharge(string Cle, int? SrvId, long Debut, long Fin, int Heures, IReadOnlyList<AffectationCharge> Affectations,
     IReadOnlyList<(long Debut, long Fin)>? PlagesService = null);
+/// <summary>Tâche affectée à une ressource pendant une de ses absences.</summary>
+public sealed record AffectationAbsente(string Tache, string Ressource, AbsenceCalcul Absence);
 public sealed record ChargeService(int? SrvId, string Date, int Capacite, int Planifie, int Disponible);
 public sealed record Surcharge(string Ressource, string Date, int Capacite, int Planifie, List<string> Taches);
 public sealed record UsageMateriel(string Ressource, string Date, decimal Utilise, decimal? Stock);
@@ -39,6 +41,11 @@ public static class ReglesCharge
     }
 
     private static void Ajouter<T>(Dictionary<string, T> m, string cle, T v) where T : struct, System.Numerics.INumber<T> => m[cle] = m.GetValueOrDefault(cle) + v;
+
+    /// <summary>Affectations dont la tâche croise une absence de la ressource (bornes exclues), une par absence, dans l'ordre des tâches.</summary>
+    public static List<AffectationAbsente> Absentes(IReadOnlyList<TacheCharge> taches, IReadOnlyList<AbsenceCalcul> absences) =>
+        taches.SelectMany(t => t.Affectations.Select(a => a.Ressource).Distinct()
+            .SelectMany(r => absences.Where(x => x.Ressource == r && x.Debut < t.Fin && t.Debut < x.Fin).Select(x => new AffectationAbsente(t.Cle, r, x)))).ToList();
 
     public static Charge Calculer(IReadOnlyCollection<string> jours, IReadOnlyList<RessourceCharge> ressources, IReadOnlyList<AbsenceCalcul> absences, IReadOnlyList<TacheCharge> taches)
     {

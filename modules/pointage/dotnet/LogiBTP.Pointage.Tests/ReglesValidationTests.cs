@@ -27,12 +27,18 @@ public class ReglesValidationTests
                 Textes(c["etats"]), c["motif"]?.GetValue<string>());
             Assert.True(Textes(c["attendu"]).SequenceEqual(obtenu), $"{c["nom"]} : {string.Join(",", obtenu)}");
         }
+        foreach (var c in j["jours_vides"]!.AsArray())
+        {
+            var obtenu = ReglesValidation.JoursVides(Textes(c!["jours_travailles"]),
+                c["pointages"]!.AsArray().Select(p => new PointageSynthese(p!["date"]!.GetValue<string>(), p["minutes"]!.GetValue<int>())).ToList());
+            Assert.True(Textes(c["attendu"]).SequenceEqual(obtenu), $"{c["nom"]} : {string.Join(",", obtenu)}");
+        }
         foreach (var c in j["exceptions"]!.AsArray())
         {
             var obtenu = ReglesValidation.Exceptions(Textes(c!["jours_travailles"]),
                 c["pointages"]!.AsArray().Select(p => new PointageSynthese(p!["date"]!.GetValue<string>(), p["minutes"]!.GetValue<int>(), p["non_conformite"]?.GetValue<bool>() ?? false)).ToList(),
                 c["seuil_semaine"]?.GetValue<int>() ?? 2100, c["avertissements"]?.GetValue<int>() ?? 0, c["corrections"]?.GetValue<int>() ?? 0, c["modifie"]?.GetValue<bool>() ?? false,
-                c["zones_manquantes"]?.GetValue<int>() ?? 0);
+                c["zones_manquantes"]?.GetValue<int>() ?? 0, Textes(c["jours_conge"]));
             Assert.True(Textes(c["attendu"]).SequenceEqual(obtenu), $"{c["nom"]} : {string.Join(",", obtenu)}");
         }
     }

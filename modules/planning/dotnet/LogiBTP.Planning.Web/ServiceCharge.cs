@@ -42,7 +42,8 @@ public sealed record NotificationPlanning(string Cle, string Type, string Niveau
 /// </summary>
 public sealed class ServiceCharge(PlanningDbContext db, SpecialisationPlanning specialisation, ServicePlanning planning, ServiceLiens liens)
 {
-    private sealed record Donnees(List<RessourcePlanning> Ressources, List<TacheEntite> Taches, List<AffectationEntite> Affectations, Charge Charge, List<string> Jours);
+    private sealed record Donnees(List<RessourcePlanning> Ressources, List<TacheEntite> Taches, List<AffectationEntite> Affectations, Charge Charge, List<string> Jours,
+        List<AffectationAbsente> Absentes);
 
     private static DateTime Lire(string s) => Temps.DateHeureDe(Temps.VersMinutes(s));
 
@@ -67,12 +68,12 @@ public sealed class ServiceCharge(PlanningDbContext db, SpecialisationPlanning s
         var absences = taches.Where(t => t.TacTypeElement == "absence").SelectMany(t => affectations.Where(a => a.AffTacId == t.TacId)
             .Select(a => new AbsenceCalcul($"{a.AffResType}:{a.AffResId}", Temps.VersMinutes(t.TacDebut), Temps.VersMinutes(t.TacFin)))).ToList();
         var jours = Enumerable.Range(0, au0.DayNumber - du0.DayNumber + 1).Select(i => du0.AddDays(i).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ToList();
+        var travaux = taches.Where(t => t.TacTypeElement != "absence").Select(t => new TacheCharge(t.TacId.ToString(CultureInfo.InvariantCulture), t.TacSrvId, Temps.VersMinutes(t.TacDebut),
+            Temps.VersMinutes(t.TacFin), t.TacHeures, affectations.Where(a => a.AffTacId == t.TacId).Select(a => new AffectationCharge($"{a.AffResType}:{a.AffResId}", a.AffQuantite)).ToList(),
+            plagesServices.GetValueOrDefault(t.TacSrvId ?? 0))).ToList();
         var charge = ReglesCharge.Calculer(jours,
-            ressources.Select(r => new RessourceCharge(r.Cle, r.SrvId, plages.GetValueOrDefault(r.Cle) ?? [], r.Capacite, r.Quantite)).ToList(), absences,
-            taches.Where(t => t.TacTypeElement != "absence").Select(t => new TacheCharge(t.TacId.ToString(CultureInfo.InvariantCulture), t.TacSrvId, Temps.VersMinutes(t.TacDebut),
-                Temps.VersMinutes(t.TacFin), t.TacHeures, affectations.Where(a => a.AffTacId == t.TacId).Select(a => new AffectationCharge($"{a.AffResType}:{a.AffResId}", a.AffQuantite)).ToList(),
-                plagesServices.GetValueOrDefault(t.TacSrvId ?? 0))).ToList());
-        return new Donnees(ressources, taches, affectations, charge, jours);
+            ressources.Select(r => new RessourceCharge(r.Cle, r.SrvId, plages.GetValueOrDefault(r.Cle) ?? [], r.Capacite, r.Quantite)).ToList(), absences, travaux);
+        return new Donnees(ressources, taches, affectations, charge, jours, ReglesCharge.Absentes(travaux, absences));
     }
 
     /// <summary>Capacité, planifié et disponible par service et par jour, unités des matériels.</summary>
@@ -94,6 +95,17 @@ public sealed class ServiceCharge(PlanningDbContext db, SpecialisationPlanning s
         var libTache = d.Taches.ToDictionary(t => t.TacId, t => t.TacLibelle);
         var services = (await specialisation.ServicesAsync(db, ct)).ToDictionary(s => s.Id, s => s.Libelle);
         var r = new List<NotificationPlanning>();
+        // Ressource affectée pendant un congé demandé (absence en option) ou accepté (T1223d, S13-4) ; la clé suit les dates du
+        // congé et de la tâche : un déplacement refait l'alerte.
+        foreach (var a in d.Absentes)
+        {
+            var t = d.Taches.First(x => x.TacId.ToString(CultureInfo.InvariantCulture) == a.Tache);
+            var conge = d.Taches.First(x => x.TacTypeElement == "absence" && Temps.VersMinutes(x.TacDebut) == a.Absence.Debut && Temps.VersMinutes(x.TacFin) == a.Absence.Fin
+                && d.Affectations.Any(y => y.AffTacId == x.TacId && $"{y.AffResType}:{y.AffResId}" == a.Ressource));
+            r.Add(new($"ABSENCE:{a.Tache}:{a.Ressource}:{conge.TacId}:{a.Absence.Debut}:{Temps.VersMinutes(t.TacDebut)}", "ABSENCE", NiveauNotification.Urgent,
+                $"{lib.GetValueOrDefault(a.Ressource) ?? a.Ressource} est en congé {(conge.TacEtat == "OPTION" ? "demandé" : "accepté")} du {conge.TacDebut:dd/MM} au {conge.TacFin.AddMinutes(-1):dd/MM} : « {t.TacLibelle} »",
+                t.TacId, a.Ressource, DateOnly.FromDateTime(t.TacDebut > conge.TacDebut ? t.TacDebut : conge.TacDebut).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+        }
         foreach (var s in d.Charge.Surcharges)
         {
             r.Add(new($"SUROCCUPATION:{s.Ressource}:{s.Date}", "SUROCCUPATION", NiveauNotification.Urgent,

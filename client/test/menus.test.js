@@ -158,6 +158,10 @@ describe('menu = titre de la page', () => {
     });
     expect(ecarts).toEqual([]);
   });
+  it('une adresse présente dans deux menus porte le même libellé', () => {
+    const libelles = Map.groupBy([...MENUS_METIER.flatMap((m) => m.elements ?? []), ...parametres].filter((e) => e.url && e.url !== '/parametres#apropos'), (e) => e.url);
+    expect([...libelles].map(([url, l]) => [url, new Set(l.map((e) => net(e.libelle)))]).filter(([, l]) => l.size > 1).map(([url, l]) => `${url} : ${[...l].join(' / ')}`)).toEqual([]);
+  });
   it('vues à requête : titre pris du menu, quel que soit l\'ordre des paramètres', () => {
     expect(titreMenu('/planning?vue=ATELIER_JOUR')).toBe('Atelier par jour');
     expect(titreMenu('/crm?vue=a_prendre')).toBe('À prendre dans mes services');

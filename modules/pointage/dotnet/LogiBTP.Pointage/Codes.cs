@@ -18,4 +18,5 @@ public static class ErreursPointage
     public const string BorneJeton = "BORNE_JETON";
     public const string RepasDeja = "REPAS_DEJA";
     public const string RepasHorsEquipe = "REPAS_HORS_EQUIPE";
+    public const string CngJourPointe = "CNG_JOUR_POINTE";
 }

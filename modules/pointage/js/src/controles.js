@@ -65,6 +65,21 @@ export function lundiDe(date) {
   return d.toISOString().slice(0, 10);
 }
 
+/**
+ * Période d'export proposée : les semaines entières du mois en cours de paie. Une semaine appartient au mois de son jeudi
+ * (deux mois ne partagent aucune semaine) ; le mois est celui de la dernière semaine terminée avant `aujourdhui`.
+ */
+export function semainesDuMois(aujourdhui) {
+  const jour = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+  const jeudi = (lundi) => jour(lundi, 3);
+  let du = jour(lundiDe(aujourdhui), -7);
+  let au = du;
+  const mois = jeudi(du).slice(0, 7);
+  while (jeudi(jour(du, -7)).startsWith(mois)) du = jour(du, -7);
+  while (jeudi(jour(au, 7)).startsWith(mois)) au = jour(au, 7);
+  return { du, au: jour(au, 6) };
+}
+
 /** Les sept dates de la semaine commençant le lundi donné. */
 export function joursSemaine(lundi) {
   const d = new Date(`${lundi}T00:00:00Z`);

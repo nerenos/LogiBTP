@@ -308,6 +308,10 @@ public sealed class ServicePaie(PointageDbContext db, SpecialisationPointage spe
         var natures = (await conges.NaturesAsync(ct)).ToDictionary(n => n.Code);
         var lignes = new List<(SalariePointage S, string Rubrique, string? CodePaie, string Libelle, decimal Quantite)>();
         var nonValides = new List<object>();
+        // Jours travaillés échus sans pointage ni absence validée d'un salarié exporté (T1223d, S13-5) : signalés.
+        var joursVides = new List<object>();
+        var travailles = await conges.JoursTravaillesAsync(salaries.Select(s => s.Id).ToList(), du, au, ct);
+        var aujourdhui = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
         var exportes = new List<int>();
         foreach (var s in salaries)
         {
@@ -321,6 +325,11 @@ public sealed class ServicePaie(PointageDbContext db, SpecialisationPointage spe
                 nonValides.Add(new { salarie = s, jours = manquants });
                 continue;
             }
+            var absents = absences.Where(a => a.Salarie == s.Id && a.Etat == EtatConge.Valide).GroupBy(a => a.Date).Where(g => g.Sum(a => a.Part) >= 1)
+                .Select(g => g.Key.ToString("yyyy-MM-dd")).ToHashSet();
+            var vides = ReglesValidation.JoursVides(travailles[s.Id].Where(j => !absents.Contains(j) && string.CompareOrdinal(j, aujourdhui) <= 0),
+                c.Retenus.Where(x => x.PoiSalId == s.Id).Select(x => new PointageSynthese(x.PoiDate.ToString("yyyy-MM-dd"), x.PoiMinutes)).ToList());
+            if (vides.Count > 0) joursVides.Add(new { salarie = s, jours = vides });
             var totaux = new Dictionary<string, int>();
             for (var lundi = du; lundi <= au; lundi = lundi.AddDays(7))
             {
@@ -363,7 +372,7 @@ public sealed class ServicePaie(PointageDbContext db, SpecialisationPointage spe
         }
         return new
         {
-            id, du, au, csv = csv.ToString(), non_valides = nonValides, salaries = exportes.Count,
+            id, du, au, csv = csv.ToString(), non_valides = nonValides, jours_vides = joursVides, salaries = exportes.Count,
             conges_en_attente = absences.Where(a => a.Etat == "DEMANDE").GroupBy(a => a.Conge).Select(g => new
             {
                 conge = g.Key, salarie = salaries.First(s => s.Id == g.First().Salarie), du = g.Min(a => a.Date), au = g.Max(a => a.Date), jours = g.Sum(a => a.Part),

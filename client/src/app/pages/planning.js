@@ -1002,6 +1002,19 @@ ${texte('planning_btp.aplanifier.budget', { budget: ecrireDuree(x.budget) || '0:
     });
   }
 
+  /**
+   * Affectation pendant un congé demandé ou accepté (T1223d, S13-4) : message dès que l'alerte apparaît, quel que soit le
+   * geste (création, glisser, copie). Les alertes déjà là à l'ouverture d'une vue ou d'une période restent au panneau.
+   */
+  #signalerAbsences(l) {
+    const contexte = `${this.vue}|${this.periode.debut}|${this.periode.fin}|${this.filtreServices ?? ''}`;
+    const absences = l.filter((n) => n.type === 'ABSENCE');
+    if (this.absencesVues?.contexte === contexte) {
+      for (const n of absences.filter((x) => !this.absencesVues.cles.has(x.cle))) this.app.message(texte('planning_btp.alertes.nouvelle_absence', { message: n.message }), 'avertissement');
+    }
+    this.absencesVues = { contexte, cles: new Set(absences.map((n) => n.cle)) };
+  }
+
   /** Alertes calculées (lot 4) regroupées par type, avec actions : aller à la tâche, appliquer l'équipe, vue, traitée. */
   async #alertes() {
     const zone = this.conteneur.querySelector('[data-panneau="alertes"]');
@@ -1009,8 +1022,9 @@ ${texte('planning_btp.aplanifier.budget', { budget: ecrireDuree(x.budget) || '0:
     let l;
     try { l = await api.planning.notifications({ vue: this.vue, du: depuisMinutes(p.debut), au: depuisMinutes(p.fin), services: this.filtreServices?.join(',') }); } catch (e) { zone.innerHTML = `<p class="erreur">${echapper(e.message)}</p>`; return; }
     const importantes = l.filter((n) => n.niveau !== NIVEAU_NOTIFICATION.INFO && n.etat !== 'VUE').length;
+    this.#signalerAbsences(l);
     this.#badge('alertes', importantes, pluriel('planning_btp.alertes.badge', importantes));
-    const TYPES = ['DEPENDANCE', 'LIEE', 'SUROCCUPATION', 'HABILITATION', 'MATERIEL', 'EQUIPE', 'SOUSOCCUPATION'];
+    const TYPES = ['ABSENCE', 'DEPENDANCE', 'LIEE', 'SUROCCUPATION', 'HABILITATION', 'MATERIEL', 'EQUIPE', 'SOUSOCCUPATION'];
     zone.innerHTML = l.length ? TYPES.filter((t) => l.some((n) => n.type === t)).map((t) => {
       const titre = `${iconeHtml(`planning_btp_alerte_${t.toLowerCase()}`)} ${texteHtml(`planning_btp.alertes.types.${t}`)}`;
       const n = l.filter((x) => x.type === t);

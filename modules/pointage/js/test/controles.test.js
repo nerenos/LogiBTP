@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { controlerSemaine, MESSAGES_POINTAGE, lireDuree, ecrireDuree, lundiDe, joursSemaine } from '../src/index.js';
+import { semainesDuMois, controlerSemaine, MESSAGES_POINTAGE, lireDuree, ecrireDuree, lundiDe, joursSemaine } from '../src/index.js';
 
 // Jeu partagé avec ReglesPointage.cs (LogiBTP.Pointage.Tests).
 const jeu = JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tests/cas/01_controles.json'), 'utf8'));
@@ -22,4 +22,13 @@ describe('durées et semaines', () => {
     expect(lundiDe('2026-10-19')).toBe('2026-10-19');
     expect(joursSemaine('2026-10-26')).toEqual(['2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30', '2026-10-31', '2026-11-01']);
   });
+});
+
+describe('période d\'export proposée : le mois en semaines entières', () => {
+  it.each([
+    ['2026-12-25', '2026-11-30', '2027-01-03'],
+    ['2027-01-05', '2026-11-30', '2027-01-03'],
+    ['2027-01-12', '2027-01-04', '2027-01-31'],
+    ['2026-03-31', '2026-03-02', '2026-03-29'],
+  ])('%s : du %s au %s', (jour, du, au) => expect(semainesDuMois(jour)).toEqual({ du, au }));
 });

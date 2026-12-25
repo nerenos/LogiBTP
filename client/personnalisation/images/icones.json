@@ -145,6 +145,7 @@
   "planning_btp_terrain": "🛠",
   "planning_btp_alerte_dependance": "🔗",
   "planning_btp_alerte_liee": "📎",
+  "planning_btp_alerte_absence": "🏖",
   "planning_btp_alerte_suroccupation": "⛔",
   "planning_btp_alerte_habilitation": "🎓",
   "planning_btp_alerte_materiel": "icones/materiels.svg",

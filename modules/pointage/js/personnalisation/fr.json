@@ -21,6 +21,7 @@
       "DEV_RH_FAIT": "Validé par le service RH : seul le RH peut dévalider",
       "EXC_CORRECTION": "Demande de correction en attente",
       "EXC_SANS_POINTAGE": "Jour travaillé sans pointage",
+      "EXC_CONGE_POINTE": "Congé demandé ou validé sur un jour pointé",
       "EXC_NON_CONFORMITE": "Non-conformité signalée",
       "EXC_HEURES_SUP": "Heures supplémentaires",
       "EXC_CONTROLE": "Contrôle à vérifier (amplitude, chantier clos…)",
@@ -36,6 +37,7 @@
       "CNG_DATES": "Dates du congé : début et fin obligatoires, la fin après le début",
       "CNG_DEMI": "Un congé d'une seule journée ne peut pas commencer l'après-midi et finir à midi",
       "CNG_CHEVAUCHEMENT": "Le salarié a déjà un congé demandé ou validé sur cette période",
+      "CNG_JOUR_POINTE": "Des jours de ce congé sont déjà pointés",
       "CNG_ETAT": "Ce congé n'est plus à traiter",
       "CNG_NATURE": "La nature de l'absence est obligatoire pour valider"
     },

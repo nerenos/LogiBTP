@@ -30,6 +30,11 @@ public class ReglesCongesTests
             Assert.True(attendu.SequenceEqual(obtenu), c["nom"]!.GetValue<string>());
             Assert.Equal(c["total"]!.GetValue<decimal>(), ReglesConges.Total(obtenu));
         }
+        foreach (var c in j["jours_pointes"]!.AsArray())
+        {
+            var obtenu = ReglesConges.JoursPointes(Conge(c!["conge"]!), Textes(c["dates"]));
+            Assert.True(Textes(c["attendu"]).SequenceEqual(obtenu), $"{c["nom"]} : {string.Join(",", obtenu)}");
+        }
         foreach (var c in j["traitements"]!.AsArray())
         {
             var obtenu = ReglesConges.ControlerTraitement(c!["action"]!.GetValue<string>(), Conge(c["conge"]!), c["nature"]?.GetValue<string>());

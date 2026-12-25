@@ -112,9 +112,9 @@ export async function identifierBorne(borne: Page, salarie: { nom: string; preno
 /** Journée de la borne ramenée à une date passée (◀ jour précédent, sept jours au plus). */
 export async function allerAuJourBorne(borne: Page, date: string) {
   for (let i = joursDepuis(date); i > 0; i--) {
-    const avant = await borne.locator('.borne-date span').first().innerText();
+    const avant = await borne.locator('.borne-date > span').first().innerText();
     await borne.locator('[data-jour="-1"]').click();
-    await expect(borne.locator('.borne-date span').first()).not.toHaveText(avant);
+    await expect(borne.locator('.borne-date > span').first()).not.toHaveText(avant);
   }
 }
 

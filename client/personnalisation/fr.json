@@ -132,7 +132,8 @@
       "niveau_rh": "vous validez au niveau RH",
       "niveau_chef": "vous validez au niveau chef de service",
       "legende_conge": "congé : pastille de la nature, en pointillés tant qu'il est demandé",
-      "lien_conges": "congés"
+      "lien_conges": "congés",
+      "confirmer_jours_vides": "Jours travaillés sans pointage ni absence : {{liste}}. Valider quand même ?"
     },
     "detail": {
       "demande_html": "<b>Demande de correction</b> de {{par}} le {{le}}",
@@ -189,7 +190,7 @@
       "apercu_aide": "Aperçu de l'export (rien n'est enregistré)",
       "exporter": "Exporter (CSV)",
       "exporter_aide": "Exporter : enregistrer l'export et télécharger le fichier CSV",
-      "aide": "Semaines entières (du lundi au dimanche). Seuls les salariés dont tous les jours sont validés par le service RH sont exportés ; un salarié dévalidé après un export est signalé. Congés validés : une ligne par nature d'absence (rubrique ABS_<code>, code de paie de la nature, quantité en jours travaillés décomptés).",
+      "aide": "Semaines entières (du lundi au dimanche) : celles du mois sont proposées, une semaine à cheval compte dans le mois de son jeudi. Seuls les salariés dont tous les jours sont validés par le service RH sont exportés ; un salarié dévalidé après un export est signalé. Congés validés : une ligne par nature d'absence (rubrique ABS_<code>, code de paie de la nature, quantité en jours travaillés décomptés).",
       "valorisation": "Valorisation des heures",
       "valoriser": "Valoriser",
       "valoriser_aide": "Valoriser les pointages de la période choisie en haut",
@@ -218,7 +219,11 @@
       "confirmer": "Enregistrer l'export et télécharger le fichier ?",
       "fichier": "variables-paie-{{du}}-{{au}}.csv",
       "taux_illisible": "Taux illisible dans l'import",
-      "valorise": "{{pointages}} pointage(s) valorisé(s) pour {{salaries}} salarié(s) · {{sans_taux}} sans taux · coût {{cout}}"
+      "valorise": "{{pointages}} pointage(s) valorisé(s) pour {{salaries}} salarié(s) · {{sans_taux}} sans taux · coût {{cout}}",
+      "confirmer_jours_vides": "Jours travaillés sans pointage ni absence : {{liste}}. Enregistrer quand même l'export et télécharger le fichier ?",
+      "jours_vides_un": "{{nombre}} salarié exporté avec un jour travaillé sans pointage ni absence",
+      "jours_vides_autre": "{{nombre}} salariés exportés avec un jour travaillé sans pointage ni absence",
+      "jours_sans_pointage": "Jours sans pointage ni absence"
     },
     "parametres": {
       "titre": "Paramètres du pointage",
@@ -590,7 +595,8 @@
       "annuler_aide": "Annuler ce congé",
       "annuler": "Annuler le congé",
       "choisir_salarie": "Choisissez le salarié",
-      "annuler_confirmer": "Annuler ce congé ?"
+      "annuler_confirmer": "Annuler ce congé ?",
+      "jours_pointes": "Des jours de ce congé sont déjà pointés : {{jours}}. Demander quand même le congé ? Les pointages restent en place, le service RH verra le conflit."
     },
     "restaurants_page": {
       "titre": "Restaurants",
@@ -2520,6 +2526,7 @@
       "marquer_traitee": "Marquer traitée",
       "aucune": "Aucune alerte sur la période.",
       "types": {
+        "ABSENCE": "Salarié en congé",
         "DEPENDANCE": "Dépendances",
         "LIEE": "Tâches liées",
         "SUROCCUPATION": "Sur-occupation",
@@ -2527,7 +2534,8 @@
         "MATERIEL": "Matériel",
         "EQUIPE": "Équipes",
         "SOUSOCCUPATION": "Sous-occupation"
-      }
+      },
+      "nouvelle_absence": "Affectation pendant un congé : {{message}}"
     },
     "jalons": {
       "badge_un": "{{nombre}} jalon sur la période",
@@ -5076,7 +5084,7 @@
           "libelle": "Ordres (Exécution)"
         },
         "st_ordres": {
-          "libelle": "Ordres de sous-traitance (Exécution)",
+          "libelle": "Ordres de sous-traitance",
           "creation": "Nouvel ordre : ordre de sous-traitance"
         },
         "st_pieces": {
@@ -9376,6 +9384,11 @@
         "retirer": "Retirer le filtre sur la ressource",
         "effacer": "Effacer"
       },
+      "valeurs": {
+        "couche": {
+          "SAISIE": "Saisie"
+        }
+      },
       "creer": {
         "projet": "Projet",
         "affaire": "Affaire",
@@ -9384,11 +9397,6 @@
         "OUVRAGE": "Ouvrage",
         "ENSEMBLE": "Ensemble",
         "ARTICLE": "Article",
-      "valeurs": {
-        "couche": {
-          "SAISIE": "Saisie"
-        }
-      },
         "personne": "Personne",
         "individu": "Individu",
         "salarie": "Salarié",
