@@ -36,7 +36,7 @@ export type Vente = { chantier: { id: number; code: string }; marche: { id: numb
  */
 export async function vendre(page: Page, { objet, chantier, lignes, articles = [] }: { objet: string; chantier: string; lignes: LignePrix[]; articles?: LigneArticle[] }): Promise<Vente> {
   await page.goto('/liste/devis');
-  await page.getByRole('button', { name: 'Devis client', exact: true }).click();
+  await page.getByRole('button', { name: 'Nouveau devis client', exact: true }).click();
   await attendreDocument(page);
   await attendreStatut(page, 'Brouillon');
   await saisirObjet(page, objet);

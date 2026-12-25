@@ -140,4 +140,4 @@ Référence lue à la demande (hors contexte par défaut). Les règles que le co
 - Derniers pointages : `FicheBase.actionDerniersPointages` (`fiches/fiches.js`) ouvre `/liste/pointages` (salarié, intérimaire) ou `/liste/pointages_materiel` filtrée sur `salarie_id` / `materiel_id`, 30 derniers jours, filtre « Ressource » retirable ; compteur par `SynthesesFiches` (`INDICATEUR_FICHE.POINTAGES_30J`).
 - Écart de PA : `bibliotheque/ecart-pa.js` + `EditeurDevisBtp` (icône `button.ecart-pa` de la cellule PA, signe `ecart-pa-ouvrage` d'un ouvrage, action « Mettre à jour la bibliothèque » de la sélection) ; la mise à jour passe par le plan de `PaReference` du module Bibliothèque.
 - Zones d'entête : paramétrage dans `/parametres/documents` (`pages/parametres-documents.js`) ; colonnes `x_` de la liste des documents (source `documents`, vue `v_liste_documents_zones`).
-- Test e2e : `e2e/fiches-lignes-documents.spec.ts` (écrit, non exécuté faute de compte sur la base de développement).
+- Test e2e : `e2e/fiches-lignes-documents.spec.ts` (joué le 25/12/2026 : échec à la création du titre dans la grille, « Styles des lignes », à reprendre).

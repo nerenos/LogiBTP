@@ -55,7 +55,7 @@ test.describe.serial('Fiches et lignes de documents', { tag: TAG_API }, () => {
     await expect(lien).toBeVisible({ timeout: 15000 });
     await lien.click();
     await expect(page).toHaveURL(/\/liste\/pointages\?.*salarie_id=\d+/);
-    await expect(page.getByText(/Blanc/).first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(/Blanc/).filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
     // Le filtre sur la ressource est affiché et peut être retiré.
     await expect(page.getByRole('button', { name: /Retirer le filtre sur la ressource|Effacer/ }).first()).toBeVisible();
   });

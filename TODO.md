@@ -400,6 +400,8 @@ Gênes des scénarios, par zone (relevées par l'audit du 24/12, à revérifier 
   habilitations absentes de l'accueil et de la cloche (données à vérifier).
 - [ ] Rentabilité : « Réalisé » différent entre la liste et le détail (CH-2026-111) ; pas de colonne de marge dans la liste ;
   rattachement d'une facture payée modifiable, « Aucun » sur le chantier qui garde le projet et l'affaire.
+- [ ] e2e `fiches-lignes-documents` : jamais vert ; s'arrête à « Styles des lignes » (passer une ligne en Titre par la colonne Type), les 6 cas suivants
+  ne sont donc pas joués.
 - [ ] Non vérifié à l'écran : question sur les composantes au même niveau que l'ouvrage (règle testée seule).
 
 ## Interface

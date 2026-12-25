@@ -76,6 +76,8 @@ export async function choisirDansCombo(page: Page, combo: Locator, option: strin
 /** Ouvre le planning sur une vue fournie : barre d'outils et lignes affichées. */
 export async function ouvrirPlanning(page: Page, vue: Vue, du?: string) {
   await page.goto(`/planning?vue=${vue.code}${du ? `&du=${du}` : ''}`);
+  // Au rechargement, un aperçu inerte de la page précédente reste affiché jusqu'à l'ouverture de la nouvelle.
+  await expect(page.locator('.page-apercu')).toHaveCount(0, { timeout: 15000 });
   await expect(page.locator('.barre-planning')).toBeVisible({ timeout: 15000 });
   await expect(page.locator('[data-vue]').getByRole('combobox')).toHaveValue(vue.libelle);
   await expect(page.locator('[data-etat]')).toContainText(/ligne/, { timeout: 15000 });

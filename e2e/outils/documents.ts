@@ -310,12 +310,12 @@ export async function saisirCelluleVerifiee(page: Page, ligne: Locator, colonne:
 export type Devis = { id: number; numero: string; objet: string };
 
 /**
- * Nouveau devis (bouton « Devis client » de la liste des devis, filtrée sur un projet s'il est donné) : objet,
+ * Nouveau devis (bouton « Nouveau devis client » de la liste des devis, filtrée sur un projet s'il est donné) : objet,
  * rattachement au projet, client, une ligne de prix ; enregistré.
  */
 export async function creerDevis(page: Page, { objet, projet, ligne }: { objet: string; projet?: string; ligne: LignePrix }): Promise<Devis> {
   await page.goto(projet ? `/liste/devis?projet=${projet}` : '/liste/devis');
-  await page.getByRole('button', { name: 'Devis client', exact: true }).click();
+  await page.getByRole('button', { name: 'Nouveau devis client', exact: true }).click();
   await attendreDocument(page);
   await attendreStatut(page, 'Brouillon');
   await saisirObjet(page, objet);
