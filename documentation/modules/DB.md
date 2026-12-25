@@ -133,3 +133,10 @@ Référence lue à la demande (hors contexte par défaut). Les règles sont dans
 - `1.16_sav_temps_pieces.sql` (requiert sav 1.1) : `intervention_sav.isv_heures`, tables `intervention_sav_piece` (pièces du bon et leur ligne de sortie de stock) et `ordre_sav_equipement` (équipement d'une demande) ; `274_sav_liste.sql` (LEFT JOIN de l'article) et `191_editions_modeles.sql` (temps passé au bon) sont à rejouer après lui (campagne T1223d, plan 4, lot 7).
 - `1.13_mode_calcul_ouvrage_ligne.sql` : `document_ligne.lig_mode_calcul_ouvrage` (D, V ; NULL : mode du document), mode de calcul propre à un ouvrage, repris de la bibliothèque à l'insertion ; aucune ligne existante modifiée (campagne T1223d, plan 2, lot 5).
 - `1.12_profils_metier.sql` : profils COMPTABLE, RH et CONDUCTEUR (copie des droits et limites de SAISIE plus ceux du métier), modifiables et supprimables ; un profil existant du même code n'est jamais touché ; idempotent (campagne T1223d, plan 1, lot 1).
+
+## Démonstration : scripts hors manifeste (`scripts/demo/`)
+Aux bases de démonstration seulement, tous rejouables, à appliquer à la main :
+- `completer-donnees-demo.sql` : articles EPI et outillage, « Main-d'œuvre SAV », condition 50/50, responsables des services, verrou abandonné (T1223d, Q21) ; puis `node scripts/demo/completer-demo.mjs [adresse]` (API et client démarrés) : stock de départ des EPI et comptes d'envoi factices, chiffrés par l'API.
+- `nettoyer-pieces-e2e.sql` : retire du chantier CH-2026-002 les pièces des scénarios e2e, avec leurs marchés et règlements (suppression définitive).
+- `bibliotheque-demo-complements.sql` (généré), `reduire-listes-demo.sql`.
+- `db/121` et `db/131` sont générés avec le dictionnaire (`npm run generer-vues-liste --workspace client`) ; une clé brute fait échouer la génération.

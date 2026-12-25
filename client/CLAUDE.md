@@ -48,3 +48,5 @@
 - `npm run exporter-resultats` puis `dotnet test LogiBTP.slnx` : parité complète des moteurs.
 - Démo : API `dotnet run --no-build --project src\LogiBTP.Api --launch-profile http` (5080), base PostgreSQL sur 5433 ; société « demo » par http://demo.localhost:5173.
 - Documents de démonstration (devis, commandes, situations, livraisons, factures, achats, avoirs, avec transformations) : `node client/scripts/generer-documents-demo.mjs <host> <id d'un devis de la base>` par l'API (localhost 2, demo.localhost 1) ; puis modules Exécution, Planning, Pointage, CRM et notifications : `node client/scripts/generer-modules-demo.mjs [host] [--force]` (défaut demo.localhost ; dates relatives à aujourd'hui ; une seule fois sauf `--force`). Transformation : les sous-totaux de pied (racine) et les bases des lignes de pied sont conservés.
+- Titre d'une page ouverte par le menu : `titreMenu(url)` (`navigation/menus.js`), pas un second libellé.
+- Page à plusieurs sections enregistrées séparément : `SuiviModifications` (`pages/suivi-modifications.js`) et `get modifiee()`, pour la question avant de quitter ; un choix d'affichage porte `data-hors-saisie`.
