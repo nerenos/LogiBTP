@@ -371,6 +371,12 @@ Restes du plan 6 (lots 1 à 13 faits le 25/12/2026) :
 - [ ] Pièces du poste non rejouées : TS2026-00060 à 0, CF2026-00105 (M6, N5), DV2026-00198.
 - [ ] `modules/document/CLAUDE.md` dit encore « Verrou sans expiration » : un verrou se libère après 12 h (Q14).
 
+Retest T1225a ([audit](documentation/audits/usage-2026-12-25-T1225a.md), [corrections et restes](documentation/conception/plans/usage-t1225a.md)) :
+B1, B2, B4 (avertissement, total), N1, N11 et N13 corrigés le 25/12/2026 ; B3 déjà corrigé par le plan 6.
+- [ ] Questions Q1 à Q4 (validation d'avancement dans l'ordre, avoir sans origine, congé sur semaine validée, règlement négatif).
+- [ ] N2 à N10, N12, N14 à N18 : causes et recommandations dans le plan ; N16 (encaissé par taux) à rejouer avant tout envoi.
+- [ ] Rejouer les constats NON REJOUABLE et NON CONCLUANT, le gérant, le métreur, le chef d'équipe et le touche-à-tout.
+
 Unité de l'interface (relevé § « Écarts par critère » de l'audit) : gabarit commun des pages « maison », chantier à analyser à part.
 - [ ] R3 Boutons : création nommée d'après la pièce (« Document ▾ », « Ordre ▾ », « + » sans texte) ; un seul « Enregistrer » en haut
   à droite des pages de paramétrage (9 formes aujourd'hui).
