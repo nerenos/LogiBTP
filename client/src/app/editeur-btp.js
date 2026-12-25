@@ -471,7 +471,11 @@ export class EditeurDevisBtp extends EditeurDocument {
         : r.item.lig_pv_fixe ? texte('document_btp.editeur.pv_fixe', { icone: icone('verrou') })
           : r.calcule.lig_pv_fixe ? texte('document_btp.editeur.pv_impose', { icone: icone('document_btp_pv_impose') }) : ''),
     });
+    // PV net saisi sur une ligne sans remise : PV affiché imposé (T1225a, N5) ; avant, la cellule ignorait la frappe.
     modifierColonne(colonnes, 'pvnet', {
+      editeur: 'nombre', champ: () => 'lig_pv_affiche',
+      editable: (l) => this.pvNetSaisissable(l),
+      lire: (l) => (l.lig_pv_affiche_fixe ? formatLibre(l.lig_pv_affiche) : ''),
       valeur: (r) => (estChiffree(r.calcule) ? `${r.item.lig_pv_affiche_fixe ? `${icone('verrou')} ` : ''}${formatNombre(r.calcule.lig_pv_remise, r.calcule.lig_precision_pv ?? 2)}` : ''),
       titreCellule: (r) => (estChiffree(r.calcule) && r.item.lig_pv_affiche_fixe ? texte('document_btp.editeur.pv_affiche_fixe', { icone: icone('verrou') }) : ''),
     });
@@ -864,7 +868,29 @@ export class EditeurDevisBtp extends EditeurDocument {
       if (this.changerUnite(id, unite)) return;
       valeur = unite;
     }
+    if (champ === 'lig_pv_affiche') { this.imposerPvAffiche(id, valeur); return; }
     super.modifierLigne(id, champ, champ === 'lig_cpt_code' ? String(valeur ?? '').trim().slice(0, 20) || null : valeur);
+  }
+
+  /**
+   * PV affiché saisi (panneau de détail ou colonne PV net d'une ligne sans remise) : il est imposé, sans cocher à part
+   * « PV affiché fixe » ; le PV fixe, exclusif, est retiré ; vide : blocage retiré (T1225a, N5).
+   */
+  imposerPvAffiche(id, valeur) {
+    const v = valeur === '' || valeur === undefined ? null : valeur;
+    this.magasin.modifier((d) => {
+      const x = d.lignes.find((y) => y.lig_id === id);
+      x.lig_pv_affiche = v;
+      x.lig_pv_affiche_fixe = v !== null;
+      if (v !== null) x.lig_pv_fixe = false;
+      this.regles.apresModification(d, id, 'lig_pv_affiche_fixe');
+    }, texte('document_btp.etapes.pv_affiche_fixe'));
+  }
+
+  /** PV net saisissable : ligne de prix chiffrée sans remise ni prorata (PV net = PV affiché) (T1225a, N5). */
+  pvNetSaisissable(l) {
+    return this.saisissable(l) && estChiffree(l) && this.regles.estLigneDePrix(this.saisie.lignes, l)
+      && Number(l.lig_coef_remise ?? 1) === 1 && Number(l.lig_coef_prorata ?? 1) === 1;
   }
 
   modifierCellule(id, champ, brut, colonne) {
@@ -878,6 +904,12 @@ export class EditeurDevisBtp extends EditeurDocument {
     }
     if (champ === 'lig_cha_id') {
       this.magasin.modifier((d) => { d.lignes.find((y) => y.lig_id === id).lig_cha_id = brut === '' || brut === null ? null : Number(brut); }, texte('document_btp.etapes.chantier_ligne'));
+      return true;
+    }
+    if (champ === 'lig_pv_affiche') {
+      const valeur = lireNombre(brut);
+      if (valeur === undefined) { this.surMessage?.(texte('document_btp.editeur.nombre_invalide')); return false; }
+      this.imposerPvAffiche(id, valeur);
       return true;
     }
     if (champ !== 'lig_pv') return super.modifierCellule(id, champ, brut, colonne);

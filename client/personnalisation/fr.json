@@ -1338,7 +1338,8 @@
         "situation": "Situation : état cumulé, non comptable",
         "annules": "Afficher les pièces annulées ({{nombre}})",
         "avoir_annulation": "(avoir d'annulation)",
-        "brouillons_facture": "Pièce précédente encore en brouillon ({{pieces}}) : son avancement n'est ni repris ni déduit ici, validez-la d'abord"
+        "brouillons_facture": "Pièce précédente encore en brouillon ({{pieces}}) : son avancement n'est ni repris ni déduit ici, validez-la d'abord",
+        "avenants": "Avenant du marché à valider ({{pieces}}) : ses lignes ne seront reprises dans l'avancement qu'après sa validation"
       },
       "marche": {
         "indisponible": "Marché obligatoire : structure des affaires indisponible",
