@@ -1,6 +1,6 @@
 import { texte, texteHtml, pairesParCode, pluriel, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, formatNombre, creerCombo, nombreSaisi, confirmer } from '@logibtp/socle/ui';
+import { echapper, formatNombre, creerCombo, nombreSaisi, confirmer, nomCompte } from '@logibtp/socle/ui';
 import { controlerLot, MESSAGES_INVENTAIRE } from '@logibtp/stock';
 import { api } from '../api.js';
 import { urlDocument } from '../codes.js';
@@ -51,8 +51,8 @@ export class PageInventaires extends PageBase {
       <th>${texteHtml('stock_btp.inventaire.etat')}</th><th>${texteHtml('stock_btp.inventaire.bordereaux')}</th><th>${texteHtml('stock_btp.inventaire.comptees')}</th><th>${texteHtml('stock_btp.inventaire.cree_par')}</th><th>${texteHtml('stock_btp.inventaire.valide')}</th></tr></thead><tbody>
       ${lots.map((l) => `<tr class="cliquable" data-id="${l.id}"><td>${dateHeureLocale(l.date)}</td><td>${echapper(l.lieu_code ?? '')}</td>
         <td><a href="/stock/inventaire/${l.id}">${echapper(l.libelle)}</a>${l.micro ? ` <small>${texteHtml('stock_btp.inventaire.correction')}</small>` : ''}</td><td>${etatLot(l.etat)}</td>
-        <td class="nombre">${l.bordereaux}</td><td class="nombre">${l.comptees} / ${l.lignes}</td><td>${echapper(l.cree_par)}</td>
-        <td>${l.valide_le ? `${dateHeureLocale(l.valide_le)} ${echapper(l.valide_par ?? '')}` : ''}</td></tr>`).join('')}</tbody></table>`
+        <td class="nombre">${l.bordereaux}</td><td class="nombre">${l.comptees} / ${l.lignes}</td><td>${echapper(nomCompte(l.cree_par))}</td>
+        <td>${l.valide_le ? `${dateHeureLocale(l.valide_le)} ${echapper(nomCompte(l.valide_par))}` : ''}</td></tr>`).join('')}</tbody></table>`
       : `<p class="aide">${texteHtml('stock_btp.inventaire.aucun')}</p>`;
     this.conteneur.querySelectorAll('tr[data-id]').forEach((tr) => tr.addEventListener('click', (e) => {
       e.preventDefault();

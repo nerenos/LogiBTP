@@ -1,7 +1,7 @@
 import { texte, texteHtml, pluriel, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { SUJET_FENETRE } from '../codes.js';
 import { ETAT_NOTE } from '@logibtp/crm';
-import { echapper, htmlSur, formatDateHeure } from '@logibtp/socle/ui';
+import { echapper, htmlSur, formatDateHeure, nomCompte } from '@logibtp/socle/ui';
 import { api } from '../api.js';
 import { lienElement, nouvelleSaisie, texteEnHtml } from './crm.js';
 
@@ -79,7 +79,7 @@ export class FilCrm {
       <div class="crm-fil-entete"><span class="crm-fil-icone">${ICONES[x.genre] ?? icone('crm_btp_puce')}</span>
         <b>${x.url ? `<a href="${echapper(x.url)}">${echapper(x.titre)}</a>` : echapper(x.titre)}</b>
         ${x.element ? `<span class="aide">· ${lienElement(x.element)}</span>` : ''}
-        <span class="aide crm-fil-quand">${echapper(x.par ?? '')} · ${echapper(formatDateHeure(x.quand))}</span></div>
+        <span class="aide crm-fil-quand">${echapper(nomCompte(x.par))} · ${echapper(formatDateHeure(x.quand))}</span></div>
       ${x.texte ? `<div class="crm-fil-texte">${htmlSur(x.texte)}</div>` : ''}
       ${photos.length ? `<div class="crm-fil-photos">${vignettes}${reste > 0 ? `<a class="crm-fil-reste" href="${echapper(x.url ?? photos[PHOTOS_VISIBLES].url ?? '#')}">+${reste}</a>` : ''}</div>` : ''}
       ${autres.length ? `<ul class="crm-liens">${autres.map((p) => `<li>${iconeHtml('crm_btp_document')} <a href="${echapper(p.url ?? '#')}">${echapper(p.titre)}</a></li>`).join('')}</ul>` : ''}

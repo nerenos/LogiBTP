@@ -1,7 +1,7 @@
 import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { pastille } from '../pastilles.js';
 import { aujourdhui, PROFIL } from '@logibtp/socle';
-import { echapper, creerCombo, confirmer, formatDateHeure, formatJour } from '@logibtp/socle/ui';
+import { echapper, creerCombo, confirmer, formatDateHeure, formatJour, nomCompte } from '@logibtp/socle/ui';
 import { ETATS_COMPTE, MESSAGES_AUTH, controlerPseudo, controlerCompte, suggererPseudo } from '@logibtp/authentification';
 import { api } from '../api.js';
 
@@ -51,7 +51,7 @@ export async function rendreComptePersonne(corps, { app, type, id, prenom = '', 
         <dt>${texteHtml('authentification_btp.compte.actif')}</dt><dd><input type="checkbox" data-actif ${compte.actif ? 'checked' : ''}></dd>
         <dt>${texteHtml('authentification_btp.compte.derniere_connexion')}</dt><dd>${date(compte.derniere_connexion)}</dd><dt>${texteHtml('authentification_btp.compte.sessions')}</dt><dd>${compte.sessions_ouvertes}</dd>
         ${compte.verrouille_jusqu_au && compte.etat === 'VERROUILLE' ? `<dt>${texteHtml('authentification_btp.compte.verrouille_jusqua')}</dt><dd>${date(compte.verrouille_jusqu_au)}</dd>` : ''}
-        <dt>${texteHtml('authentification_btp.compte.cree')}</dt><dd>${texteHtml('authentification_btp.compte.cree_valeur', { par: compte.cree_par, le: date(compte.cree_le) })}</dd></dl>
+        <dt>${texteHtml('authentification_btp.compte.cree')}</dt><dd>${texteHtml('authentification_btp.compte.cree_valeur', { par: nomCompte(compte.cree_par), le: date(compte.cree_le) })}</dd></dl>
       <p class="connexion-erreur" data-erreur hidden></p>
       <p><button type="button" class="principal" data-enregistrer>${texteHtml('commun.enregistrer')}</button>
         <button type="button" data-reinitialiser title="${texteHtml('authentification_btp.compte.reinitialiser_aide')}">${iconeHtml('authentification_btp_mdp')} ${texteHtml('authentification_btp.compte.reinitialiser')}</button>

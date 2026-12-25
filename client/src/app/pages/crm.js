@@ -1,7 +1,7 @@
 import { texte, texteHtml, pluriel, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { SUJET_FENETRE } from '../codes.js';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, creerCombo, lirePreferences, ecrirePreferences, formatDate } from '@logibtp/socle/ui';
+import { echapper, creerCombo, lirePreferences, ecrirePreferences, formatDate, nomCompte } from '@logibtp/socle/ui';
 import { NATURES_NOTE, ETATS_NOTE } from '@logibtp/crm';
 import { api } from '../api.js';
 import { titreMenu } from '../navigation/menus.js';
@@ -105,7 +105,7 @@ export class PageCrm extends PageBase {
           <td><a href="/crm/note/${n.id}">${n.masquee ? `${iconeHtml('verrou')} ` : ''}${echapper(n.objet)}</a>${n.nb_reponses ? ` <span class="aide">${iconeHtml('crm_btp_note')} ${n.nb_reponses}</span>` : ''}</td>
           <td>${lienElement(n.element)}${n.nb_liens > 1 ? ` <span class="aide">+${n.nb_liens - 1}</span>` : ''}</td><td>${pastilleEtat(n)}</td>
           <td>${echapper(n.responsable ?? (n.service ? texte('crm_btp.liste.service_a_prendre', { service: n.service }) : ''))}</td><td class="${e.classe}">${e.html}</td>
-          <td><span class="aide">${echapper(n.cree_par)}, ${formatDate(n.cree_le)}</span></td>
+          <td><span class="aide">${echapper(nomCompte(n.cree_par))}, ${formatDate(n.cree_le)}</span></td>
           <td>${n.a_prendre ? `<button type="button" data-prendre="${n.id}" title="${texteHtml('crm_btp.liste.prendre_titre')}">${texteHtml('crm_btp.liste.prendre')}</button>` : ''}</td></tr>`;
       }).join('')}</tbody></table>
       <p class="aide">${echapper(pluriel('crm_btp.liste.nb_notes', page.total))}${pages > 1 ? ` · ${texteHtml('crm_btp.liste.page', { page: page.page, pages })} <button type="button" data-page="-1" ${page.page <= 1 ? 'disabled' : ''}>${iconeHtml('precedent')}</button> <button type="button" data-page="1" ${page.page >= pages ? 'disabled' : ''}>${iconeHtml('suivant')}</button>` : ''}</p>`;

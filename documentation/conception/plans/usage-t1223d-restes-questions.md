@@ -69,7 +69,7 @@ Relevé sur 150 adresses des menus (1 440 px, administrateur) : 61 listes géné
 
 | Critère | Mesure | Effort |
 | --- | --- | --- |
-| R15 Taille du titre | 69 pages à 28 px (listes, planning, terrain, atelier), 80 à 19,2 px, 1 à 18,4 px | Petit : les titres sans la classe `page-titre` |
+| R15 Taille du titre | 80 pages à 19,2 px, 1 à 18,4 px. **Corrigé le 25/12** : les « 69 pages à 28 px » étaient une erreur de mesure (titre masqué, réservé aux lecteurs d'écran, sur les listes, le planning et le terrain) | Rien à faire |
 | R3 Bouton de création | 11 listes sur 61 disent « Document ▾ » ou « Ordre ▾ » (factures, situations, livraisons, stock, réservations, ordres) | Petit |
 | R3 Enregistrer | 1 à 4 boutons « Enregistrer… » selon la page de paramétrage | Moyen : voir Q2 |
 | R5 Recherche | 63 pages maison sur 89 sans champ de recherche. Beaucoup n'en ont pas besoin (formulaires) ; les tableaux longs : règlements, marchés à facturer, rentabilité, prévisionnel, inventaires, habilitations | Moyen : voir Q2 |

@@ -2,7 +2,7 @@ import { texte, texteHtml, pluriel, iconeHtml, textesParCode } from '@logibtp/so
 import { pastille } from '../pastilles.js';
 import { urlFiche, TYPE_FICHE } from '../codes.js';
 import { ajouterJours, aujourdhui } from '@logibtp/socle';
-import { echapper, creerCombo, formatNombre, confirmer, formatJour, formatDateHeure } from '@logibtp/socle/ui';
+import { echapper, creerCombo, formatNombre, confirmer, formatJour, formatDateHeure, nomCompte } from '@logibtp/socle/ui';
 import { api } from '../api.js';
 import { reprendreCoutMoyen } from './cout-moyen.js';
 import {
@@ -345,6 +345,6 @@ export async function rendreEtatsMateriel(corps, { materiel }) {
     <p class="aide">${texteHtml('ressources_btp.etats.aide')}</p>
     <table class="tableau-compact largeur-contenu"><thead><tr>${['date', 'disponibilite', 'condition', 'motif', 'origine', 'par'].map((c) => `<th>${texteHtml(`ressources_btp.etats.colonnes.${c}`)}</th>`).join('')}</tr></thead><tbody>
     ${l.map((e) => `<tr><td>${formatDateHeure(e.le)}</td><td>${echapper(DISPONIBILITES[e.etat] ?? e.etat)}</td><td>${echapper(e.condition_libelle ?? e.condition)}</td>
-      <td>${echapper(e.motif ?? '')}</td><td>${echapper(SOURCES_ETAT[e.source] ?? e.source)}</td><td>${echapper(e.par ?? '')}</td></tr>`).join('')
+      <td>${echapper(e.motif ?? '')}</td><td>${echapper(SOURCES_ETAT[e.source] ?? e.source)}</td><td>${echapper(nomCompte(e.par))}</td></tr>`).join('')
       || `<tr><td colspan="6" class="aide">${texteHtml('ressources_btp.etats.aucun')}</td></tr>`}</tbody></table></div>`;
 }

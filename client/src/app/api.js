@@ -31,6 +31,7 @@ export const api = {
   // Module Authentification : session, connexion (et connexion de test sans mot de passe en développement), mot de passe.
   auth: {
     session: () => appel('GET', '/auth/session'),
+    noms: () => appel('GET', '/auth/noms'),
     politique: () => appel('GET', '/auth/politique'),
     connexion: (identifiant, motDePasse, resterConnecte) => appel('POST', '/auth/connexion', { identifiant, mot_de_passe: motDePasse, rester_connecte: resterConnecte }),
     comptesTest: () => appel('GET', '/auth/test/comptes'),

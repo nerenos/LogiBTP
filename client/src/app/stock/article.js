@@ -1,6 +1,6 @@
 import { texte, texteHtml, textesParCode, pairesParCode, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { urlDocument } from '../codes.js';
-import { echapper, formatNombre, creerCombo } from '@logibtp/socle/ui';
+import { echapper, formatNombre, creerCombo, nomCompte } from '@logibtp/socle/ui';
 import { METHODES_VALORISATION } from '@logibtp/stock';
 import { api } from '../api.js';
 import { dateHeureLocale, isoDepuisLocal } from './etat.js';
@@ -46,7 +46,7 @@ export async function rendreStockArticle(corps, { id, message, naviguer }) {
       <label>${texteHtml('stock_btp.article.commentaire')} <input data-commentaire size="30"></label> <button type="button" data-reevaluer>${texteHtml('stock_btp.article.corriger_pmp')}</button></p>
     ${f.reevaluations.length ? `<table class="tableau-compact"><thead><tr><th>${texteHtml('stock_btp.colonnes.date')}</th><th>${texteHtml('stock_btp.article.ancien_pmp')}</th><th>${texteHtml('stock_btp.colonnes.pmp')}</th><th>${texteHtml('stock_btp.article.commentaire')}</th><th>${texteHtml('stock_btp.colonnes.par')}</th></tr></thead><tbody>
       ${f.reevaluations.map((r) => `<tr><td>${dateHeureLocale(r.date)}</td><td class="nombre">${nb(r.ancien_pmp, 6)}</td><td class="nombre">${nb(r.pmp, 6)}</td>
-        <td>${echapper(r.commentaire ?? '')}</td><td>${echapper(r.par)}</td></tr>`).join('')}</tbody></table>` : ''}
+        <td>${echapper(r.commentaire ?? '')}</td><td>${echapper(nomCompte(r.par))}</td></tr>`).join('')}</tbody></table>` : ''}
     ${depots.length ? `<h3>${texteHtml('stock_btp.article.emplacements')}</h3>${depots.map((d) => `<p class="ligne"><b>${echapper(d.code)}</b>
       ${(emplacements.get(d.id) ?? []).filter((e) => e.actif).map((e) => `<label><input type="checkbox" data-emp="${e.id}" ${f.emplacements.includes(e.id) ? 'checked' : ''}> ${echapper(e.code)}</label>`).join(' ')
         || `<span class="aide">${texteHtml('stock_btp.article.aucun_emplacement')}</span>`}</p>`).join('')}<p class="ligne"><button type="button" data-emplacements>${texteHtml('stock_btp.article.enregistrer_emplacements')}</button></p>` : ''}

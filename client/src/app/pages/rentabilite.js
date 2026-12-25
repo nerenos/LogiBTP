@@ -1,6 +1,6 @@
 import { texte, texteHtml, icone, iconeHtml, pluriel } from '@logibtp/socle/dictionnaire';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, creerCombo, champDate, formatNombre, formatDate, formatDateHeure, lireStockage, ecrireStockage, confirmer, saisir, ouvrirDialogue, telechargerCsv } from '@logibtp/socle/ui';
+import { echapper, creerCombo, champDate, formatNombre, formatDate, formatDateHeure, lireStockage, ecrireStockage, confirmer, saisir, ouvrirDialogue, telechargerCsv, nomCompte } from '@logibtp/socle/ui';
 import { aujourdhui, Dz, ACTION_DROIT } from '@logibtp/socle';
 import { COUT, COLONNES_DETAIL, COLONNES_PREVISION, COLONNES_HEURES, INDICATEUR, COLONNES_LISTE, SOURCE_FAIT, NIVEAU_LISTE, RACCOURCI_PERIODE, BORNE_PERIODE, ERREUR_PERIODE, lirePeriode, controlerPeriode, raccourciPeriode } from '@logibtp/rentabilite';
 import { TableauDetail, TableauFaits, ArbreFaits, TableauListe, TableauResultats, PanneauPrevisions, PanneauFacturation, TableauFacturationListe, GraphiquesEvolution } from '@logibtp/rentabilite/ui';
@@ -542,7 +542,7 @@ export class PageRentabiliteChantier extends PageBase {
       <table class="tableau-compact"><thead><tr><th>${texteHtml('rentabilite_btp.photos.date')}</th><th>${texteHtml('rentabilite_btp.photos.type')}</th>
         <th>${texteHtml('rentabilite_btp.photos.libelle')}</th><th>${texteHtml('rentabilite_btp.photos.par')}</th><th class="cellule-boutons"></th></tr></thead>
       <tbody>${l.map((ph) => `<tr><td>${formatDate(ph.date)}</td><td>${texteHtml(`rentabilite_btp.photos.types.${ph.type}`)}</td><td>${echapper(ph.libelle ?? '')}</td>
-        <td>${echapper(ph.par ?? '')} ${formatDateHeure(ph.le)}</td>
+        <td>${echapper(nomCompte(ph.par))} ${formatDateHeure(ph.le)}</td>
         <td class="cellule-boutons"><button type="button" data-comparer="${ph.id}" title="${texteHtml('rentabilite_btp.photos.comparer')}">${iconeHtml('rentabilite_btp_rapprochement')}</button>
         ${ph.type === 'MANUEL' ? `<button type="button" data-supprimer="${ph.id}" title="${texteHtml('rentabilite_btp.photos.supprimer')}">${iconeHtml('rentabilite_btp_vue_supprimer')}</button>` : ''}</td></tr>`).join('')}</tbody></table></details>`;
     zone.querySelectorAll('[data-comparer]').forEach((b) => b.addEventListener('click', () => {

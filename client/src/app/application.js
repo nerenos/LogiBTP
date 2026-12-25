@@ -5,7 +5,7 @@ import { accesSousArbre, autorise } from '@logibtp/droits';
 import { Bandeau, PanneauFenetres, confirmerFermetureSession, DISPOSITION_DEFAUT } from '@logibtp/navigation/ui';
 import { GestionThemes } from '@logibtp/liste/ui';
 import { ParametrageFiche } from '@logibtp/fiche/ui';
-import { echapper, appliquerTheme, appliquerDensite, actionDe, definirAideRaccourcis, confirmer, formatHeure, activerCombos, activerDates, activerNomsChamps, terminerSaisie, activerLignesCliquables, activerInfobulles, notifier } from '@logibtp/socle/ui';
+import { echapper, appliquerTheme, appliquerDensite, actionDe, definirAideRaccourcis, confirmer, formatHeure, activerCombos, activerDates, activerNomsChamps, terminerSaisie, activerLignesCliquables, activerInfobulles, notifier, declarerComptes } from '@logibtp/socle/ui';
 import './raccourcis.js';
 import { api, ErreurApi } from './api.js';
 import { creerFournisseurListe, estTypeDocument, LIBELLES_ELEMENTS } from './listes.js';
@@ -163,6 +163,8 @@ export class Application {
     try { this.typesActifs = new Set((await api.typesDocument()).map((t) => t.tyd_code)); } catch { this.typesActifs = null; }
     // Droits du profil (module Droits) : menus et commandes masqués ; le serveur reste seul juge.
     try { this.droits = await api.droits.moi(); } catch { this.droits = null; }
+    // Nom des auteurs (T1223d, Q12) : sans réponse, les codes restent affichés.
+    try { declarerComptes(await api.auth.noms()); } catch { /* codes affichés */ }
     if (this.bandeau) { this.bandeau.menus = menus(this); this.bandeau.rendre(); }
   }
 

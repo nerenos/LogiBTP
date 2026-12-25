@@ -1,7 +1,7 @@
 import { texte, texteHtml, icone, iconeHtml, textesParCode } from '@logibtp/socle/dictionnaire';
 import { urlFiche, TYPE_FICHE, SUJET_FENETRE } from '../codes.js';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, creerCombo, confirmer, formatDateHeure } from '@logibtp/socle/ui';
+import { echapper, creerCombo, confirmer, formatDateHeure, nomCompte } from '@logibtp/socle/ui';
 import { ExplorateurGed } from '@logibtp/ged/ui';
 import { choisirPersonne, choisirIndividu, creerTiersProvisoire } from '@logibtp/annuaire/ui';
 import { ETATS_DEMANDE, MOTIFS_SANS_SUITE, controlerDemande, MESSAGES_DEMANDE } from '@logibtp/crm';
@@ -91,7 +91,7 @@ export class PageDemandeCrm extends PageBase {
         </section>
         <aside class="crm-note-cote">
           ${d ? `<h2>${texteHtml('crm_btp.diffusions.pieces')}</h2><div data-pieces class="crm-pieces"></div>` : ''}
-          ${d ? `<h2>${texteHtml('crm_btp.commun.historique')}</h2><ul class="crm-historique">${this.detail.historique.map((h) => `<li><span class="aide">${echapper(formatDateHeure(h.le))} · ${echapper(h.par ?? '')}</span>
+          ${d ? `<h2>${texteHtml('crm_btp.commun.historique')}</h2><ul class="crm-historique">${this.detail.historique.map((h) => `<li><span class="aide">${echapper(formatDateHeure(h.le))} · ${echapper(nomCompte(h.par))}</span>
             ${echapper(QUOI[h.quoi] ?? h.quoi)} ${h.quoi === 'ETAT' || h.quoi === 'CREATION' ? `${h.avant ? `${echapper(libelleEtat(h.avant))} ${iconeHtml('crm_btp_vers')} ` : ''}${echapper(libelleEtat(h.apres ?? ''))}` : `${echapper(h.avant ?? icone('crm_btp_aucun'))} ${iconeHtml('crm_btp_vers')} ${echapper(h.apres ?? icone('crm_btp_aucun'))}`}</li>`).join('')}</ul>` : ''}
         </aside>
       </div></div>`;

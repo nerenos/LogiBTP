@@ -1,7 +1,7 @@
 import { gabaritPanneau, brancherPanneau } from '../panneau-lateral.js';
 import { ajouterJours, aujourdhui } from '@logibtp/socle';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, creerCombo, actionDe, lirePreferences, ecrirePreferences, confirmer, saisir, formatDateHeure, formatDate, telechargerCsv, formatJour } from '@logibtp/socle/ui';
+import { echapper, creerCombo, actionDe, lirePreferences, ecrirePreferences, confirmer, saisir, formatDateHeure, formatDate, telechargerCsv, formatJour, nomCompte } from '@logibtp/socle/ui';
 import {
   controlerSemaine, MESSAGES_POINTAGE, lundiDe, semainesDuMois, joursSemaine, lireDuree, ecrireDuree,
   ETATS_VALIDATION, MESSAGES_VALIDATION, estBloque, UNITES_RUBRIQUE, SAISIES_RUBRIQUE, TYPES_REGLE, controlerProfil, MESSAGES_PAIE, ETATS_CONGE, ETAT_CONGE, ERREUR_POINTAGE, enCours, joursPointesConge,
@@ -829,7 +829,7 @@ export class PageSynthesePointage extends PageBase {
       <div data-grille-valide></div>
       ${d.corrigee ? `<details><summary>${texteHtml('pointage.detail.saisie_origine')}</summary><div data-grille-saisie></div></details>` : ''}
       <div data-paie></div>
-      ${d.validations.length ? `<h3>${texteHtml('pointage.detail.validations')}</h3><ul>${d.validations.map((v) => `<li>${texteHtml(`pointage.detail.validation_${v.niveau === 'RH' ? 'rh' : 'chef'}`, { du: jourCourt(v.du), au: jourCourt(v.au), par: v.par, le: formatDateHeure(v.le) })}${v.annule_le ? ` — ${texteHtml('pointage.detail.annulee_html', { par: v.annule_par, le: formatDateHeure(v.annule_le), motif: v.annule_motif ?? '' })}` : ''}</li>`).join('')}</ul>` : ''}
+      ${d.validations.length ? `<h3>${texteHtml('pointage.detail.validations')}</h3><ul>${d.validations.map((v) => `<li>${texteHtml(`pointage.detail.validation_${v.niveau === 'RH' ? 'rh' : 'chef'}`, { du: jourCourt(v.du), au: jourCourt(v.au), par: nomCompte(v.par), le: formatDateHeure(v.le) })}${v.annule_le ? ` — ${texteHtml('pointage.detail.annulee_html', { par: nomCompte(v.annule_par), le: formatDateHeure(v.annule_le), motif: v.annule_motif ?? '' })}` : ''}</li>`).join('')}</ul>` : ''}
       ${d.journal.length ? `<details><summary>${texteHtml('pointage.detail.journal', { nombre: d.journal.length })}</summary><ul>${d.journal.map((j) => `<li>${formatDateHeure(j.le)} ${texteHtml('pointage.detail.action_par', { action: j.action, par: j.par })}</li>`).join('')}</ul></details>` : ''}`;
     const donnees = (pointages) => ({ salarie: d.salarie, pointages, chantiers: d.chantiers, ordres: d.ordres, recents: [] });
     this.grille = new GrillePointage(zone.querySelector('[data-grille-valide]'), { ref: this.ref, chantiers: this.chantiers, donnees: donnees(base), lundi: this.lundi, lecture: !modifiable, tableau: true, regrouper: true });
@@ -947,7 +947,7 @@ export class PageExportPointage extends PageBase {
     const historique = async () => {
       const l = await api.pointage.exports().catch(() => []);
       c.querySelector('[data-historique]').innerHTML = l.length ? `<table class="tableau-compact"><thead><tr><th>${texteHtml('pointage.export.numero')}</th><th>${texteHtml('pointage.conges.periode')}</th><th class="nombre">${texteHtml('pointage.panneau.salaries')}<br><small>${texteHtml('pointage.export.lignes')}</small></th><th>${texteHtml('pointage.export.par')}<br><small>${texteHtml('pointage.export.le')}</small></th><th></th></tr></thead><tbody>
-        ${l.map((e) => `<tr><td>${e.id}</td><td>${jourCourt(e.du)} – ${jourCourt(e.au)}</td><td class="nombre">${e.salaries}<br><small>${e.lignes}</small></td><td>${echapper(e.par)}<br><small>${formatDateHeure(e.le)}</small></td>
+        ${l.map((e) => `<tr><td>${e.id}</td><td>${jourCourt(e.du)} – ${jourCourt(e.au)}</td><td class="nombre">${e.salaries}<br><small>${e.lignes}</small></td><td>${echapper(nomCompte(e.par))}<br><small>${formatDateHeure(e.le)}</small></td>
           <td><a class="bouton-lien" href="/api/pointage/exports/${e.id}/fichier" download title="${texteHtml('pointage.export.telecharger_aide', { id: e.id })}" aria-label="${texteHtml('pointage.export.telecharger')}">${iconeHtml('telecharger')}</a></td></tr>`).join('')}</tbody></table>` : `<p class="aide">${texteHtml('pointage.export.aucun')}</p>`;
     };
     c.querySelector('[data-apercu]').addEventListener('click', async () => { try { afficher(await api.pointage.apercuExport(demande())); } catch (e) { this.app.erreur(e); } });
@@ -1239,7 +1239,7 @@ export class PageCongesPointage extends PageBase {
           <td>${periodeConge(x)}</td><td class="nombre">${String(x.jours).replace('.', ',')}</td>
           <td>${pastilleConge(x, d.natures)} ${echapper(x.etat === ETAT_CONGE.VALIDE ? nature(x.nature) : ETATS_CONGE[x.etat])}</td>
           <td>${echapper(x.commentaire ?? '')}${x.reponse ? `<br><small class="aide">${echapper(x.reponse)}</small>` : ''}</td>
-          <td>${echapper(x.demande_par)}<br><small>${formatDate(x.demande_le)}</small></td><td>${echapper(x.traite_par ?? '')}<br><small>${x.traite_le ? formatDate(x.traite_le) : ''}</small></td></tr>`).join('')}</tbody></table></div>`
+          <td>${echapper(nomCompte(x.demande_par))}<br><small>${formatDate(x.demande_le)}</small></td><td>${echapper(nomCompte(x.traite_par))}<br><small>${x.traite_le ? formatDate(x.traite_le) : ''}</small></td></tr>`).join('')}</tbody></table></div>`
     : `<p class="aide">${texteHtml('pointage.conges_page.aucun')}</p>`}`;
     zone.querySelectorAll('tr[data-id]').forEach((tr) => tr.addEventListener('click', async () => {
       const r = await ouvrirConge(this.app, { conge: d.conges.find((x) => String(x.id) === tr.dataset.id), rh: d.rh, natures: d.natures });

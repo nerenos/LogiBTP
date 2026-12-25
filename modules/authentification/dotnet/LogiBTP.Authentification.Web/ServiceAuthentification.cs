@@ -178,6 +178,11 @@ public sealed partial class ServiceAuthentification(AuthDbContext db, Specialisa
             .Select(c => (object)new { code = c.CptCode, libelle = c.CptLibelle, profil = c.CptProfil }).ToListAsync(ct);
     }
 
+    /// <summary>Code et nom des comptes de personnes, fermés compris (auteurs affichés par leur nom).</summary>
+    public async Task<List<object>> NomsAsync(CancellationToken ct) =>
+        await db.Comptes.AsNoTracking().Where(c => c.CptType == "PERSONNE" && c.CptLibelle != null).OrderBy(c => c.CptCode)
+            .Select(c => (object)new { code = c.CptCode, nom = c.CptLibelle }).ToListAsync(ct);
+
     private async Task VerifierOuvertureAsync(Compte compte, EtatCompte etat, Origine origine, CancellationToken ct)
     {
         if (etat.Etat is "SERVICE" or "SANS_MOT_DE_PASSE")

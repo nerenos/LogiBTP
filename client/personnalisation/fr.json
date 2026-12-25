@@ -226,7 +226,7 @@
       "jours_sans_pointage": "Jours sans pointage ni absence"
     },
     "parametres": {
-      "titre": "Paramètres du pointage",
+      "titre": "Paramétrage du pointage",
       "societe": "Société et sous-types",
       "enregistrer_aide": "Enregistrer les paramètres et les sous-types",
       "libelle_salaries": "Libellé des salariés",
@@ -618,7 +618,7 @@
       "pointage_export": "Export de paie et valorisation",
       "pointage_conges": "Congés et absences",
       "pointage_restaurants": "Restaurants",
-      "parametres_pointage": "Paramètres du pointage"
+      "parametres_pointage": "Paramétrage du pointage"
     }
   },
   "document_btp": {
@@ -831,7 +831,7 @@
       "payeur_identique": "Payeur identique au client",
       "coordonnees_rechargees": "Coordonnées rechargées depuis l'annuaire",
       "coordonnees_remplacer": "Les coordonnées de l'entête sont celles de « {{actuel}} ». Les remplacer par celles de « {{tiers}} » ?",
-      "coordonnees_non_chargees": "Coordonnées du nouveau tiers non chargées, le bloc est inchangé : bouton {{icone}} « Recharger depuis l'annuaire » du bloc Coordonnées",
+      "coordonnees_non_chargees": "Coordonnées du nouveau tiers non chargées, le bloc est inchangé : bouton {{icone}} « Actualiser depuis l'annuaire » du bloc Coordonnées",
       "roles": {
         "payeur": "Payeur",
         "fournisseur": "Fournisseur",
@@ -842,7 +842,7 @@
       "releve_le": "relevé le {{date}}",
       "identique_client": "Identique au client",
       "non_renseignees": "Non renseignées",
-      "recharger": "Recharger depuis l'annuaire",
+      "recharger": "Actualiser depuis l'annuaire",
       "adresse_identique": "Adresse identique au client : le bloc reste vide",
       "adresse_obligatoire": "À choisir (obligatoire pour valider)",
       "non_renseignee": "Non renseignée",
@@ -1080,8 +1080,8 @@
         "notifications_fermer": "Fermer (bouton {{icone}} de la barre ou Alt+7 pour le rouvrir)"
       },
       "separateur": "Glisser pour redimensionner · double-clic pour réduire",
-      "annuler": "Annuler (Ctrl+Z)",
-      "retablir": "Rétablir (Ctrl+Y)",
+      "annuler": "Défaire (Ctrl+Z)",
+      "retablir": "Refaire (Ctrl+Y)",
       "bibliotheque_aide": "Bibliothèque dans une autre fenêtre (pour insérer un élément : F3 dans la grille, son code dans la colonne Code, ou glisser-déposer)",
       "bibliotheque": "Bib",
       "metre_document_aide": "Métré du document : variables $$ communes (hauteur sous plafond, surfaces…), lues par tous les métrés et formules",
@@ -2371,7 +2371,7 @@
     },
     "routes": {
       "planning": "Planning",
-      "parametres": "Paramètres du planning",
+      "parametres": "Paramétrage du planning",
       "equipes": "Équipes et compositions",
       "prototype": "Planning — prototype"
     },
@@ -2382,9 +2382,9 @@
       "zoom_arriere": "Zoom arrière",
       "zoom_avant": "Zoom avant",
       "hauteur": "Hauteur des lignes",
-      "masquer_titre": "Masquer les heures et les jours non travaillés par l'entreprise (Paramètres du planning)",
+      "masquer_titre": "Masquer les heures et les jours non travaillés par l'entreprise (Paramétrage du planning)",
       "masquer": "Masquer le temps non travaillé",
-      "rafraichissement": "Rafraîchissement",
+      "rafraichissement": "Actualisation",
       "precedente": "Période précédente",
       "suivante": "Période suivante",
       "services_titre": "Filtrer la vue par services (mémorisé pour votre compte)",
@@ -2407,10 +2407,10 @@
       "modifications_autre": "{{nombre}} modifications"
     },
     "historique": {
-      "annuler": "Annuler ({{touches}})",
-      "retablir": "Rétablir ({{touches}})",
-      "annuler_operation": "Annuler : {{libelle}} ({{touches}})",
-      "retablir_operation": "Rétablir : {{libelle}} ({{touches}})",
+      "annuler": "Défaire ({{touches}})",
+      "retablir": "Refaire ({{touches}})",
+      "annuler_operation": "Défaire : {{libelle}} ({{touches}})",
+      "retablir_operation": "Refaire : {{libelle}} ({{touches}})",
       "annule": "Annulé : {{libelle}}",
       "retabli": "Rétabli : {{libelle}}",
       "operations": {
@@ -2738,7 +2738,7 @@
       "modification": "Modification",
       "enregistrer_titre": "Enregistrer l'équipe et ses compositions, libérer le verrou",
       "abandonner_titre": "Abandonner les modifications et revenir en consultation",
-      "abandonner": "Abandonner",
+      "abandonner": "Annuler",
       "service": "Service de l'équipe",
       "confirmer_suppression": "Supprimer la composition du {{date}} ({{membres}}) ? La précédente continue jusqu'à la suivante.",
       "ajouter_titre": "Ajouter un membre : ressource ou équipe en renfort",
@@ -2850,7 +2850,7 @@
     "routes": {
       "stock": "État du stock",
       "mouvement": "Mouvement de stock",
-      "parametres": "Paramètres du stock",
+      "parametres": "Paramétrage du stock",
       "approvisionnement": "Approvisionnement",
       "projection": "Projection du stock",
       "inventaires": "Inventaires",
@@ -3915,7 +3915,7 @@
       "lettrable": "Lettrable",
       "actif": "Actif",
       "creer": "Créer le compte",
-      "abandonner": "Abandonner",
+      "abandonner": "Annuler",
       "hors_longueur_titre": "Hors de la longueur paramétrée",
       "supprimer": "Supprimer (compte jamais utilisé)",
       "confirmer": "Supprimer le compte {{compte}} ?",
@@ -3925,7 +3925,7 @@
     "routes": {
       "plan": "Plan comptable",
       "tiers": "Tiers par compte",
-      "parametres": "Paramètres de la comptabilité",
+      "parametres": "Paramétrage de la comptabilité",
       "ventilation": "Ventilation natures × TVA",
       "export": "Export des écritures"
     },
@@ -4306,7 +4306,7 @@
       "ranger": "Ranger en GED",
       "double_aide": "Double : le PDF déjà rangé dans la GED (pièce validée : celui envoyé, jamais modifié)",
       "double": "Double",
-      "actualiser": "Relire le document et les modèles",
+      "actualiser": "Actualiser le document et les modèles",
       "editer_aide": "Administrateur : afficher ou masquer l'éditeur du modèle (JSON) pour le tester sur cet aperçu",
       "preparation": "Préparation de l'aperçu…",
       "separateur": "Glisser pour élargir ou réduire l'éditeur (double-clic : largeur par défaut)",
@@ -5170,7 +5170,7 @@
           "info": "Chantiers cochés « Dépôt de stock » (affaire STOCK) ou qui tiennent un stock"
         },
         "stock_parametres": {
-          "libelle": "Paramètres du stock…",
+          "libelle": "Paramétrage du stock…",
           "info": "Valorisation, emplacements et marques"
         }
       },
@@ -5284,7 +5284,7 @@
           "info": "Équipes, membres par périodes (salariés, intérimaires, matériels, sous-traitants, équipes en renfort), chef d'équipe"
         },
         "parametrage_planning": {
-          "libelle": "Paramètres du planning…",
+          "libelle": "Paramétrage du planning…",
           "info": "Heures travaillées, jours masqués"
         }
       },
@@ -5338,7 +5338,7 @@
           "info": "Repas déclarés par période (réservé aux droits RH)"
         },
         "parametrage_pointage": {
-          "libelle": "Paramètres du pointage…",
+          "libelle": "Paramétrage du pointage…",
           "info": "Pas, validation, sous-types"
         },
         "bornes": {
@@ -5366,7 +5366,7 @@
           "info": "Factures, avoirs, achats et sous-traitance vers le logiciel comptable (Sage 100)"
         },
         "parametrage_comptabilite": {
-          "libelle": "Paramètres de la comptabilité…",
+          "libelle": "Paramétrage de la comptabilité…",
           "info": "Longueur des comptes, préfixes, collectifs, catégories et taux de TVA"
         },
         "facture_electronique": {
@@ -5688,8 +5688,8 @@
       },
       "planning": {
         "groupe": "Planning",
-        "annuler": "Annuler la dernière opération",
-        "retablir": "Rétablir",
+        "annuler": "Défaire la dernière opération",
+        "retablir": "Refaire",
         "supprimer": "Supprimer la tâche sélectionnée",
         "dupliquer": "Dupliquer la tâche sélectionnée",
         "actualiser": "Actualiser le planning"
@@ -6895,7 +6895,7 @@
       "ajouter_aide": "Nouvelle échéance (le montant se reprend sur les autres)",
       "ajouter": "Échéance",
       "rafraichir_aide": "Revenir à la proposition calculée par la condition de paiement de la pièce",
-      "rafraichir": "Rafraîchir",
+      "rafraichir": "Actualiser",
       "enregistrer": "Enregistrer l'échéancier",
       "sans_echeancier": "L’échéancier est calculé à la validation des factures et des avoirs (aperçu ci-dessus, selon la condition de paiement).",
       "col": {
@@ -8989,7 +8989,7 @@
       },
       "taille_go": "{{taille}} Go",
       "titre": "Installation",
-      "relire": "Relire l'état",
+      "relire": "Actualiser l'état",
       "aide": "État du serveur, en lecture : le certificat, les sauvegardes et les mises à jour se gèrent sur le serveur (Installer-LogiBTP.ps1, Sauvegarder-LogiBTP.ps1, MettreAJour-LogiBTP.ps1).",
       "certificat": {
         "origine": "Origine",
@@ -9469,8 +9469,8 @@
       "imprimer_aide": "Aperçu et impression de la liste (vue et recherche en cours) ou d’étiquettes",
       "titre": "Listes",
       "creation": {
-        "ordre": "{{icone}} Ordre {{fleche}}",
-        "document": "{{icone}} Document {{fleche}}",
+        "ordre": "{{icone}} Nouvel ordre {{fleche}}",
+        "document": "{{icone}} Nouveau document {{fleche}}",
         "ordre_execution": "{{type}} (choisir le marché)…",
         "marche_a_lancer": "{{type}} : marché à lancer",
         "ordre_entretien": "{{type}} (depuis la fiche du matériel)…",

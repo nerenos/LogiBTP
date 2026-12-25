@@ -1,5 +1,5 @@
 import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
-import { echapper, ouvrirModale, formatDateHeure, confirmer } from '@logibtp/socle/ui';
+import { echapper, ouvrirModale, formatDateHeure, confirmer, nomCompte } from '@logibtp/socle/ui';
 import { NATURES, RESEAUX, texteCoordonnee, memesValeurs, estVide } from '../src/coordonnees.js';
 import { formaterTelephone } from '../src/identifiants.js';
 
@@ -169,7 +169,7 @@ export class EditeurCoordonnees {
     const h = await this.options.historique(u.coo_id);
     dialogue(texte('annuaire.coordonnees.historique.titre', { icone: icone('annuaire_historique') }), `<p>${texteHtml('annuaire.coordonnees.historique.actuelle')} <b>${echapper(texteCoordonnee(u))}</b></p>
       ${h.length ? `<table class="coord-table"><thead><tr><th>${texteHtml('annuaire.coordonnees.historique.le')}</th><th>${texteHtml('annuaire.coordonnees.historique.par')}</th><th>${texteHtml('annuaire.coordonnees.historique.avant')}</th></tr></thead><tbody>
-        ${h.map((x) => `<tr><td>${formatDateHeure(x.le)}</td><td>${echapper(x.par ?? '')}</td><td>${echapper(texteCoordonnee({ ...x.avant, nature: u.nature }))}</td></tr>`).join('')}</tbody></table>`
+        ${h.map((x) => `<tr><td>${formatDateHeure(x.le)}</td><td>${echapper(nomCompte(x.par))}</td><td>${echapper(texteCoordonnee({ ...x.avant, nature: u.nature }))}</td></tr>`).join('')}</tbody></table>`
         : `<p class="aide">${texteHtml('annuaire.coordonnees.historique.aucune')}</p>`}`);
   }
 

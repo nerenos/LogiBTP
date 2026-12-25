@@ -85,8 +85,8 @@
         "replier": "Replier",
         "ouvrirMetre": "Métré",
         "rechercher": "Bibliothèque",
-        "annuler": "$t(commun.annuler)",
-        "retablir": "Rétablir"
+        "annuler": "Défaire",
+        "retablir": "Refaire"
       },
       "niveau": "Niveau {{niveau}}"
     },
@@ -108,8 +108,8 @@
         "dupliquer": "Dupliquer",
         "supprimer": "Supprimer la ligne",
         "vider": "Vider la cellule",
-        "annuler": "$t(commun.annuler)",
-        "retablir": "Rétablir",
+        "annuler": "Défaire",
+        "retablir": "Refaire",
         "ouvrirMetre": "Ouvrir le métré",
         "rechercher": "Rechercher dans la bibliothèque",
         "replier": "Replier la tranche",
