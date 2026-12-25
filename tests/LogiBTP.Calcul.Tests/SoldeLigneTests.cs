@@ -1,0 +1,83 @@
+using System.Text.Json.Nodes;
+using LogiBTP.Domaine;
+using Xunit;
+
+namespace LogiBTP.Calcul.Tests;
+
+/// <summary>
+/// Solde à la main d'une ligne ou d'une commande fournisseur validée (T1223d, plan 3, lots 4 et 5), contre la base
+/// LOGIBTP_TEST_PG : reliquat, réception proposée, annulation, statut Soldée, refus.
+/// </summary>
+public class SoldeLigneTests
+{
+    private static async Task<List<long>> CommandeAsync(ServeurDocumentsEssai s, long id, int lignes)
+    {
+        await ServeurDocumentsEssai.ExecuterAsync("""
+            INSERT INTO document_ligne (lig_ent_id, lig_ordre, lig_tyl_id, lig_code, lig_libelle_html, lig_qte, lig_qte_vendue, lig_unt_code, lig_pa, lig_pv, lig_pv_fixe, lig_nat_id, lig_tva_id, lig_type_prix)
+            SELECT lig_ent_id, 1 + n, lig_tyl_id, lig_code || n, lig_libelle_html, lig_qte, lig_qte_vendue, lig_unt_code, lig_pa, lig_pv, lig_pv_fixe, lig_nat_id, lig_tva_id, lig_type_prix
+            FROM document_ligne, generate_series(1, @n) n WHERE lig_ent_id = @e
+            """, ("e", id), ("n", lignes - 1));
+        var tiers = await ServeurDocumentsEssai.ScalaireAsync<long>("SELECT per_id::bigint FROM personne WHERE NOT per_societe_base ORDER BY per_id LIMIT 1");
+        await ServeurDocumentsEssai.ExecuterAsync("UPDATE document SET ent_tiers_id = @t, ent_chantier_id = (SELECT min(cha_id) FROM chantier) WHERE ent_id = @e", ("t", tiers), ("e", id));
+        await s.ValiderAsync(id);
+        return [.. (await s.LireAsync(id))["lignes"]!.AsArray().Select(l => l!["lig_id"]!.GetValue<long>())];
+    }
+
+    private static JsonNode Etape(JsonNode suivi, long ligne, string etape) => suivi.AsArray().First(l => l!["lig_id"]!.GetValue<long>() == ligne)!["etapes"]!
+        .AsArray().First(e => e!["etape"]!.GetValue<string>() == etape)!;
+
+    private static async Task<JsonNode> ReceptionnerAsync(ServeurDocumentsEssai s, long id, object[]? lignes = null)
+    {
+        var r = await s.ReussirAsync(HttpMethod.Post, $"/api/documents/{id}/transformer",
+            new { cible_tyd_id = await ServeurDocumentsEssai.TypeAsync(TypesDocument.AReception), lignes = lignes ?? [], choix = Array.Empty<object>() });
+        s.Suivre(r);
+        return r;
+    }
+
+    private static Task<string> StatutAsync(long id) =>
+        ServeurDocumentsEssai.ScalaireAsync<string>("SELECT std_code::text FROM document JOIN statut_document ON std_id = ent_std_id WHERE ent_id = @e", ("e", id));
+
+    [Fact]
+    public async Task Une_ligne_soldee_sort_du_reste_puis_le_solde_s_annule()
+    {
+        await using var s = await ServeurDocumentsEssai.DemarrerAsync();
+        if (s is null) return;
+        var id = await s.CreerAsync(TypesDocument.ACommande);
+        Assert.Equal(422, (await s.EnvoyerAsync(HttpMethod.Post, $"/api/documents/{id}/clore", new { motif = "Brouillon" })).Statut);
+        var l = await CommandeAsync(s, id, 3);
+        var url = $"/api/documents/{id}/lignes/{l[2]}/solder";
+
+        Assert.Equal(422, (await s.EnvoyerAsync(HttpMethod.Post, url, new { motif = " " })).Statut);
+        var suivi = await s.ReussirAsync(HttpMethod.Post, url, new { motif = "Article arrêté par le fournisseur" });
+        Assert.Equal(0m, Etape(suivi, l[2], "RECEPTION")["reliquat"]!.GetValue<decimal>());
+        Assert.Equal(0m, Etape(suivi, l[2], "FACTURATION")["reliquat"]!.GetValue<decimal>());
+        Assert.Equal(10m, Etape(suivi, l[1], "RECEPTION")["reliquat"]!.GetValue<decimal>());
+        var solde = suivi.AsArray().First(x => x!["lig_id"]!.GetValue<long>() == l[2])!["solde_manuel"]!;
+        Assert.Equal("Article arrêté par le fournisseur", solde["motif"]!.GetValue<string>());
+        // La réception reprend les deux autres lignes ; la ligne soldée est à 0. Ni nouvel indice ni dévalidation.
+        var reception = await ReceptionnerAsync(s, id);
+        Assert.Equal(2, reception["lignes"]!.AsArray().Count(x => x!["lig_qte_vendue"]?.GetValue<decimal>() is > 0));
+        Assert.True((await s.LireAsync(id))["document"]!["ent_verrouille"]!.GetValue<bool>());
+
+        suivi = await s.ReussirAsync(HttpMethod.Delete, url);
+        Assert.Equal(10m, Etape(suivi, l[2], "RECEPTION")["reliquat"]!.GetValue<decimal>());
+    }
+
+    [Fact]
+    public async Task Clore_solde_ce_qui_ne_viendra_pas_et_laisse_le_recu_a_facturer()
+    {
+        await using var s = await ServeurDocumentsEssai.DemarrerAsync();
+        if (s is null) return;
+        var id = await s.CreerAsync(TypesDocument.ACommande);
+        var l = await CommandeAsync(s, id, 2);
+        var bl = await ReceptionnerAsync(s, id, [new { lig_id = l[0], qte = 6 }]);
+        await s.ValiderAsync(bl["document"]!["ent_id"]!.GetValue<long>());
+
+        var suivi = await s.ReussirAsync(HttpMethod.Post, $"/api/documents/{id}/clore", new { motif = "Complément non livré" });
+        Assert.Equal(0m, Etape(suivi, l[0], "RECEPTION")["reliquat"]!.GetValue<decimal>());
+        Assert.Equal(6m, Etape(suivi, l[0], "FACTURATION")["reliquat"]!.GetValue<decimal>());
+        Assert.Equal(0m, Etape(suivi, l[1], "FACTURATION")["reliquat"]!.GetValue<decimal>());
+        Assert.Equal("SOLDE", await StatutAsync(id));
+        Assert.Equal(422, (await s.EnvoyerAsync(HttpMethod.Post, $"/api/documents/{id}/clore", new { motif = "Encore" })).Statut);
+    }
+}

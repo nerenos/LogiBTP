@@ -110,7 +110,7 @@ public sealed class ServeurDocumentsEssai : IAsyncDisposable
     public async Task<JsonNode> ReussirAsync(HttpMethod methode, string chemin, object? corps = null)
     {
         var (statut, r) = await EnvoyerAsync(methode, chemin, corps);
-        Assert.True(statut is 200 or 201, $"{methode} {chemin} : HTTP {statut} {r}");
+        Assert.True(statut is 200 or 201, $"{methode} {chemin} : HTTP {statut} {r?.ToJsonString()}");
         return r!;
     }
 
