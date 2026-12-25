@@ -350,6 +350,15 @@ Reports :
 - [ ] Dernier prix négocié avec le fournisseur absent de la saisie d'une commande.
 - [ ] S8-7 : écart de prix facture / commande signalé à la validation seulement ; date abrégée « 24/12 » perdue avec Tab.
 
+### Campagne de nuit T1223d, plan 4 Stock, exécution, SAV ([audit](documentation/audits/usage-2026-12-24-T1223d.md), [plan](documentation/conception/plans/usage-t1223d-4-stock-execution.md), lots 1 à 7 faits le 25/12/2026) : restes
+
+- [ ] S12-4 : proposition d'approvisionnement sans fournisseur : l'écran ne dit pas d'ajouter un tarif à l'article.
+- [ ] S11-2 : provenance d'une ligne (achat, stock, sous-traitance) invisible sur la ligne ; S11-6 : pas de vue
+  « avancement de la commande par ligne ».
+- [ ] S14-4 : la tâche de validation d'une facture SAV à revoir avec les responsables désignés (plan 1, lot 3).
+- [ ] S12-3 : aucun article EPI dans la démonstration (plan 5).
+- [ ] Bon SAV : pièces d'un article suivi par lot ou numéro de série, non essayées dans un navigateur.
+
 ## Interface
 
 ### Ergonomie ([analyse du 31/10/2026](documentation/conception/ANALYSE-ERGONOMIE.md), décisions Q1–Q16 prises)

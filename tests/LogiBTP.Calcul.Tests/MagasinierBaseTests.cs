@@ -169,9 +169,19 @@ public sealed class MagasinierBaseTests : IAsyncLifetime
     {
         if (Connexion is null) return;
         await CreerAsync(compte, profil, TypesDocument.SSortie);
-        var (statut, corps) = await EnvoyerAsync(compte, profil, HttpMethod.Post, "/api/stock/magasin/sorties", Sortie());
-        Assert.True(statut == 200, $"HTTP {statut} {corps}");
-        _crees.Add(corps!.AsArray()[0]!["ent_id"]!.GetValue<long>());
+        // Stock présent : une sortie au-delà est refusée (T1223d, Q18) ; ici, seuls les droits sont vérifiés.
+        var entree = await ScalaireAsync<long>("INSERT INTO stk_mouvement (mvt_ele_id, mvt_lieu_id, mvt_date, mvt_quantite, mvt_origine) VALUES (@a, @d, now() - interval '1 hour', 100, 'DOCUMENT') RETURNING mvt_id",
+            ("a", _article), ("d", _depot));
+        try
+        {
+            var (statut, corps) = await EnvoyerAsync(compte, profil, HttpMethod.Post, "/api/stock/magasin/sorties", Sortie());
+            Assert.True(statut == 200, $"HTTP {statut} {corps}");
+            _crees.Add(corps!.AsArray()[0]!["ent_id"]!.GetValue<long>());
+        }
+        finally
+        {
+            await ExecuterAsync($"DELETE FROM stk_mouvement WHERE mvt_id = {entree}");
+        }
     }
 
     [Fact]
