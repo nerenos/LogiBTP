@@ -200,6 +200,7 @@ export const api = {
     reserves: (id) => appel('GET', `/execution/documents/${id}/reserves`),
     // Facture brouillon depuis le bon de SAV (terrain-suites lot 22) : état, création ; article « Main-d'œuvre SAV ».
     facturationSav: (id) => appel('GET', `/execution/documents/${id}/facturation-sav`),
+    equipementSav: (id, equipement) => appel('PUT', `/execution/documents/${id}/equipement-sav`, { equipement }),
     facturerSav: (id) => appel('POST', `/execution/documents/${id}/facturation-sav`),
     // Aiguillage des lignes d'un ordre par nature (T1223d) : lignes précochées pour un type d'ordre, table nature → types.
     lignesOrdre: (id, cible) => appel('GET', `/execution/documents/${id}/lignes-ordre?cible=${encodeURIComponent(cible)}`),
@@ -315,7 +316,10 @@ export const api = {
     pointerMateriel: (tache, m) => appel('POST', `/terrain/taches/${tache}/materiel`, m),
     interventions: () => appel('GET', '/terrain/sav'),
     choixSav: () => appel('GET', '/terrain/sav/choix'),
-    equipementsSav: (recherche, ordre) => appel('GET', `/terrain/sav/equipements?${new URLSearchParams({ recherche: recherche ?? '', ent: ordre })}`),
+    equipementsSav: (recherche, { ordre = null, chantier = null } = {}) =>
+      appel('GET', `/terrain/sav/equipements?${new URLSearchParams({ recherche: recherche ?? '', ...(ordre ? { ent: ordre } : {}), ...(chantier ? { chantier } : {}) })}`),
+    // Pièces prises au stock (T1223d, Q19) : dépôts, puis articles en stock du dépôt choisi.
+    articlesSav: (lieu = null, recherche = '') => appel('GET', `/terrain/sav/articles?${new URLSearchParams({ recherche, ...(lieu ? { lieu } : {}) })}`),
     creerIntervention: (c) => appel('POST', '/terrain/sav', c),
     // Intervention créée hors ligne, retrouvée après l'envoi par l'identifiant de l'appareil (terrain-suites lot 23).
     interventionAppareil: (appareil) => appel('GET', `/terrain/sav/appareil/${encodeURIComponent(appareil)}`),

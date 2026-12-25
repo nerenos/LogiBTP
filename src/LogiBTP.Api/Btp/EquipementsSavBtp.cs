@@ -22,10 +22,11 @@ namespace LogiBTP.Api.Btp;
 /// </summary>
 public static class EquipementsSavBtp
 {
-    public sealed record InterventionEquipement(long Id, long EntId, string? Numero, string? Objet, DateOnly Le, string Constat, string Travaux, bool Terminee, bool Absent);
+    public sealed record InterventionEquipement(long Id, long EntId, string? Numero, string? Objet, DateOnly Le, string? Constat, string? Travaux, bool? Terminee, bool? Absent);
 
     /// <summary>
-    /// Historique des interventions SAV d'un équipement (lot 6) : comptes rendus du terrain (`intervention_sav.isv_eqi_id`),
+    /// Historique des interventions SAV d'un équipement (lot 6) : comptes rendus du terrain (`intervention_sav.isv_eqi_id`)
+    /// et demandes sans compte rendu (constat et travaux vides),
     /// sous le nœud de droits sav ; route du cœur ajoutée au groupe /api/sav du module.
     /// </summary>
     public static RouteGroupBuilder MapInterventionsEquipement(this RouteGroupBuilder api)
@@ -36,7 +37,12 @@ public static class EquipementsSavBtp
                 SELECT i.isv_id AS id, i.isv_ent_id AS ent_id, d.ent_numero AS numero, d.ent_objet AS objet, i.isv_le AS le, i.isv_constat AS constat,
                        i.isv_travaux AS travaux, i.isv_terminee AS terminee, i.isv_absent AS absent
                 FROM intervention_sav i JOIN document d ON d.ent_id = i.isv_ent_id
-                WHERE i.isv_eqi_id = @q ORDER BY i.isv_le DESC, i.isv_id DESC
+                WHERE i.isv_eqi_id = @q
+                UNION ALL
+                SELECT 0, d.ent_id, d.ent_numero, d.ent_objet, d.ent_date, NULL, NULL, NULL, NULL
+                FROM ordre_sav_equipement o JOIN document d ON d.ent_id = o.ose_ent_id
+                WHERE o.ose_eqi_id = @q AND NOT EXISTS (SELECT 1 FROM intervention_sav i WHERE i.isv_ent_id = d.ent_id AND i.isv_eqi_id = @q)
+                ORDER BY le DESC, id DESC
                 """, new NpgsqlParameter("q", id)).ToListAsync(ct));
         return g;
     }

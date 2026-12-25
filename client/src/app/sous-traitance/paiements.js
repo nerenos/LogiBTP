@@ -1,4 +1,4 @@
-import { texte, texteHtml, iconeHtml } from '@logibtp/socle/dictionnaire';
+import { texte, texteHtml, iconeHtml, pluriel } from '@logibtp/socle/dictionnaire';
 import { urlDocument } from '../codes.js';
 import { D, aujourdhui } from '@logibtp/socle';
 import { echapper, formatNombre, lireNombre, creerCombo, confirmer, ouvrirDialogue } from '@logibtp/socle/ui';
@@ -144,6 +144,7 @@ export async function rendreRetenue(zone, { marche, message, surLiberee = null }
       · ${r.reserves ? (r.levees_le ? texteHtml('sous_traitance_btp.retenue.levees', { date: jour(r.levees_le) }) : texteHtml('sous_traitance_btp.retenue.en_cours')) : texteHtml('sous_traitance_btp.retenue.sans')}
       ${lib.echeance ? ` · ${texteHtml('sous_traitance_btp.retenue.echeance', { date: jour(lib.echeance) })}` : ''} · ${etat}
       ${nonDatees.length ? `<button type="button" data-liberer title="${texteHtml('sous_traitance_btp.retenue.liberer_titre')}">${iconeHtml('sous_traitance_btp_liberable')} ${texteHtml('sous_traitance_btp.retenue.liberer')}</button>` : ''}</p>
+    ${r.reserves_ouvertes > 0 ? `<p class="avertissement">${iconeHtml('avertissement')} ${echapper(pluriel('sous_traitance_btp.retenue.reserves_ouvertes', r.reserves_ouvertes))}</p>` : ''}
     ${Number(r.retenue_pct) > 0 ? `<p class="ligne">${texteHtml('sous_traitance_btp.retenue.base', { taux: formatNombre(r.retenue_pct, 2) })}</p>` : ''}
     <p class="aide">${texteHtml('sous_traitance_btp.retenue.aide')}</p>
     <table class="tableau-compact"><thead><tr><th>${texteHtml('sous_traitance_btp.retenue.piece')}</th><th>${texteHtml('sous_traitance_btp.paiements.date')}</th><th class="nombre">${texteHtml('sous_traitance_btp.retenue.retenue')}</th><th class="nombre" title="${texteHtml('sous_traitance_btp.retenue.cautionne_aide')}">${texteHtml('sous_traitance_btp.retenue.cautionne')}</th><th>${texteHtml('sous_traitance_btp.retenue.echeance_titre')}</th></tr></thead><tbody>

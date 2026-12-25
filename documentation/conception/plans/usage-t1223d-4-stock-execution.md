@@ -12,7 +12,7 @@
 | 4 | Grilles de pièces de stock : « Ajouter une ligne » ; réservation en brouillon | cœur (client) | — | FAIT (25/12/2026) |
 | 5 | Exécution : route des modèles de parcours en lecture ; fenêtre de validation des ordres | cœur | — | FAIT (25/12/2026) |
 | 6 | Ordre de pose : bouton Réception, pose après la fabrication | cœur (terrain) | — | FAIT (25/12/2026) |
-| 7 | SAV : temps et pièces au bon d'intervention, équipement lié | cœur (terrain, serveur) | 3 | À FAIRE |
+| 7 | SAV : temps et pièces au bon d'intervention, équipement lié | cœur (terrain, serveur) | 3 | FAIT (25/12/2026) |
 
 ## Lot 1 : onglet Stock groupé (U-2)
 

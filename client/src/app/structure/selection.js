@@ -6,6 +6,8 @@ import { echapper, formatNombre, ouvrirModale, actionDe } from '@logibtp/socle/u
 // rattachement) : recherche sur le code, le libellé et le parent, flèches + Entrée ou double-clic pour choisir.
 
 const FERMES = ['CLOSE', 'CLOS', 'PERDU', 'ABANDONNE', 'RESILIE', 'SOLDE'];
+/** Projet, affaire, chantier ou marché fermé : proposé seulement à la demande. */
+export const estFerme = (statut) => FERMES.includes(statut);
 // Statuts : mêmes libellés que les fiches de la structure.
 const LIBELLES_STATUT = textesParCode('fiches_btp.structure.statuts', ['EN_COURS', 'REMIS', 'OBTENU', 'PERDU', 'ABANDONNE', 'OUVERTE', 'CLOSE', 'OUVERT', 'TERMINE', 'CLOS', 'SOLDE', 'RESILIE']);
 

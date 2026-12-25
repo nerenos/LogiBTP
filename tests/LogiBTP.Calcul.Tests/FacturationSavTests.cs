@@ -8,14 +8,15 @@ namespace LogiBTP.Calcul.Tests;
 /// <summary>Facture brouillon depuis le bon de SAV (plan terrain-suites, lot 22 ; TS21 a, TS22 c).</summary>
 public class FacturationSavTests
 {
-    private static readonly ArticleMainOeuvreSav Article = new(12, "MO-SAV", "Main-d'œuvre SAV", 1, "BTP", "h", 30m, 1.1m, 1.2m, 55m, 1m, 4, "706100", "T20");
+    private static readonly ArticleFactureSav Article = new(12, "MO-SAV", "Main-d'œuvre SAV", 1, "BTP", "h", 30m, 1.1m, 1.2m, 55m, 1m, 4, "706100", "T20");
+    private static readonly Dictionary<string, int> Tvas = new() { ["T20"] = 9, ["T10"] = 5 };
 
     [Fact]
     public void Bon_de_deux_heures_et_deux_fournitures_trois_lignes()
     {
-        var heures = FacturationSavBtp.Heures(120, 0);
+        var heures = FacturationSavBtp.Heures(null, 120, 0);
         Assert.Equal(2m, heures);
-        var lignes = FacturationSavBtp.LignesFacture(500, 1, 1, Article, heures, ["Joint 20x27", "Robinet <1/2>", " "], 9, 3);
+        var lignes = FacturationSavBtp.LignesFacture(500, 1, 1, Article, heures, [], ["Joint 20x27", "Robinet <1/2>", " "], Tvas, 3);
         Assert.Equal(3, lignes.Count);
         Assert.All(lignes, l => Assert.Equal(TL.Element, l.LigTylId));
         Assert.All(lignes, l => Assert.Equal(500, l.LigEntId));
@@ -42,9 +43,22 @@ public class FacturationSavTests
     }
 
     [Fact]
+    public void Piece_prise_au_stock_facturee_au_prix_de_son_article()
+    {
+        var cartouche = new ArticleFactureSav(40, "CART", "Cartouche", 1, "BTP", "u", 10m, 1.1m, 1.2m, null, 1m, 7, "707000", "T10");
+        var lignes = FacturationSavBtp.LignesFacture(500, 1, 1, Article, 1m, [(cartouche, 2m)], ["Joint"], Tvas, 3);
+        Assert.Equal([1, 2, 3], lignes.Select(l => l.LigOrdre));
+        Assert.Equal((40L, "CART", 2m, "u"), (lignes[1].LigArtId!.Value, lignes[1].LigCode, lignes[1].LigQte!.Value, lignes[1].LigUntCode));
+        Assert.False(lignes[1].LigPvFixe);
+        Assert.Equal(10m, lignes[1].LigPa);
+        Assert.Equal(5, lignes[1].LigTvaId);
+        Assert.Null(lignes[2].LigArtId);
+    }
+
+    [Fact]
     public void TVA_par_defaut_et_code_d_une_autre_bibliotheque()
     {
-        var lignes = FacturationSavBtp.LignesFacture(1, 3, 2, Article with { TvaCode = null }, 1.5m, [], null, 3);
+        var lignes = FacturationSavBtp.LignesFacture(1, 3, 2, Article with { TvaCode = null }, 1.5m, [], [], Tvas, 3);
         Assert.Single(lignes);
         Assert.Equal(3, lignes[0].LigTvaId);
         Assert.Equal(3, lignes[0].LigOrdre);
@@ -54,9 +68,11 @@ public class FacturationSavTests
     [Fact]
     public void Heures_pointees_sinon_heures_realisees()
     {
-        Assert.Equal(1.75m, FacturationSavBtp.Heures(105, 4m));
-        Assert.Equal(0.33m, FacturationSavBtp.Heures(20, 0));
-        Assert.Equal(4m, FacturationSavBtp.Heures(0, 4m));
+        Assert.Equal(1.75m, FacturationSavBtp.Heures(null, 105, 4m));
+        Assert.Equal(0.33m, FacturationSavBtp.Heures(null, 20, 0));
+        Assert.Equal(4m, FacturationSavBtp.Heures(null, 0, 4m));
+        // Temps du bon signé par le client : facturé tel quel.
+        Assert.Equal(1m, FacturationSavBtp.Heures(1m, 105, 4m));
     }
 
     [Fact]

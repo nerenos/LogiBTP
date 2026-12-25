@@ -123,7 +123,7 @@ describe('intervention SAV créée hors ligne (terrain-suites lot 23)', () => {
     expect(appareilSav(idSavLocal(appareil))).toBe(appareil);
     expect(appareilSav('42')).toBeNull();
     const gardee = interventionGardee({ appareil, objet: 'Fuite', cha_id: 4, chantier: 'CH-4 Résidence' });
-    expect(gardee.creation).toEqual({ appareil, cha_id: 4, objet: 'Fuite', nouveau: null });
+    expect(gardee.creation).toEqual({ appareil, cha_id: 4, objet: 'Fuite', equipement: null, nouveau: null });
     expect(gardee.affichage.ordre).toMatchObject({ id: null, numero: numeroProvisoireSav(appareil), chantier: 'CH-4 Résidence' });
 
     const appels = [];

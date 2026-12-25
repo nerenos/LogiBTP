@@ -297,7 +297,9 @@ public sealed class SpecialisationEditionBtp : SpecialisationEdition
             SourceLevee => SqlSourceLevee,
             // Intervention SAV (application de terrain, lot 6) : dernier compte rendu de l'ordre, signataire.
             "intervention_sav" => """
-                SELECT json_build_object('id', i.isv_id, 'date', i.isv_le, 'constat', i.isv_constat, 'travaux', i.isv_travaux, 'fournitures', i.isv_fournitures,
+                SELECT json_build_object('id', i.isv_id, 'date', i.isv_le, 'constat', i.isv_constat, 'travaux', i.isv_travaux, 'heures', i.isv_heures,
+                         'fournitures', coalesce((SELECT jsonb_agg(concat_ws(' ', trim(to_char(p.isp_quantite, 'FM999999990D###'), '.,'), e.ele_unt_stock, coalesce(e.ele_libelle, e.ele_code)) ORDER BY p.isp_ordre)
+                                                  FROM intervention_sav_piece p JOIN element e ON e.ele_id = p.isp_ele_id WHERE p.isp_isv_id = i.isv_id), '[]'::jsonb) || i.isv_fournitures,
                          'terminee', i.isv_terminee, 'absent', i.isv_absent, 'signataire', s.sig_nom, 'qualite', s.sig_qualite,
                          'signe_le', to_char(s.sig_le AT TIME ZONE 'Europe/Paris', 'DD/MM/YYYY HH24:MI'),
                          'signe', s.sig_image IS NOT NULL, 'signature_id', s.sig_id, 'par', i.isv_cree_par)::text AS "Value"

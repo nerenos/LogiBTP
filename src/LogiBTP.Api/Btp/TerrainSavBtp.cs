@@ -20,8 +20,9 @@ namespace LogiBTP.Api.Btp;
 
 public sealed record ChantierSavSaisi(long Client, string? Adresse, string? CodePostal, string? Ville);
 /// <summary>Nouvelle intervention ; <c>Appareil</c> : identifiant donné par l'appareil à une intervention créée hors ligne (création idempotente, db/294).</summary>
-public sealed record InterventionSavCreee(int? ChaId, ChantierSavSaisi? Nouveau, string Objet, Guid? Appareil = null);
-public sealed record CompteRenduSav(string Constat, string Travaux, List<string>? Fournitures, bool Terminee, bool Absent, string? Nom, string? Qualite, string? Signature, string? Courriel, long? Equipement = null);
+public sealed record InterventionSavCreee(int? ChaId, ChantierSavSaisi? Nouveau, string Objet, Guid? Appareil = null, long? Equipement = null);
+public sealed record CompteRenduSav(string Constat, string Travaux, List<string>? Fournitures, bool Terminee, bool Absent, string? Nom, string? Qualite, string? Signature, string? Courriel, long? Equipement = null,
+    decimal? Heures = null, List<PieceSavSaisie>? Pieces = null);
 
 /// <summary>
 /// Application de terrain, lot 6 (ANALYSE-TERRAIN.md T20 ; Exécution E12, E13, E20, E22) : interventions SAV sous le
@@ -44,7 +45,7 @@ public static partial class TerrainBtp
     private sealed record OrdreSav(long EntId, string? Numero, string? Objet, DateOnly Date, string? Chantier, string? Client, string? Ville, DateOnly? Fait);
     private sealed record ChoixSav(long Id, string Libelle, string? Detail);
     private sealed record CompteRenduLu(long Id, DateOnly Le, string Constat, string Travaux, string Fournitures, bool Terminee, bool Absent, string? Signataire,
-        string? Qualite, long? DgeId, string? Courriel, string Par, DateTimeOffset CreeLe, long? EquipementId, string? Equipement);
+        string? Qualite, long? DgeId, string? Courriel, string Par, DateTimeOffset CreeLe, long? EquipementId, string? Equipement, decimal? Heures);
     private sealed record EquipementChoix(long Id, string Numero, string? Article, string? Chantier);
 
     /// <summary>Interventions E_SAV ouvertes de la personne : ressource, service de l'ordre, ou tâche du planning sur l'ordre ou ses étapes.</summary>
@@ -79,16 +80,24 @@ public static partial class TerrainBtp
         db.Database.SqlQueryRaw<CompteRenduLu>("""
             SELECT i.isv_id AS id, i.isv_le AS le, i.isv_constat AS constat, i.isv_travaux AS travaux, i.isv_fournitures::text AS fournitures, i.isv_terminee AS terminee,
                    i.isv_absent AS absent, s.sig_nom AS signataire, s.sig_qualite AS qualite, i.isv_dge_id AS dge_id, i.isv_courriel AS courriel,
-                   i.isv_cree_par AS par, i.isv_cree_le AS cree_le, i.isv_eqi_id AS equipement_id, q.eqi_numero AS equipement
+                   i.isv_cree_par AS par, i.isv_cree_le AS cree_le, i.isv_eqi_id AS equipement_id, q.eqi_numero AS equipement, i.isv_heures AS heures
             FROM intervention_sav i LEFT JOIN signature s ON s.sig_id = i.isv_sig_id LEFT JOIN equipement_installe q ON q.eqi_id = i.isv_eqi_id WHERE i.isv_ent_id = @e ORDER BY i.isv_id DESC
             """, new NpgsqlParameter("e", ent)).ToListAsync(ct);
 
-    private static object CompteRendu(CompteRenduLu c) => new
+    private static object CompteRendu(CompteRenduLu c, IEnumerable<PieceSav> pieces) => new
     {
         id = c.Id, le = c.Le, constat = c.Constat, travaux = c.Travaux, fournitures = JsonDocument.Parse(c.Fournitures).RootElement, terminee = c.Terminee, absent = c.Absent,
         signataire = c.Signataire, qualite = c.Qualite, bon = c.DgeId is not null, courriel = c.Courriel, par = c.Par, cree_le = c.CreeLe,
-        equipement = c.EquipementId is long q ? new { id = q, numero = c.Equipement } : null,
+        equipement = c.EquipementId is long q ? new { id = q, numero = c.Equipement } : null, heures = c.Heures,
+        pieces = pieces.Where(p => p.IsvId == c.Id).Select(p => new { code = p.Code, libelle = p.Libelle, unite = p.Unite, quantite = p.Quantite, depot = p.LieuCode, sortie = p.Numero }),
     };
+
+    /// <summary>Comptes rendus d'une intervention et leurs pièces, le dernier d'abord.</summary>
+    private static async Task<List<object>> LireComptesRendusAsync(LogiBtpContext db, long ent, CancellationToken ct)
+    {
+        var pieces = await PiecesSavBtp.OrdreAsync(db, ent, ct);
+        return [.. (await ComptesRendusAsync(db, ent, ct)).Select(c => CompteRendu(c, pieces))];
+    }
 
     /// <summary>
     /// Chantier « Entretien et dépannage » existant du client (terrain-suites lot 24) : chantier de l'affaire de gestion
@@ -174,13 +183,17 @@ public static partial class TerrainBtp
         });
 
         // Équipements installés (module SAV) proposés au compte rendu : par numéro de série, ceux du chantier de l'ordre d'abord.
-        sav.MapGet("/equipements", async (string? recherche, long? ent, LogiBtpContext db, CancellationToken ct) =>
+        sav.MapGet("/equipements", async (string? recherche, long? ent, int? chantier, LogiBtpContext db, CancellationToken ct) =>
             await db.Database.SqlQueryRaw<EquipementChoix>("""
-                SELECT v.id, v.numero, concat_ws(' ', v.article, v.article_libelle) AS article, v.chantier
+                SELECT v.id, v.numero, coalesce(v.libelle, concat_ws(' ', v.article, v.article_libelle)) AS article, v.chantier
                 FROM v_liste_equipements v
-                WHERE v.etat = 'INSTALLE' AND v.numero ILIKE @m
-                ORDER BY (v.lieu_id IS NOT DISTINCT FROM (SELECT d.ent_chantier_id FROM document d WHERE d.ent_id = @e)) DESC, v.numero LIMIT 30
-                """, new NpgsqlParameter("m", $"%{(recherche ?? "").Trim()}%"), SqlBtp.P("e", ent, NpgsqlTypes.NpgsqlDbType.Bigint)).ToListAsync(ct));
+                WHERE v.etat = 'INSTALLE' AND (v.numero ILIKE @m OR v.libelle ILIKE @m OR v.article_libelle ILIKE @m)
+                ORDER BY (v.lieu_id IS NOT DISTINCT FROM coalesce(@c, (SELECT d.ent_chantier_id FROM document d WHERE d.ent_id = @e))) DESC, v.numero LIMIT 30
+                """, new NpgsqlParameter("m", $"%{(recherche ?? "").Trim()}%"), SqlBtp.P("e", ent, NpgsqlTypes.NpgsqlDbType.Bigint),
+                SqlBtp.P("c", chantier, NpgsqlTypes.NpgsqlDbType.Integer)).ToListAsync(ct));
+
+        // Pièces prises au stock (T1223d, Q19) : dépôts ouverts, articles en stock du dépôt choisi.
+        sav.MapGet("/articles", (int? lieu, string? recherche, LogiBtpContext db, CancellationToken ct) => PiecesSavBtp.ArticlesAsync(db, lieu, recherche, ct));
 
         // Nouvelle intervention (E13 : toujours sur un chantier) : ordre validé, la personne en est la ressource.
         sav.MapPost("", async (InterventionSavCreee c, HttpContext http, LogiBtpContext db, DocumentService<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp> documents,
@@ -209,6 +222,7 @@ public static partial class TerrainBtp
             await documents.Valider(id, new DemandeVersion { EntVersion = version }, systeme, ct);
             await db.Database.ExecuteSqlRawAsync("UPDATE document SET ent_ressource = jsonb_build_object('type', 'SALARIE', 'id', @s::text) WHERE ent_id = @e",
                 [new NpgsqlParameter("s", s), new NpgsqlParameter("e", id)], ct);
+            if (c.Equipement is not null) await PiecesSavBtp.LierEquipementAsync(db, id, c.Equipement, ct);
             if (c.Appareil is Guid appareil)
                 await db.Database.ExecuteSqlRawAsync(SqlRetenirAppareil, [new NpgsqlParameter("a", appareil), new NpgsqlParameter("e", id), new NpgsqlParameter("u", u.Code)], ct);
             return await InterventionCreeeAsync(db, id, ct);
@@ -225,16 +239,22 @@ public static partial class TerrainBtp
             return new
             {
                 ordre = new { id = o.Id, numero = o.Numero, objet = o.Objet, type = o.Type, chantier = o.Chantier },
-                client = new { nom = o.Client, contact = o.Contact, courriel = o.Courriel },
+                client = new
+                {
+                    nom = o.Client, contact = o.Contact, courriel = o.Courriel,
+                    telephone = await db.Database.SqlQueryRaw<string?>("SELECT ent_contact_client ->> 'telephone' AS \"Value\" FROM document WHERE ent_id = @e", new NpgsqlParameter("e", ent)).FirstAsync(ct),
+                },
+                equipement = await PiecesSavBtp.EquipementAsync(db, ent, ct),
                 adresse = await db.Database.SqlQueryRaw<string?>("""
                     SELECT concat_ws(' ', a ->> 'ligne1', a ->> 'ligne2', a ->> 'code_postal', a ->> 'ville') AS "Value"
                     FROM (SELECT ent_adresse_livraison -> 'adresse' AS a FROM document WHERE ent_id = @e) x
                     """, new NpgsqlParameter("e", ent)).FirstOrDefaultAsync(ct),
-                comptes_rendus = (await ComptesRendusAsync(db, ent, ct)).Select(CompteRendu),
+                comptes_rendus = await LireComptesRendusAsync(db, ent, ct),
             };
         });
 
-        sav.MapPost("/{ent:long}", async (long ent, CompteRenduSav r, HttpContext http, LogiBtpContext db, IServiceProvider services, CancellationToken ct) =>
+        sav.MapPost("/{ent:long}", async (long ent, CompteRenduSav r, HttpContext http, LogiBtpContext db, IServiceProvider services,
+            DocumentService<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp> documents, CancellationToken ct) =>
         {
             var u = Utilisateur.Depuis(http);
             var o = await OrdreSavAsync(db, u, ent, ct);
@@ -246,6 +266,10 @@ public static partial class TerrainBtp
 
             if (r.Equipement is long eq && !await db.Database.SqlQueryRaw<bool>("SELECT EXISTS (SELECT 1 FROM equipement_installe WHERE eqi_id = @q) AS \"Value\"", new NpgsqlParameter("q", eq)).FirstAsync(ct))
                 throw ExceptionMetier.Invalide("TERRAIN_SAV_EQUIPEMENT", "Équipement introuvable");
+            if (r.Heures is <= 0 or > 999) throw ExceptionMetier.Invalide("TERRAIN_SAV_HEURES", "Temps passé positif obligatoire (en heures)");
+            var pieces = r.Pieces ?? [];
+            await PiecesSavBtp.ControlerAsync(db, pieces, ct);
+            if (pieces.Count > 0 && o.ChaId is null) throw ExceptionMetier.Invalide("TERRAIN_CHANTIER", "Chantier obligatoire pour sortir des pièces du stock");
 
             long? sigId = null;
             long isvId;
@@ -258,15 +282,21 @@ public static partial class TerrainBtp
                         """, new NpgsqlParameter("e", ent), new NpgsqlParameter("n", r.Nom!.Trim()), SqlBtp.P("q", r.Qualite?.Trim()),
                         new NpgsqlParameter("i", NpgsqlTypes.NpgsqlDbType.Bytea) { Value = image }, new NpgsqlParameter("u", u.Code)).ToListAsync(ct))[0];
                 isvId = (await db.Database.SqlQueryRaw<long>("""
-                    INSERT INTO intervention_sav (isv_ent_id, isv_constat, isv_travaux, isv_fournitures, isv_terminee, isv_absent, isv_sig_id, isv_courriel, isv_cree_par, isv_eqi_id)
-                    VALUES (@e, @c, @t, @f::jsonb, @fin, @abs, @s, @m, @u, @q) RETURNING isv_id AS "Value"
+                    INSERT INTO intervention_sav (isv_ent_id, isv_constat, isv_travaux, isv_fournitures, isv_terminee, isv_absent, isv_sig_id, isv_courriel, isv_cree_par, isv_eqi_id, isv_heures)
+                    VALUES (@e, @c, @t, @f::jsonb, @fin, @abs, @s, @m, @u, @q, @h) RETURNING isv_id AS "Value"
                     """, new NpgsqlParameter("e", ent), new NpgsqlParameter("c", r.Constat.Trim()), new NpgsqlParameter("t", r.Travaux.Trim()),
                     new NpgsqlParameter("f", JsonSerializer.Serialize(fournitures)), new NpgsqlParameter("fin", r.Terminee), new NpgsqlParameter("abs", r.Absent),
-                    SqlBtp.P("s", sigId, NpgsqlTypes.NpgsqlDbType.Bigint), SqlBtp.P("m", courriel), new NpgsqlParameter("u", u.Code), SqlBtp.P("q", r.Equipement, NpgsqlTypes.NpgsqlDbType.Bigint)).ToListAsync(ct))[0];
+                    SqlBtp.P("s", sigId, NpgsqlTypes.NpgsqlDbType.Bigint), SqlBtp.P("m", courriel), new NpgsqlParameter("u", u.Code), SqlBtp.P("q", r.Equipement, NpgsqlTypes.NpgsqlDbType.Bigint),
+                    SqlBtp.P("h", r.Heures, NpgsqlTypes.NpgsqlDbType.Numeric)).ToListAsync(ct))[0];
+                await PiecesSavBtp.EnregistrerAsync(db, isvId, pieces, ct);
                 await tx.CommitAsync(ct);
             }
 
             var avertissements = new List<string>();
+            // Pièces sorties du dépôt vers le chantier : profil système BORNE, comme l'ordre (droit porté par la route).
+            if (pieces.Count > 0)
+                await SuiteAsync(avertissements, "Pièces à sortir du stock par le bureau", async () =>
+                    avertissements.AddRange(await PiecesSavBtp.SortirAsync(db, documents, http, isvId, o.ChaId!.Value, o.Numero, new Utilisateur(u.Code, Profils.Borne), ct)));
             long? dge = null;
             try
             {
@@ -320,7 +350,7 @@ public static partial class TerrainBtp
                         [new LogiBTP.Mail.Web.DestinataireSaisi(courriel, o.Contact ?? o.Client)], $"Confirmation d'intervention – {o.Numero}",
                         $"<p>Bonjour,</p><p>Vous trouverez ci-joint le bon de notre intervention ({System.Net.WebUtility.HtmlEncode(o.Objet ?? o.Numero ?? "")}).</p><p>Cordialement.</p>",
                         u.Code, TypeElement: o.Type, IdElement: o.Groupe.ToString(CultureInfo.InvariantCulture), Pieces: [$"ged:{piece}"]), ct));
-            return new { compte_rendu = (await ComptesRendusAsync(db, ent, ct)).Select(CompteRendu).First(), avertissements };
+            return new { compte_rendu = (await LireComptesRendusAsync(db, ent, ct))[0], avertissements };
         });
 
         // Bon signé (contenu de la GED, mêmes droits que l'intervention).

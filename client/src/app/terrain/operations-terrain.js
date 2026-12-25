@@ -89,10 +89,10 @@ export const numeroProvisoireSav = (appareil) => texte('terrain_btp.sav.numero_p
  * avec l'identifiant de l'appareil ; `affichage` = même forme que `GET /api/terrain/sav/{id}` (numéro provisoire,
  * chantier ou client choisi parmi ceux déjà lus), pour ouvrir et renseigner l'intervention sur l'appareil.
  */
-export function interventionGardee({ appareil, objet, cha_id: chaId = null, nouveau = null, chantier = null, client = null, adresse = null }) {
+export function interventionGardee({ appareil, objet, cha_id: chaId = null, nouveau = null, chantier = null, client = null, adresse = null, equipement = null }) {
   return {
     appareil,
-    creation: { appareil, cha_id: chaId, objet, nouveau },
+    creation: { appareil, cha_id: chaId, objet, nouveau, equipement },
     affichage: {
       ordre: { id: null, numero: numeroProvisoireSav(appareil), objet, chantier },
       client: { nom: client, contact: null, courriel: null },

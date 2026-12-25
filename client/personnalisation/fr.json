@@ -2801,7 +2801,9 @@
       "int_a_reprendre": "À reprendre",
       "aucune_intervention": "Aucune intervention enregistrée sur cet équipement.",
       "chantier_raccourci": "Équipements installés",
-      "nouveau_chantier": "Nouvel équipement"
+      "nouveau_chantier": "Nouvel équipement",
+      "article_facultatif": "Facultatif : sans article, saisissez une désignation",
+      "int_demandee": "Demandée"
     },
     "etats": {
       "INSTALLE": "Installé",
@@ -3585,14 +3587,14 @@
     },
     "facturation_sav": {
       "titre": "Facturation de l'intervention",
-      "bon": "Bon : {{heures}} h de temps, {{fournitures}} fourniture(s)",
+      "bon": "Bon : {{heures}} h de temps, {{pieces}} pièce(s) du stock, {{fournitures}} autre(s) fourniture(s)",
       "factures": "Factures :",
       "sans_numero": "(sans numéro)",
       "brouillon": "(brouillon)",
       "facturer": "Facturer",
       "sans_article": "Facturation depuis le bon indisponible : aucun article « Main-d'œuvre SAV » n'est désigné dans Paramètres › Exécution.",
       "deja_brouillon": "Une facture brouillon de cette intervention existe déjà : complétez-la ou annulez-la avant d'en créer une autre.",
-      "confirmer": "Créer une facture brouillon : {{heures}} h au prix de l'article {{article}} et {{fournitures}} fourniture(s) à chiffrer ? Elle ne sera pas validée.",
+      "confirmer": "Créer une facture brouillon : {{heures}} h au prix de l'article {{article}}, {{pieces}} pièce(s) au prix de leur article et {{fournitures}} fourniture(s) à chiffrer ? Elle ne sera pas validée.",
       "creee": "Facture brouillon {{numero}} créée",
       "parametre_titre": "Facturation des interventions SAV",
       "parametre_aide": "Article de la bibliothèque dont le prix, la TVA et le compte servent à facturer le temps des interventions SAV (bouton « Facturer » de l'ordre). Sans article, le bouton est masqué.",
@@ -3600,7 +3602,10 @@
       "parametre_prix": "{{prix}} par {{unite}}",
       "parametre_aucun": "Aucun article désigné",
       "parametre_enregistrer": "Enregistrer l'article",
-      "parametre_enregistre": "Article de facturation SAV enregistré"
+      "parametre_enregistre": "Article de facturation SAV enregistré",
+      "equipement": "Équipement concerné",
+      "sous_garantie": "Équipement sous garantie jusqu'au {{date}} : vérifiez avant de facturer.",
+      "a_sortir": "à sortir du stock ({{depot}})"
     }
   },
   "sous_traitance_btp": {
@@ -3687,7 +3692,9 @@
       "liberer_reserves": "Réserves levées le",
       "liberer_reserves_aide": "La réception a été faite avec réserves : la date de leur levée est portée sur le marché, puis les échéances de retenue sont datées.",
       "liberer_reserves_date": "Date de levée des réserves obligatoire",
-      "datee_ok": "Échéances de retenue datées du {{date}}"
+      "datee_ok": "Échéances de retenue datées du {{date}}",
+      "reserves_ouvertes_un": "{{nombre}} réserve de la réception de pose reste à lever sur le chantier.",
+      "reserves_ouvertes_autre": "{{nombre}} réserves de la réception de pose restent à lever sur le chantier."
     },
     "pieces": {
       "a_renouveler_un": "{{nombre}} pièce à renouveler",
@@ -5742,7 +5749,7 @@
       }
     },
     "application": {
-      "reessayer": "Réessayer",
+      "reessayer": "Réessayer maintenant",
       "erreur_technique": "Une erreur technique est survenue. Rechargez la page si elle persiste ; le détail est dans la console du navigateur.",
       "injoignable_aide_html": "<p class=\"aide\">L'API LogiBTP ne répond pas. Nouvel essai toutes les 15 secondes : la page se rechargera à son retour.</p><p class=\"aide\">Pour travailler sans serveur, l'application doit avoir été ouverte en ligne sur ce poste, avec une session.</p>",
       "quitter": "Quitter",
@@ -5764,7 +5771,6 @@
       "retrouvee": "API de nouveau connectée",
       "aller_contenu": "Aller au contenu",
       "injoignable_titre": "Serveur injoignable",
-      "reessayer": "Réessayer maintenant",
       "fermeture_refusee": "Le navigateur ne laisse fermer par l'application que les fenêtres qu'elle a ouvertes : fermez celle-ci avec Ctrl+W",
       "session_fermee_un": "Session fermée ({{nombre}} fenêtre) : « Restaurer ma session précédente » la rouvrira",
       "session_fermee_autre": "Session fermée ({{nombre}} fenêtres) : « Restaurer ma session précédente » la rouvrira"
@@ -6717,7 +6723,7 @@
       }
     },
     "lignes": {
-        "par_nature": "Lignes cochées d'avance selon leur nature (Paramètres › Exécution) ; ajustez au besoin.",
+      "par_nature": "Lignes cochées d'avance selon leur nature (Paramètres › Exécution) ; ajustez au besoin.",
       "titre": "Lignes à transformer",
       "aide": "Les lignes décochées restent à transformer ; la quantité proposée est le reste de l'étape.",
       "toutes": "Tout cocher ou décocher",
@@ -7851,7 +7857,8 @@
         "client": "Client",
         "adresse": "Adresse",
         "code_postal": "Code postal",
-        "ville": "Ville"
+        "ville": "Ville",
+        "equipement": "Équipement (facultatif)"
       },
       "choisir": "Choisissez un chantier ou un client",
       "numero_provisoire": "Provisoire {{code}}",
@@ -8141,11 +8148,12 @@
         "constat": "Il manque le constat",
         "travaux": "Il manque les travaux réalisés",
         "nom": "Il manque le nom du signataire",
-        "signature": "Il manque la signature du client"
+        "signature": "Il manque la signature du client",
+        "heures": "Temps passé illisible : par exemple 1,5 ou 1h30"
       },
       "titre": "Intervention SAV",
       "equipement": "Équipement concerné (facultatif)",
-      "equipement_recherche": "N° de série ou code-barres, puis Entrée",
+      "equipement_recherche": "N° de série, code-barres ou désignation",
       "hors_ligne": "Hors ligne : cette intervention n'a pas été ouverte sur cet appareil avec le réseau.",
       "locale_introuvable": "Intervention créée sur l'appareil introuvable : déjà envoyée, ouvrez-la depuis l'onglet SAV.",
       "titre_ordre": "SAV {{numero}}",
@@ -8156,7 +8164,7 @@
       "bon": "Bon",
       "constat": "Constat",
       "travaux": "Travaux réalisés",
-      "fournitures": "Fournitures (une par ligne)",
+      "fournitures": "Autres fournitures, hors stock (une par ligne)",
       "intervention_terminee": "Intervention terminée (sinon : à reprendre, le bureau est prévenu)",
       "absent": "Client absent (bon non signé)",
       "envoyer_bon": "Envoyer le bon à",
@@ -8166,7 +8174,18 @@
       "enregistre_point": "Compte rendu enregistré.",
       "ouvrir_bon": "Ouvrir le bon",
       "bon_envoye": "Bon envoyé à {{courriel}}.",
-      "enregistre": "Compte rendu enregistré"
+      "enregistre": "Compte rendu enregistré",
+      "heures": "Temps passé (heures)",
+      "heures_exemple": "1,5 ou 1h30",
+      "nb_heures": "{{heures}} h",
+      "pieces": "Pièces prises au stock",
+      "depot": "Dépôt ou véhicule",
+      "article": "Article en stock",
+      "quantite": "Quantité",
+      "ajouter_piece": "Ajouter la pièce",
+      "piece_incomplete": "Choisissez un article en stock et une quantité",
+      "garantie_fin": "jusqu'au {{date}}",
+      "interventions": "Interventions précédentes ({{nombre}})"
     },
     "reglages": {
       "titre": "Application de terrain",

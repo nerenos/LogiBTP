@@ -327,8 +327,10 @@ db/1.12_profils_metier.sql
 db/1.13_mode_calcul_ouvrage_ligne.sql
 db/1.14_transformation_retour_avoir.sql
 db/1.15_nature_type_ordre.sql
+db/1.16_sav_temps_pieces.sql
 modules/reglement/db/1.1_reglement_force.sql
 modules/rentabilite/db/1.1_rentabilite_fait_facture.sql
+modules/sav/db/1.1_sav_article_facultatif.sql
 modules/traitement/db/1.1_traitement.sql
 
 # ---- rejouables de fin du socle : joués après les mineures (voir MIGRATIONS.md) ----

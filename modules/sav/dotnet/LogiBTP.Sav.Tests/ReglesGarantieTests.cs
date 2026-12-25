@@ -52,7 +52,7 @@ public class ReglesGarantieTests
         foreach (var c in Jeu["controles"]!.AsArray())
         {
             var e = c!["equipement"]!;
-            var r = ReglesGarantie.Controler(Txt(e["numero"]), e["article"]?.GetValue<long>(), Date(e["pose"]), Dec(e["duree_mois"]),
+            var r = ReglesGarantie.Controler(Txt(e["numero"]), e["article"]?.GetValue<long>(), Txt(e["libelle"]), Date(e["pose"]), Dec(e["duree_mois"]),
                 Date(e["fin_saisie"]), Date(c["aujourdhui"])!.Value);
             Assert.Equal(c["attendu"]!.AsArray().Select(x => x!.GetValue<string>()), r);
             foreach (var code in r) Assert.True(ReglesGarantie.Messages.ContainsKey(code), code);
