@@ -4,6 +4,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+// Dictionnaire posé d'abord : les listes de choix des modules (GESTIONS…) y lisent leurs libellés.
+import '../test/preparation.js';
 import { SOURCES_LISTE, VUES_LISTE, THEMES_LISTE } from '../src/app/vues-liste.js';
 import { TYPES_FICHE, DROITS_FICHE, PARAMETRAGE_FICHE } from '../src/app/fiches/definitions.js';
 
@@ -44,6 +46,9 @@ fs.writeFileSync(path.join(racine, 'db', '121_listes_parametrage.sql'), sql);
 console.log('db/121_listes_parametrage.sql généré');
 
 // ------------------------------------------------------------------ fiches
+// Une clé du dictionnaire écrite à la place de son texte s'afficherait telle quelle dans les fiches.
+const cleBrute = /"(?:libelle|titre|aide)":"([a-z_]+(?:\.[A-Za-z_]+)+)"/.exec(JSON.stringify(TYPES_FICHE));
+if (cleBrute) throw new Error(`Texte absent du dictionnaire : ${cleBrute[1]}`);
 const types = Object.entries(TYPES_FICHE).map(([code, t]) =>
   ` (${[code, t.libelle, t.table, t.cle, t.colonne_proprietes].map(q).join(', ')}, ${q(JSON.stringify(t.definition))}::jsonb)`).join(',\n');
 const droits = DROITS_FICHE.map((d) => ` (${[d.profil, d.type, d.action].map(q).join(', ')})`).join(',\n');

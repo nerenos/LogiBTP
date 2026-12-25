@@ -16,7 +16,8 @@ export const formatPrix = (v, d = 2) => (v === null || v === undefined || v === 
 const prix = formatPrix;
 const json = (v, defaut) => (typeof v === 'string' ? (() => { try { return JSON.parse(v); } catch { return defaut; } })() : v ?? defaut);
 const nombreSaisi = (s) => { const t = String(s ?? '').trim().replace(/\s/g, '').replace(',', '.'); return t === '' ? null : t; };
-const MESSAGES_ALERTES = textesParCode('bibliotheque.prix.alertes', ['PA_INDISPONIBLE', 'UNITE', 'DONNEE', 'RATIO']);
+const MESSAGES_ALERTES = textesParCode('bibliotheque.prix.alertes', ['PA_INDISPONIBLE', 'UNITE', 'DONNEE', 'RATIO',
+  'FORMULE_VIDE', 'SYNTAXE', 'DIVISION_ZERO', 'REFERENCE_INVALIDE']);
 
 // Abonnés aux changements de tarifs d'un élément : l'onglet Prix relit les tarifs dès qu'un autre onglet en enregistre.
 const abonnesTarifs = new Set();
@@ -128,7 +129,7 @@ export class OngletPrix {
     try { r = calculerElement(entreeDepuisLigne(l, this.tarifs)); } catch (e) { zone.innerHTML = `<p class="erreur">${echapper(e.message)}</p>`; return; }
     zone.innerHTML = `<table class="bib-table"><thead><tr><th>${texteHtml('bibliotheque.prix.colonnes.unite')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.quantite', { unite: l.unite_stock ?? '' })}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.pa')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.pr')}</th><th class="nombre">${texteHtml('bibliotheque.prix.colonnes.pv_net')}</th></tr></thead><tbody>
       ${r.prix_unites.map((p) => `<tr class="${p.unite === l.unite_stock ? 'stock' : ''}"><td>${echapper(p.unite)}${p.unite === l.unite_stock ? ` <small>${texteHtml('bibliotheque.prix.stock')}</small>` : ''}</td>
-        <td class="nombre">${p.ratio === null ? `<span class="erreur">${echapper(p.erreur ?? '')}</span>` : formatLibre(p.ratio)}</td><td class="nombre">${prix(p.pa)}</td><td class="nombre">${prix(p.pr)}</td><td class="nombre"><b>${prix(p.pv_net)}</b></td></tr>`).join('')}
+        <td class="nombre">${p.ratio === null ? `<span class="erreur">${echapper(MESSAGES_ALERTES[p.erreur] ?? p.erreur ?? '')}</span>` : formatLibre(p.ratio)}</td><td class="nombre">${prix(p.pa)}</td><td class="nombre">${prix(p.pr)}</td><td class="nombre"><b>${prix(p.pv_net)}</b></td></tr>`).join('')}
       </tbody></table>
       <p class="bib-synthese">${texteHtml('bibliotheque.prix.synthese_html', { pa: prix(r.pa), fg: formatLibre(l.coef_fg ?? 1), pr: prix(r.pr), benef: formatLibre(r.coef_benef), pv: prix(r.pv), remise: formatLibre((1 - Number(l.coef_remise ?? 1)) * 100, 4), fleche: icone('bibliotheque_resultat'), pv_net: prix(r.pv_net) })}</p>
       ${r.alertes.map((a) => `<p class="alerte">${iconeHtml('avertissement')} ${echapper(MESSAGES_ALERTES[a] ?? a)}</p>`).join('')}`;

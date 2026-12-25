@@ -5928,6 +5928,9 @@
       "calcul": "Calcul de l'ouvrage",
       "ajouter_aide": "Ou saisir un code dans la colonne Code, ou F3",
       "ajouter": "Élément de la bibliothèque",
+      "hors_ouvrage_un": "{{nombre}} composante est au même niveau que l'ouvrage, pas dessous : le prix de l'ouvrage ne la compte pas. Enregistrer quand même ?",
+      "hors_ouvrage_autre": "{{nombre}} composantes sont au même niveau que l'ouvrage, pas dessous : le prix de l'ouvrage ne les compte pas. Enregistrer quand même ?",
+      "ouvrage_vide": "Ouvrage enregistré sans composante : son prix est de 0 €. Ajoutez ses composantes dans l'onglet Composition, sous la ligne de l'ouvrage.",
       "aide_ouvrage": "Quantités par unité d'ouvrage ({{unite}}). F4 sur une composante : métré. Les coefficients de l'élément (onglet Prix) s'appliquent à l'ouvrage.",
       "modes": {
         "D": "Déboursé : PR des composantes × coefficients de l'élément",

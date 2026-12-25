@@ -5,6 +5,7 @@ import { ParametrageAffichageDocument, ParametrageStylesLignes, ParametrageZones
 import { echapper, lireNombre, formatLibre, creerCombo, editerLibelle, htmlSur } from '@logibtp/socle/ui';
 import { FAMILLES_REGLE } from '@logibtp/document';
 import { api } from '../api.js';
+import { SuiviModifications } from './suivi-modifications.js';
 
 /**
  * Échéances d'une condition de paiement en texte : « 30% 0j; 70% 30j FM » (FM : fin de mois, « le 10 » : jour fixe,
@@ -33,6 +34,16 @@ export function lireEcheances(saisie) {
 /** Paramétrage des documents : étiquettes de lignes, couleurs des modes de vente, seuils de solde, conditions de paiement. */
 export class PageParametresDocuments extends PageBase {
   icone = icone('parametres_btp_documents');
+  #suivi = null;
+
+  /** Une section modifiée et pas enregistrée : question du routeur avant de quitter la page. */
+  get modifiee() { return this.#suivi?.modifiee ?? false; }
+
+  /** Message de la page ; un succès (ou un message sans niveau) suit un enregistrement : sa section n'est plus modifiée. */
+  message(t, niveau) {
+    if (!niveau || niveau === 'succes') this.#suivi?.enregistree();
+    this.app.message(t, niveau);
+  }
 
   async ouvrir() {
     const app = this.app;
@@ -46,22 +57,23 @@ export class PageParametresDocuments extends PageBase {
       <h2>${texteHtml('parametres_btp.documents.textes.titre')}</h2><div class="textes-types"></div>
       <h2>${texteHtml('parametres_btp.documents.regles.titre')}</h2><div class="regles-documents"></div>
       ${app.moduleActif(MODULE_FACULTATIF.EXECUTION) ? `<h2>${texteHtml('parametres_btp.documents.ordres.titre')}</h2><div class='types-ordres'></div>` : ''}</div>`;
+    if (app.estAdmin()) this.#suivi = new SuiviModifications(this.conteneur.firstElementChild, '.page-parametres > div');
     const fournisseur = {
       etiquettes: () => api.etiquettesLigne(), enregistrerEtiquettes: (l) => api.enregistrerEtiquettesLigne(l),
       couleursTypePrix: () => api.couleursTypePrix(), enregistrerCouleurs: (l) => api.enregistrerCouleursTypePrix(l),
     };
-    const p = new ParametrageAffichageDocument(this.conteneur.querySelector('.corps'), { fournisseur, admin: app.estAdmin(), message: (t, n) => app.message(t, n) });
+    const p = new ParametrageAffichageDocument(this.conteneur.querySelector('.corps'), { fournisseur, admin: app.estAdmin(), message: (t, n) => this.message(t, n) });
     await p.ouvrir();
     await new ParametrageStylesLignes(this.conteneur.querySelector('.styles-lignes'), {
       fournisseur: { styles: () => api.stylesLignes(), enregistrer: (l) => api.enregistrerStylesLignes(l), types: async () => (await api.typesDocument()).filter((t) => t.tyd_actif !== false) },
-      admin: app.estAdmin(), message: (t, n) => app.message(t, n),
+      admin: app.estAdmin(), message: (t, n) => this.message(t, n),
     }).ouvrir();
     await new ParametrageZonesEntete(this.conteneur.querySelector('.zones-entete'), {
       fournisseur: {
         zones: () => api.zonesEntete(), creer: (d) => api.creerZoneEntete(d), modifier: (c, m) => api.modifierZoneEntete(c, m), supprimer: (c) => api.supprimerZoneEntete(c),
         types: async () => (await api.typesDocument()).filter((t) => t.tyd_actif !== false),
       },
-      admin: app.estAdmin(), message: (t, n) => app.message(t, n),
+      admin: app.estAdmin(), message: (t, n) => this.message(t, n),
     }).ouvrir();
     await this.ouvrirSeuils(this.conteneur.querySelector('.seuils-solde'));
     await this.ouvrirConditions(this.conteneur.querySelector('.conditions-paiement'));
@@ -95,10 +107,10 @@ export class PageParametresDocuments extends PageBase {
       tr.querySelector('[data-enregistrer]')?.addEventListener('click', async () => {
         try {
           await api.execution.enregistrerType(t.code, { actif: tr.querySelector('[data-actif]').checked, srv_id: combo.valeurCombo === '' ? null : Number(combo.valeurCombo) });
-          app.message(texte('parametres_btp.documents.ordres.enregistre', { type: t.libelle }), 'succes');
+          this.message(texte('parametres_btp.documents.ordres.enregistre', { type: t.libelle }), 'succes');
           await app.chargerModules();
           await this.ouvrirTypesOrdres(zone);
-        } catch (e) { app.message(e.message, 'erreur'); }
+        } catch (e) { this.message(e.message, 'erreur'); }
       });
     });
   }
@@ -167,9 +179,9 @@ export class PageParametresDocuments extends PageBase {
       zone.querySelector('[data-enregistrer]')?.addEventListener('click', async () => {
         try {
           p = await api.enregistrerReglesDocuments(p.regles);
-          app.message(texte('parametres_btp.documents.regles.enregistrees'), 'succes');
+          this.message(texte('parametres_btp.documents.regles.enregistrees'), 'succes');
           rendre();
-        } catch (e) { app.message(e.message, 'erreur'); }
+        } catch (e) { this.message(e.message, 'erreur'); }
       });
     };
     rendre();
@@ -187,7 +199,7 @@ export class PageParametresDocuments extends PageBase {
     const app = this.app;
     const types = (await api.typesDocument()).filter((t) => t.tyd_actif !== false);
     zone.innerHTML = `<p class="aide">${texteHtml('parametres_btp.documents.textes.aide')}</p>
-      <p>${texteHtml('parametres_btp.documents.textes.type')} <span data-type></span></p><div class="textes-modele"></div>`;
+      <p data-hors-saisie>${texteHtml('parametres_btp.documents.textes.type')} <span data-type></span></p><div class="textes-modele"></div>`;
     const combo = creerCombo({ options: types.map((t) => ({ valeur: t.tyd_code, libelle: t.tyd_libelle })), valeur: types[0]?.tyd_code ?? null, vide: false });
     zone.querySelector('[data-type]').replaceWith(combo);
     const corps = zone.querySelector('.textes-modele');
@@ -201,18 +213,18 @@ export class PageParametresDocuments extends PageBase {
       corps.querySelectorAll('[data-modifier]').forEach((b) => b.addEventListener('click', async () => {
         const cle = `${b.dataset.modifier}_html`;
         const v = await editerLibelle({ html: textes[cle] ?? '', titre: `${combo.value} · ${b.dataset.modifier === 'intro' ? 'introduction' : 'conclusion'}`, variables: variablesTexteDocument() });
-        if (v !== undefined) { textes = { ...textes, [cle]: v || null }; rendre(); }
+        if (v !== undefined) { textes = { ...textes, [cle]: v || null }; rendre(); corps.dispatchEvent(new Event('input', { bubbles: true })); }
       }));
       corps.querySelector('[data-enregistrer]')?.addEventListener('click', async () => {
         try {
           textes = await api.enregistrerTextesType(combo.valeurCombo, textes);
-          app.message(texte('parametres_btp.documents.textes.enregistres'), 'succes');
+          this.message(texte('parametres_btp.documents.textes.enregistres'), 'succes');
           rendre();
-        } catch (e) { app.message(e.message, 'erreur'); }
+        } catch (e) { this.message(e.message, 'erreur'); }
       });
     };
     const charger = async () => { textes = await api.textesType(combo.valeurCombo); rendre(); };
-    combo.addEventListener('change', () => charger().catch((e) => app.message(e.message, 'erreur')));
+    combo.addEventListener('change', () => charger().catch((e) => this.message(e.message, 'erreur')));
     await charger();
   }
 
@@ -227,8 +239,8 @@ export class PageParametresDocuments extends PageBase {
     zone.querySelector('[data-enregistrer]')?.addEventListener('click', async () => {
       try {
         await api.enregistrerModeAcomptes(combo.valeurCombo);
-        app.message(texte('parametres_btp.documents.acomptes.enregistre'), 'succes');
-      } catch (e) { app.message(e.message, 'erreur'); }
+        this.message(texte('parametres_btp.documents.acomptes.enregistre'), 'succes');
+      } catch (e) { this.message(e.message, 'erreur'); }
     });
   }
 
@@ -273,13 +285,13 @@ export class PageParametresDocuments extends PageBase {
       });
       zone.querySelector('[data-enregistrer]')?.addEventListener('click', async () => {
         const erreur = lire();
-        if (erreur) { app.message(erreur, 'avertissement'); return; }
+        if (erreur) { this.message(erreur, 'avertissement'); return; }
         try {
           conditions = await api.enregistrerConditionsPaiement(conditions.map((c, i) => ({ ...c, ordre: i + 1 })));
           defauts = await api.enregistrerConditionsDefaut(defauts);
-          app.message(texte('parametres_btp.documents.conditions.enregistrees'), 'succes');
+          this.message(texte('parametres_btp.documents.conditions.enregistrees'), 'succes');
           rendre();
-        } catch (e) { app.message(e.message, 'erreur'); }
+        } catch (e) { this.message(e.message, 'erreur'); }
       });
     };
     // Saisie relue dans la liste ; renvoie le premier message d'erreur.
@@ -319,13 +331,13 @@ export class PageParametresDocuments extends PageBase {
       const valeurs = { achat: {}, vente: {} };
       for (const el of zone.querySelectorAll('[data-famille]')) {
         const v = lireNombre(el.value);
-        if (v === undefined || v === null || Number(v) < 0) { app.message(texte('parametres_btp.documents.solde.invalide'), 'avertissement'); el.focus(); return; }
+        if (v === undefined || v === null || Number(v) < 0) { this.message(texte('parametres_btp.documents.solde.invalide'), 'avertissement'); el.focus(); return; }
         valeurs[el.dataset.famille][el.dataset.c] = v;
       }
       try {
         await api.enregistrerSeuilsSolde(valeurs);
-        app.message(texte('parametres_btp.documents.solde.enregistres'), 'succes');
-      } catch (e) { app.message(e.message, 'erreur'); }
+        this.message(texte('parametres_btp.documents.solde.enregistres'), 'succes');
+      } catch (e) { this.message(e.message, 'erreur'); }
     });
   }
 }

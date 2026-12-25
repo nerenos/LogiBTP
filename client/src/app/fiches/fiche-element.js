@@ -1,9 +1,9 @@
-import { texte, texteHtml, textesParCode, pairesParCode, iconeHtml } from '@logibtp/socle/dictionnaire';
+import { texte, texteHtml, pluriel, textesParCode, pairesParCode, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { urlFiche, TYPE_FICHE, urlDocument, MODULE_FACULTATIF } from '../codes.js';
 import { GESTION_ELEMENT, elementVendu } from '@logibtp/bibliotheque';
 import { ajouterJours, aujourdhui } from '@logibtp/socle';
 import { MODES } from '@logibtp/fiche';
-import { echapper, formatNombre, creerCombo, formatDate, formatJour } from '@logibtp/socle/ui';
+import { echapper, confirmer, formatNombre, creerCombo, formatDate, formatJour } from '@logibtp/socle/ui';
 import { GestionVuesDocument } from '@logibtp/document/ui';
 import { OngletPrix, OngletUnites, OngletTarifs, formatPrix } from '@logibtp/bibliotheque/ui';
 
@@ -13,7 +13,7 @@ import { rendreStockArticle } from '../stock/article.js';
 import { PanneauMetre } from '@logibtp/metre/ui';
 import { EditeurDevisBtp, DictionnaireBtp } from '../editeur-btp.js';
 import { PanneauxBtp } from '../panneaux-btp.js';
-import { calculerOuvrage, documentComposition } from '../bibliotheque/bibliotheque.js';
+import { calculerOuvrage, controlerComposition, documentComposition } from '../bibliotheque/bibliotheque.js';
 import { AppelBibliotheque } from '../bibliotheque/appel.js';
 import { FicheLogiBTP } from './fiches.js';
 import { sectionVariablesTranche, lierVariablesTranche } from '../variables-tranche.js';
@@ -82,6 +82,25 @@ export class FicheElement extends FicheLogiBTP {
   /** Élément vendu (article, ouvrage) : nature obligatoire. Réplique de SpecialisationFicheBtp.ValiderMetier (élément). */
   validerMetier(v) {
     return elementVendu(v.type) && (v.nat_id ?? '') === '' ? [{ champ: 'nat_id', message: texte('fiches_btp.controles.nature_vendu') }] : [];
+  }
+
+  /** Astérisque de la nature, exigée d'un élément vendu (validerMetier) sans l'être de tous les éléments. */
+  rendreGroupe(g) {
+    const vendu = elementVendu(this.valeur('type'));
+    return super.rendreGroupe(vendu ? { ...g, champs: g.champs.map((c) => (c.code === 'nat_id' ? { ...c, obligatoire: true } : c)) } : g);
+  }
+
+  /**
+   * Ouvrage dont des composantes ne sont pas sous sa ligne (T1223d, S7-7) : son prix ne les compte pas, question avant
+   * d'enregistrer. Ouvrage sans aucune composante ni prix fixe : enregistré, signalé après.
+   */
+  async enregistrer() {
+    const ouvrage = this.valeur('type') === 'OUVRAGE' && this.estEnSaisie();
+    const { horsOuvrage, vide } = ouvrage ? controlerComposition(json(this.valeur('composition'), null) ?? this.#compositionInitiale()) : { horsOuvrage: 0, vide: false };
+    if (horsOuvrage && !await confirmer(pluriel('fiches_btp.element.hors_ouvrage', horsOuvrage))) return false;
+    const fait = await super.enregistrer();
+    if (fait && vide && !horsOuvrage && !Number(this.valeur('pv'))) this.message(texte('fiches_btp.element.ouvrage_vide'), 'avertissement');
+    return fait;
   }
 
   sousTitre(v) {

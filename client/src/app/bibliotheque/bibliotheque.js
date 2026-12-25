@@ -22,6 +22,21 @@ export const racineComposition = (lignes) => lignes.find((l) => l.lig_parent_id 
 /** Ligne racine (tranche) d'un ensemble : structure de lignes vendues, en option ou en variante. */
 export const racineEnsemble = (lignes) => lignes.find((l) => l.lig_parent_id === null && l.lig_tyl_id === TL.TITRE) ?? null;
 
+/**
+ * Composantes d'un ouvrage que son prix ne compte pas (T1223d, S7-7) : `horsOuvrage`, lignes saisies au même niveau que la
+ * ligne de l'ouvrage au lieu de dessous ; `vide`, aucune ligne sous l'ouvrage. Une ligne vierge ne compte pas.
+ */
+export function controlerComposition(composition) {
+  const lignes = composition?.lignes ?? [];
+  const racine = racineComposition(lignes);
+  if (!racine) return { horsOuvrage: 0, vide: false };
+  const saisie = (l) => Boolean(l.lig_code || l.lig_libelle_html || Number(l.lig_pa) || Number(l.lig_pv));
+  return {
+    horsOuvrage: lignes.filter((l) => l !== racine && l.lig_parent_id === null && saisie(l)).length,
+    vide: !lignes.some((l) => l.lig_parent_id === racine.lig_id && saisie(l)),
+  };
+}
+
 /** Élément composé (ouvrage ou ensemble) : son prix vient de sa composition. */
 export const estCompose = (type) => type === 'OUVRAGE' || type === 'ENSEMBLE';
 
