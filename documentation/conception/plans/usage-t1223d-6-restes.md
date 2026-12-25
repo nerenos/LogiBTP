@@ -14,7 +14,7 @@
 | 6 | Achats et règlements : imputation (D10), règlement non réparti (D16), unité et délai du comparatif (D14), dernier prix (Q11) | module Règlement, `pages/reglements.js`, `pages/consultation.js` | Tests ; comparatif avec unité | FAIT |
 | 7 | Stock : inventaire (D6), stock valorisé (D7), approvisionnement (D13) | `client/src/app/stock/` | Tests du client | FAIT |
 | 8 | Exécution et SAV : responsables (D15), provenance (Q10), menu et onglet SAV (Q8), courriel du bon (D9) | `execution/`, `navigation/menus.js`, `fiches/`, `pages/terrain-sav.js` | Tests du client | FAIT |
-| 9 | Alerte des habilitations à la RH (Q9) ; « Réalisé hors postes de pied » et marge dans la liste (Q7) | `NotificationsBtp.cs`, module Rentabilité | Tests | À FAIRE |
+| 9 | Alerte des habilitations à la RH (Q9) ; « Réalisé hors postes de pied » et marge dans la liste (Q7) | `NotificationsBtp.cs`, module Rentabilité | Tests | FAIT |
 | 10 | Unité 1 : taille des titres, boutons de création, pastille de statut dans l'entête, vocabulaire (Q12) | modules Liste, Planning, Navigation, `fr.json` | Relevé : une seule taille de titre, aucun « Document ▾ » | À FAIRE |
 | 11 | Unité 2 : en-tête commun des pages maison, ✕ Fermer (Q2) | socle ou Navigation, pages | Relevé : ✕ sur toutes les pages maison | À FAIRE |
 | 12 | Unité 3 : recherche, tri et compteur des tableaux longs (Q2) | pages règlements, marchés à facturer, rentabilité, prévisionnel, inventaires, habilitations | Relevé : recherche sur ces écrans | À FAIRE |
