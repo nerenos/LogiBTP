@@ -843,7 +843,8 @@ public class ServiceBibliotheque(BibliothequeDbContext db, SpecialisationBibliot
     protected virtual IQueryable<Element> FiltreChoix(IQueryable<Element> elements) => elements;
 
     /// <summary>
-    /// Recherche d'éléments (chaque mot dans le code, le libellé, les mots-clés ou le code-barres, sans accent ni casse) :
+    /// Recherche d'éléments (chaque mot dans le code, le libellé, les mots-clés ou le code-barres, sans accent ni casse ;
+    /// « BIB:CODE » : code qui commence ainsi dans cette bibliothèque) :
     /// composition des ouvrages, appel dans les documents.
     /// </summary>
     public virtual async Task<List<ElementRechercheDto>> Rechercher(string? recherche, int? bibId, string? type, CancellationToken ct)
@@ -866,13 +867,32 @@ public class ServiceBibliotheque(BibliothequeDbContext db, SpecialisationBibliot
         if (!string.IsNullOrEmpty(type)) q = q.Where(x => x.e.EleType == type);
         foreach (var mot in (recherche ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
-            var motif = "%" + mot.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+            var motif = "%" + Motif(mot) + "%";
+            if (ReferenceElement(mot) is var (codeBib, code))
+            {
+                var (motifBib, debut) = (Motif(codeBib), Motif(code) + "%");
+                q = q.Where(x => EF.Functions.ILike(x.BibCode, motifBib) && EF.Functions.ILike(x.e.EleCode, debut));
+                continue;
+            }
             q = q.Where(x => EF.Functions.ILike(EF.Functions.Unaccent(x.e.EleCode + " " + (x.e.EleLibelle ?? "") + " " + (x.e.EleMotsCles ?? "") + " " + (x.e.EleCodeBarre ?? "")),
                 EF.Functions.Unaccent(motif)));
         }
         var lues = await q.OrderBy(x => x.e.EleCode).Skip(Math.Max(decalage, 0)).Take(TaillePageRecherche + 1).ToListAsync(ct);
         return Paginer(lues, x => new ElementRechercheDto(x.e.EleId, x.BibCode, x.e.EleCode, x.e.EleType, x.e.EleLibelle, x.e.EleLibelleHtml, x.e.EleUntStock,
             x.e.ElePa, x.e.ElePr, x.e.ElePv, x.e.ElePvNet, x.e.EleCoefFg, x.e.EleCoefBenef, x.e.EleProvisoire));
+    }
+
+    /// <summary>Texte cherché tel quel dans un ILIKE.</summary>
+    private static string Motif(string texte) => texte.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+
+    /// <summary>
+    /// Mot « BIBLIOTHEQUE:CODE », forme affichée d'un élément : code de la bibliothèque et début du code de l'élément ; null si
+    /// le mot n'a pas les deux parties. Miroir : referenceElement (js/src/fournisseurs.js).
+    /// </summary>
+    public static (string Bibliotheque, string Code)? ReferenceElement(string mot)
+    {
+        var i = mot.IndexOf(':', StringComparison.Ordinal);
+        return i > 0 && i < mot.Length - 1 ? (mot[..i], mot[(i + 1)..]) : null;
     }
 
     /// <summary>Coupe les lignes lues (page + 1) : au plus une page rendue, signal de troncature si la ligne en trop existe.</summary>

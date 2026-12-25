@@ -8,7 +8,7 @@
 | --- | --- | --- | --- | --- |
 | 1 | Tests en échec ; responsable d'une tâche confiée à un service (Q3) | `ListesTests.cs`, `RelancesBtpTests.cs`, `e2e/fiches-lignes-documents.spec.ts`, `pages/crm-note.js` | Les 3 tests serveur et les 2 scénarios passent | FAIT |
 | 2 | Socle : nom d'un champ pendant l'infobulle, focus sur « Annuler » (D4), Échap de « Raccourcis » (D5), Alt+Entrée et Ctrl+Entrée en saisie (Q6) | `infobulle.js`, `dialogue.js`, `aide-memoire.js`, `grille.js`, `application.js` | Tests du socle | FAIT |
-| 3 | Recherche de la bibliothèque : Entrée (D1), « GEN:CODE » (D2) | module Bibliothèque (serveur), `bibliotheque/appel.js` | Tests ; « GEN:PARP20 » trouve l'article | À FAIRE |
+| 3 | Recherche de la bibliothèque : Entrée (D1), « GEN:CODE » (D2) | module Bibliothèque (serveur), `bibliotheque/appel.js` | Tests ; « GEN:PARP20 » trouve l'article | FAIT |
 | 4 | Pièces : droits du cycle de vie (D3), rien à enregistrer (Q5), pièce vide retirée à la fermeture (Q4), verrou libéré après 12 h (Q14) | `pages/document.js`, `VerrouDocument.cs` | Tests des règles ; scénario devis vert | À FAIRE |
 | 5 | Ventes : unité de l'acompte (D8), `REMISE_MAX` (D11), devis voisin (D12), « Solder le marché » (Q13) | `Acomptes.cs`, `SpecialisationBtp.cs`, `structure/` | Tests du cœur | À FAIRE |
 | 6 | Achats et règlements : imputation (D10), règlement non réparti (D16), unité et délai du comparatif (D14), dernier prix (Q11) | module Règlement, `pages/reglements.js`, `pages/consultation.js` | Tests ; comparatif avec unité | À FAIRE |
