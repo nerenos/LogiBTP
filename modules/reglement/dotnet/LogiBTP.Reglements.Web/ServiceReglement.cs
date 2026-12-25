@@ -162,6 +162,12 @@ public class ServiceReglement(ReglementDbContext db, SpecialisationReglement spe
     private static bool PaiementAControler(ReglementSaisi s, Reglement? avant) =>
         s.Sens == "D" && s.Montant > 0 && (avant is null || avant.RegSens != "D" || avant.RegTiersId != s.TiersId || s.Montant > avant.RegMontant);
 
+    /// <summary>
+    /// Montant négatif admis seulement pour rembourser un avoir : au moins un pointage négatif (le signe du pointage suit
+    /// celui de l'échéance, ControlerPointages) ; un négatif sans pointage était accepté (T1225a, Q4).
+    /// </summary>
+    public static bool MontantAdmis(ReglementSaisi s) => s.Montant >= 0 || s.Pointages.Any(p => p.Montant < 0);
+
     public async Task<ReglementDto> EnregistrerReglement(long? id, ReglementSaisi s, Utilisateur u, CancellationToken ct)
     {
         if (s.Sens is not ("E" or "D")) throw ExceptionMetier.Invalide("REGLEMENT", "Sens E (encaissement) ou D (décaissement)");
@@ -169,6 +175,10 @@ public class ServiceReglement(ReglementDbContext db, SpecialisationReglement spe
         if ((s.Montant == 0 && s.Mode != ModeReglementSysteme.Imputation) || string.IsNullOrWhiteSpace(s.Mode))
         {
             throw ExceptionMetier.Invalide("REGLEMENT", "Montant non nul et mode de règlement obligatoires");
+        }
+        if (!MontantAdmis(s))
+        {
+            throw ExceptionMetier.Invalide("REGLEMENT", "Montant négatif : seul le remboursement d'un avoir, pointé sur son échéance, est admis ; sinon saisir un règlement de l'autre sens");
         }
         await ControlerPointages(s.TiersId, s.Sens, s.Montant, s.Pointages, id, null, null, ct);
         var avant = id is long i ? await db.Reglements.AsNoTracking().FirstOrDefaultAsync(r => r.RegId == i, ct) : null;
