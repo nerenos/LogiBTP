@@ -937,6 +937,10 @@ export class PageExportPointage extends PageBase {
         ${r.jours_vides?.length ? `<details class="avertissement" open><summary>${iconeHtml('avertissement')} ${echapper(pluriel('pointage.export.jours_vides', r.jours_vides.length))}</summary>
           <div class="tableau-defilant largeur-contenu"><table class="tableau-compact"><thead><tr>${ENTETE_SALARIE}<th>${texteHtml('pointage.export.jours_sans_pointage')}</th></tr></thead><tbody>
           ${r.jours_vides.map((x) => `<tr><td class="synthese-nom">${echapper(x.salarie.nom)} ${echapper(x.salarie.prenom)}<br><small class="aide">${echapper(x.salarie.matricule ?? '')}</small></td><td>${x.jours.map(jourCourt).join(', ')}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+        ${r.sans_pointage?.length ? `<details class="avertissement"><summary>${iconeHtml('avertissement')} ${texteHtml('pointage.export.sans_pointage', { nombre: r.sans_pointage.length, total: r.total_salaries })}</summary>
+          <div class="tableau-defilant largeur-contenu"><table class="tableau-compact"><thead><tr>${ENTETE_SALARIE}</tr></thead><tbody>
+          ${r.sans_pointage.map((x) => `<tr><td class="synthese-nom">${echapper(x.salarie.nom)} ${echapper(x.salarie.prenom)}<br><small class="aide">${echapper(x.salarie.matricule ?? '')}</small></td></tr>`).join('')}</tbody></table></div></details>` : ''}
+        ${r.hors_export ? `<p class="aide">${texteHtml('pointage.export.hors_export', { nombre: r.hors_export })}</p>` : ''}
         ${r.non_valides.length ? `<details class="avertissement"><summary>${iconeHtml('avertissement')} ${texteHtml('pointage.export.non_valides', { nombre: r.non_valides.length })}</summary>
           <div class="tableau-defilant largeur-contenu"><table class="tableau-compact"><thead><tr>${ENTETE_SALARIE}<th>${texteHtml('pointage.export.jours_non_valides')}</th></tr></thead><tbody>
           ${r.non_valides.map((x) => `<tr><td class="synthese-nom">${echapper(x.salarie.nom)} ${echapper(x.salarie.prenom)}<br><small class="aide">${echapper(x.salarie.matricule ?? '')}</small></td><td>${x.jours.map(jourCourt).join(', ')}</td></tr>`).join('')}</tbody></table></div></details>` : ''}

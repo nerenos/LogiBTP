@@ -205,6 +205,8 @@
       "conges_attente": "{{nombre}} congé(s) encore à valider sur la période (non exportés)",
       "conges_a_traiter": "congés à traiter",
       "non_valides": "{{nombre}} salarié(s) avec des jours non validés (non exportés)",
+      "sans_pointage": "{{nombre}} salarié(s) sur {{total}} sans aucune heure ni absence sur la période (rien d'exporté)",
+      "hors_export": "{{nombre}} salarié(s) d'un profil non exporté, écartés de l'export",
       "jours_non_valides": "Jours non validés",
       "matricule_paie": "matricule de paie",
       "code_paie": "code paie",
