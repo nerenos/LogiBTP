@@ -38,6 +38,25 @@
 | N18 | Compte rendu SAV perdu au rechargement | Pas de brouillon local sur `/terrain/sav` | Brouillon dans le `localStorage` du poste, repris à l'ouverture |
 | S9-1, S9-4, S10-4, S12-4, S13-3, S16-2 | Restes de T1223d (audit § Majeurs) | – | À rejouer sur la version avec la PR #91 avant de reprendre |
 
+### Restes traités le 25/12/2026 (suite)
+
+| N° | Correction | Où | Test |
+| --- | --- | --- | --- |
+| N3 | Client du chantier repris : équipement (choix ou `?lieu=`), intervention du terrain (`ent_tiers_id`), « Reprendre » d'une pièce de vente sans client | `sav/equipement.js`, `TerrainSavBtp.cs`, `panneaux-btp.js` | `pieces-sav.test.js` |
+| N4 | « Avenant du marché à valider » dans le bloc d'avancement d'une pièce non validée | route `avancement` (`Structure.cs`), `pages/document.js` | – |
+| N5 | PV net saisissable (ligne sans remise ni prorata) = PV affiché imposé ; PV affiché saisi au panneau : imposé sans cocher | `editeur-btp.js` | `pv-net-saisi.test.js` |
+| N6 | Pastille de marque : articles en dotation du même code (EPI, OUTILLAGE) retenus | `stock/magasin.js` | `magasin-marque.test.js` |
+| N7 | Lignes des pièces du Magasin au PMP (plus à 0,00) | `MagasinBtp.cs` | – |
+| N8 | Aperçu d'export : salariés sans heure ni absence listés, salariés hors profil exporté comptés | `ServicePaie.cs`, `pages/pointage.js` | – |
+| N10 | Onglet Paramètres FE masqué sans le droit ; notification identique déjà affichée non répétée | `pages/facture-electronique.js`, socle `notification.js` | `notification.test.js` |
+| N12 | Cause : la fiche était redessinée à la sortie du Code, le Libellé déjà cliqué remplacé ; champs appliqués sans redessiner, étiquettes `<label for>` | `pages/planning-equipes.js` | – |
+| N14 | Pièce d'achat ou de sous-traitance : le prix saisi dans la colonne PV est le PA (coefficients 1, pas de PV fixe) | `editeur-btp.js` | `pv-net-saisi.test.js` |
+| N15 | Filtre saisi : colonne `chantiers` (chantiers des lignes), comme l'adresse | `structure/filtre-rattachement.js` | `filtre-rattachement-chantier.test.js` |
+| N16 | Pas une erreur de calcul : facture mixte, seule la part des services est déclarée à l'encaissement (TVA des biens due à la livraison) ; la part est maintenant affichée sur la ligne. À confirmer sur SI29 / SI30 (cadre M) | `StatutEncaisseeBtp.cs`, `encaissements-fe.js` | `encaissement-fe.test.js` |
+| N18 | Compte rendu SAV du terrain gardé sur l'appareil à chaque frappe, repris à l'ouverture (signature et photos à refaire), effacé à l'enregistrement | `terrain/brouillon-sav.js`, `pages/terrain-sav.js` | `brouillon-sav.test.js` |
+
+Non traités : N9 (couvert par Q3), N17 (Q4) ; choix de l'équipement sur une intervention du bureau (chantier et client non repris) ; état enfoncé des pastilles.
+
 ## 3. Questions
 
 - **Q1** Facture d'avancement (client ou sous-traitant) : refuser la validation tant qu'une plus ancienne du même marché est en brouillon ? Recommandé : oui.
@@ -59,4 +78,6 @@ Réponse du user (25/12/2026) : « Oui partout ». Réalisé :
 - SQL : `db/1.17` appliqué et `db/256` rejoué le 25/12/2026 sur logibtp, logibtp_demo et logibtp_reprise (accord écrit). Affaires
   sans responsable rapproché d'un individu, à choisir dans la fiche : AFF-2026-001, AFF-2026-002, AFF-GEST-2026.
 - Relancer l'API et le client.
-- Non joués ici : tests sur base (`LOGIBTP_TEST_PG`), e2e, écrans.
+- Requêtes de Q1 (brouillon plus ancien) et Q2 (retour sans avoir) jouées le 25/12 sur une base neuve du manifeste
+  (PostgreSQL 16 du conteneur, pièces créées puis annulées) : résultats attendus. Q3 (requête EF) non jouée sur base.
+- Non joués ici : e2e, écrans.
