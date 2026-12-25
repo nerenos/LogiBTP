@@ -4,7 +4,7 @@ import { echapper, formatDate, formatDateHeure, creerCombo, saisir, confirmer } 
 import { urlFiche, urlDocument, TYPE_FICHE } from '../codes.js';
 import { choisirTiers } from '../annuaire/choix.js';
 import { api } from '../api.js';
-import { chantiersDuClient } from './chantiers-client.js';
+import { chantiersDuClient, clientDuChantier } from './chantiers-client.js';
 import { tableauInterventions } from './interventions.js';
 
 // Module SAV, équipements installés, lot 5 du plan Stock (plans/stock.md ; ANALYSE-MODULE-STOCK.md § 11, S24.8) : fiche
@@ -98,7 +98,13 @@ export class PageEquipement extends PageBase {
       const absent = valeur && !lieux.some((l) => l.id === Number(valeur)) ? [{ valeur: Number(valeur), libelle: `${e?.description?.lieu_code ?? ''} – ${e?.description?.lieu_libelle ?? ''}` }] : [];
       this.comboLieu = creerCombo({ options: [...absent, ...lieux.map((l) => ({ valeur: l.id, libelle: `${l.code} – ${l.libelle}`, detail: l.ville ?? '' }))], valeur });
       z.querySelector('[data-lieu]').replaceChildren(this.comboLieu);
+      // Client du chantier repris quand aucun n'est choisi (T1225a, N3).
+      this.comboLieu.addEventListener('change', () => {
+        const c = clientDuChantier(this.lieux, this.comboLieu.valeurCombo);
+        if (!this.tiers && c) { this.tiers = c; afficherTiers(); }
+      });
     };
+    if (!e && !this.tiers && lieuInitial) this.tiers = clientDuChantier(this.lieux, lieuInitial);
     afficherLieux(lieuInitial);
     if (!e) {
       this.comboArticle = creerCombo({ options: this.articles.map((a) => ({ valeur: a.id, libelle: `${a.code} – ${a.libelle}` })), valeur: '', vide: true, titre: texte('sav_btp.equipement.article_facultatif') });

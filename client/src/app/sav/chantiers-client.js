@@ -9,3 +9,9 @@ export function chantiersDuClient(chantiers, client, retenu = null) {
   const siens = client ? ouverts.filter((c) => c.id === retenu || c.tiers_id === client) : ouverts;
   return [...siens].sort((a, b) => a.code.localeCompare(b.code));
 }
+
+/** Client d'un chantier ({ id, nom }), repris sur l'équipement ou l'intervention quand aucun n'est choisi (T1225a, N3). */
+export function clientDuChantier(chantiers, id) {
+  const c = chantiers.find((x) => x.id === Number(id));
+  return c?.tiers_id ? { id: c.tiers_id, nom: c.tiers_nom ?? String(c.tiers_id) } : null;
+}

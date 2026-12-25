@@ -43,7 +43,7 @@ public static class Structure
           'projets', (SELECT coalesce(json_agg(json_build_object('id', prj_id, 'code', prj_code, 'libelle', prj_libelle, 'statut', prj_statut,
                          'tiers_id', prj_tiers_id, 'adresse', prj_adresse, 'code_postal', prj_code_postal, 'ville', prj_ville, 'zone', prj_zone, 'montant_estime', prj_montant_estime) ORDER BY prj_code), '[]') FROM projet),
           'chantiers', (SELECT coalesce(json_agg(json_build_object('id', cha_id, 'code', cha_code, 'libelle', cha_libelle, 'statut', cha_statut,
-                         'aff_id', cha_aff_id, 'prj_id', cha_prj_id, 'tiers_id', cha_tiers_id, 'ville', cha_ville) ORDER BY cha_code), '[]') FROM chantier),
+                         'aff_id', cha_aff_id, 'prj_id', cha_prj_id, 'tiers_id', cha_tiers_id, 'tiers_nom', (SELECT per_raison_sociale FROM personne WHERE per_id = cha_tiers_id), 'ville', cha_ville) ORDER BY cha_code), '[]') FROM chantier),
           'marches', (SELECT coalesce(json_agg(json_build_object('id', mar_id, 'code', mar_code, 'libelle', mar_libelle, 'statut', mar_statut,
                          'cha_id', mar_cha_id, 'ent_id', mar_ent_id, 'tiers_id', mar_tiers_id, 'montant_ht', mar_montant_ht, 'sens', mar_sens,
                          'nature', mar_nature, 'marche_vente_id', mar_marche_vente_id, 'garantie', mar_garantie) ORDER BY mar_code), '[]') FROM marche),
