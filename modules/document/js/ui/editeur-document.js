@@ -2,6 +2,7 @@ import {
   CFG_LIGNES as C, ordreAffichage, parId, placer, indenter, desindenter, decaler, supprimer, racinesSelection,
   Magasin, GrilleArbre, formatNombre, formatLibre, htmlSur, lireNombre, estHtml, decoderEntites, echapper,
   editerLibelle, lirePreferences, ecrirePreferences, enfants, libelleRaccourci, retirerMiseEnForme, confirmer,
+  formatJour,
 } from '@logibtp/socle/ui';
 import { D, Dz, S, UN, completerDate, dateLocale } from '@logibtp/socle';
 import { texte, texteHtml, icone, iconeHtml, textesParCode, couleurTheme, pluriel } from '@logibtp/socle/dictionnaire';
@@ -35,7 +36,7 @@ export function coefDepuisPct(pct) {
 }
 
 /** Date ISO affichée JJ/MM/AAAA. */
-const dateCourte = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
+const dateCourte = (iso) => formatJour(iso);
 
 /** Libellés des totaux calculés et des groupes du pied (structure résultat.pied du moteur). */
 /** Variables des textes d'introduction et de conclusion : données de l'entête et totaux (éditeur et paramétrage). */

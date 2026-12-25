@@ -3,13 +3,13 @@
 // étapes, la validation et la recherche par numéro (fournisseur) ; aucun contrôle du N+1 depuis cet écran.
 //
 import { texte, texteHtml, iconeHtml } from '@logibtp/socle/dictionnaire';
-import { confirmer } from '@logibtp/socle/ui';
+import { confirmer, formatJour } from '@logibtp/socle/ui';
 
 // fournisseur : { charger() → { ordres: [{ ent_id, numero, objet, chantier, en_cours, etapes: [{ code, libelle, nature,
 //   date_obligatoire, prevu_le, valide_le, valide_par, en_retard }] }] }, valider(ent_id, code) → réponse, ordre(numero) → ordre | null }.
 
 const echapper = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const jour = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : '');
+const jour = (d) => formatJour(d, { longueur: 'court' });
 const ICONES = { TACHE: 'execution_nature_tache', JALON: 'execution_nature_jalon', ATTENTE: 'execution_nature_attente' };
 
 export class EcranEtapesAtelier {

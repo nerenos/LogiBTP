@@ -2,7 +2,7 @@ import { texte, texteHtml, pluriel, iconeHtml, textesParCode } from '@logibtp/so
 import { pastille } from '../pastilles.js';
 import { urlFiche, TYPE_FICHE } from '../codes.js';
 import { ajouterJours, aujourdhui } from '@logibtp/socle';
-import { echapper, creerCombo, formatNombre, confirmer } from '@logibtp/socle/ui';
+import { echapper, creerCombo, formatNombre, confirmer, formatJour, formatDateHeure } from '@logibtp/socle/ui';
 import { api } from '../api.js';
 import { reprendreCoutMoyen } from './cout-moyen.js';
 import {
@@ -14,7 +14,6 @@ import { urlImage } from '../annuaire/photo.js';
 // Écrans du référentiel des ressources (db/195) : habilitations d'un salarié ou d'un matériel, missions d'un intérimaire,
 // habilitations exigées du conducteur d'un matériel. Enregistrés à part de la fiche (bouton propre), en ligne seulement.
 
-const jour = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 const CLASSES = { VALIDE: 'ok', A_RENOUVELER: 'attention', EXPIREE: 'erreur', NON_ACQUISE: 'neutre' };
 
 /** Pastille de l'état d'une habilitation (avec les jours restants). */
@@ -56,7 +55,7 @@ export async function rendreHabilitations(corps, { app, element, id, titre = tex
         const calc = !h.valide_jusqu_au && e.fin;
         return `<tr data-i="${i}"><td data-type></td>
           <td><input type="date" data-c="obtenue_le" value="${echapper(h.obtenue_le ?? '')}"></td>
-          <td><input type="date" data-c="valide_jusqu_au" value="${echapper(h.valide_jusqu_au ?? '')}" title="${texteHtml('ressources_btp.habilitations.fin_aide')}">${calc ? `<div><small>${texteHtml('ressources_btp.habilitations.calculee', { date: jour(e.fin) })}</small></div>` : ''}</td>
+          <td><input type="date" data-c="valide_jusqu_au" value="${echapper(h.valide_jusqu_au ?? '')}" title="${texteHtml('ressources_btp.habilitations.fin_aide')}">${calc ? `<div><small>${texteHtml('ressources_btp.habilitations.calculee', { date: formatJour(e.fin) })}</small></div>` : ''}</td>
           <td>${h.code ? pastilleHabilitation(e) : ''}</td>
           <td><input data-c="numero" value="${echapper(h.numero ?? '')}" size="10" maxlength="60"></td>
           <td><input data-c="organisme" value="${echapper(h.organisme ?? '')}" size="14" maxlength="120"></td>
@@ -228,7 +227,7 @@ export async function rendreAffectations(corps, { app, materiel, identifie = fal
           if (!fichier) return;
           try {
             const d = await ged.deposer({ fichier, meta: {
-              titre: texte(`ressources_btp.affectations.photo.titre_${b.dataset.photo}`, { du: jour(a.du) }), categorie: 'photo', type_element: TYPE_FICHE.MATERIEL,
+              titre: texte(`ressources_btp.affectations.photo.titre_${b.dataset.photo}`, { du: formatJour(a.du) }), categorie: 'photo', type_element: TYPE_FICHE.MATERIEL,
               id_element: String(materiel), date_document: aujourdhui(), auteur: utilisateur } });
             definirPhoto(a, b.dataset.photo, Number(d.id));
             await chargerUrls();
@@ -274,9 +273,9 @@ export async function rendreMaterielAffecte(corps, { app, type, id }) {
   corps.innerHTML = `<div class="ressources-materiel-affecte"><h3>${texteHtml('ressources_btp.materiel_affecte.titre')}</h3>
     ${d.courant.length ? `<table class="tableau-compact largeur-contenu"><thead><tr><th>${texteHtml('ressources_btp.materiel_affecte.colonnes.materiel')}</th><th>${texteHtml('ressources_btp.materiel_affecte.colonnes.type')}</th><th>${texteHtml('ressources_btp.materiel_affecte.colonnes.immatriculation')}</th><th>${texteHtml('ressources_btp.materiel_affecte.colonnes.depuis')}</th><th>${texteHtml('ressources_btp.materiel_affecte.colonnes.par')}</th></tr></thead><tbody>
       ${d.courant.map((m) => `<tr><td>${'&nbsp;&nbsp;'.repeat(m.niveau)}${lien(m)}</td><td>${echapper(m.type ?? '')}</td><td>${echapper(m.immatriculation ?? '')}</td>
-        <td>${jour(m.du)}</td><td>${m.via ? texteHtml('ressources_btp.materiel_affecte.porte', { via: m.via }) : texteHtml('ressources_btp.materiel_affecte.direct')}</td></tr>`).join('')}</tbody></table>` : `<p class="aide">${texteHtml('ressources_btp.materiel_affecte.aucun')}</p>`}
+        <td>${formatJour(m.du)}</td><td>${m.via ? texteHtml('ressources_btp.materiel_affecte.porte', { via: m.via }) : texteHtml('ressources_btp.materiel_affecte.direct')}</td></tr>`).join('')}</tbody></table>` : `<p class="aide">${texteHtml('ressources_btp.materiel_affecte.aucun')}</p>`}
     ${d.historique.length ? `<h3>${texteHtml('ressources_btp.materiel_affecte.passees')}</h3><table class="tableau-compact largeur-contenu"><thead><tr><th>${texteHtml('ressources_btp.materiel_affecte.colonnes.materiel')}</th><th>${texteHtml('ressources_btp.colonnes.du')}</th><th>${texteHtml('ressources_btp.colonnes.au')}</th></tr></thead><tbody>
-      ${d.historique.map((m) => `<tr><td>${lien(m)}</td><td>${jour(m.du)}</td><td>${jour(m.au)}</td></tr>`).join('')}</tbody></table>` : ''}</div>`;
+      ${d.historique.map((m) => `<tr><td>${lien(m)}</td><td>${formatJour(m.du)}</td><td>${formatJour(m.au)}</td></tr>`).join('')}</tbody></table>` : ''}</div>`;
 }
 
 const LIBELLES_COUT = textesParCode('ressources_btp.couts.natures', ['MO', 'STOCK', 'ACHAT', 'SOUS_TRAITANCE', 'CARBURANT', 'TOTAL']);
@@ -312,7 +311,7 @@ export async function rendreCoutsMateriel(corps, { app, materiel }) {
       <table class="tableau-compact largeur-contenu"><thead><tr><th>${texteHtml('ressources_btp.couts.colonnes.mois')}</th><th>${texteHtml('ressources_btp.couts.colonnes.heures')}</th>${colonnes.map((n) => `<th>${echapper(LIBELLES_COUT[n] ?? n)}</th>`).join('')}</tr></thead><tbody>
       ${d.mois.map((m, i) => ligne(texteHtml(`ressources_btp.couts.mois.${i + 1}`), m.montants, m.heures_mo)).join('')}</tbody><tfoot>
       ${ligne(texteHtml('ressources_btp.couts.annee', { annee: d.annee }), d.total_annee, d.heures_mo_annee, 'total')}
-      ${ligne(`${texteHtml('ressources_btp.couts.depuis_entree')}${d.date_entree ? ` (${jour(d.date_entree)})` : ''}`, d.total_depuis_entree, null, 'total')}</tfoot></table>
+      ${ligne(`${texteHtml('ressources_btp.couts.depuis_entree')}${d.date_entree ? ` (${formatJour(d.date_entree)})` : ''}`, d.total_depuis_entree, null, 'total')}</tfoot></table>
       <p>${d.cout_par_heure != null ? texteHtml('ressources_btp.couts.par_heure_html', { cout: formatNombre(d.cout_par_heure, 2), heures: formatNombre(d.heures, 0) })
         : `<span class="aide">${texteHtml(c.partage ? 'ressources_btp.couts.par_heure_partage' : 'ressources_btp.couts.par_heure_inconnu')}</span>`}
         ${d.cout_par_heure != null ? `<button type="button" data-reprendre>${texteHtml('ressources_btp.couts.reprendre')}</button>` : ''}
@@ -334,7 +333,7 @@ export async function rendreCoutsMateriel(corps, { app, materiel }) {
   rendre(await api.ressources.coutsMateriel(materiel));
 }
 
-export { finValidite, jour as jourRessource };
+export { finValidite, formatJour as jourRessource };
 
 const SOURCES_ETAT = textesParCode('ressources_btp.etats.sources', ['CREATION', 'FICHE', 'AFFECTATION', 'REPRISE']);
 const DISPONIBILITES = textesParCode('ressources_btp.etats.disponibilites', ['DISPO', 'CHANTIER', 'PANNE', 'REBUT']);
@@ -342,11 +341,10 @@ const DISPONIBILITES = textesParCode('ressources_btp.etats.disponibilites', ['DI
 /** Onglet Historique de la fiche matériel (db/252) : disponibilité et condition datées, motif, origine, auteur. */
 export async function rendreEtatsMateriel(corps, { materiel }) {
   const l = await api.ressources.etatsMateriel(materiel);
-  const heure = (d) => new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
   corps.innerHTML = `<div class="ressources-etats"><h3>${texteHtml('ressources_btp.etats.titre')}</h3>
     <p class="aide">${texteHtml('ressources_btp.etats.aide')}</p>
     <table class="tableau-compact largeur-contenu"><thead><tr>${['date', 'disponibilite', 'condition', 'motif', 'origine', 'par'].map((c) => `<th>${texteHtml(`ressources_btp.etats.colonnes.${c}`)}</th>`).join('')}</tr></thead><tbody>
-    ${l.map((e) => `<tr><td>${heure(e.le)}</td><td>${echapper(DISPONIBILITES[e.etat] ?? e.etat)}</td><td>${echapper(e.condition_libelle ?? e.condition)}</td>
+    ${l.map((e) => `<tr><td>${formatDateHeure(e.le)}</td><td>${echapper(DISPONIBILITES[e.etat] ?? e.etat)}</td><td>${echapper(e.condition_libelle ?? e.condition)}</td>
       <td>${echapper(e.motif ?? '')}</td><td>${echapper(SOURCES_ETAT[e.source] ?? e.source)}</td><td>${echapper(e.par ?? '')}</td></tr>`).join('')
       || `<tr><td colspan="6" class="aide">${texteHtml('ressources_btp.etats.aucun')}</td></tr>`}</tbody></table></div>`;
 }

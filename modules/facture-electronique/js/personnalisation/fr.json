@@ -305,7 +305,8 @@
     "tableau": {
       "titre": "Flux émis et reçus",
       "aucun": "Aucun flux pour ces filtres.",
-      "nombre": "{{nombre}} flux affichés",
+      "nombre_un": "{{nombre}} flux affiché",
+      "nombre_autre": "{{nombre}} flux affichés",
       "suivants": "Suivants",
       "ouvrir": "Ouvrir le flux",
       "relever": "Relever",

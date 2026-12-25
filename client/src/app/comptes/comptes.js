@@ -1,7 +1,7 @@
 import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { pastille } from '../pastilles.js';
 import { aujourdhui, PROFIL } from '@logibtp/socle';
-import { echapper, creerCombo, confirmer, formatDateHeure } from '@logibtp/socle/ui';
+import { echapper, creerCombo, confirmer, formatDateHeure, formatJour } from '@logibtp/socle/ui';
 import { ETATS_COMPTE, MESSAGES_AUTH, controlerPseudo, controlerCompte, suggererPseudo } from '@logibtp/authentification';
 import { api } from '../api.js';
 
@@ -9,7 +9,6 @@ import { api } from '../api.js';
 // page des comptes), création avec pseudo proposé, modification, réinitialisation, déverrouillage.
 
 const date = (d) => formatDateHeure(d, { vide: '—' });
-const jour = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 
 /** Pastille de l'état d'un compte. */
 export function pastilleCompte(c) {
@@ -107,4 +106,4 @@ export async function rendreComptePersonne(corps, { app, type, id, prenom = '', 
   });
 }
 
-export { jour as jourCompte, date as dateCompte };
+export { formatJour as jourCompte, date as dateCompte };

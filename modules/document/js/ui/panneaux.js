@@ -1,6 +1,6 @@
 import { texteBrut } from '@logibtp/socle';
 import { texte, texteHtml, iconeHtml, couleurTheme } from '@logibtp/socle/dictionnaire';
-import { CFG_LIGNES as C, ordreAffichage, echapper, formatNombre, formatLibre, lireNombre, creerCombo, editerLibelle, htmlSur, confirmer } from '@logibtp/socle/ui';
+import { CFG_LIGNES as C, ordreAffichage, echapper, formatNombre, formatLibre, lireNombre, creerCombo, editerLibelle, htmlSur, confirmer, formatJour } from '@logibtp/socle/ui';
 import { TL, TYPE_ZONE_ENTETE, erreursSaisieZones, estChiffree, estPied, estTranche, calculerEcheances, montantRetenue, MODES_REGLEMENT, regle, estFamilleAchat } from '../src/index.js';
 import { LIBELLES_BASE_PIED, LIBELLES_TYPE_PRIX } from './editeur-document.js';
 import { creerEditeurStyle } from './style-ligne.js';
@@ -432,7 +432,7 @@ export class PanneauxDocument {
     div.innerHTML = `<p class="aide">${titre}</p>
       <table class="echeancier"><thead><tr><th>${texteHtml('document.panneaux.numero')}</th><th>${texteHtml('document.panneaux.echeance')}</th><th class="nombre">${texteHtml('document.panneaux.montant')}</th><th>${texteHtml('document.panneaux.mode_court')}</th></tr></thead>
       <tbody>${lignes.map((e) => `<tr${e.nature === 'RETENUE' ? ' class="retenue"' : ''}><td>${e.rang}</td>
-        <td>${e.nature === 'RETENUE' ? (e.date ? texteHtml('document.panneaux.retenue_liberee', { date: e.date }) : texteHtml('document.panneaux.retenue')) : echapper(e.date ?? '')}${e.manuel ? ` ${iconeHtml('document_modifier')}` : ''}</td>
+        <td>${e.nature === 'RETENUE' ? (e.date ? texteHtml('document.panneaux.retenue_liberee', { date: formatJour(e.date) }) : texteHtml('document.panneaux.retenue')) : formatJour(e.date)}${e.manuel ? ` ${iconeHtml('document_modifier')}` : ''}</td>
         <td class="nombre">${formatNombre(e.montant, s.document.ent_precision_montant ?? 2)}</td><td>${echapper(libelleMode(e.mode))}</td></tr>`).join('')}</tbody></table>`;
   }
 

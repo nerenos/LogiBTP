@@ -2,7 +2,7 @@
 // statut affiché, erreurs et jours de création (gardés dans le navigateur), pages par identifiant décroissant, relève
 // à la demande, vérification de la chaîne du journal. Le module Liste ne s'y prête pas (ses vues sont générées par le
 // cœur) : tableau propre au module. L'ouverture d'un flux est fournie par l'application.
-import { texte, texteHtml, iconeHtml, messageErreur, existe } from '@logibtp/socle/dictionnaire';
+import { texte, texteHtml, iconeHtml, messageErreur, existe, pluriel } from '@logibtp/socle/dictionnaire';
 import { echapper, creerCombo, champDate, alerter, formatDateHeure, lireStockage, ecrireStockage, declarerRaccourcis, actionDe } from '@logibtp/socle/ui';
 import { SENS_FLUX, ETAT_FLUX, TYPE_FLUX, STATUT_CDV } from '../src/codes.js';
 import { FILTRES_VIDES, filtresValables, requeteFlux, filtrerParStatut, pageSuivante, ajouterPage, graviteEtat, graviteStatut, actionsFlux, LIMITE_PAGE } from './modeles.js';
@@ -121,7 +121,7 @@ export class TableauFlux {
       </div>
       ${lignes.length ? `<table class="tableau-compact fe-table"><thead><tr>${colonnes.map((c) => `<th>${c ? texteHtml(`facture_electronique.colonnes.${c}`) : ''}</th>`).join('')}</tr></thead>
         <tbody>${lignes.map(ligne).join('')}</tbody></table>` : `<p class="aide">${texteHtml('facture_electronique.tableau.aucun')}</p>`}
-      <p class="fe-actions"><span class="aide">${echapper(texte('facture_electronique.tableau.nombre', { nombre: lignes.length }))}</span>
+      <p class="fe-actions"><span class="aide">${echapper(pluriel('facture_electronique.tableau.nombre', lignes.length))}</span>
         ${this.#suivant !== null ? `<button type="button" data-suivants>${iconeHtml('fe_suivants')} ${texteHtml('facture_electronique.tableau.suivants')}</button>` : ''}</p>`;
     const options = {
       sens: Object.values(SENS_FLUX).map((v) => ({ valeur: v, libelle: texte(`facture_electronique.sens.${v}`) })),

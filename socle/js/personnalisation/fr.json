@@ -35,6 +35,12 @@
     }
   },
   "socle": {
+    "nouveau": {
+      "masculin": "Nouveau {{libelle}}",
+      "voyelle": "Nouvel {{libelle}}",
+      "feminin": "Nouvelle {{libelle}}",
+      "mots_feminins": "affaire, commande, demande, entrée, facture, intervention, livraison, personne, reprise, réservation, situation, sortie, tâche, vue"
+    },
     "dialogue": {
       "confirmation": "Confirmation",
       "information": "Information",

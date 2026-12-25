@@ -31,7 +31,7 @@ export const MENUS_METIER = [
       { code: 'releves-a-valider', libelle: texte('navigation_btp.menus.ressources.releves_a_valider.libelle'), iconeHtml: iconeHtml('navigation_btp_releves_a_valider'), url: '/ressources/releves-a-valider', info: texte('navigation_btp.menus.ressources.releves_a_valider.info') },
       { code: 'import-carburant', libelle: texte('navigation_btp.menus.ressources.import_carburant.libelle'), iconeHtml: iconeHtml('navigation_btp_import_carburant'), url: '/import/carburant', info: texte('navigation_btp.menus.ressources.import_carburant.info') },
       { separateur: true },
-      { code: 'parametrage-ressources', libelle: texte('navigation_btp.menus.ressources.parametrage_ressources.libelle'), iconeHtml: iconeHtml('navigation_btp_parametrage_ressources'), url: '/parametres/ressources' },
+      { code: 'parametrage-ressources', libelle: texte('navigation_btp.menus.ressources.parametrage_ressources.libelle'), iconeHtml: iconeHtml('navigation_btp_parametrage_ressources'), url: '/parametres/ressources', info: texte('navigation_btp.menus.ressources.parametrage_ressources.info') },
     ],
   },
   {
@@ -49,7 +49,7 @@ export const MENUS_METIER = [
       { code: 'graphe-relations', libelle: texte('navigation_btp.menus.annuaire.graphe_relations.libelle'), iconeHtml: iconeHtml('navigation_btp_graphe_relations'), url: '/annuaire/graphe', info: texte('navigation_btp.menus.annuaire.graphe_relations.info') },
       { code: 'notre-societe', libelle: texte('navigation_btp.menus.annuaire.notre_societe.libelle'), iconeHtml: iconeHtml('navigation_btp_notre_societe'), url: '/annuaire/societe', info: texte('navigation_btp.menus.annuaire.notre_societe.info') },
       { separateur: true },
-      { code: 'parametrage-annuaire', libelle: texte('navigation_btp.menus.annuaire.parametrage_annuaire.libelle'), iconeHtml: iconeHtml('navigation_btp_parametrage_annuaire'), url: '/parametres/annuaire' },
+      { code: 'parametrage-annuaire', libelle: texte('navigation_btp.menus.annuaire.parametrage_annuaire.libelle'), iconeHtml: iconeHtml('navigation_btp_parametrage_annuaire'), url: '/parametres/annuaire', info: texte('navigation_btp.menus.annuaire.parametrage_annuaire.info') },
     ],
   },
   {
@@ -63,7 +63,7 @@ export const MENUS_METIER = [
       { separateur: true },
       { code: 'sav-equipements', libelle: texte('navigation_btp.menus.sav.sav_equipements.libelle'), iconeHtml: iconeHtml('navigation_btp_sav_equipements'), url: L('sav_equipements'), info: texte('navigation_btp.menus.sav.sav_equipements.info'), creation: { url: '/sav/equipement/nouveau', titre: texte('navigation_btp.menus.sav.sav_equipements.creation') } },
       { separateur: true },
-      { code: 'parametrage-bibliotheque', libelle: texte('navigation_btp.menus.bibliotheque.parametrage_bibliotheque.libelle'), iconeHtml: iconeHtml('navigation_btp_parametrage_bibliotheque'), url: '/parametres/bibliotheque' },
+      { code: 'parametrage-bibliotheque', libelle: texte('navigation_btp.menus.bibliotheque.parametrage_bibliotheque.libelle'), iconeHtml: iconeHtml('navigation_btp_parametrage_bibliotheque'), url: '/parametres/bibliotheque', info: texte('navigation_btp.menus.bibliotheque.parametrage_bibliotheque.info') },
     ],
   },
   {
@@ -142,7 +142,7 @@ export const MENUS_METIER = [
       { code: 'stock-inventaires', libelle: texte('navigation_btp.menus.stock.stock_inventaires.libelle'), iconeHtml: iconeHtml('navigation_btp_stock_inventaires'), url: '/stock/inventaires', info: texte('navigation_btp.menus.stock.stock_inventaires.info') },
       { code: 'stock-depots', libelle: texte('navigation_btp.menus.stock.stock_depots.libelle'), iconeHtml: iconeHtml('navigation_btp_stock_depots'), url: L('depots'), info: texte('navigation_btp.menus.stock.stock_depots.info') },
       { separateur: true },
-      { code: 'stock-parametres', libelle: texte('navigation_btp.menus.stock.stock_parametres.libelle'), iconeHtml: iconeHtml('navigation_btp_stock_parametres'), url: '/parametres/stock' },
+      { code: 'stock-parametres', libelle: texte('navigation_btp.menus.stock.stock_parametres.libelle'), iconeHtml: iconeHtml('navigation_btp_stock_parametres'), url: '/parametres/stock', info: texte('navigation_btp.menus.stock.stock_parametres.info') },
     ],
   },
   {
@@ -167,8 +167,8 @@ export const MENUS_METIER = [
       { code: 'ordres-bloques', libelle: texte('navigation_btp.menus.execution.ordres_bloques.libelle'), iconeHtml: iconeHtml('navigation_btp_ordres_bloques'), url: '/liste/ordres?vue=1004' },
       { code: 'ordres-retard', libelle: texte('navigation_btp.menus.execution.ordres_retard.libelle'), iconeHtml: iconeHtml('navigation_btp_ordres_retard'), url: '/liste/ordres?vue=1005' },
       { separateur: true },
-      { code: 'parametrage-execution', libelle: texte('navigation_btp.menus.execution.parametrage_execution.libelle'), iconeHtml: iconeHtml('navigation_btp_parametrage_execution'), url: '/parametres/execution' },
-      { code: 'types-ordres', libelle: texte('navigation_btp.menus.execution.types_ordres.libelle'), iconeHtml: iconeHtml('navigation_btp_types_ordres'), url: '/parametres/documents' },
+      { code: 'parametrage-execution', libelle: texte('navigation_btp.menus.execution.parametrage_execution.libelle'), iconeHtml: iconeHtml('navigation_btp_parametrage_execution'), url: '/parametres/execution', info: texte('navigation_btp.menus.execution.parametrage_execution.info') },
+      { code: 'types-ordres', libelle: texte('navigation_btp.menus.execution.types_ordres.libelle'), iconeHtml: iconeHtml('navigation_btp_types_ordres'), url: '/parametres/documents', info: texte('navigation_btp.menus.execution.types_ordres.info') },
     ],
   },
   {
@@ -181,7 +181,7 @@ export const MENUS_METIER = [
       { separateur: true },
       { code: 'planning-equipes', libelle: texte('navigation_btp.menus.planning.planning_equipes.libelle'), iconeHtml: iconeHtml('navigation_btp_planning_equipes'), url: '/planning/equipes', info: texte('navigation_btp.menus.planning.planning_equipes.info') },
       { separateur: true },
-      { code: 'parametrage-planning', libelle: texte('navigation_btp.menus.planning.parametrage_planning.libelle'), iconeHtml: iconeHtml('navigation_btp_parametrage_planning'), url: '/parametres/planning' },
+      { code: 'parametrage-planning', libelle: texte('navigation_btp.menus.planning.parametrage_planning.libelle'), iconeHtml: iconeHtml('navigation_btp_parametrage_planning'), url: '/parametres/planning', info: texte('navigation_btp.menus.planning.parametrage_planning.info') },
     ],
   },
   {
@@ -201,7 +201,7 @@ export const MENUS_METIER = [
       { separateur: true },
       { code: 'pointage-export', libelle: texte('navigation_btp.menus.pointage.pointage_export.libelle'), iconeHtml: iconeHtml('navigation_btp_pointage_export'), url: '/pointage/export', info: texte('navigation_btp.menus.pointage.pointage_export.info') },
       { separateur: true },
-      { code: 'parametrage-pointage', libelle: texte('navigation_btp.menus.pointage.parametrage_pointage.libelle'), iconeHtml: iconeHtml('navigation_btp_parametrage_pointage'), url: '/parametres/pointage' },
+      { code: 'parametrage-pointage', libelle: texte('navigation_btp.menus.pointage.parametrage_pointage.libelle'), iconeHtml: iconeHtml('navigation_btp_parametrage_pointage'), url: '/parametres/pointage', info: texte('navigation_btp.menus.pointage.parametrage_pointage.info') },
       { code: 'bornes', libelle: texte('navigation_btp.menus.pointage.bornes.libelle'), iconeHtml: iconeHtml('navigation_btp_bornes'), url: '/parametres/bornes', info: texte('navigation_btp.menus.pointage.bornes.info') },
     ],
   },
@@ -235,7 +235,7 @@ export const MENUS_METIER = [
       { separateur: true },
       { code: 'crm-fil', libelle: texte('navigation_btp.menus.suivi.crm_fil.libelle'), iconeHtml: iconeHtml('navigation_btp_crm_fil'), url: '/crm/fil', info: texte('navigation_btp.menus.suivi.crm_fil.info') },
       { separateur: true },
-      { code: 'parametrage-crm', libelle: texte('navigation_btp.menus.suivi.parametrage_crm.libelle'), iconeHtml: iconeHtml('navigation_btp_parametrage_crm'), url: '/parametres/crm' },
+      { code: 'parametrage-crm', libelle: texte('navigation_btp.menus.suivi.parametrage_crm.libelle'), iconeHtml: iconeHtml('navigation_btp_parametrage_crm'), url: '/parametres/crm', info: texte('navigation_btp.menus.suivi.parametrage_crm.info') },
     ],
   },
   {
@@ -270,6 +270,19 @@ export function groupesThemes() {
     if (theme && !groupes.has(theme)) groupes.set(theme, { groupe: m.libelle.replace('&', ''), ordre: i * 100 + j });
   }));
   return groupes;
+}
+
+/** Adresse d'un menu : chemin, puis paramètres triés (« /liste/ordres?vue=1002 »). */
+const cleAdresse = (url) => {
+  const [chemin, requete = ''] = String(url).split('?');
+  return `${chemin}?${[...new URLSearchParams(requete)].map(([k, v]) => `${k}=${v}`).sort().join('&')}`;
+};
+let titres = null;
+
+/** Libellé de l'entrée de menu qui ouvre cette adresse (T1223d, R1 : menu = titre = onglet du navigateur) ; null sinon. */
+export function titreMenu(url) {
+  titres ??= new Map(MENUS_METIER.flatMap((m) => m.elements ?? []).filter((e) => e.url).map((e) => [cleAdresse(e.url), e.libelle.replace('&', '')]).reverse());
+  return titres.get(cleAdresse(url)) ?? null;
 }
 
 /**
@@ -357,12 +370,12 @@ export function menus(app) {
           ],
         },
         { separateur: true, libelle: texte('navigation_btp.menus.parametres.titre_documents.libelle') },
-        { libelle: texte('navigation_btp.menus.parametres.parametres_documents.libelle'), iconeHtml: iconeHtml('navigation_btp_parametres_documents'), url: '/parametres/documents' },
-        { libelle: texte('navigation_btp.menus.parametres.parametres_editions.libelle'), iconeHtml: iconeHtml('navigation_btp_parametres_editions'), url: '/parametres/editions' },
-        { libelle: texte('navigation_btp.menus.parametres.parametres_ged.libelle'), iconeHtml: iconeHtml('navigation_btp_parametres_ged'), url: '/parametres/ged' },
+        { libelle: texte('navigation_btp.menus.parametres.parametres_documents.libelle'), iconeHtml: iconeHtml('navigation_btp_parametres_documents'), url: '/parametres/documents', info: texte('navigation_btp.menus.parametres.parametres_documents.info') },
+        { libelle: texte('navigation_btp.menus.parametres.parametres_editions.libelle'), iconeHtml: iconeHtml('navigation_btp_parametres_editions'), url: '/parametres/editions', info: texte('navigation_btp.menus.parametres.parametres_editions.info') },
+        { libelle: texte('navigation_btp.menus.parametres.parametres_ged.libelle'), iconeHtml: iconeHtml('navigation_btp_parametres_ged'), url: '/parametres/ged', info: texte('navigation_btp.menus.parametres.parametres_ged.info') },
         { separateur: true, libelle: texte('navigation_btp.menus.parametres.titre_annuaire_et_bibliotheque.libelle') },
-        { libelle: texte('navigation_btp.menus.parametres.parametres_annuaire.libelle'), iconeHtml: iconeHtml('navigation_btp_parametres_annuaire'), url: '/parametres/annuaire' },
-        { libelle: texte('navigation_btp.menus.parametres.parametres_bibliotheque.libelle'), iconeHtml: iconeHtml('navigation_btp_parametres_bibliotheque'), url: '/parametres/bibliotheque' },
+        { libelle: texte('navigation_btp.menus.parametres.parametres_annuaire.libelle'), iconeHtml: iconeHtml('navigation_btp_parametres_annuaire'), url: '/parametres/annuaire', info: texte('navigation_btp.menus.parametres.parametres_annuaire.info') },
+        { libelle: texte('navigation_btp.menus.parametres.parametres_bibliotheque.libelle'), iconeHtml: iconeHtml('navigation_btp_parametres_bibliotheque'), url: '/parametres/bibliotheque', info: texte('navigation_btp.menus.parametres.parametres_bibliotheque.info') },
         { separateur: true, libelle: texte('navigation_btp.menus.parametres.titre_organisation.libelle') },
         { libelle: texte('navigation_btp.menus.parametres.parametres_modules.libelle'), iconeHtml: iconeHtml('navigation_btp_parametres_modules'), url: '/parametres/modules', titre: texte('navigation_btp.menus.parametres.parametres_modules.titre') },
         { libelle: texte('navigation_btp.menus.parametres.parametres_services.libelle'), iconeHtml: iconeHtml('navigation_btp_parametres_services'), url: '/parametres/services', titre: texte('navigation_btp.menus.parametres.parametres_services.titre') },

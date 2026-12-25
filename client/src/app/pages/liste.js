@@ -1,5 +1,5 @@
 import { ACTION_DROIT } from '@logibtp/socle';
-import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
+import { texte, texteHtml, icone, iconeHtml, nouveau, existe } from '@logibtp/socle/dictionnaire';
 import { echapper } from '@logibtp/socle/ui';
 import { urlDocument, urlFiche, TYPE_FICHE, TYPE_DOCUMENT, TYPES_AVANCEMENT_MARCHE, MODULE_FACULTATIF, SUJET_FENETRE } from '../codes.js';
 import { PageBase } from '@logibtp/navigation';
@@ -7,7 +7,7 @@ import { ListeDonnees } from '@logibtp/liste/ui';
 import { PanneauArbres } from '@logibtp/bibliotheque/ui';
 import { SOURCES_LISTE } from '../vues-liste.js';
 import { FiltreRattachement, NIVEAUX } from '../structure/filtre-rattachement.js';
-import { groupesThemes } from '../navigation/menus.js';
+import { groupesThemes, titreMenu } from '../navigation/menus.js';
 import { api } from '../api.js';
 import { marquerArticles } from '../stock/marquer.js';
 import { memoriserSuite } from '../suite-liste.js';
@@ -64,27 +64,27 @@ function creationDepuisVue(vue, app, themes = []) {
     if (!types.length) return null;
     if (types.length === 1) {
       const c = creationType(types[0], app);
-      return { libelle: `${icone('ajouter')} ${types[0].libelle}`, titre: c.libelle, action: c.action };
+      return { libelle: `${icone('ajouter')} ${nouveau(types[0].libelle)}`, titre: c.libelle, action: c.action };
     }
     return { libelle: texte(`pages_btp.liste.creation.${source === 'ordres' ? 'ordre' : 'document'}`, { icone: icone('ajouter'), fleche: icone('liste_creer_choix') }), choix: types.map((t) => creationType(t, app)) };
   }
   // Structure des affaires : fiches projet, affaire, chantier, marché.
   const structure = { projets: 'projet', affaires: 'affaire', chantiers: 'chantier', marches: 'marche', marches_st: 'marche' }[source];
-  if (structure) return { libelle: `${icone('ajouter')} ${texte(`pages_btp.liste.creer.${structure}`)}`, action: () => app.naviguer(`/fiche/${structure}/nouveau`) };
+  if (structure) return { libelle: `${icone('ajouter')} ${nouveau(texte(`pages_btp.liste.creer.${structure}`))}`, action: () => app.naviguer(`/fiche/${structure}/nouveau`) };
   if (source === 'elements') {
     const type = (vue.definition.filtres ?? []).find((f) => f.colonne === 'type' && ['OUVRAGE', 'ENSEMBLE'].includes(f.valeur))?.valeur ?? null;
-    const libelle = `${icone('ajouter')} ${texte(`pages_btp.liste.creer.${['OUVRAGE', 'ENSEMBLE'].includes(type) ? type : 'ARTICLE'}`)}`;
+    const libelle = `${icone('ajouter')} ${nouveau(texte(`pages_btp.liste.creer.${['OUVRAGE', 'ENSEMBLE'].includes(type) ? type : 'ARTICLE'}`))}`;
     return { libelle, action: () => app.naviguer(`/fiche/element/nouveau${type ? `?type=${type}` : ''}`) };
   }
   // Annuaire : création avec la première relation (casquette) filtrée par la vue (Clients, Fournisseurs…).
   if (source === 'personnes') {
     const casquette = (vue.definition.filtres ?? []).find((f) => f.colonne === 'casquettes')?.valeurs?.[0];
-    return { libelle: `${icone('ajouter')} ${texte(`pages_btp.liste.creer.${'personne'}`)}`, action: () => app.naviguer(`/fiche/personne/nouveau${casquette ? `?casquette=${casquette}` : ''}`) };
+    return { libelle: `${icone('ajouter')} ${nouveau(texte(`pages_btp.liste.creer.${'personne'}`))}`, action: () => app.naviguer(`/fiche/personne/nouveau${casquette ? `?casquette=${casquette}` : ''}`) };
   }
-  if (source === 'individus') return { libelle: `${icone('ajouter')} ${texte(`pages_btp.liste.creer.${'individu'}`)}`, action: () => app.naviguer('/fiche/individu/nouveau') };
+  if (source === 'individus') return { libelle: `${icone('ajouter')} ${nouveau(texte(`pages_btp.liste.creer.${'individu'}`))}`, action: () => app.naviguer('/fiche/individu/nouveau') };
   const type = { salaries: 'salarie', materiels: 'materiel' }[source];
   if (!type) return null;
-  return { libelle: `${icone('ajouter')} ${texte(`pages_btp.liste.creer.${type === TYPE_FICHE.SALARIE ? 'salarie' : 'materiel'}`)}`, action: () => app.naviguer(`/fiche/${type}/nouveau`) };
+  return { libelle: `${icone('ajouter')} ${nouveau(texte(`pages_btp.liste.creer.${type === TYPE_FICHE.SALARIE ? 'salarie' : 'materiel'}`))}`, action: () => app.naviguer(`/fiche/${type}/nouveau`) };
 }
 
 /** Fiche de chaque source de liste (thèmes d'un seul type de fiche). */
@@ -232,6 +232,10 @@ export class PageListe extends PageBase {
         },
       }] : [])],
       surVue: ({ theme, vue }) => { this.filtre?.rendre(); this.#rendreRessource(); this.#vueChoisie(theme, vue); },
+      // Codes des filtres de la vue en clair : type de pièce du thème, autres codes au dictionnaire.
+      libelleValeur: (colonne, valeur, vue) => (this.liste?.themes ?? []).find((t) => t.thl_code === vue?.definition?.theme)?.thl_types
+        ?.find((t) => colonne === 'type_element' && t.code === valeur)?.libelle
+        ?? (existe(`pages_btp.liste.valeurs.${colonne}.${valeur}`) ? texte(`pages_btp.liste.valeurs.${colonne}.${valeur}`) : null),
       filtresVue: (vue) => {
         const source = vue?.definition?.source?.vue ?? null;
         const colonnes = (SOURCES_LISTE[source]?.colonnes ?? []).map((c) => c[0]);
@@ -276,7 +280,13 @@ export class PageListe extends PageBase {
   #vueChoisie(theme, vue) {
     const t = this.liste.themes.find((x) => x.thl_code === theme);
     this.icone = t?.thl_icone || icone('pages_btp_liste');
-    this.titre = [t?.thl_libelle, this.liste.vue?.vli_nom].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(' – ') || texte('pages_btp.liste.titre');
+    // Titre = entrée de menu (T1223d, R1) : celle de la vue, sinon celle du thème, suivie de la vue si ce n'est pas celle d'ouverture.
+    this.vueOuverture ??= { theme, vue: this.requete.vue ? null : vue };
+    const duTheme = titreMenu(`/liste/${theme}`) ?? t?.thl_libelle;
+    const ouverture = this.vueOuverture.theme === theme && this.vueOuverture.vue === vue;
+    this.titre = titreMenu(`/liste/${theme}?vue=${vue}`)
+      ?? ([duTheme, ouverture && titreMenu(`/liste/${theme}`) ? null : this.liste.vue?.vli_nom].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(' – ')
+        || texte('pages_btp.liste.titre'));
     const ressource = this.ressource && !this.ressource.retiree ? { [this.ressource.colonne]: this.ressource.valeur, ressource: this.ressource.libelle } : {};
     const url = this.app.routeur.url('liste', { theme }, { vue, ...(this.filtre?.codes() ?? {}), ...ressource });
     if (this.app.routeur.page === this) this.app.routeur.remplacerUrl(url);

@@ -1,5 +1,5 @@
 import { texte, texteHtml, icone } from '@logibtp/socle/dictionnaire';
-import { echapper, declarerRaccourcis, actionDe } from '@logibtp/socle/ui';
+import { echapper, declarerRaccourcis, actionDe, formatJourHeure } from '@logibtp/socle/ui';
 import { ECHELLES, colonnes, lignesEntete, aujourdhui, arrondirAuPas, depuisMinutes } from '../src/temps.js';
 import { empiler, cumuler, ligneA, visibles } from '../src/disposition.js';
 import { creerAxe } from '../src/axe.js';
@@ -119,7 +119,7 @@ export class VuePlanning {
   contenuBarre(t) { return echapper(t.libelle ?? ''); }
   /** Période de la barre pour les lecteurs d'écran, après le texte visible (le nom commence par ce que l'on voit). */
   #periodeMasquee(t) {
-    return `<span class="visuellement-masque"> · ${echapper(`${depuisMinutes(t.debut).replace('T', ' ')} ${icone('planning_vers')} ${depuisMinutes(t.fin).replace('T', ' ')}`)}</span>`;
+    return `<span class="visuellement-masque"> · ${echapper(`${formatJourHeure(depuisMinutes(t.debut), { longueur: 'complet' })} ${icone('planning_vers')} ${formatJourHeure(depuisMinutes(t.fin), { longueur: 'complet' })}`)}</span>`;
   }
   /** Avancement d'une barre en % (barre de progression en bas de la barre ; null = aucune). */
   avancementBarre(t) { return t.avancement == null ? null : Math.max(0, Math.min(100, Number(t.avancement) || 0)); }
@@ -128,7 +128,7 @@ export class VuePlanning {
   /** Bulle d'une barre (HTML), affichée dès le survol ; null = infobulle du navigateur (`titreBarre`). */
   bulleBarre() { return null; }
   /** Infobulle d'une barre (sans bulle). */
-  titreBarre(t) { return `${t.libelle ?? ''}\n${depuisMinutes(t.debut).replace('T', ' ')} ${icone('planning_vers')} ${depuisMinutes(t.fin).replace('T', ' ')}`; }
+  titreBarre(t) { return `${t.libelle ?? ''}\n${formatJourHeure(depuisMinutes(t.debut), { longueur: 'complet' })} ${icone('planning_vers')} ${formatJourHeure(depuisMinutes(t.fin), { longueur: 'complet' })}`; }
   /** HTML de l'en-tête d'une ligne. */
   enteteLigne(l) { return echapper(l.libelle ?? ''); }
   /** Classes supplémentaires d'une ligne. */
@@ -647,7 +647,7 @@ export class VuePlanning {
     // Même voie sur la ligne d'origine, première voie ailleurs.
     const top = this.#positions[g.ligne] + (g.ligne === g.depart.ligne ? g.voie : 3);
     Object.assign(g.surcouche.style, { left: `${gauche}px`, width: `${Math.max(3, largeur)}px`, top: `${top}px` });
-    const date = (m) => { const d = depuisMinutes(m); return `${d.slice(8, 10)}/${d.slice(5, 7)} ${d.slice(11, 16)}`; };
+    const date = (m) => formatJourHeure(depuisMinutes(m));
     const debut = texte('planning.vue.glisser_debut', { date: date(g.debut) });
     g.etiquette.textContent = mode === 'deplacer' ? `${g.copie ? `${icone('ajouter')} ${texte('planning.vue.glisser_copie')} · ` : ''}${debut}` : mode === 'debut' ? debut : texte('planning.vue.glisser_fin', { date: date(g.fin) });
     // Étiquette au-dessus de la surcouche, ou dessous en haut du planning.

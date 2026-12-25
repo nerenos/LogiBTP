@@ -1,5 +1,5 @@
 import { texte, texteHtml, iconeHtml } from '@logibtp/socle/dictionnaire';
-import { echapper } from '@logibtp/socle/ui';
+import { echapper, formatJour } from '@logibtp/socle/ui';
 import { choisirPersonne } from './selection.js';
 
 // Liens d'une personne : hiérarchie (niveau supérieur, niveaux inférieurs) et liens typés avec d'autres personnes
@@ -50,7 +50,7 @@ export class EditeurLiens {
             <td><input data-l="commentaire" value="${echapper(l.commentaire ?? '')}"></td><td><input type="date" data-l="debut" value="${echapper(l.debut ?? '')}"></td>
             <td><input type="date" data-l="fin" value="${echapper(l.fin ?? '')}"></td><td><button type="button" data-retirer title="${texteHtml('commun.retirer')}">${iconeHtml('retirer')}</button></td></tr>`
           : `<tr><td>${echapper(type(l))}</td><td>${l.autre_id ? lien('personne', l.autre_id, l.autre ?? '') : ''}</td><td>${echapper(l.commentaire ?? '')}</td>
-            <td>${echapper(l.debut ?? '')}</td><td>${echapper(l.fin ?? '')}</td></tr>`)).join('')}</tbody></table>` : `<p class="aide">${texteHtml('annuaire.liens.aucun_lien')}</p>`}
+            <td>${formatJour(l.debut)}</td><td>${formatJour(l.fin)}</td></tr>`)).join('')}</tbody></table>` : `<p class="aide">${texteHtml('annuaire.liens.aucun_lien')}</p>`}
         ${modifiable ? `<p><button type="button" data-ajout>${iconeHtml('ajouter')} ${texteHtml('annuaire.liens.ajouter')}</button></p>` : ''}
       </fieldset></div>`;
     this.#brancher();

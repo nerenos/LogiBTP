@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { elementsVisibles, menus, catalogueRaccourcis, menusTerrain, estPageTerrain } from '../src/app/navigation/menus.js';
+import { ROUTES } from '../src/app/pages/index.js';
+import { elementsVisibles, MENUS_METIER, titreMenu, menus, catalogueRaccourcis, menusTerrain, estPageTerrain } from '../src/app/navigation/menus.js';
 import { menusAffiches, Preferences } from '@logibtp/navigation';
 import { catalogueWidgets } from '../src/app/navigation/widgets.js';
 
@@ -140,5 +141,26 @@ describe('menu simplifié du terrain (lot 6 du plan terrain-suites)', () => {
     prefs.set('menuClassique', true);
     const relues = new Preferences('nav', { menuClassique: false }, stockage);
     expect(menusAffiches(complets, simplifie, relues.get('menuClassique'))).toBe(complets);
+  });
+});
+
+// T1223d, R1 : l'entrée de menu, le titre de la page et l'onglet du navigateur portent le même libellé. Les adresses à
+// requête (?vue=, ?sens=) prennent leur titre de `titreMenu` ou de la page ; « Notre société » ouvre une fiche (son nom).
+describe('menu = titre de la page', () => {
+  const net = (l) => l.replace('&', '').replace(/…$/, '').trim();
+  const parametres = menus({ ...app(), peutGererThemes: () => true, estAdmin: () => true }).find((m) => m.code === 'parametres').elements().flatMap((e) => e.elements ?? [e]);
+  const entrees = [...MENUS_METIER.flatMap((m) => m.elements ?? []), ...parametres].filter((e) => e.url && !/^\/liste\//.test(e.url) && !/[?#]/.test(e.url));
+  it('le titre de la route est le libellé du menu', () => {
+    expect(entrees.length).toBeGreaterThan(50);
+    const ecarts = entrees.filter((e) => e.url !== '/annuaire/societe').flatMap((e) => {
+      const route = ROUTES.find((r) => r.chemin.replace(/\/:\w+\?$/, '') === e.url);
+      return !route || net(route.titre ?? '') === net(e.libelle) ? [] : [`${e.url} : menu « ${net(e.libelle)} », page « ${route.titre} »`];
+    });
+    expect(ecarts).toEqual([]);
+  });
+  it('vues à requête : titre pris du menu, quel que soit l\'ordre des paramètres', () => {
+    expect(titreMenu('/planning?vue=ATELIER_JOUR')).toBe('Atelier par jour');
+    expect(titreMenu('/crm?vue=a_prendre')).toBe('À prendre dans mes services');
+    expect(titreMenu('/crm?vue=creees')).toBeNull();
   });
 });

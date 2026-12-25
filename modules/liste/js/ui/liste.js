@@ -73,13 +73,14 @@ const DELAI_ATTENTE = 400;
  * (bouton de création d'un élément, fourni par l'application selon la vue), actionsElements(vue) → { consulter(ligne, e),
  * copier(ligne), supprimer(lignes), autres: [{ code, libelle, icone, titre, max (1 par défaut), actif(lignes), action(lignes, e) }] } ou null (boutons sur la sélection : thème d'un seul type de fiche ou de documents),
  * actionsVue(vue) → [{ libelle, icone, titre, action(e) }] (boutons sur la vue entière : imprimer…), filtresVue(vue) → { colonne: [valeurs] | null }
- * (filtres externes propres à la vue, posés avant son premier chargement ; null retire le filtre de la colonne).
+ * (filtres externes propres à la vue, posés avant son premier chargement ; null retire le filtre de la colonne),
+ * libelleValeur(colonne, valeur, vue) → libellé d'un code sans option de colonne (rappel des filtres de la vue) ou null.
  *
  * Thèmes : les vues sont regroupées par thème (Devis, Factures, Salariés, Ressources…). Un thème déclare les
  * types d'élément qu'il couvre ; ses vues ne montrent que des lignes de ces types (aucun type = tous).
  */
 export class ListeDonnees {
-  constructor(racine, { fournisseur, contexte = null, ouvrir, message, peutRequete = false, peutGererThemes = false, intervalleControle = 30000, formats, cleVue, creation, surVue, panneau, glisser, filtresVue, actionsElements, actionsVue, groupeTheme, choix = false, themeFixe = null } = {}) {
+  constructor(racine, { fournisseur, contexte = null, ouvrir, message, peutRequete = false, peutGererThemes = false, intervalleControle = 30000, formats, cleVue, creation, surVue, panneau, glisser, filtresVue, libelleValeur, actionsElements, actionsVue, groupeTheme, choix = false, themeFixe = null } = {}) {
     this.racine = racine;
     // Mode choix (I1, `choisirDansListe`) : ni concepteur, ni saisie, ni actions sur les éléments ; vues d'un seul thème.
     this.modeChoix = choix;
@@ -102,6 +103,7 @@ export class ListeDonnees {
     this.totauxBase = null;       // totaux de la base sur toute la sélection (L3)
     this.valeursIndicateurs = null;
     this.filtresVue = filtresVue ?? null;
+    this.libelleValeur = libelleValeur ?? null;
     this.message = message ?? (() => {});
     this.peutRequete = peutRequete;
     this.peutGererThemes = peutGererThemes;
@@ -465,7 +467,11 @@ export class ListeDonnees {
     }));
     // Rappel des filtres fixes de la vue (appliqués par la base).
     const fv = this.racine.querySelector('.liste-filtres-vue');
-    const libelles = this.definition.filtres.map((f) => libelleFiltreVue(f, this.modele.parCode.get(f.colonne)?.titre?.replace(/\s*\n\s*/g, ' ') ?? f.colonne));
+    const libelles = this.definition.filtres.map((f) => {
+      const c = this.modele.parCode.get(f.colonne);
+      return libelleFiltreVue(f, c?.titre?.replace(/\s*\n\s*/g, ' ') ?? this.definition.segments?.find((x) => x.colonne === f.colonne)?.titre ?? f.colonne,
+        (v) => c?.options?.find((o) => String(o.valeur) === String(v))?.libelle ?? this.libelleValeur?.(f.colonne, v, this.vue) ?? v);
+    });
     fv.hidden = !libelles.length;
     fv.textContent = `${icone('liste_filtre_vue')} ${libelles.length === 1 ? libelles[0] : texte('liste.liste.filtres_vue', { nombre: libelles.length })}`;
     fv.title = texte('liste.liste.filtres_vue_aide', { liste: libelles.join('\n') });

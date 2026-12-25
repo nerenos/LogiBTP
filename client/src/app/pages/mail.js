@@ -7,6 +7,7 @@ import { ERREUR_MAIL } from '@logibtp/mail';
 import { PageBase } from '@logibtp/navigation';
 import { echapper, creerCombo, confirmer, saisir, formatDateHeure, activerDates } from '@logibtp/socle/ui';
 import { api, ErreurApi } from '../api.js';
+import { titreMenu } from '../navigation/menus.js';
 import { zoneRiche } from '../crm/crm.js';
 import { choisirDestinataires, ajouterDestinataires } from '../annuaire/choix.js';
 import { pastilleCompteMail } from './parametres-mail.js';
@@ -19,6 +20,8 @@ const CLASSES_ETATS = { A_ENVOYER: 'attention', EN_COURS: 'attention', ENVOYE: '
 const ETATS = Object.fromEntries(pairesParCode('mail_btp.etats', Object.keys(CLASSES_ETATS))
   .map(([code, libelle]) => [code, [code === 'A_ENVOYER' ? `${icone('mail_btp_attente')} ${libelle}` : libelle, CLASSES_ETATS[code]]]));
 const VUES = pairesParCode('mail_btp.vues', [['a-rapprocher', 'a_rapprocher'], 'recus', 'envoyes', 'attente', 'erreurs', 'tous', 'envois']);
+/** Titre d'une vue : le libellé de son entrée de menu, sinon celui de la page. */
+const titreCourriels = (vue) => titreMenu(`/mail?vue=${vue}`) ?? texte('mail_btp.routes.mail');
 const VUES_RECUES = { 'a-rapprocher': 'a-rapprocher', recus: 'tous' };
 const taille = (n) => (n > 1024 * 1024 ? texte('mail_btp.taille_mo', { taille: (n / 1024 / 1024).toFixed(1) }) : texte('mail_btp.taille_ko', { taille: Math.max(1, Math.round(n / 1024)) }));
 
@@ -193,10 +196,10 @@ export class PageMail extends PageBase {
     this.vue = r.vue ?? 'a-rapprocher';
     this.compte = r.compte ? Number(r.compte) : null;
     this.lot = r.lot ?? null;
-    this.titre = texte('mail_btp.routes.mail');
+    this.titre = titreCourriels(this.vue);
     const vues = VUES.filter(([v]) => v !== 'envois' || app.estAdmin());
     this.conteneur.innerHTML = `<div class="page-parametres">
-      <div class="entete-page"><h1 class="page-titre">${iconeHtml('mail_btp_boite')} ${texteHtml('mail_btp.routes.mail')}</h1><span><button type="button" data-nouveau>${iconeHtml('mail_btp_courriel')} ${texteHtml('mail_btp.routes.nouveau')}</button>
+      <div class="entete-page"><h1 class="page-titre">${iconeHtml('mail_btp_boite')} <span data-titre>${echapper(this.titre)}</span></h1><span><button type="button" data-nouveau>${iconeHtml('mail_btp_courriel')} ${texteHtml('mail_btp.routes.nouveau')}</button>
         ${app.estAdmin() ? `<button type="button" data-parametres>${iconeHtml('mail_btp_parametres')} ${texteHtml('mail_btp.routes.parametres')}</button>` : ''}</span></div>
       <p class="ligne">${vues.map(([v, l]) => `<label class="ligne"><input type="radio" name="vue" value="${v}" ${v === this.vue ? 'checked' : ''}> ${echapper(l)}</label>`).join(' ')}</p>
       <div data-liste></div></div>`;
@@ -211,6 +214,8 @@ export class PageMail extends PageBase {
 
   async charger() {
     const zone = this.conteneur.querySelector('[data-liste]');
+    this.titre = titreCourriels(this.vue);
+    this.conteneur.querySelector('[data-titre]').textContent = this.titre;
     try {
       if (this.vue === 'envois') { await this.rendreSuivi(zone); return; }
       if (VUES_RECUES[this.vue]) { await this.rendreRecus(zone); return; }

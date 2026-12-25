@@ -21,7 +21,8 @@
       "aide_saisie": "Durées au pas de {{pas}} min : « 7:30 », « 7h30 » ou « 7,5 ». Entrée : case suivante · ↑ ↓ : ligne · Ctrl+Entrée : nouvelle ligne · Alt+Entrée : recopier jusqu'au vendredi · Ctrl+D : dupliquer (raccourcis personnalisables).",
       "jour_ligne": "{{jour}}, ligne {{ligne}}",
       "sans_chantier": "Sans chantier",
-      "lignes": "{{nombre}} lignes",
+      "lignes_un": "{{nombre}} ligne",
+      "lignes_autre": "{{nombre}} lignes",
       "motif_nc": "Motif de la non-conformité (liste ou saisie libre)",
       "plusieurs": "Plusieurs pointages ce jour",
       "retirer": "Retirer la ligne (Ctrl+Suppr)",
@@ -439,7 +440,8 @@
       "duree_invalide": "Durée invalide sur une ligne (exemples : 7:30, 7h30, 7,5).",
       "fin": "{{date}} : {{duree}} h enregistrées",
       "fin_essai": "{{date}} : {{duree}} h contrôlées (essai : non enregistrées)",
-      "fin_equipe": "pour {{nombre}} personnes",
+      "fin_equipe_un": "pour {{nombre}} personne",
+      "fin_equipe_autre": "pour {{nombre}} personnes",
       "etape_terminee": "Étape terminée ?",
       "fiche_dotation": "Ma fiche de dotation",
       "fiche_vide": "Rien à signer : aucune remise ni aucun retour depuis votre dernière fiche.",
@@ -1218,12 +1220,6 @@
       "hors_ligne_type": "Hors ligne : aucun {{type}} n'a été ouvert sur ce poste, création impossible avant le retour du serveur",
       "ajouter_ligne": "Ajouter une ligne",
       "ajouter_ligne_aide": "Ajouter un élément après la ligne choisie, ou à la fin",
-      "objet_nouveau": {
-        "masculin": "Nouveau {{type}}",
-        "voyelle": "Nouvel {{type}}",
-        "feminin": "Nouvelle {{type}}",
-        "mots_feminins": "commande, demande, entrée, facture, intervention, livraison, reprise, réservation, situation, sortie"
-      },
       "cree_hors_ligne": "{{type}} créé hors ligne : numéroté et enregistré sur le serveur à son retour",
       "type_inconnu": "Type de document inconnu : {{code}}",
       "cree": "{{type}} {{numero}} créé",
@@ -1540,7 +1536,7 @@
       "note": "Note",
       "suivi": "Suivi",
       "rappels": "Mes rappels",
-      "demandes": "Demandes",
+      "demandes": "Demandes (veille commerciale)",
       "demande": "Demande",
       "plans": "Plans et visas",
       "plan": "Plan",
@@ -1637,7 +1633,6 @@
           "aide": "Toutes les demandes"
         }
       },
-      "titre": "Demandes (veille commerciale)",
       "recherche": "Rechercher (numéro, objet, origine)",
       "nouvelle_titre": "Nouvelle demande (Ctrl : autre fenêtre)",
       "nouvelle": "Nouvelle demande",
@@ -2672,7 +2667,7 @@
       "aucune": "Aucune ressource ne correspond."
     },
     "equipes": {
-      "titre": "Équipes",
+      "titre": "Équipes et compositions",
       "rechercher": "Rechercher une équipe…",
       "inactives_titre": "Afficher aussi les équipes inactives",
       "inactives": "Inactives",
@@ -3546,7 +3541,7 @@
       "enregistre": "Types d'ordre des natures enregistrés"
     },
     "modeles": {
-      "titre": "Modèles de parcours (exécution)",
+      "titre": "Modèles de parcours",
       "aide": "Un parcours enchaîne les services d'un chantier (études, fabrication, livraison, pose…) ; une étape démarre quand ses étapes amont sont terminées.",
       "catalogue": "Catalogue des états",
       "types": "États des types d'ordres",
@@ -3899,7 +3894,7 @@
       "plan": "Plan comptable",
       "tiers": "Tiers par compte",
       "parametres": "Paramètres de la comptabilité",
-      "ventilation": "Ventilation comptable",
+      "ventilation": "Ventilation natures × TVA",
       "export": "Export des écritures"
     },
     "tiers": {
@@ -4136,7 +4131,7 @@
       "periode": "du {{du}} au {{au}}"
     },
     "routes": {
-      "calendriers": "Calendriers de travail"
+      "calendriers": "Calendriers et jours fériés"
     },
     "liste": {
       "titre": "Calendriers",
@@ -4320,7 +4315,7 @@
         "IGNOREE": "image ignorée"
       },
       "images_html": "Images des modèles (logo, logos de qualification…) : déposez-les dans la GED, catégorie « Image des éditions », avec leur code (LOGO…) en mot-clé ; PNG ou JPEG, 300 dpi à la taille imprimée.",
-      "titre": "Éditions",
+      "titre": "Paramétrage des éditions",
       "mentions": "Mentions de la société",
       "defauts": "Modèle par défaut des documents",
       "modeles": "Modèles et blocs",
@@ -4391,7 +4386,7 @@
       "verifier": "Vérifier le devis importé"
     },
     "routes": {
-      "optim": "Import d'un devis OptimBTP",
+      "optim": "Importer un devis OptimBTP",
       "carburant": "Import des cartes carburant"
     },
     "verification": {
@@ -4761,8 +4756,8 @@
       "aide_microsoft_html": "<li>entra.microsoft.com : « Inscriptions d'applications », nouvelle application ; locataire = ID de l'annuaire ;</li><li>délégué : URI de redirection Web = l'adresse de retour ci-dessus, autorisations IMAP.AccessAsUser.All et SMTP.Send (Office 365 Exchange Online) ;</li><li>application : autorisations d'application IMAP.AccessAsApp et SMTP.SendAsApp avec consentement de l'administrateur, puis déclarer le principal de service dans Exchange (New-ServicePrincipal, Add-MailboxPermission) ; secret ou certificat (le certificat est conseillé) ;</li><li>le compte du module Mail donne l'adresse de la boîte (une même application sert plusieurs boîtes).</li>",
       "rappels_aide": "Délais (jours) avant la fin d'une autorisation ou d'un secret du client, pour toutes les connexions sans délais propres.",
       "client_adresse_html": "Adresse de retour à déclarer chez le fournisseur : <code>{{adresse}}</code>",
-      "titre": "Connexions externes",
-      "titre_page": "Connexions externes (OAuth 2.0)",
+      "titre": "Connexions externes (OAuth)",
+      "titre_page": "Connexions externes (OAuth)",
       "reconnecter_autre": "{{message}}.\nReconnecter avec le nouveau compte ?",
       "nouvelle": "Connexion",
       "passer_aide": "Renouveler maintenant les jetons et émettre les rappels dus (tâche de fond)",
@@ -4865,7 +4860,8 @@
           "info": "Pleins d'un fichier de cartes carburant, rapprochés des matériels par carte puis immatriculation"
         },
         "parametrage_ressources": {
-          "libelle": "Types d'habilitations, motifs, natures MO…"
+          "libelle": "Référentiel des ressources…",
+          "info": "Types d'habilitations, motifs, natures de main-d'œuvre"
         }
       },
       "annuaire": {
@@ -4908,7 +4904,8 @@
           "info": "Fiche de la société de cette base"
         },
         "parametrage_annuaire": {
-          "libelle": "Niveaux, relations, liens, rôles…"
+          "libelle": "Paramétrage de l'annuaire…",
+          "info": "Niveaux, relations, liens, rôles"
         }
       },
       "bibliotheque": {
@@ -4935,7 +4932,8 @@
           "creation": "Nouvel article"
         },
         "parametrage_bibliotheque": {
-          "libelle": "Bibliothèques, familles, natures…"
+          "libelle": "Paramétrage de la bibliothèque…",
+          "info": "Bibliothèques, familles, natures, scénarios"
         }
       },
       "affaires": {
@@ -4959,11 +4957,11 @@
           "creation": "Nouveau marché"
         },
         "revision_prix": {
-          "libelle": "Révision des prix : index et formules",
+          "libelle": "Révision des prix",
           "info": "Valeurs mensuelles des index (saisie, import CSV), catalogue et modèles de formules"
         },
         "rentabilite": {
-          "libelle": "Rentabilité d'un chantier",
+          "libelle": "Rentabilité des chantiers",
           "info": "Budget, engagé, déboursé et facturé par nature, d'un chantier et de ses ordres"
         },
         "parametrage_rentabilite": {
@@ -5004,7 +5002,7 @@
           "info": "Échéances, règlements, pointage et cautions (module Règlements)"
         },
         "relances": {
-          "libelle": "Relances Devis et Factures"
+          "libelle": "Relances des devis et factures"
         },
         "import_optim": {
           "libelle": "Importer un devis OptimBTP",
@@ -5082,18 +5080,18 @@
           "creation": "Nouvel ordre : ordre de sous-traitance"
         },
         "st_pieces": {
-          "libelle": "Pièces exigées…",
+          "libelle": "Pièces exigées des sous-traitants…",
           "info": "Kbis, URSSAF, assurances, DC4… : validité, rappels, actions bloquées"
         }
       },
       "stock": {
         "libelle": "Stoc&k",
         "stock_magasin": {
-          "libelle": "Magasin (comptoir)",
+          "libelle": "Magasin",
           "info": "Sorties et retours : chantiers, dotations des salariés (EPI, outillage)"
         },
         "stock_a_valider": {
-          "libelle": "Saisies de la borne à valider",
+          "libelle": "Saisies de stock à valider",
           "info": "Sorties et retours saisis par les salariés : accepter ou refuser"
         },
         "stock_dotations": {
@@ -5140,7 +5138,8 @@
           "info": "Chantiers cochés « Dépôt de stock » (affaire STOCK) ou qui tiennent un stock"
         },
         "stock_parametres": {
-          "libelle": "Valorisation, emplacements et marques…"
+          "libelle": "Paramètres du stock…",
+          "info": "Valorisation, emplacements et marques"
         }
       },
       "sav": {
@@ -5155,11 +5154,11 @@
         "libelle": "&Exécution",
         "court": "Exe",
         "execution_atelier": {
-          "libelle": "Étapes à valider (atelier, tablette)",
+          "libelle": "Étapes à valider",
           "info": "Étapes des ordres dont vous êtes la ressource ou de votre service sur vos chantiers du jour"
         },
         "execution_synthese": {
-          "libelle": "Synthèse par chantier",
+          "libelle": "Synthèse de l'exécution",
           "info": "Un état par service (parcours et ordres), clic droit pour imposer un état"
         },
         "ordres_oe": {
@@ -5219,10 +5218,12 @@
           "libelle": "Ordres en retard"
         },
         "parametrage_execution": {
-          "libelle": "Paramètres : modèles de parcours, états…"
+          "libelle": "Modèles de parcours…",
+          "info": "Parcours d'exécution, états, options"
         },
         "types_ordres": {
-          "libelle": "Types d'ordres (activation, service)…"
+          "libelle": "Paramétrage des documents…",
+          "info": "Types d'ordres, étiquettes et couleurs des lignes"
         },
         "execution_delegations": {
           "libelle": "Délégations du contrôle N+1",
@@ -5251,7 +5252,8 @@
           "info": "Équipes, membres par périodes (salariés, intérimaires, matériels, sous-traitants, équipes en renfort), chef d'équipe"
         },
         "parametrage_planning": {
-          "libelle": "Paramètres : heures travaillées, jours masqués…"
+          "libelle": "Paramètres du planning…",
+          "info": "Heures travaillées, jours masqués"
         }
       },
       "terrain_simplifie": {
@@ -5264,7 +5266,7 @@
       "terrain": {
         "libelle": "Terra&in",
         "terrain": {
-          "libelle": "Mon terrain (tâches, pointage, pièces)",
+          "libelle": "Mon terrain",
           "info": "Vos tâches du planning du jour ou de la semaine, pointage, adresse et itinéraire, contact sur place, consignes et pièces diffusées sur le terrain"
         }
       },
@@ -5275,7 +5277,7 @@
           "info": "Grille hebdomadaire par salarié, au chantier ou sur un chantier interne"
         },
         "pointage_synthese": {
-          "libelle": "Synthèse et validation",
+          "libelle": "Synthèse des pointages",
           "info": "Salariés à examiner, corrections, validation simple ou double, demandes de correction"
         },
         "pointage_export": {
@@ -5304,10 +5306,11 @@
           "info": "Repas déclarés par période (réservé aux droits RH)"
         },
         "parametrage_pointage": {
-          "libelle": "Paramètres : pas, validation, sous-types…"
+          "libelle": "Paramètres du pointage…",
+          "info": "Pas, validation, sous-types"
         },
         "bornes": {
-          "libelle": "Bornes et PIN…",
+          "libelle": "Bornes de pointage…",
           "info": "Enregistrer une borne d'atelier, poser les PIN des salariés"
         }
       },
@@ -5331,7 +5334,7 @@
           "info": "Factures, avoirs, achats et sous-traitance vers le logiciel comptable (Sage 100)"
         },
         "parametrage_comptabilite": {
-          "libelle": "Paramètres : longueur, collectifs, types comptables, TVA…",
+          "libelle": "Paramètres de la comptabilité…",
           "info": "Longueur des comptes, préfixes, collectifs, catégories et taux de TVA"
         },
         "facture_electronique": {
@@ -5389,13 +5392,14 @@
           "info": "Notes publiées et événements ; le fil d'un chantier se trouve dans son suivi"
         },
         "parametrage_crm": {
-          "libelle": "Paramètres : types de notes, rappels, statuts de visa…"
+          "libelle": "Paramétrage du suivi (CRM)…",
+          "info": "Types de notes, rappels, statuts de visa"
         }
       },
       "documents_ged": {
         "libelle": "&GED",
         "ged": {
-          "libelle": "GED : tous les documents"
+          "libelle": "Documents (GED)"
         },
         "coffre": {
           "libelle": "Coffre-fort",
@@ -5469,22 +5473,27 @@
           "libelle": "Documents"
         },
         "parametres_documents": {
-          "libelle": "Étiquettes et couleurs des lignes…"
+          "libelle": "Paramétrage des documents…",
+          "info": "Étiquettes et couleurs des lignes, types de documents"
         },
         "parametres_editions": {
-          "libelle": "Éditions : modèles et mentions…"
+          "libelle": "Paramétrage des éditions…",
+          "info": "Modèles et mentions"
         },
         "parametres_ged": {
-          "libelle": "GED : rétention et classification…"
+          "libelle": "Paramétrage de la GED…",
+          "info": "Rétention et classification des documents"
         },
         "titre_annuaire_et_bibliotheque": {
           "libelle": "Annuaire et bibliothèque"
         },
         "parametres_annuaire": {
-          "libelle": "Annuaire : niveaux, relations, liens, rôles…"
+          "libelle": "Paramétrage de l'annuaire…",
+          "info": "Niveaux, relations, liens, rôles"
         },
         "parametres_bibliotheque": {
-          "libelle": "Bibliothèques, familles, natures, scénarios…"
+          "libelle": "Paramétrage de la bibliothèque…",
+          "info": "Bibliothèques, familles, natures, scénarios"
         },
         "titre_organisation": {
           "libelle": "Organisation"
@@ -5510,7 +5519,7 @@
           "titre": "Types d'habilitations, motifs, natures de main-d'œuvre par service"
         },
         "parametres_mail": {
-          "libelle": "Messagerie : comptes, alias, modèles…",
+          "libelle": "Messagerie…",
           "titre": "Comptes de messagerie, expéditeur par usage, modèles, limitations des envois"
         },
         "parametres_connexions": {
@@ -5530,14 +5539,14 @@
           "titre": "Champs ajoutés aux fiches (texte, nombre, montant, date, case à cocher, liste de valeurs) : création, ordre, suppression"
         },
         "parametres_installation": {
-          "libelle": "Installation : certificat, bases, sauvegardes…",
+          "libelle": "Installation…",
           "titre": "État du serveur : certificat HTTPS, bases des sociétés, dernière sauvegarde, espace disque"
         },
         "raccourcis": {
           "libelle": "Raccourcis clavier…"
         },
         "notifications": {
-          "libelle": "Notifications : préférences…"
+          "libelle": "Préférences de notification…"
         },
         "apropos": {
           "libelle": "À propos de LogiBTP"
@@ -5546,7 +5555,7 @@
           "libelle": "Densité d’affichage"
         },
         "parametres_reprise": {
-          "libelle": "Reprise de données (MDE, OptimBTP)",
+          "libelle": "Reprise de données",
           "titre": "Remplir une base neuve depuis l'ancien logiciel : simulation, rapport, fusion des doublons, reprise"
         },
         "parametres_traitements": {
@@ -5590,7 +5599,7 @@
           "info": "Autoriser un agent IA (Claude Code, claude.ai…) à agir en mon nom"
         },
         "parametrage_agents": {
-          "libelle": "Paramétrage des agents"
+          "libelle": "Paramétrage des agents IA"
         }
       }
     },
@@ -6490,7 +6499,7 @@
     "code_pris": "Le code {{code}} est déjà utilisé. Utiliser le prochain code disponible : {{propose}} ?",
     "code_pris_ok": "Utiliser {{propose}}",
     "routes": {
-      "marches_a_facturer": "Marchés à facturer"
+      "marches_a_facturer": "Marchés à facturer du mois"
     },
     "a_facturer": {
       "mois": "Mois",
@@ -6931,7 +6940,7 @@
   },
   "relances_btp": {
     "routes": {
-      "relances": "Relances"
+      "relances": "Relances des devis et factures"
     },
     "aide": "Relances dues des devis envoyés et des factures à reste échu, dans votre portée (pièces dont vous êtes le chargé, ou toutes) ; une facture est relancée chez son payeur s'il est désigné.",
     "onglets": {
@@ -8740,7 +8749,7 @@
   },
   "parametres_btp": {
     "general": {
-      "titre": "Paramètres",
+      "titre": "Préférences",
       "affichage": "Affichage",
       "theme": "Thème",
       "theme_aide": "Automatique suit le réglage clair / sombre du système. Le choix s'applique à toutes les fenêtres de ce navigateur.",
@@ -8816,7 +8825,6 @@
     },
     "documents": {
       "titre": "Paramétrage des documents",
-      "etiquettes": "Étiquettes et couleurs des lignes",
       "solde": {
         "titre": "Solde des lignes",
         "aide": "À la validation d'un bon de livraison ou d'une facture issu d'une commande, une ligne est soldée automatiquement quand son reste est inférieur ou égal à l'un des deux seuils (0 : soldée quand tout est livré ou facturé). La case « Soldée » de la ligne permet aussi de la solder à la main.",
@@ -9129,8 +9137,7 @@
       "titre": "Paramétrage de la bibliothèque"
     },
     "ged": {
-      "titre": "Paramétrage de la GED",
-      "entete": "Rétention et classification des documents"
+      "titre": "Paramétrage de la GED"
     },
     "reprise": {
       "titre": "Reprise de données",
@@ -9377,6 +9384,11 @@
         "OUVRAGE": "Ouvrage",
         "ENSEMBLE": "Ensemble",
         "ARTICLE": "Article",
+      "valeurs": {
+        "couche": {
+          "SAISIE": "Saisie"
+        }
+      },
         "personne": "Personne",
         "individu": "Individu",
         "salarie": "Salarié",
@@ -9497,7 +9509,7 @@
     },
     "parametres": {
       "csv_illisible": "ligne illisible : {{ligne}}",
-      "titre": "Révision des prix : index et formules",
+      "titre": "Révision des prix",
       "aide": "Valeurs mensuelles des index (BT…) saisies ou importées : une valeur provisoire est remplacée par la définitive dès sa publication (l'ancienne reste dans l'historique) ; les factures suivantes régularisent la révision. Formules et type de prix : onglet Révision de chaque marché.",
       "valeurs": {
         "titre": "Valeurs des index",
@@ -9556,7 +9568,7 @@
   },
   "rentabilite_btp": {
     "routes": {
-      "accueil": "Rentabilité",
+      "accueil": "Rentabilité des chantiers",
       "chantier": "Rentabilité du chantier",
       "faits": "Faits d'un chiffre",
       "rapprochement": "Rapprochement des faits",

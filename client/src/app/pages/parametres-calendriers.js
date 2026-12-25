@@ -1,7 +1,7 @@
 import { texte, texteHtml, textesParCode, pluriel, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { aujourdhui } from '@logibtp/socle';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, creerCombo, confirmer } from '@logibtp/socle/ui';
+import { echapper, creerCombo, confirmer, formatJour } from '@logibtp/socle/ui';
 import {
   JOURS_SEMAINE, REGLES_FERME, MESSAGES_CALENDRIER, controlerCalendrier, controlerRegle, lirePlages, ecrirePlages, duree, joursFermes, ajouterJours,
 } from '@logibtp/calendrier';
@@ -10,19 +10,18 @@ import { api } from '../api.js';
 const ZONES = textesParCode('calendrier_btp.zones', ['NATIONAL', 'ALSACE_MOSELLE', 'MARTINIQUE', 'GUADELOUPE', 'GUYANE', 'REUNION', 'MAYOTTE', 'SAINT_MARTIN', 'SAINT_BARTHELEMY']);
 const OPTIONS_REGLES = Object.entries(REGLES_FERME).map(([valeur, libelle]) => ({ valeur, libelle }));
 const OPTIONS_JOURS = JOURS_SEMAINE.map((libelle, i) => ({ valeur: i + 1, libelle }));
-const jour = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 const messages = (codes) => codes.map((c) => MESSAGES_CALENDRIER[c] ?? c).join(' · ');
 const entier = (v) => (String(v ?? '').trim() === '' ? null : Number(v));
 
 /** Résumé d'une règle de jour fermé (« 1er mai », « Pâques + 39 j »…). */
 function resume(r) {
   switch (r.regle) {
-    case 'DATE': return jour(r.date);
+    case 'DATE': return formatJour(r.date);
     case 'ANNUEL': return texte('calendrier_btp.resume.annuel', { jour: r.jour, mois: String(r.mois).padStart(2, '0') });
     case 'NIEME': return r.rang === 1 ? texte('calendrier_btp.resume.nieme_premier', { jour: (JOURS_SEMAINE[r.jour - 1] ?? '?').toLowerCase(), mois: r.mois }) : texte('calendrier_btp.resume.nieme', { rang: r.rang, jour: (JOURS_SEMAINE[r.jour - 1] ?? '?').toLowerCase(), mois: r.mois });
     case 'DERNIER': return texte('calendrier_btp.resume.dernier', { jour: (JOURS_SEMAINE[r.jour - 1] ?? '?').toLowerCase(), mois: r.mois });
     case 'PAQUES': return texte('calendrier_btp.resume.paques', { signe: r.decalage >= 0 ? '+' : '−', jours: Math.abs(r.decalage ?? 0) });
-    case 'PERIODE': return texte('calendrier_btp.resume.periode', { du: jour(r.du), au: jour(r.au) });
+    case 'PERIODE': return texte('calendrier_btp.resume.periode', { du: formatJour(r.du), au: formatJour(r.au) });
     default: return '';
   }
 }
@@ -183,7 +182,7 @@ export class PageParametresCalendriers extends PageBase {
     const du = aujourdhui();
     const journees = await api.calendriers.journees(id, du, ajouterJours(du, 13), portee);
     zone.innerHTML = `<table class="tableau-compact largeur-contenu"><thead><tr><th>${texteHtml('calendrier_btp.edition.date')}</th><th>${texteHtml('calendrier_btp.edition.plages')}</th><th>${texteHtml('calendrier_btp.edition.duree')}</th></tr></thead><tbody>
-      ${journees.map((j) => `<tr${j.minutes ? '' : ' class="discret"'}><td>${JOURS_SEMAINE[new Date(`${j.date}T00:00:00Z`).getUTCDay() === 0 ? 6 : new Date(`${j.date}T00:00:00Z`).getUTCDay() - 1]} ${jour(j.date)}</td>
+      ${journees.map((j) => `<tr${j.minutes ? '' : ' class="discret"'}><td>${JOURS_SEMAINE[new Date(`${j.date}T00:00:00Z`).getUTCDay() === 0 ? 6 : new Date(`${j.date}T00:00:00Z`).getUTCDay() - 1]} ${formatJour(j.date)}</td>
         <td>${j.fermee ? `${iconeHtml('calendrier_btp_ferme')} ${echapper(j.fermee.join(' · '))}` : echapper(ecrirePlages(j.plages))}</td><td>${j.minutes ? duree(j.minutes) : ''}</td></tr>`).join('')}</tbody></table>`;
   }
 
@@ -206,7 +205,7 @@ export class PageParametresCalendriers extends PageBase {
           <button type="button" class="principal" data-enregistrer>${texteHtml('commun.enregistrer')}</button></p>` : ''}
         <details data-dates${this.dateOuvertes ? ' open' : ''}><summary>${texteHtml('calendrier_btp.fermes.dates')} ${annee} : ${echapper(pluriel('calendrier_btp.fermes.jours', fermes.length))}</summary>
           <p><label>${texteHtml('calendrier_btp.fermes.annee')} <input data-annee value="${annee}" size="5" inputmode="numeric"></label></p>
-          <p>${fermes.map((f) => `${jour(f.date)} ${echapper(f.libelles.join(' · '))}`).join('<br>')}</p></details>`;
+          <p>${fermes.map((f) => `${formatJour(f.date)} ${echapper(f.libelles.join(' · '))}`).join('<br>')}</p></details>`;
       zone.querySelectorAll('tr[data-i]').forEach((tr) => {
         const r = regles[Number(tr.dataset.i)];
         const c = tr.querySelector('[data-regle]');

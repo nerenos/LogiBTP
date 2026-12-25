@@ -8,7 +8,7 @@ export { activerNomsChamps, nommerChamp, nomChampTableau } from './noms-champs.j
 export { boutonIcone, activerOnglets, activerArbre, activerLignesCliquables, terminerSaisie } from './clavier.js';
 export { creerJetons, decouperJetons, ajouterJetons, retirerJeton } from './jetons.js';
 export { champDate, activerDates } from './champ-date.js';
-export { lireNombre, nombreSaisi, formatNombre, formatLibre, formatDate, formatDateHeure, formatHeure, htmlSur, echapper, estHtml, decoderEntites, retirerMiseEnForme } from './format.js';
+export { lireNombre, nombreSaisi, formatNombre, formatLibre, formatDate, formatDateHeure, formatHeure, formatJour, formatJourHeure, htmlSur, echapper, estHtml, decoderEntites, retirerMiseEnForme } from './format.js';
 export { lirePreferences, ecrirePreferences, lireStockage, ecrireStockage } from './preferences.js';
 export { magasinIdb } from './idb.js';
 export { separateur } from './separateur.js';

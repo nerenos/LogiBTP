@@ -3,7 +3,7 @@ import { urlFiche, TYPE_FICHE, urlDocument, MODULE_FACULTATIF } from '../codes.j
 import { GESTION_ELEMENT, elementVendu } from '@logibtp/bibliotheque';
 import { ajouterJours, aujourdhui } from '@logibtp/socle';
 import { MODES } from '@logibtp/fiche';
-import { echapper, formatNombre, creerCombo, formatDate } from '@logibtp/socle/ui';
+import { echapper, formatNombre, creerCombo, formatDate, formatJour } from '@logibtp/socle/ui';
 import { GestionVuesDocument } from '@logibtp/document/ui';
 import { OngletPrix, OngletUnites, OngletTarifs, formatPrix } from '@logibtp/bibliotheque/ui';
 
@@ -232,7 +232,6 @@ export class FicheElement extends FicheLogiBTP {
     const id = Number(this.id);
     const composes = await api.composesElement(id);
     const icones = { OUVRAGE: 'fiches_btp_ouvrage', ENSEMBLE: 'fiches_btp_ensemble' };
-    const jour = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
     const filtre = { periode: '365', encours: false };
     corps.innerHTML = `<div class="element-utilisations"><h3>${texteHtml('fiches_btp.element.utilisations_titre')}</h3>
       ${composes.length ? `<table class="tableau-compact largeur-contenu"><thead><tr><th></th><th>${texteHtml('commun.code')}</th><th>${texteHtml('commun.libelle')}</th><th>${texteHtml('fiches_btp.element.quantite')}</th><th>${texteHtml('fiches_btp.element.unite')}</th></tr></thead><tbody>
@@ -248,7 +247,7 @@ export class FicheElement extends FicheLogiBTP {
       const l = await api.achatsElement(id, { du, encours: filtre.encours });
       zone.innerHTML = l.length ? `<table class="tableau-compact largeur-contenu"><thead><tr><th>${texteHtml('fiches_btp.element.date')}</th><th>${texteHtml('fiches_btp.element.piece')}</th><th>${texteHtml('fiches_btp.element.type')}</th><th>${texteHtml('fiches_btp.element.fournisseur')}</th><th>${texteHtml('fiches_btp.element.statut')}</th>
           <th>${texteHtml('fiches_btp.element.qte')}</th><th>${texteHtml('fiches_btp.element.unite')}</th><th>${texteHtml('fiches_btp.element.pu')}</th><th>${texteHtml('fiches_btp.element.montant')}</th><th></th></tr></thead><tbody>
-        ${l.map((a) => `<tr><td>${jour(a.date)}</td><td><a href="${urlDocument(a.ent_id)}">${echapper(a.numero ?? texte('fiches_btp.element.brouillon'))}</a></td><td>${echapper(a.type)}</td>
+        ${l.map((a) => `<tr><td>${formatJour(a.date)}</td><td><a href="${urlDocument(a.ent_id)}">${echapper(a.numero ?? texte('fiches_btp.element.brouillon'))}</a></td><td>${echapper(a.type)}</td>
           <td>${echapper(a.tiers ?? '')}</td><td>${echapper(a.statut)}</td><td class="nombre">${formatNombre(a.qte ?? 0, 2)}</td><td>${echapper(a.unite ?? '')}</td>
           <td class="nombre">${prix(a.pu)}</td><td class="nombre">${formatNombre(a.montant ?? 0, 2)}</td><td>${a.en_cours ? `<span class="pastille-compte attention">${texteHtml('fiches_btp.element.en_cours')}</span>` : a.solde ? `<span class="pastille-compte neutre">${texteHtml('fiches_btp.element.soldee')}</span>` : ''}</td></tr>`).join('')}</tbody></table>`
         : `<p class="aide">${texteHtml('fiches_btp.element.aucun_achat')}</p>`;

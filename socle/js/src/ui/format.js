@@ -1,4 +1,5 @@
 // Saisie et affichage des nombres, nettoyage du HTML affiché. Formats dans la langue du dictionnaire (_meta.langue).
+import { dateLocale } from '../calcul/dates.js';
 import { langue } from '../dictionnaire/index.js';
 import { echapperHtml } from '../calcul/libelles.js';
 
@@ -42,6 +43,29 @@ export const formatDate = (v, { vide = '' } = {}) => (v ? FORMAT_DATE.format(ins
 export const formatDateHeure = (v, { vide = '' } = {}) => (v ? FORMAT_DATE_HEURE.format(instant(v)) : vide);
 /** « HH:MM » ; vide → `vide`. */
 export const formatHeure = (v, { vide = '' } = {}) => (v ? FORMAT_HEURE.format(instant(v)) : vide);
+
+const LONGUEURS_JOUR = {
+  complet: { day: '2-digit', month: '2-digit', year: 'numeric' },
+  court: { day: '2-digit', month: '2-digit' },
+  semaine: { weekday: 'short', day: '2-digit', month: '2-digit' },
+};
+const formateursJour = new Map();
+
+/**
+ * Jour civil d'une chaîne « AAAA-MM-JJ… » : la partie date est lue telle quelle, sans décalage de fuseau.
+ * `longueur` : `complet` « 25/12/2026 », `court` « 25/12 », `semaine` « ven. 25/12 ». Texte illisible : rendu tel quel.
+ */
+export function formatJour(v, { vide = '', longueur = 'complet' } = {}) {
+  if (!v) return vide;
+  const iso = v instanceof Date ? dateLocale(v) : String(v).slice(0, 10);
+  const jour = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(jour.getTime())) return String(v);
+  if (!formateursJour.has(longueur)) formateursJour.set(longueur, new Intl.DateTimeFormat(langue(), { ...LONGUEURS_JOUR[longueur], timeZone: 'UTC' }));
+  return formateursJour.get(longueur).format(jour);
+}
+
+/** Jour et heure d'un instant local « AAAA-MM-JJTHH:MM » (planning, pointage), sans décalage de fuseau : « 25/12 07:30 ». */
+export const formatJourHeure = (v, { vide = '', longueur = 'court' } = {}) => (v ? `${formatJour(v, { longueur })} ${String(v).slice(11, 16)}` : vide);
 
 const BALISES = new Set(['P', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'SUB', 'SUP', 'SPAN', 'UL', 'OL', 'LI',
   'H1', 'H2', 'H3', 'H4', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD']);

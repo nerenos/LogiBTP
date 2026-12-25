@@ -1,7 +1,7 @@
 import { texte, texteHtml, textesParCode, pairesParCode, pluriel, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { urlFiche, TYPE_FICHE, urlDocument } from '../codes.js';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, creerCombo, confirmer, alerter, formatNombre, formatDateHeure } from '@logibtp/socle/ui';
+import { echapper, creerCombo, confirmer, alerter, formatNombre, formatDateHeure, formatJour } from '@logibtp/socle/ui';
 import { CATEGORIES_EN16931, proposerEn16931, normaliserCompte, normaliserCompteTiers, MESSAGES_COMPTES, compteVentilation, ORIGINES_VENTILATION } from '@logibtp/comptabilite';
 import { api } from '../api.js';
 
@@ -643,7 +643,6 @@ export class PageVentilation extends PageBase {
 }
 
 const montant = (v) => formatNombre(v ?? 0, 2);
-const dateFr = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 
 /**
  * Export des écritures (lot 3) : période (date comptable), types comptables, aperçu des pièces à transférer (écriture
@@ -700,12 +699,12 @@ export class PageExportComptable extends PageBase {
   #tablePieces(pieces) {
     return `<table class="tableau-compact"><thead><tr><th></th><th>${texteHtml('comptabilite_btp.export.piece')}</th><th>${texteHtml('comptabilite_btp.plan.type')}</th><th>${texteHtml('comptabilite_btp.parametres.journal')}</th><th>${texteHtml('comptabilite_btp.export.date')}</th><th>${texteHtml('comptabilite_btp.tiers.tiers')}</th><th class="nombre">${texteHtml('comptabilite_btp.export.ttc')}</th>
       <th>${texteHtml('comptabilite_btp.export.controle')}</th></tr></thead><tbody>${pieces.map((p, i) => `<tr data-i="${i}"><td><button type="button" data-deplier title="${texteHtml('comptabilite_btp.export.ecriture')}">${iconeHtml('comptabilite_btp_replie')}</button></td>
-      <td><a href="${urlDocument(Number(p.id))}">${echapper(p.numero)}</a></td><td>${echapper(p.type_document)}</td><td>${echapper(p.journal)}</td><td>${dateFr(p.date)}</td>
+      <td><a href="${urlDocument(Number(p.id))}">${echapper(p.numero)}</a></td><td>${echapper(p.type_document)}</td><td>${echapper(p.journal)}</td><td>${formatJour(p.date)}</td>
       <td>${echapper(p.tiers ?? '')}</td><td class="nombre">${montant(p.total_ttc)}</td>
       <td>${p.erreurs.length ? `<span class="erreur">${iconeHtml('comptabilite_btp_hors_longueur')} ${echapper(p.erreurs.join(' · '))}</span>` : iconeHtml('comptabilite_btp_piece')}</td></tr>
       <tr data-ecriture="${i}" hidden><td></td><td colspan="7"><table class="tableau-compact"><thead><tr><th>${texteHtml('comptabilite_btp.plan.compte')}</th><th>${texteHtml('comptabilite_btp.tiers.tiers')}</th><th>${texteHtml('commun.libelle')}</th><th>${texteHtml('comptabilite_btp.export.echeance')}</th>
       <th class="nombre">${texteHtml('comptabilite_btp.export.debit')}</th><th class="nombre">${texteHtml('comptabilite_btp.export.credit')}</th></tr></thead><tbody>${p.lignes.map((l) => `<tr><td>${echapper(l.compte)}</td><td>${echapper(l.auxiliaire ?? '')}</td>
-      <td>${echapper(l.libelle)}</td><td>${dateFr(l.echeance)}</td><td class="nombre">${l.debit ? montant(l.debit) : ''}</td><td class="nombre">${l.credit ? montant(l.credit) : ''}</td></tr>`).join('')}
+      <td>${echapper(l.libelle)}</td><td>${formatJour(l.echeance)}</td><td class="nombre">${l.debit ? montant(l.debit) : ''}</td><td class="nombre">${l.credit ? montant(l.credit) : ''}</td></tr>`).join('')}
       </tbody></table></td></tr>`).join('')}</tbody></table>`;
   }
 
@@ -758,10 +757,10 @@ export class PageExportComptable extends PageBase {
       zone.innerHTML = lots.length ? `<table class="tableau-compact"><thead><tr><th>${texteHtml('comptabilite_btp.export.lot')}</th><th>${texteHtml('comptabilite_btp.export.le')}</th><th>${texteHtml('comptabilite_btp.export.par')}</th><th>${texteHtml('comptabilite_btp.export.periode')}</th><th>${texteHtml('comptabilite_btp.export.types')}</th><th>${texteHtml('comptabilite_btp.export.modele_col')}</th>
         <th class="nombre">${texteHtml('comptabilite_btp.export.pieces_col')}</th><th class="nombre">${texteHtml('comptabilite_btp.export.lignes')}</th><th class="nombre">${texteHtml('commun.total')}</th><th>${texteHtml('comptabilite_btp.export.fichier')}</th><th class="cellule-boutons"></th></tr></thead><tbody>
         ${lots.map((l) => `<tr data-id="${l.id}"${l.annule_le ? ' class="discret"' : ''}><td>${l.id}</td><td>${echapper(formatDateHeure(l.le))}</td><td>${echapper(l.par)}</td>
-          <td>${dateFr(l.du) || '…'} – ${dateFr(l.au) || '…'}</td><td>${echapper(l.types.join(', '))}</td><td>${echapper(l.modele)}</td>
+          <td>${formatJour(l.du) || '…'} – ${formatJour(l.au) || '…'}</td><td>${echapper(l.types.join(', '))}</td><td>${echapper(l.modele)}</td>
           <td class="nombre">${l.nb_pieces}</td><td class="nombre">${l.nb_lignes}</td><td class="nombre">${montant(l.total)}</td>
           <td><a href="/api/comptabilite/export/${l.id}/fichier" download>${iconeHtml('comptabilite_btp_telecharger')} ${echapper(l.nom_fichier)}</a></td>
-          <td class="cellule-boutons">${l.annule_le ? texteHtml('comptabilite_btp.export.annule', { date: dateFr(String(l.annule_le).slice(0, 10)) }) : ecrire ? `<button type="button" data-annuler title="${texteHtml('comptabilite_btp.export.annuler_titre')}">${iconeHtml('comptabilite_btp_annuler')}</button>` : ''}</td></tr>`).join('')}
+          <td class="cellule-boutons">${l.annule_le ? texteHtml('comptabilite_btp.export.annule', { date: formatJour(String(l.annule_le).slice(0, 10)) }) : ecrire ? `<button type="button" data-annuler title="${texteHtml('comptabilite_btp.export.annuler_titre')}">${iconeHtml('comptabilite_btp_annuler')}</button>` : ''}</td></tr>`).join('')}
         </tbody></table>` : `<p class="aide">${texteHtml('comptabilite_btp.export.aucun_lot')}</p>`;
       zone.querySelectorAll('[data-annuler]').forEach((b) => b.addEventListener('click', async () => {
         const id = Number(b.closest('tr').dataset.id);

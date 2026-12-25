@@ -1,6 +1,6 @@
 import { texte, texteHtml, textesParCode, pluriel, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { aujourdhui } from '@logibtp/socle';
-import { echapper, creerCombo, lirePreferences, ecrirePreferences, alerter, ouvrirModale } from '@logibtp/socle/ui';
+import { echapper, creerCombo, lirePreferences, ecrirePreferences, alerter, ouvrirModale, formatJour, formatJourHeure } from '@logibtp/socle/ui';
 import { versMinutes, depuisMinutes } from '@logibtp/planning';
 import { ecrireDuree } from '@logibtp/pointage';
 import { api } from '../api.js';
@@ -31,8 +31,8 @@ export function servicesFiltres(id, services) {
 let referentiels = null;
 /** Services (avec leur parent) pour les filtres, lus une fois. */
 const servicesConnus = async () => (await (referentiels ??= api.planning.referentiels().catch(() => ({ services: [] })))).services ?? [];
-const jour = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : '');
-const quand = (s) => `${s.slice(8, 10)}/${s.slice(5, 7)} ${s.slice(11, 16)}`;
+const jour = (d) => formatJour(d, { longueur: 'court' });
+const quand = (s) => formatJourHeure(s);
 
 /** Bouton d'action d'une ligne (affiché au survol de la ligne). */
 const action = (attr, symbole, titre) => `<button type="button" class="bouton-icone" ${attr} title="${titre}" aria-label="${titre}">${symbole}</button>`;

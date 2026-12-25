@@ -1,8 +1,9 @@
 import { urlFiche, TYPE_FICHE, MODULE_FACULTATIF, SUJET_FENETRE } from '../codes.js';
 import { dateLocale, NIVEAU_NOTIFICATION, ACTION_DROIT } from '@logibtp/socle';
 import { PageBase } from '@logibtp/navigation';
+import { titreMenu } from '../navigation/menus.js';
 import { texte, texteHtml, textesParCode, pluriel, icone, iconeHtml, couleurTheme } from '@logibtp/socle/dictionnaire';
-import { echapper, creerCombo, actionDe, activerOnglets, lirePreferences, ecrirePreferences, ouvrirMenuContextuel, libelleRaccourci, confirmer, separateur, ouvrirModale, formatDate, formatDateHeure } from '@logibtp/socle/ui';
+import { echapper, creerCombo, actionDe, activerOnglets, lirePreferences, ecrirePreferences, ouvrirMenuContextuel, libelleRaccourci, confirmer, separateur, ouvrirModale, formatDate, formatDateHeure, formatJour, formatJourHeure } from '@logibtp/socle/ui';
 import { ECHELLES, versMinutes, depuisMinutes, debutUnite, periodeFlottante, aujourdhui, DIFFUSION_PLANNING } from '@logibtp/planning';
 import { VuePlanning } from '@logibtp/planning/ui';
 import { ecrireDuree, lireDuree } from '@logibtp/pointage';
@@ -118,7 +119,7 @@ class VuePlanningBtp extends VuePlanning {
       }));
       return attentes.concat((this.jalons ?? []).filter((j) => `chantier:${j.id_element}` === l.cle).map((j) => ({
         debut: versMinutes(j.quand) - 15 * this.minutesParPixel, fin: versMinutes(j.quand) + 15 * this.minutesParPixel, classe: `jalon jalon-${j.type.toLowerCase()}`,
-        titre: texte('planning_btp.vue.jalon', { type: TYPES_JALON[j.type] ?? j.type, libelle: j.libelle, quand: j.quand.replace('T', ' ') }), texte: icone('planning_btp_jalon'),
+        titre: texte('planning_btp.vue.jalon', { type: TYPES_JALON[j.type] ?? j.type, libelle: j.libelle, quand: formatJourHeure(j.quand, { longueur: 'complet' }) }), texte: icone('planning_btp_jalon'),
       })));
     }
     if (!l.cle.startsWith('srv:') || !this.charge) return [];
@@ -127,7 +128,7 @@ class VuePlanningBtp extends VuePlanning {
       const r = c.capacite ? c.planifie / c.capacite : (c.planifie ? 2 : 0);
       return {
         debut: versMinutes(c.date), fin: versMinutes(c.date) + 1440, classe: r > 1 ? 'charge-plein' : r >= 0.7 ? 'charge-moyen' : 'charge-ok',
-        titre: texte('planning_btp.vue.charge', { date: c.date, planifie: h(c.planifie), capacite: h(c.capacite), disponible: `${c.disponible < 0 ? '−' : ''}${h(Math.abs(c.disponible))}` }),
+        titre: texte('planning_btp.vue.charge', { date: formatJour(c.date), planifie: h(c.planifie), capacite: h(c.capacite), disponible: `${c.disponible < 0 ? '−' : ''}${h(Math.abs(c.disponible))}` }),
         texte: texte('planning_btp.vue.charge_court', { planifie: Math.round(c.planifie / 60), capacite: Math.round(c.capacite / 60) }),
       };
     });
@@ -135,7 +136,7 @@ class VuePlanningBtp extends VuePlanning {
 
   /** Bulle structurée : état, chantier, libellé, période, heures, service, ressources, avancement, mémo. */
   bulleBarre(t) {
-    const quand = (m) => { const d = new Date(m * 60000); return texte('planning_btp.bulle.quand', { jour: JOURS_COURTS[d.getUTCDay()], date: `${depuisMinutes(m).slice(8, 10)}/${depuisMinutes(m).slice(5, 7)}`, heure: depuisMinutes(m).slice(11, 16) }); };
+    const quand = (m) => { const d = new Date(m * 60000); return texte('planning_btp.bulle.quand', { jour: JOURS_COURTS[d.getUTCDay()], date: formatJour(depuisMinutes(m), { longueur: 'court' }), heure: depuisMinutes(m).slice(11, 16) }); };
     const ligne = (libelle, valeur) => (valeur ? `<dt>${libelle}</dt><dd>${valeur}</dd>` : '');
     const service = this.services?.get(t.srv_id);
     const av = Number(t.avancement) || 0;
@@ -150,7 +151,7 @@ class VuePlanningBtp extends VuePlanning {
   }
 
   titreBarre(t) {
-    return `${t.element ? `${t.element.code} ${t.element.libelle}\n` : ''}${t.libelle}${t.etat ? ` (${ETATS[t.etat] ?? t.etat})` : ''}\n${depuisMinutes(t.debut).replace('T', ' ')} ${icone('planning_vers')} ${depuisMinutes(t.fin).replace('T', ' ')}\n${texte('planning_btp.bulle.duree', { duree: ecrireDuree(t.heures) })}${t.ressources?.length ? `\n${t.ressources.join(', ')}` : ''}`;
+    return `${t.element ? `${t.element.code} ${t.element.libelle}\n` : ''}${t.libelle}${t.etat ? ` (${ETATS[t.etat] ?? t.etat})` : ''}\n${formatJourHeure(depuisMinutes(t.debut), { longueur: 'complet' })} ${icone('planning_vers')} ${formatJourHeure(depuisMinutes(t.fin), { longueur: 'complet' })}\n${texte('planning_btp.bulle.duree', { duree: ecrireDuree(t.heures) })}${t.ressources?.length ? `\n${t.ressources.join(', ')}` : ''}`;
   }
 }
 
@@ -563,6 +564,8 @@ export class PagePlanning extends PageBase {
   #definition() {
     const d = this.vues.find((v) => v.code === this.vue)?.definition ?? { regroupement: 'RESSOURCE', echelle: 'JOUR', avant: 7, apres: 21 };
     this.definition = d;
+    // Titre et onglet du navigateur : le libellé de l'entrée de menu de la vue, sinon le nom de la vue.
+    if (!this.panneauSeul) this.titre = titreMenu(`/planning?vue=${this.vue}`) ?? this.vues.find((v) => v.code === this.vue)?.libelle ?? texte('planning_btp.routes.planning');
     this.filtreServices = this.#servicesMemorises();
     this.#rendreFiltreServices();
     const jours = d.avant + d.apres + 1;
@@ -585,7 +588,7 @@ export class PagePlanning extends PageBase {
     this.#majAttente();
     this.app.routeur.remplacerUrl(this.urlCourante());
     const p = this.periode;
-    this.conteneur.querySelector('[data-periode]').textContent = `${depuisMinutes(p.debut).slice(0, 10)} ${icone('planning_vers')} ${depuisMinutes(p.fin - 1).slice(0, 10)}`;
+    this.conteneur.querySelector('[data-periode]').textContent = `${formatJour(depuisMinutes(p.debut))} ${icone('planning_vers')} ${formatJour(depuisMinutes(p.fin - 1))}`;
     let d;
     try { d = await api.planning.donnees({ vue: this.vue, du: depuisMinutes(p.debut), au: depuisMinutes(p.fin), recherche: this.recherche, services: this.filtreServices?.join(',') }); } catch (e) { this.app.erreur(e); return; }
     this.lignes = d.lignes.map((l) => ({ ...l, ligneFixe: this.definition.regroupement !== 'RESSOURCE' ? false : l.ligne_fixe }));
@@ -838,7 +841,7 @@ export class PagePlanning extends PageBase {
       const liste = zone.querySelector('[data-liste-source]');
       let l;
       try { l = (await api.planning.sources(type.valeurCombo, recherche.value.trim())).sources; } catch (e) { liste.innerHTML = `<p class="erreur">${echapper(e.message)}</p>`; return; }
-      const date = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : '');
+      const date = (d) => formatJour(d, { longueur: 'court' });
       liste.innerHTML = l.length ? `<table class="tableau-compact pleine-largeur"><thead><tr><th>${texteHtml('planning_btp.creer.source')}</th><th>${texteHtml('planning_btp.creer.prevu')}</th><th class="nombre">${texteHtml('planning_btp.bulle.heures')}</th><th></th></tr></thead><tbody>
         ${l.map((s, i) => `<tr draggable="true" class="glissable" data-i="${i}" title="${echapper(s.detail ?? '')}"><td><b>${echapper(s.code)}</b> <small>${echapper(s.libelle)}</small><br><small class="aide">${echapper(s.detail ?? '')}</small></td>
           <td><small>${s.debut || s.fin ? `${date(s.debut)} ${iconeHtml('planning_vers')} ${date(s.fin)}` : ''}</small></td><td class="nombre">${s.heures ? ecrireDuree(s.heures) : ''}</td>
@@ -1207,7 +1210,7 @@ ${texte('planning_btp.aplanifier.budget', { budget: ecrireDuree(x.budget) || '0:
         });
         const prop = zone.querySelector('[data-proposition]');
         if (!r) { prop.textContent = texte('planning_btp.detail.aucun_creneau'); return; }
-        prop.innerHTML = `${echapper(r.libelle)} : ${r.debut.replace('T', ' ')} ${iconeHtml('planning_vers')} ${r.fin.replace('T', ' ')} <button type="button" data-prendre>${texteHtml('planning_btp.detail.prendre')}</button>`;
+        prop.innerHTML = `${echapper(r.libelle)} : ${formatJourHeure(r.debut, { longueur: 'complet' })} ${iconeHtml('planning_vers')} ${formatJourHeure(r.fin, { longueur: 'complet' })} <button type="button" data-prendre>${texteHtml('planning_btp.detail.prendre')}</button>`;
         prop.querySelector('[data-prendre]').addEventListener('click', () => {
           zone.querySelector('[data-debut]').value = r.debut;
           if (!premiere) ressources.ajouter(r.ressource, r.libelle);
@@ -1231,7 +1234,7 @@ ${texte('planning_btp.aplanifier.budget', { budget: ecrireDuree(x.budget) || '0:
       try {
         const r = await api.planning.calculer(saisie());
         barre.querySelector('[data-resultat]').textContent = r.erreurs.length ? r.erreurs.join(', ')
-          : `${texte('planning_btp.detail.apercu_resultat', { fin: r.fin?.replace('T', ' '), duree: ecrireDuree(r.heures) })}${Object.keys(r.par_ressource).length ? ` · ${Object.entries(r.par_ressource).map(([cle, m]) => `${ressources.affs.find((a) => `${a.type}:${a.id}` === cle)?.libelle ?? cle} ${ecrireDuree(m)}`).join(', ')}` : ''}`;
+          : `${texte('planning_btp.detail.apercu_resultat', { fin: formatJourHeure(r.fin, { longueur: 'complet' }), duree: ecrireDuree(r.heures) })}${Object.keys(r.par_ressource).length ? ` · ${Object.entries(r.par_ressource).map(([cle, m]) => `${ressources.affs.find((a) => `${a.type}:${a.id}` === cle)?.libelle ?? cle} ${ecrireDuree(m)}`).join(', ')}` : ''}`;
       } catch (e) { this.app.erreur(e); }
     });
     barre.querySelector('[data-enregistrer]').addEventListener('click', async () => {

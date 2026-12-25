@@ -1,6 +1,6 @@
 import { texte, texteHtml, pluriel, icone, iconeHtml, pairesParCode, textesParCode } from '@logibtp/socle/dictionnaire';
 import { aujourdhui } from '@logibtp/socle';
-import { echapper, confirmer, formatDate, activerArbre } from '@logibtp/socle/ui';
+import { echapper, confirmer, formatDate, activerArbre, formatJour } from '@logibtp/socle/ui';
 import { SCENARIOS_PA, TYPES_NATURE, coefficientsEffectifs } from '../src/calcul.js';
 
 // Paramétrage de la bibliothèque (classe mère) : bibliothèques (code d'appel, bibliothèque par défaut), familles éditées
@@ -11,7 +11,6 @@ import { SCENARIOS_PA, TYPES_NATURE, coefficientsEffectifs } from '../src/calcul
 
 const ONGLETS = pairesParCode('bibliotheque.referentiels.onglets', ['bibliotheques', 'familles', 'natures', 'regroupements', 'coefficients', 'prix']);
 const TYPES_COURTS = textesParCode('bibliotheque.referentiels.types_courts', TYPES_NATURE.map(([c]) => c));
-const date = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 const coef = (v) => (v === null || v === undefined || v === '' ? '—' : String(v).replace('.', ','));
 
 export class GestionReferentiels {
@@ -227,7 +226,7 @@ export class GestionReferentiels {
     const jour = aujourdhui();
     const enVigueur = { coef_fg: liste.find((x) => x.debut <= jour && x.coef_fg !== null)?.id, coef_benef: liste.find((x) => x.debut <= jour && x.coef_benef !== null)?.id };
     const effectifs = coefficientsEffectifs({ nat_id: nat }, periodes, jour, p);
-    const source = (s) => (['nature', 'global', 'defaut'].includes(s.portee) ? texte(`bibliotheque.referentiels.coefficients.sources.${s.portee}`, { debut: date(s.debut) }) : s.portee);
+    const source = (s) => (['nature', 'global', 'defaut'].includes(s.portee) ? texte(`bibliotheque.referentiels.coefficients.sources.${s.portee}`, { debut: formatJour(s.debut) }) : s.portee);
     zone.innerHTML = `<div class="bib-coefficients">
       <label class="bib-ligne">${texteHtml('bibliotheque.referentiels.coefficients.portee')} <select data-portee><option value="">${texteHtml('bibliotheque.referentiels.coefficients.global')}</option>
         ${natures.map((n) => `<option value="${n.id}" ${String(n.id) === this.portee ? 'selected' : ''}>${echapper(n.libelle)}</option>`).join('')}</select></label>
@@ -235,7 +234,7 @@ export class GestionReferentiels {
       <table class="bib-table tableau-compact largeur-contenu"><thead><tr><th>${texteHtml('bibliotheque.referentiels.coefficients.debut')}</th><th>${texteHtml('bibliotheque.referentiels.coefficients.fg')}</th><th>${texteHtml('bibliotheque.referentiels.coefficients.benef')}</th><th>${texteHtml('bibliotheque.referentiels.coefficients.commentaire')}</th><th>${texteHtml('bibliotheque.referentiels.coefficients.creee')}</th><th>${texteHtml('bibliotheque.referentiels.coefficients.etat')}</th><th></th></tr></thead><tbody>
         ${liste.map((x) => {
           const etat = x.debut > jour ? 'a_venir' : (x.id === enVigueur.coef_fg || x.id === enVigueur.coef_benef ? 'en_vigueur' : 'passee');
-          return `<tr class="periode-${etat.replace('_', '-')}"><td>${date(x.debut)}</td><td class="nombre">${coef(x.coef_fg)}</td><td class="nombre">${coef(x.coef_benef)}</td>
+          return `<tr class="periode-${etat.replace('_', '-')}"><td>${formatJour(x.debut)}</td><td class="nombre">${coef(x.coef_fg)}</td><td class="nombre">${coef(x.coef_benef)}</td>
             <td>${echapper(x.commentaire ?? '')}</td><td><small>${echapper(x.cree_par ?? '')} ${formatDate(x.cree_le)}</small></td><td>${texteHtml(`bibliotheque.referentiels.etats.${etat}`)}</td>
             <td>${this.admin && etat === 'a_venir' ? `<button type="button" data-supprimer-periode="${x.id}" title="${texteHtml('bibliotheque.referentiels.coefficients.supprimer_aide')}">${iconeHtml('supprimer')}</button>` : ''}</td></tr>`;
         }).join('') || `<tr><td colspan="7" class="aide">${nat === null ? texteHtml('bibliotheque.referentiels.coefficients.aucune_globale', { fg: coef(p.coef_fg_defaut), benef: coef(p.coef_benef_defaut) }) : texteHtml('bibliotheque.referentiels.coefficients.aucune_nature')}</td></tr>`}

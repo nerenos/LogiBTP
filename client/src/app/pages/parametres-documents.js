@@ -37,7 +37,7 @@ export class PageParametresDocuments extends PageBase {
   async ouvrir() {
     const app = this.app;
     this.titre = texte('parametres_btp.documents.titre');
-    this.conteneur.innerHTML = `<div class="page-parametres"><h1 class="page-titre">${iconeHtml('parametres_btp_documents')} ${texteHtml('parametres_btp.documents.etiquettes')}</h1><div class="corps"></div>
+    this.conteneur.innerHTML = `<div class="page-parametres"><h1 class="page-titre">${iconeHtml('parametres_btp_documents')} ${texteHtml('parametres_btp.documents.titre')}</h1><div class="corps"></div>
       <h2>${texteHtml('document.styles.titre')}</h2><div class="styles-lignes"></div>
       <h2>${texteHtml('document.zones.titre')}</h2><div class="zones-entete"></div>
       <h2>${texteHtml('parametres_btp.documents.solde.titre')}</h2><div class="seuils-solde"></div>

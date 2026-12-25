@@ -1,12 +1,12 @@
 import { gabaritPanneau, brancherPanneau } from '../panneau-lateral.js';
 import { ajouterJours, aujourdhui } from '@logibtp/socle';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, creerCombo, actionDe, lirePreferences, ecrirePreferences, confirmer, saisir, formatDateHeure, formatDate, telechargerCsv } from '@logibtp/socle/ui';
+import { echapper, creerCombo, actionDe, lirePreferences, ecrirePreferences, confirmer, saisir, formatDateHeure, formatDate, telechargerCsv, formatJour } from '@logibtp/socle/ui';
 import {
   controlerSemaine, MESSAGES_POINTAGE, lundiDe, joursSemaine, lireDuree, ecrireDuree,
   ETATS_VALIDATION, MESSAGES_VALIDATION, estBloque, UNITES_RUBRIQUE, SAISIES_RUBRIQUE, TYPES_REGLE, controlerProfil, MESSAGES_PAIE, ETATS_CONGE, ETAT_CONGE, ERREUR_POINTAGE, enCours,
 } from '@logibtp/pointage';
-import { texte, texteHtml, icone, iconeHtml, langue, couleurTheme } from '@logibtp/socle/dictionnaire';
+import { texte, texteHtml, icone, iconeHtml, langue, couleurTheme, pluriel } from '@logibtp/socle/dictionnaire';
 import { api } from '../api.js';
 import { ouvrirConge, pastilleConge, periodeConge } from '../pointage/conges.js';
 import { rendreRepasSemaine } from '../pointage/repas.js';
@@ -17,7 +17,7 @@ import { rendreRepasSemaine } from '../pointage/repas.js';
 // ReglesPointage.cs, validation.js ↔ ReglesValidation.cs) : erreurs refusées par le serveur, avertissements signalés.
 
 const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'].map((j) => texte(`commun.jours_courts.${j}`));
-const jourCourt = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+const jourCourt = (d) => formatJour(d, { longueur: 'court' });
 const nomSalarie = (s, ordre) => (ordre === 'PN' ? `${s.prenom} ${s.nom}` : `${s.nom} ${s.prenom}`);
 /**
  * Propositions de motifs de non-conformité (motifs NON_CONFORMITE des paramètres des ressources) : liste de suggestions
@@ -232,7 +232,7 @@ class GrillePointage {
         const fin = debutGroupe ? finGroupe(i) : i;
         const dansGroupe = this.#o.regrouper && (fin > i || (i > 0 && cleGroupe(this.lignes[i - 1]) === cleGroupe(l)));
         const titre = debutGroupe && fin > i
-          ? `<tr class="groupe-pointage" data-groupe="${i}-${fin}"><td colspan="${nbDescr}">${iconeHtml('replier')} ${echapper(libelleGroupe(l))} <small>${texteHtml('pointage.grille.lignes', { nombre: fin - i + 1 })}</small></td>
+          ? `<tr class="groupe-pointage" data-groupe="${i}-${fin}"><td colspan="${nbDescr}">${iconeHtml('replier')} ${echapper(libelleGroupe(l))} <small>${echapper(pluriel('pointage.grille.lignes', fin - i + 1))}</small></td>
             ${jours.map((_, j) => `<td class="nombre" data-sous-total="${j}"></td>`).join('')}<td class="nombre" data-sous-total-semaine></td><td></td></tr>` : '';
         return `${titre}<tr data-i="${i}"${dansGroupe ? ' class="dans-groupe"' : ''}>${tableau
           ? `<td class="cellule-double"><div data-c="cha"></div><div data-c="ordre"></div></td><td class="cellule-double"><div data-c="type"></div><div data-c="st"></div>
@@ -699,7 +699,7 @@ export class PageSynthesePointage extends PageBase {
     if (action === 'devalider') {
       motif = await saisir(texte('pointage.synthese.motif_devalidation'));
       if (motif === null) return;
-    }
+    } else if (!await this.#confirmerJoursVides(salaries)) return;
     try {
       const r = await api.pointage[action]({ salaries, lundi: this.lundi, ...this.#periode(), motif });
       const refus = r.resultats.filter((x) => x.codes.length);
@@ -925,7 +925,6 @@ export class PageExportPointage extends PageBase {
     };
     c.querySelector('[data-apercu]').addEventListener('click', async () => { try { afficher(await api.pointage.apercuExport(demande())); } catch (e) { this.app.erreur(e); } });
     c.querySelector('[data-exporter]').addEventListener('click', async () => {
-      if (!await confirmer(texte('pointage.export.confirmer'))) return;
       try {
         const r = await api.pointage.exporter(demande());
         afficher(r);

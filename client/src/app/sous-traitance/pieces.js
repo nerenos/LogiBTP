@@ -1,7 +1,7 @@
 import { texte, texteHtml, pluriel, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { TYPE_FICHE } from '../codes.js';
 import { aujourdhui } from '@logibtp/socle';
-import { echapper, creerCombo, saisir } from '@logibtp/socle/ui';
+import { echapper, creerCombo, saisir, formatJour } from '@logibtp/socle/ui';
 import { ETATS_PIECE, ACTIONS_BLOQUEES, PORTEES_PIECE } from '@logibtp/sous-traitance';
 import { api } from '../api.js';
 
@@ -10,7 +10,6 @@ import { api } from '../api.js';
 // exigée (règle conformite.js ↔ ReglesConformite.cs, calculée par le serveur), dépôt du fichier dans la GED de
 // l'élément (catégorie de la pièce), fin de validité, pièce ajoutée ou dispensée (motif), actions bloquées.
 
-const jour = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 
 /** Pièces obligatoires manquantes ou expirées d'une conformité (règle `Conforme` du module). */
 export const enDefaut = (c) => c.pieces.filter((p) => p.obligatoire && (p.etat === 'MANQUANTE' || p.etat === 'EXPIREE'));
@@ -37,7 +36,7 @@ export async function rendrePieces(corps, { element, ged, message, demander = nu
       <td>${echapper(p.libelle)}${p.obligatoire ? '' : ` <small class="aide">${texteHtml('sous_traitance_btp.pieces.facultative')}</small>`}${p.motif ? `<br><small class="aide">${echapper(p.motif)}</small>` : ''}</td>
       <td><small>${p.portee === 'TIERS' ? texteHtml('sous_traitance_btp.pieces.sous_traitant') : texteHtml('sous_traitance_btp.pieces.marche')}</small></td>
       <td>${echapper(ETATS_PIECE[p.etat]?.icone ?? '')} ${echapper(ETATS_PIECE[p.etat]?.libelle ?? p.etat)}</td>
-      <td>${p.dge_id ? `<input type="date" data-validite value="${echapper(p.fin ?? '')}" title="${texteHtml('sous_traitance_btp.pieces.validite')}">` : echapper(jour(p.fin))}</td>
+      <td>${p.dge_id ? `<input type="date" data-validite value="${echapper(p.fin ?? '')}" title="${texteHtml('sous_traitance_btp.pieces.validite')}">` : echapper(formatJour(p.fin))}</td>
       <td>${p.dge_id ? `<a href="/ged/${p.dge_id}" data-ged="${p.dge_id}">${iconeHtml('sous_traitance_btp_document')} ${texteHtml('sous_traitance_btp.pieces.voir')}</a>` : '—'}</td>
       <td class="cellule-boutons"><label class="bouton-fichier" title="${element.type === TYPE_FICHE.MARCHE && p.portee === 'TIERS' ? texteHtml('sous_traitance_btp.pieces.deposer_tiers') : texteHtml('sous_traitance_btp.pieces.deposer')}">${iconeHtml('sous_traitance_btp_deposer')}<input type="file" data-deposer hidden></label>
         ${p.etat === 'DISPENSEE' ? `<button type="button" data-retablir title="${texteHtml('sous_traitance_btp.pieces.retablir')}">${iconeHtml('sous_traitance_btp_retablir')}</button>` : `<button type="button" data-dispenser title="${texteHtml('sous_traitance_btp.pieces.dispenser')}">${iconeHtml('sous_traitance_btp_dispenser')}</button>`}</td></tr>`).join('')}

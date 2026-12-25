@@ -1,6 +1,6 @@
 import { texte, texteHtml, textesParCode, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { aujourdhui } from '@logibtp/socle';
-import { echapper, formatNombre, formatLibre, confirmer, formatDateHeure } from '@logibtp/socle/ui';
+import { echapper, formatNombre, formatLibre, confirmer, formatDateHeure, formatJour } from '@logibtp/socle/ui';
 import { calculerElement, coefficientsEffectifs, prixNetTarif, SCENARIOS_PA } from '../src/calcul.js';
 import { entreeDepuisLigne, DONNEES_TECHNIQUES } from '../src/fournisseurs.js';
 
@@ -62,7 +62,7 @@ export class OngletPrix {
     const remise = valeur('coef_remise') === null || valeur('coef_remise') === undefined ? '' : formatLibre((1 - Number(valeur('coef_remise'))) * 100, 4);
     const eff = this.effectifs();
     const source = (s) => (['impose', 'nature', 'global', 'defaut'].includes(s.portee)
-      ? texte(`bibliotheque.prix.sources.${s.portee}`, { debut: String(s.debut).split('-').reverse().join('/') }) : s.portee);
+      ? texte(`bibliotheque.prix.sources.${s.portee}`, { debut: formatJour(s.debut) }) : s.portee);
     // Coefficient : celui de la nature ou global en vigueur, ou imposé (case cochée : saisie libre).
     const coefChamp = (code, libelle) => {
       const impose = valeur(`${code}_impose`) === true || valeur(`${code}_impose`) === 'true';
