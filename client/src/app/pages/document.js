@@ -236,6 +236,13 @@ export async function verrouARecharger({ avant, reponse, attente, versionLocale,
     return false;
   }
 }
+
+/** Heures sans saisie au-delà desquelles une fenêtre restée ouverte rend son verrou (VerrouDocumentService.HeuresInactivite). */
+export const HEURES_INACTIVITE_VERROU = 12;
+
+/** Fenêtre sans clavier ni souris depuis trop longtemps pour garder son verrou. */
+export const verrouEndormi = (derniereActivite, maintenant = Date.now()) => maintenant - derniereActivite >= HEURES_INACTIVITE_VERROU * 3600000;
+
 export class PageDocument extends PageBase {
   icone = icone('document_btp_page');
 
@@ -361,6 +368,13 @@ export class PageDocument extends PageBase {
       if (actions[action]) { e.preventDefault(); Promise.resolve(actions[action]()).catch((x) => this.erreurDocument(x)); }
     };
     document.addEventListener('keydown', this.clavier);
+    // Activité de la fenêtre : garde le verrou, et le reprend s'il a été rendu.
+    this.derniereActivite = Date.now();
+    this.activite = () => {
+      this.derniereActivite = Date.now();
+      if (this.verrouRendu) this.prendreVerrou().catch((x) => this.app.erreur(x));
+    };
+    for (const e of ['keydown', 'pointerdown']) document.addEventListener(e, this.activite, true);
     // Clic droit dans l'entête et les options (hors champ) : actions de la barre du document.
     for (const vue of ['#vue-entete', '#vue-options']) this.$(vue).addEventListener('contextmenu', (e) => this.#menuEntete(e));
     // Menu des actions du document : refermé par un clic ailleurs ou Échap.
@@ -448,9 +462,10 @@ export class PageDocument extends PageBase {
   }
 
   /**
-   * Prise (ou renouvellement) du verrou. Pris par un autre utilisateur : lecture seule et bandeau. Le verrou n'expire
-   * pas : seul un administrateur peut lever celui d'une fenêtre fermée ou d'une connexion perdue. Le même utilisateur
-   * reprend son propre verrou sans avertissement.
+   * Prise (ou renouvellement) du verrou. Pris par un autre utilisateur : lecture seule et bandeau. Celui d'une
+   * fenêtre fermée ou d'une connexion perdue tombe après douze heures, un administrateur peut le lever avant ; la fenêtre
+   * restée ouverte sans saisie rend le sien après la même durée et le reprend à la saisie suivante (Q14, T1223d). Le même
+   * utilisateur reprend son propre verrou sans avertissement.
    */
   async prendreVerrou() {
     // Document créé hors ligne (pas encore sur le serveur) : rien à verrouiller.
@@ -459,6 +474,8 @@ export class PageDocument extends PageBase {
     const id = this.editeur.saisie.document.ent_id;
     clearInterval(this.battement);
     const bloqueAvant = this.bloque;
+    const endormi = this.verrouRendu;
+    this.verrouRendu = false;
     // Serveur injoignable : saisie permise (enregistrée sur ce poste), verrou repris au retour de l'API.
     let r;
     try {
@@ -471,13 +488,14 @@ export class PageDocument extends PageBase {
     this.verrouDetenu = r?.ok ? id : null;
     // Verrou obtenu après une lecture seule : la pièce a pu changer entre-temps ; rechargée avant la saisie (T1223a, lot 13).
     const recharge = await verrouARecharger({
-      avant: bloqueAvant, reponse: r, attente: this.attente, versionLocale: this.editeur.saisie.document.ent_version,
+      // Verrou rendu par inactivité : saisie en cours gardée, le contrôle de version la protège.
+      avant: bloqueAvant ?? (endormi && !this.modifiee ? {} : null), reponse: r, attente: this.attente, versionLocale: this.editeur.saisie.document.ent_version,
       lireVersion: async () => (await api.document(id)).document.ent_version,
     });
     if (recharge) {
       this.bloque = null;
       await this.chargerDocument(id);
-      this.app.message(texte('document_btp.page.verrou.recharge', { utilisateur: bloqueAvant.utilisateur }), 'info');
+      this.app.message(bloqueAvant ? texte('document_btp.page.verrou.recharge', { utilisateur: bloqueAvant.utilisateur }) : texte('document_btp.page.verrou.recharge_inactivite'), 'info');
       return;
     }
     this.#etatVerrou(r && !r.ok ? r.verrou : null);
@@ -485,6 +503,7 @@ export class PageDocument extends PageBase {
     this.battement = setInterval(() => {
       if (this.verrouAReprendre && !this.app.apiPerdue) { this.prendreVerrou().catch(() => {}); return; }
       if (!this.verrouDetenu) return;
+      if (verrouEndormi(this.derniereActivite ?? Date.now())) { this.liberer().then(() => { this.verrouRendu = true; }); return; }
       api.verrouillerDocument(this.verrouDetenu, this.jeton).then((x) => {
         if (!x.ok) { this.verrouDetenu = null; this.#etatVerrou(x.verrou); this.app.message(texte('document_btp.page.verrou.repris', { utilisateur: x.verrou?.utilisateur }), 'erreur'); }
       }).catch(() => {});
@@ -790,6 +809,12 @@ export class PageDocument extends PageBase {
     this.$('[data-action="valider-tiers"]').hidden = !doc.ent_envoye_le || Boolean(doc.ent_valide_tiers_le) || !enCours;
     this.$('[data-action="valider-tiers"]').textContent = this.libelleTiers('action', texte('document_btp.page.actions.valider_tiers'));
     this.$('[data-action="rejeter"]').hidden = this.$('[data-action="valider-tiers"]').hidden;
+    // Étapes du cycle de vie : droit VALIDER, comme sur le serveur ; sans lui, grisées avec le motif (T1223d, D3).
+    const etapes = peutValider(ed.definition);
+    for (const [action, aide] of [['envoyer', 'envoyer_aide'], ['valider-tiers', 'valider_tiers_aide'], ['rejeter', 'rejeter_aide']]) {
+      this.$(`[data-action="${action}"]`).disabled = !etapes;
+      this.$(`[data-action="${action}"]`).title = texte(etapes ? `document_btp.page.actions.${aide}` : 'document_btp.page.demande_validation.sans_droit');
+    }
     const droits = ed.definition.droits ?? [];
     const indice = etatNouvelIndice(this.app, { definition: ed.definition, document: doc, enVigueur: enCours });
     this.$('[data-action="devalider"]').hidden = !indice.devalider;
@@ -1005,6 +1030,7 @@ export class PageDocument extends PageBase {
     const cree = await api.creer({ ent_tyd_id: type.tyd_id, ent_tiers_id: null, ent_objet: nouveau(type.tyd_libelle) });
     this.app.routeur.remplacerUrl(urlDocument(cree.document.ent_id));
     await this.chargerDocument(cree.document.ent_id);
+    this.creee = cree.document.ent_id;
     this.#trancheInitiale();
     this.disposition.onglet('entete');
     this.app.publier(SUJET_FENETRE.ENREGISTRE, { type: code, ids: [cree.document.ent_id], cree: true });
@@ -1071,6 +1097,11 @@ export class PageDocument extends PageBase {
       await this.enregistrer();
       return;
     }
+    // Rien de changé : pas de nouvelle version (T1223d, Q5). Pièce tout juste créée : enregistrée pour être gardée.
+    if (!this.modifiee && !this.attente && !this.importEnCours && this.pieceModifiable && this.creee !== this.editeur.saisie.document.ent_id) {
+      this.app.message(texte('document_btp.page.rien_a_enregistrer'), 'info');
+      return;
+    }
     this.enregistrementEnCours = this.#enregistrerSaisie();
     try { await this.enregistrementEnCours; } finally { this.enregistrementEnCours = null; }
   }
@@ -1118,6 +1149,7 @@ export class PageDocument extends PageBase {
       this.attente = null;
       this.app.publier(SUJET_ATTENTE, {});
     }
+    this.creee = null;
     this.#appliquerReponse(rep, false);
     this.dernierEnvoi = { entree: saisieEnvoyee, client: envoi, serveur: rep.document };
     this.marque = ed.magasin.pile.at(-1);
@@ -1731,6 +1763,31 @@ export class PageDocument extends PageBase {
     }
   }
 
+  /** Page quittée (après l'accord éventuel sur les modifications) : la pièce créée ici sans rien enregistrer est retirée. */
+  async quitter() {
+    if (!await super.quitter()) return false;
+    await this.retirerVide();
+    return true;
+  }
+
+  /**
+   * « Nouveau » crée la pièce aussitôt (numéro, verrou, pièces jointes) : quittée sans enregistrement, elle est retirée
+   * (T1223d, Q4). Le serveur refuse si elle a servi (fichier, note…), elle reste alors en brouillon. Onglet fermé par le
+   * navigateur : elle reste aussi, rien ne distingue la fermeture d'un rechargement.
+   */
+  async retirerVide() {
+    const id = this.creee;
+    this.creee = null;
+    const ed = this.editeur;
+    if (!id || this.attente || this.app.apiPerdue || ed?.saisie.document.ent_id !== id) return;
+    try {
+      await this.liberer();
+      await api.retirerDocumentVide(id);
+    } catch { return; }
+    this.app.publier(SUJET_FENETRE.ENREGISTRE, { type: ed.definition.type?.tyd_code, ids: [id] });
+    this.app.message(texte('document_btp.page.vide_retiree', { piece: `${ed.definition.type?.tyd_libelle ?? ''} ${ed.saisie.document.ent_numero ?? ''}`.trim() }));
+  }
+
   /** Brouillon enregistré et modifiable, droit SUPPRIMER sur le type. */
   peutSupprimer() {
     const { definition, saisie } = this.editeur;
@@ -2076,6 +2133,7 @@ export class PageDocument extends PageBase {
     this.suivi?.fermer();
     this.liberer();
     document.removeEventListener('keydown', this.clavier);
+    for (const e of ['keydown', 'pointerdown']) document.removeEventListener(e, this.activite, true);
     document.removeEventListener('pointerdown', this.fermerMenuActions, true);
     document.removeEventListener('keydown', this.fermerMenuActions, true);
     document.body.classList.remove('avec-document', 'lecture-seule');

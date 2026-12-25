@@ -689,6 +689,8 @@ export const api = {
   individusStructure: () => appel('GET', '/structure/individus'),
   engageSousTraitance: (marche) => appel('GET', `/structure/marches/${marche}/sous-traitance`),
   supprimerDocument: (id) => appel('DELETE', `/documents/${id}`),
+  // Pièce créée puis quittée sans rien enregistrer (409 DOCUMENT_NON_VIDE si elle a servi).
+  retirerDocumentVide: (id) => appel('DELETE', `/documents/${id}?vide=true`),
   creerIndice: (id) => appel('POST', `/documents/${id}/indices`),
   transformer: (id, demande) => appel('POST', `/documents/${id}/transformer`, demande),
   suivi: (id) => appel('GET', `/documents/${id}/suivi`),

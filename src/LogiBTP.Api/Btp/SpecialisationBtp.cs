@@ -682,6 +682,16 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
             throw ExceptionMetier.Conflit(ErreursMcpBtp.SuppressionAgent, "Pièce non créée par un agent ou reprise par un humain : suppression réservée à un humain (proposition possible)");
     }
 
+    /// <summary>Pièce jamais enregistrée : retirée en la quittant seulement sans fichier de la GED ni note du CRM.</summary>
+    public override async Task<bool> EstViergeAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp document, CancellationToken ct)
+    {
+        string[] ids = [document.EntId.ToString(), (document.EntGroupeId ?? document.EntId).ToString()];
+        return !(await db.Database.SqlQuery<bool>($"""
+            SELECT EXISTS (SELECT 1 FROM document_ged WHERE dge_type_element = 'document' AND dge_id_element = ANY({ids}))
+                OR EXISTS (SELECT 1 FROM crm_note_lien WHERE nli_type_element = 'document' AND nli_id_element = ANY({ids})) AS "Value"
+            """).ToListAsync(ct)).Single();
+    }
+
     private static string? Tronquer(string? v) => v is { Length: > LongueurOrigine } ? v[..LongueurOrigine] : v;
 
     /// <summary>

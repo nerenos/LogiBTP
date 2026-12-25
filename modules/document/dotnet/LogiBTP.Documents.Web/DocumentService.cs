@@ -1140,10 +1140,16 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         return await Echeancier.Recalculer(id, ct);
     }
 
-    public async Task Supprimer(long id, Utilisateur u, CancellationToken ct)
+    public async Task Supprimer(long id, Utilisateur u, CancellationToken ct, bool vide = false)
     {
         var doc = await db.Documents.FirstOrDefaultAsync(d => d.EntId == id, ct) ?? throw ExceptionMetier.Introuvable($"Document {id}");
-        await VerifierDroit(u, doc.EntTydId, ActionsDroits.Supprimer, ct);
+        // Pièce vide retirée par son auteur : elle n'a jamais servi, le droit de la créer suffit.
+        if (vide)
+        {
+            if (!await EstViergeAsync(doc, u, ct)) throw ExceptionMetier.Conflit("DOCUMENT_NON_VIDE", "Le document a déjà servi : il se supprime depuis son menu");
+            await VerifierDroit(u, doc.EntTydId, ActionsDroits.Creer, ct);
+        }
+        else await VerifierDroit(u, doc.EntTydId, ActionsDroits.Supprimer, ct);
         await specialisation.AvantSuppressionAsync(db, doc, u, ct);
         await VerifierModifiable(doc, ct);
         // Un document déjà transformé (source) ne se supprime pas ; un brouillon issu d'une transformation (cible) se
@@ -1161,6 +1167,14 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         await specialisation.ApresSuppressionAsync(db, doc, u, ct);
         await tx.CommitAsync(ct);
     }
+
+    /// <summary>
+    /// Pièce créée par <paramref name="u"/> et jamais enregistrée depuis : première version, sans ligne, ni élément rattaché
+    /// (<see cref="SpecialisationDocument{TDoc, TLigne, TComplet}.EstViergeAsync"/>). Jamais pour un agent IA.
+    /// </summary>
+    private async Task<bool> EstViergeAsync(TDoc doc, Utilisateur u, CancellationToken ct) =>
+        u.Agent is null && doc.EntCreePar == u.Code && doc.EntVersion == 1 && !doc.EntVerrouille
+        && !await db.Lignes.AnyAsync(l => l.LigEntId == doc.EntId, ct) && await specialisation.EstViergeAsync(db, doc, ct);
 
     // ------------------------------------------------------------------ indices, référence, copie
 
