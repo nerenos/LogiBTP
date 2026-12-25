@@ -24,6 +24,7 @@ public class CodesTests
     [InlineData("ERREUR_AVANCEMENT", typeof(ErreursAvancement))]
     [InlineData("ERREUR_RECEPTION", typeof(ErreursReception))]
     [InlineData("ERREUR_PIECE_STOCK", typeof(ErreursPieceStock))]
+    [InlineData("ETAPE_ORDRE", typeof(EtapesOrdre))]
     [InlineData("TYPE_NOTE", typeof(TypesNote))]
     [InlineData("HISTORIQUE_NOTE", typeof(HistoriqueNote))]
     [InlineData("ETAPE_TRANSFORMATION", typeof(EtapesTransformation))]

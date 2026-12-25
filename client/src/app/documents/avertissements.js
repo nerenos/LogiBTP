@@ -1,8 +1,8 @@
 import { texte, texteHtml, pluriel } from '@logibtp/socle/dictionnaire';
 import { D } from '@logibtp/socle';
 import { api } from '../api.js';
-import { confirmer, echapper, formatNombre } from '@logibtp/socle/ui';
-import { estFamilleAchat } from '@logibtp/document';
+import { confirmer, echapper, formatDate, formatNombre } from '@logibtp/socle/ui';
+import { estFamilleAchat, TL } from '@logibtp/document';
 import { TYPE_DOCUMENT } from '../codes.js';
 import { margeHtml } from './marge-affichee.js';
 
@@ -74,6 +74,26 @@ export function resumeValidationAchat({ famille, code, tiers, chantier = null, t
     texte('documents_btp.avertissements.achat.montant', { montant: formatNombre(totalHt ?? 0, precision) }),
     ...(totalTtc === null || totalTtc === undefined ? [] : [texte('documents_btp.avertissements.achat.montant_ttc', { montant: formatNombre(totalTtc, precision) })]),
     texte(`documents_btp.avertissements.achat.${effet}`),
+  ];
+}
+
+/** Types d'ordre dont la validation a un effet propre décrit (demandes d'achat et d'approvisionnement). */
+const EFFETS_VALIDATION_ORDRE = Object.freeze([TYPE_DOCUMENT.E_DAC, TYPE_DOCUMENT.E_DAP]);
+
+/**
+ * Rappel de la validation d'un ordre d'exécution ou d'une demande (T1223d, S11-5) : chantier, nombre de lignes (un
+ * ouvrage compte pour une, ses composantes non), date de besoin, et ce que la validation change.
+ */
+export function resumeValidationOrdre({ code, chantier = null, lignes = [], besoin = null }) {
+  const t = (cle, params) => texte(`documents_btp.avertissements.ordre.${cle}`, params);
+  const ouvrages = new Set(lignes.filter((l) => l.lig_tyl_id === TL.OUVRAGE).map((l) => l.lig_id));
+  const nombre = lignes.filter((l) => (l.lig_tyl_id === TL.OUVRAGE || l.lig_tyl_id === TL.ELEMENT) && !ouvrages.has(l.lig_parent_id)).length;
+  return [
+    chantier ? t('chantier', { chantier }) : t('sans_chantier'),
+    nombre ? pluriel('documents_btp.avertissements.ordre.lignes', nombre, { nombre }) : t('aucune_ligne'),
+    ...(besoin ? [t('besoin', { date: formatDate(besoin) })] : []),
+    t(EFFETS_VALIDATION_ORDRE.includes(code) ? `effet_${code}` : 'effet'),
+    t('figee'),
   ];
 }
 

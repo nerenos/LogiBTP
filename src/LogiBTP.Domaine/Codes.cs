@@ -611,3 +611,10 @@ public static class AdressesApp
     /// <summary>Page de consentement OAuth d'un client distant (module MCP, lot 12) : ?demande=… ou ?erreur=CODE.</summary>
     public const string UrlAutorisationAgent = "/agents/autoriser";
 }
+
+/// <summary>Étapes d'un ordre connues de l'application (catalogue des états, module Exécution).</summary>
+public static class EtapesOrdre
+{
+    public const string Pose = "POSE";
+    public const string Reception = "RECEPTION";
+}

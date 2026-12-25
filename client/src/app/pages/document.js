@@ -1,6 +1,7 @@
 import { texte, texteHtml, icone, iconeHtml, pluriel } from '@logibtp/socle/dictionnaire';
 import { urlDocument, TYPE_FICHE, TYPE_DOCUMENT, TYPES_AVANCEMENT_MARCHE, TYPES_SOUS_TRAITABLES, MODULE_FACULTATIF, SUJET_FENETRE, CHAMPS_ERREUR_DOCUMENT, MODELE_EDITION, AVERTISSEMENT_GESTION } from '../codes.js';
-import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat, libelleValidationTiers, montantRetenue } from '@logibtp/document';
+import { objetNouveau } from '../accord.js';
+import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat, libelleValidationTiers, montantRetenue, referenceAjout } from '@logibtp/document';
 import { PageBase } from '@logibtp/navigation';
 import { ExplorateurGed } from '@logibtp/ged/ui';
 import { ArborescenceBtp } from '../ged/arborescence.js';
@@ -27,7 +28,7 @@ import { proposerMarche } from '../structure/marche-commande.js';
 import { transformerDocument } from '../documents/transformation.js';
 import { resumeReceptions } from '../documents/receptions.js';
 import { actionsSolde, soldable, solderCommande } from '../documents/solde-commande.js';
-import { confirmerAvertissements, resumeValidationAchat, nomTiersAchat, resumeValidationAvancement, acompteDeduit } from '../documents/avertissements.js';
+import { confirmerAvertissements, resumeValidationAchat, resumeValidationOrdre, nomTiersAchat, resumeValidationAvancement, acompteDeduit } from '../documents/avertissements.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
 import { etatNouvelIndice, etatValidation, peutValider, proposerDemandeApresRefus, refuserBrouillon, urlDemandeValidation } from '../documents/demande-validation.js';
 import { proposerMarcheSousTraitance } from '../structure/marche-sous-traitance.js';
@@ -123,6 +124,8 @@ const gabarit = () => `
         <button role="menuitem" class="mo-ligne danger" data-action="supprimer" title="${texteHtml('document_btp.page.actions.supprimer_aide')}" hidden><span>${iconeHtml('supprimer')} ${texteHtml('document_btp.page.actions.supprimer')}</span></button>
         </div>
       </span>
+      <!-- Pièce de stock (T1223d, S12) : « Valider » sans ouvrir le menu ▾. -->
+      <button type="button" data-valider-direct hidden title="${texteHtml('document_btp.page.actions.valider_aide')}">${texteHtml('document_btp.page.actions.valider')}</button>
       <button data-action="agent" class="bouton-icone" hidden title="${texteHtml('mcp.demande.bouton_aide')}" aria-label="${texteHtml('mcp.demande.bouton')}">${iconeHtml('mcp_agent')}</button>
       <button data-action="apercu" class="bouton-icone" title="${texteHtml('document_btp.page.apercu_aide')}" aria-label="${texteHtml('document_btp.page.apercu')}">${iconeHtml('document_btp_apercu')}</button>
       <button data-action="courriel" class="bouton-icone" title="${texteHtml('document_btp.page.courriel_aide', { icone: icone('document_btp_envoyer') })}" aria-label="${texteHtml('document_btp.page.courriel')}">${iconeHtml('document_btp_envoyer')}</button>
@@ -170,6 +173,7 @@ const gabarit = () => `
         <div id="recherche-lignes" hidden></div>
         <div id="grille"></div>
         <footer class="pied-lignes">
+          <button type="button" data-ajouter-ligne hidden title="${texteHtml('document_btp.page.ajouter_ligne_aide')}">${iconeHtml('ajouter')} ${texteHtml('document_btp.page.ajouter_ligne')}</button>
           <span class="aide aide-raccourcis" data-aide-raccourcis role="button" tabindex="0" title="${texteHtml('document_btp.page.raccourcis_aide')}">${texteHtml('document_btp.page.raccourcis')} ${iconeHtml('document_btp_info')}</span>
           <div id="totaux" class="totaux-compacts"></div>
         </footer>
@@ -323,6 +327,8 @@ export class PageDocument extends PageBase {
     aide.addEventListener('click', () => this.aideRaccourcis());
     aide.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.aideRaccourcis(); } });
     this.#voisinage();
+    this.$('[data-ajouter-ligne]').addEventListener('click', () => this.ajouterLigne());
+    this.$('[data-valider-direct]').addEventListener('click', () => { this.valider().catch((x) => this.erreurDocument(x)); });
     this.conteneur.querySelector('.document-barre').addEventListener('click', (e) => {
       const plan = e.target.closest('[data-basculer-dock]');
       if (plan) { this.disposition.afficher(plan.dataset.basculerDock); return; }
@@ -777,6 +783,7 @@ export class PageDocument extends PageBase {
     this.$('[data-action="enregistrer"]').disabled = !modifiable;
     this.$('[data-action="enregistrer"]').textContent = texte(this.importEnCours ? 'document_btp.page.creer_devis' : 'document_btp.page.enregistrer');
     this.pieceModifiable = modifiable && !this.importEnCours;
+    this.$('[data-ajouter-ligne]').hidden = !modifiable || ed.lignesLimitees;
     this.rendreValidation();
     // Cycle de vie (CONCEPTION-REGLES-DOCUMENTS.md, P17) : envoi, validation du tiers.
     const enCours = !STATUTS_HORS_VIGUEUR.includes(statut?.std_code);
@@ -942,7 +949,7 @@ export class PageDocument extends PageBase {
       throw e;
     }
     const brouillon = definition.statuts?.find((s) => s.std_code === STATUT_DOCUMENT.BROUILLON) ?? definition.statuts?.[0];
-    const params = { ent_tyd_id: type.tyd_id, ent_tiers_id: null, ent_objet: texte('document_btp.page.objet_nouveau', { type: type.tyd_libelle.toLowerCase() }) };
+    const params = { ent_tyd_id: type.tyd_id, ent_tiers_id: null, ent_objet: objetNouveau(type.tyd_libelle) };
     const id = -Date.now();
     const document = {
       ent_id: id, ent_tyd_id: type.tyd_id, ent_numero: null, ent_std_id: brouillon?.std_id ?? 1, ent_version: 1, ent_indice: null,
@@ -971,6 +978,16 @@ export class PageDocument extends PageBase {
     if (id) this.editeur.allerA(id, { focus: false });
   }
 
+  /**
+   * « Ajouter une ligne » sous la grille (T1223d, S12-2) : élément après la ligne courante, dans la tranche si c'en est
+   * une, sinon à la fin ; la saisie s'ouvre aussitôt sur la nouvelle ligne, comme avec le raccourci.
+   */
+  ajouterLigne() {
+    const ed = this.editeur;
+    const { ref, position, memeType } = referenceAjout(ed.saisie.lignes, ed.grille.courant);
+    ed.grille.inserer(position, ref, { memeType });
+  }
+
   async nouveau(code) {
     const type = this.types.find((t) => t.tyd_code === code);
     if (!type) throw new Error(texte('document_btp.page.type_inconnu', { code }));
@@ -986,7 +1003,7 @@ export class PageDocument extends PageBase {
     }
     if (this.app.apiPerdue) { await this.#nouveauHorsLigne(type); return; }
     // Tiers choisi ensuite dans l'annuaire du document (obligatoire à la validation).
-    const cree = await api.creer({ ent_tyd_id: type.tyd_id, ent_tiers_id: null, ent_objet: texte('document_btp.page.objet_nouveau', { type: type.tyd_libelle.toLowerCase() }) });
+    const cree = await api.creer({ ent_tyd_id: type.tyd_id, ent_tiers_id: null, ent_objet: objetNouveau(type.tyd_libelle) });
     this.app.routeur.remplacerUrl(urlDocument(cree.document.ent_id));
     await this.chargerDocument(cree.document.ent_id);
     this.#trancheInitiale();
@@ -1471,6 +1488,9 @@ export class PageDocument extends PageBase {
     valider.hidden = !etat.valider;
     valider.disabled = !this.pieceModifiable;
     valider.textContent = texte(definition.regles?.APPROBATION ? 'document_btp.page.actions.approuver' : 'document_btp.page.actions.valider');
+    const direct = this.$('[data-valider-direct]');
+    direct.hidden = valider.hidden || valider.disabled || definition.type?.tyd_famille !== FAMILLE_DOCUMENT.STOCK;
+    direct.textContent = valider.textContent;
     const demander = this.$('[data-action="demander-validation"]');
     demander.hidden = !etat.demander;
     demander.disabled = !etat.active;
@@ -1520,7 +1540,7 @@ export class PageDocument extends PageBase {
     // rappelée sur une vente directe.
     const precision = ed.saisie.document.ent_precision_montant ?? 2;
     const avancement = await this.resumeAvancement(precision);
-    const resume = avancement ?? await this.resumeAchat(precision);
+    const resume = avancement ?? await this.resumeAchat(precision) ?? await this.resumeOrdre();
     const rappel = { marge: avancement ? null : margeAffichee(ed), precision, resume };
     if (!(await confirmerAvertissements(ed.saisie.document.ent_id, ACTION_DROIT.VALIDER, texte('document_btp.page.actions.valider'), rappel))) return;
     let rep;
@@ -1537,20 +1557,29 @@ export class PageDocument extends PageBase {
     this.app.message(texte('document_btp.page.valide', { numero: rep.document.document.ent_numero, statut }), 'succes');
   }
 
+  /** Code et libellé du chantier du document (null : sans chantier, ou référentiel hors d'atteinte). */
+  async libelleChantier(d) {
+    if (!d.ent_chantier_id || !this.servicesStructure) return null;
+    this.structure ??= await this.servicesStructure.referentiels().catch(() => null);
+    const c = (this.structure?.chantiers ?? []).find((x) => Number(x.id) === Number(d.ent_chantier_id));
+    return c ? [c.code, c.libelle].filter(Boolean).join(' · ') : null;
+  }
+
+  /** Rappel de la fenêtre de validation d'un ordre ou d'une demande d'exécution (T1223d, S11-5 ; null : autre famille). */
+  async resumeOrdre() {
+    const { definition, saisie } = this.editeur;
+    if (definition.type?.tyd_famille !== FAMILLE_DOCUMENT.EXECUTION) return null;
+    return resumeValidationOrdre({ code: definition.type.tyd_code, chantier: await this.libelleChantier(saisie.document), lignes: saisie.lignes, besoin: saisie.document.ent_date_besoin });
+  }
+
   /** Rappel de la fenêtre de validation d'une pièce d'achat ou de sous-traitance (null : autre famille). */
   async resumeAchat(precision) {
     const { definition, saisie, resultat } = this.editeur;
     const famille = definition.type?.tyd_famille;
     if (!estFamilleAchat(famille)) return null;
     const d = saisie.document;
-    let chantier = null;
-    if (d.ent_chantier_id && this.servicesStructure) {
-      this.structure ??= await this.servicesStructure.referentiels().catch(() => null);
-      const c = (this.structure?.chantiers ?? []).find((x) => Number(x.id) === Number(d.ent_chantier_id));
-      if (c) chantier = [c.code, c.libelle].filter(Boolean).join(' · ');
-    }
     return resumeValidationAchat({
-      famille, code: definition.type?.tyd_code, precision, chantier, totalHt: resultat.document.ent_total_ht, totalTtc: resultat.document.ent_total_ttc,
+      famille, code: definition.type?.tyd_code, precision, chantier: await this.libelleChantier(d), totalHt: resultat.document.ent_total_ht, totalTtc: resultat.document.ent_total_ttc,
       tiers: await nomTiersAchat(d, async (id) => (await this.servicesAnnuaire?.personne(id))?.raison_sociale ?? null),
     });
   }

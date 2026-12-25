@@ -1216,7 +1216,14 @@
         "attente_creation": "Enregistré sur ce poste le {{le}} (document créé hors ligne) : envoi au serveur dès son retour."
       },
       "hors_ligne_type": "Hors ligne : aucun {{type}} n'a été ouvert sur ce poste, création impossible avant le retour du serveur",
-      "objet_nouveau": "Nouveau {{type}}",
+      "ajouter_ligne": "Ajouter une ligne",
+      "ajouter_ligne_aide": "Ajouter un élément après la ligne choisie, ou à la fin",
+      "objet_nouveau": {
+        "masculin": "Nouveau {{type}}",
+        "voyelle": "Nouvel {{type}}",
+        "feminin": "Nouvelle {{type}}",
+        "mots_feminins": "commande, demande, entrée, facture, intervention, livraison, reprise, réservation, situation, sortie"
+      },
       "cree_hors_ligne": "{{type}} créé hors ligne : numéroté et enregistré sur le serveur à son retour",
       "type_inconnu": "Type de document inconnu : {{code}}",
       "cree": "{{type}} {{numero}} créé",
@@ -3041,6 +3048,8 @@
       "enregistrer_delai": "Enregistrer le délai du dépôt",
       "stock": "Stock",
       "reserve": "Réservé",
+      "reserve_brouillon": "Réservé (brouillon)",
+      "reserve_brouillon_aide": "Réservations en brouillon, pas encore validées : comptées à part, sans effet sur le disponible",
       "attendu": "Attendu",
       "disponible": "Disponible",
       "premiere_rupture": "1re rupture",
@@ -6524,6 +6533,18 @@
   },
   "documents_btp": {
     "avertissements": {
+      "ordre": {
+        "chantier": "Chantier : {{chantier}}",
+        "sans_chantier": "Aucun chantier",
+        "lignes_un": "{{nombre}} ligne",
+        "lignes_autre": "{{nombre}} lignes",
+        "aucune_ligne": "Aucune ligne dans cet ordre",
+        "besoin": "Pour le {{date}}",
+        "effet": "L'ordre sera transmis au service qui l'exécute ; issu d'un autre ordre, il est pris en charge aussitôt.",
+        "effet_E_DAC": "La demande sera transmise aux achats, qui pourront consulter ou commander.",
+        "effet_E_DAP": "La demande sera transmise au magasin, qui pourra réserver, transférer ou faire acheter.",
+        "figee": "Ses lignes ne se modifieront plus."
+      },
       "achat": {
         "tiers": "Fournisseur : {{tiers}}",
         "sans_tiers": "non renseigné",

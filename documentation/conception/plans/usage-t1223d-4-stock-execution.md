@@ -9,9 +9,9 @@
 | 1 | Onglet Stock d'un article : un seul appel d'emplacements ; Réessayer sur 429 | cœur (serveur, client) | — | FAIT (25/12/2026) |
 | 2 | Transformation d'un OE : choix des lignes précochées par nature, service repris | cœur | plan 1 lot 3 | FAIT (25/12/2026) |
 | 3 | Sortie au-delà du disponible ; entrée d'un article non stocké | cœur (serveur) | — | FAIT (25/12/2026) |
-| 4 | Grilles de pièces de stock : « Ajouter une ligne » ; réservation en brouillon | cœur (client) | — | À FAIRE |
-| 5 | Exécution : route des modèles de parcours en lecture ; fenêtre de validation des ordres | cœur | — | À FAIRE |
-| 6 | Ordre de pose : bouton Réception, pose après la fabrication | cœur (terrain) | — | À FAIRE |
+| 4 | Grilles de pièces de stock : « Ajouter une ligne » ; réservation en brouillon | cœur (client) | — | FAIT (25/12/2026) |
+| 5 | Exécution : route des modèles de parcours en lecture ; fenêtre de validation des ordres | cœur | — | FAIT (25/12/2026) |
+| 6 | Ordre de pose : bouton Réception, pose après la fabrication | cœur (terrain) | — | FAIT (25/12/2026) |
 | 7 | SAV : temps et pièces au bon d'intervention, équipement lié | cœur (terrain, serveur) | 3 | À FAIRE |
 
 ## Lot 1 : onglet Stock groupé (U-2)

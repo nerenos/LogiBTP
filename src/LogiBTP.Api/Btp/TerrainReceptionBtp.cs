@@ -41,7 +41,7 @@ public sealed record LigneDemandeTerrain(long Ele, decimal? Quantite, string? Un
 public static partial class TerrainBtp
 {
     /// <summary>Étape de l'ordre de pose validée par la réception (catalogue des états, db/209).</summary>
-    public const string EtapeReception = "RECEPTION";
+    public const string EtapeReception = EtapesOrdre.Reception;
     public const string ModelePv = "PV_RECEPTION";
     public const string UsageCourrielReception = "reception_pose";
     private static readonly string[] EtatsReception = ["SANS_RESERVE", "AVEC_RESERVES", "REFUSEE"];

@@ -80,8 +80,8 @@ export async function ajouterArticle(page: Page, a: LigneArticle) {
     if (await bib.count()) { await page.keyboard.press('Escape'); await expect(bib).toHaveCount(0); }
     let cible = vides.first();
     if (!(await vides.count())) {
-      await ligneGrille(page, 'Pied du document').locator('td.col-libelle').click({ timeout: 5000 });
-      await page.keyboard.press('Control+Shift+Enter');
+      // Bouton sous la grille (T1223d, S12-2) : aucun raccourci clavier à connaître
+      await page.getByRole('button', { name: 'Ajouter une ligne' }).filter({ visible: true }).click({ timeout: 5000 });
       await page.keyboard.press('Escape');
       cible = page.locator('#vue-lignes div.grille:not(.metre-variables) > table tbody tr.courante');
     }
@@ -125,6 +125,8 @@ export async function pieceStockValidee(page: Page, type: TypeStock, { objet, li
   for (const [champ, code] of Object.entries(lieux)) await choisirLieu(page, champ, code);
   for (const l of lignes) await ajouterArticle(page, l);
   await enregistrer(page);
+  // « Valider » visible sans ouvrir le menu ▾
+  await expect(page.getByRole('toolbar').getByRole('button', { name: 'Valider', exact: true })).toBeVisible();
   await valider(page);
   await attendreStatut(page, 'Validé');
 }

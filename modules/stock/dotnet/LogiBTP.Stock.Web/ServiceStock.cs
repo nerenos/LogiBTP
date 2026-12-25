@@ -195,6 +195,8 @@ public abstract class SpecialisationStock
     public abstract Task<List<long>> ArticlesDeFamillesAsync(StockDbContext db, IReadOnlyCollection<long> familles, CancellationToken ct);
     /// <summary>Lot 3 : réservations (SORTIE) et commandes (ENTREE) restantes du lieu, en unité de stock.</summary>
     public abstract Task<List<PrevisionStock>> PrevisionsAsync(StockDbContext db, long lieu, CancellationToken ct);
+    /// <summary>Quantités des réservations en brouillon du lieu, par article, en unité de stock : montrées, jamais comptées dans le disponible.</summary>
+    public virtual Task<Dictionary<long, decimal>> ReservationsBrouillonAsync(StockDbContext db, long lieu, CancellationToken ct) => Task.FromResult(new Dictionary<long, decimal>());
     /// <summary>Fournisseur principal, unité d'achat et conditionnement des articles.</summary>
     public abstract Task<Dictionary<long, ApproArticle>> ApprovisionnementsAsync(StockDbContext db, IReadOnlyCollection<long> ids, CancellationToken ct);
     /// <summary>Commandes fournisseur en brouillon, une par fournisseur, livrées au lieu.</summary>

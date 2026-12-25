@@ -138,6 +138,12 @@ public abstract class SpecialisationExecution
     public virtual Task<List<TacheEtape>> TachesAsync(ExecutionDbContext db, IReadOnlyCollection<long> ids, CancellationToken ct) => Task.FromResult(new List<TacheEtape>());
     /// <summary>Droit de valider une étape, d'en prévoir la date ou la ressource (E46) ; défaut : administrateur.</summary>
     public virtual Task<bool> PeutValiderAsync(ExecutionDbContext db, OrdreEtapes o, EtapeOrdreEntite? e, Utilisateur u, CancellationToken ct) => Task.FromResult(u.EstAdmin);
+    /// <summary>
+    /// Contrôle propre à l'application avant de valider ces étapes (dépendance entre ordres…) : lève l'erreur, ou rend les
+    /// avertissements d'une validation permise ; défaut : rien.
+    /// </summary>
+    public virtual Task<List<string>> ControlerValidationAsync(ExecutionDbContext db, OrdreEtapes o, IReadOnlyCollection<string> codes, Utilisateur u, CancellationToken ct) =>
+        Task.FromResult(new List<string>());
     /// <summary>Droit de cocher le contrôle du N+1 (E30) ; défaut : administrateur.</summary>
     public virtual Task<bool> PeutControlerAsync(ExecutionDbContext db, OrdreEtapes o, Utilisateur u, CancellationToken ct) => Task.FromResult(u.EstAdmin);
     /// <summary>

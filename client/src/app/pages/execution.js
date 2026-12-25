@@ -6,6 +6,7 @@ import { echapper, creerCombo, ouvrirMenuContextuel, confirmer, saisir, formatDa
 import { ETATS_SERVICE, controlerParcours, MESSAGES_EXECUTION } from '@logibtp/execution';
 import { EcranEtapesAtelier } from '@logibtp/execution/ui';
 import { api } from '../api.js';
+import { lienEtape } from '../terrain/operations-terrain.js';
 import { rendreCatalogueEtats, rendreEtatsTypes } from '../execution/parametres-etats.js';
 
 // Module Exécution, lot 2 : synthèse des chantiers (un état par service), vue détaillée d'un chantier (parcours, états,
@@ -354,7 +355,7 @@ export class PageAtelierExecution extends PageBase {
       charger: () => api.execution.atelier(),
       valider: (entId, code) => api.execution.validerAtelier(entId, code),
       ordre: async (numero) => (await api.execution.atelier(numero)).ordres[0] ?? null,
-    }, { titre: `${icone('execution_btp_atelier')} ${texte('execution_btp.routes.atelier')}`, message: (t, n) => this.app.message(t, n) });
+    }, { lien: lienEtape, titre: `${icone('execution_btp_atelier')} ${texte('execution_btp.routes.atelier')}`, message: (t, n) => this.app.message(t, n) });
     await ecran.ouvrir();
   }
 }

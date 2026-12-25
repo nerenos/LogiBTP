@@ -573,3 +573,9 @@ export const PASTILLES_STATUT_STRUCTURE = Object.freeze({
     { valeur: 'RESILIE', libelle: 'Résilié', teinte: 'erreur' },
   ],
 });
+
+/** Étapes d'un ordre connues de l'application (catalogue des états, module Exécution). */
+export const ETAPE_ORDRE = Object.freeze({
+  POSE: 'POSE',
+  RECEPTION: 'RECEPTION',
+});

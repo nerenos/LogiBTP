@@ -39,6 +39,17 @@ public sealed class SortiesStockTests
             INSERT INTO document_ligne (lig_ent_id, lig_ordre, lig_tyl_id, lig_art_id, lig_code, lig_qte, lig_qte_totale, lig_unt_code, lig_type_prix)
             SELECT ent_id, 1, {TL.Element}, {article}, 'ZZSORTIE', 4, 4, 'u', 'V' FROM d
             """);
+        // Même réservation laissée en brouillon : montrée à part, jamais comptée dans le disponible.
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            WITH d AS (
+                INSERT INTO document (ent_tyd_id, ent_std_id, ent_date, ent_stk_origine_id, ent_verrouille, ent_is_reference, ent_cree_par)
+                SELECT t.tyd_id, s.std_id, current_date, {depot}, FALSE, TRUE, 'essai' FROM type_document t JOIN statut_document s ON s.std_tyd_id = t.tyd_id AND s.std_code = 'BROUILLON'
+                WHERE t.tyd_code = 'S_RESERVATION' RETURNING ent_id)
+            INSERT INTO document_ligne (lig_ent_id, lig_ordre, lig_tyl_id, lig_art_id, lig_code, lig_qte, lig_qte_totale, lig_unt_code, lig_type_prix)
+            SELECT ent_id, 1, {TL.Element}, {article}, 'ZZSORTIE', 3, 3, 'u', 'V' FROM d
+            """);
+        Assert.Equal(4m, (await SpecialisationStockBtp.PrevisionsLieuAsync(db, depot, default)).Where(p => p.Ele == article).Sum(p => p.Quantite));
+        Assert.Equal(3m, (await SpecialisationStockBtp.PrevisionsLieuAsync(db, depot, default, brouillon: true)).Where(p => p.Ele == article).Sum(p => p.Quantite));
         var type = await db.TypesDocument.AsNoTracking().FirstAsync(t => t.TydCode == TypesDocument.SSortie);
         var piece = new DocumentBtp { EntStkOrigineId = depot };
         List<DocumentLigneBtp> Lignes(decimal qte, long art = 0) => [new() { LigId = 1, LigArtId = art == 0 ? article : art, LigCode = "ZZSORTIE", LigUntCode = "u", LigQte = qte, LigQteTotale = qte, LigTypePrix = "V" }];

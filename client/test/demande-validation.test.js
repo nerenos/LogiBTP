@@ -30,7 +30,7 @@ function page({ droits = [ACTION_DROIT.MODIFIER], type = {}, regles = {}, docume
     editeur: { definition: { type: { ...TYPE, ...type }, regles, droits }, saisie: { document: { ...DOCUMENT, ...document } }, resultat: { document: { ent_total_ht: '1234.5' } } },
     pieceModifiable: modifiable, attente, boutons,
     enregistrer: vi.fn(async () => { p.modifiee = false; p.attente = null; }),
-    $: (s) => boutons[/data-action="([^"]+)"/.exec(s)[1]],
+    $: (s) => (s === '[data-valider-direct]' ? {} : boutons[/data-action="([^"]+)"/.exec(s)[1]]),
   });
   return p;
 }
