@@ -1,6 +1,9 @@
 import { CFG_LIGNES as C, ancetres, descendants, parId } from '@logibtp/socle/ui';
 import { TL, estChiffree, estPied, accepteEnfants, estTranche } from '../src/index.js';
 
+/** Clé de lig_proprietes : coefficients d'un élément de la bibliothèque avant son entrée dans un ouvrage. */
+const COEFS_HORS_OUVRAGE = 'coefs_hors_ouvrage';
+
 /**
  * Règles de saisie des lignes de document : héritages obligatoires et TVA (sections 4, 11 et 14).
  * Classe mère : une spécialisation ajoute ses champs hérités et ses propagations (champsHeritesOuvrage,
@@ -39,6 +42,7 @@ export class ReglesDocument {
     const cibles = [l, ...[...descendants(C, lignes, id)].map((d) => index.get(d))];
     if (parent && (parent.lig_type_prix ?? 'V') !== 'V') for (const c of cibles) c.lig_type_prix = parent.lig_type_prix;
     if (parent?.lig_is_non_editee) for (const c of cibles) c.lig_is_non_editee = true;
+    this.#garderOuRendreCoefs(l, cibles, ouvrage);
     if (ouvrage) {
       for (const c of cibles) {
         if (estChiffree(c)) { c.lig_tva_id = null; c.lig_taux_tva = null; c.lig_qte_type ??= 'R'; }
@@ -54,6 +58,25 @@ export class ReglesDocument {
       for (const c of cibles) {
         if (c !== l && !c.lig_tva_id && this.estLigneDePrix(lignes, c)) c.lig_tva_id = this.tauxParDefaut(lignes, c.lig_id, tauxTva, brouillon.document);
       }
+    }
+  }
+
+  /**
+   * Un élément de la bibliothèque entré dans un ouvrage en prend les coefficients ; les siens (et ceux de son contenu)
+   * sont gardés sur la ligne et rendus à sa sortie : un même ouvrage garde le même prix (T1223d, S7-3).
+   */
+  #garderOuRendreCoefs(l, cibles, ouvrage) {
+    if (ouvrage) {
+      if (!l.lig_art_id || l.lig_proprietes?.[COEFS_HORS_OUVRAGE]) return;
+      for (const c of cibles) {
+        if (estChiffree(c)) c.lig_proprietes = { ...(c.lig_proprietes ?? {}), [COEFS_HORS_OUVRAGE]: Object.fromEntries(this.champsHeritesOuvrage.map((k) => [k, c[k] ?? 1])) };
+      }
+      return;
+    }
+    if (!l.lig_proprietes?.[COEFS_HORS_OUVRAGE]) return;
+    for (const c of cibles) {
+      const { [COEFS_HORS_OUVRAGE]: gardes, ...reste } = c.lig_proprietes ?? {};
+      if (gardes) Object.assign(c, gardes, { lig_proprietes: reste });
     }
   }
 

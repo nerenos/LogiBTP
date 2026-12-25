@@ -475,6 +475,7 @@ export class GrilleArbre {
 
   selectionner(id, { etendre = false, colonne = null } = {}) {
     if (!this.index?.has(id)) return;
+    this.descente = null;
     if (etendre) {
       const lignes = this.lignesAffichees;
       const a = this.index.get(this.ancre ?? this.courant);
@@ -657,6 +658,7 @@ export class GrilleArbre {
     }
     this.edition = null;
     if (valeur !== avant) {
+      this.descente = null;
       const ok = this.o.actions.modifier(id, c.champ(r.item), valeur, c);
       if (ok === false) {
         this.edition = { id, colonne, texteInitial: champ.value };
@@ -690,6 +692,9 @@ export class GrilleArbre {
     }
   }
 
+  /** Ligne validée par Entrée d'où l'on vient d'arriver sur la ligne `id`, sinon null. */
+  venuDe(id) { return this.descente?.vers === id ? this.descente.de : null; }
+
   /** Ligne affichée du dessous : en édition dans la même colonne si elle y est modifiable, sinon simplement sélectionnée. */
   #celluleDessous() {
     const lignes = this.lignesAffichees;
@@ -697,7 +702,9 @@ export class GrilleArbre {
     const suivante = i < 0 ? null : lignes[i + 1];
     if (!suivante) { this.rendre(); return; }
     const colonne = this.colonne;
+    const de = this.courant;
     this.selectionner(suivante.item[this.o.cle]);
+    this.descente = { de, vers: this.courant };
     this.colonne = colonne;
     if (this.colonnesEditables(suivante.item).includes(colonne)) this.editer(colonne);
     else this.rendre();

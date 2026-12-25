@@ -6,7 +6,7 @@ import {
 } from '@logibtp/socle/ui';
 import { D, Dz, S, UN, completerDate, dateLocale } from '@logibtp/socle';
 import { texte, texteHtml, icone, iconeHtml, textesParCode, couleurTheme, pluriel } from '@logibtp/socle/dictionnaire';
-import { calculerDocument, stylesLignes, TL, CODES_TL, estChiffree, estPied, accepteEnfants, estTranche, estTypeNumerote, etatSolde, regle, TYPE_AVANCEMENT, positionInsertion } from '../src/index.js';
+import { calculerDocument, stylesLignes, TL, CODES_TL, estChiffree, estPied, accepteEnfants, parentEnfant, estTranche, estTypeNumerote, etatSolde, regle, TYPE_AVANCEMENT, positionInsertion } from '../src/index.js';
 import { ReglesDocument } from './regles.js';
 import { presentationStyle } from './style-ligne.js';
 import { PressePapiers } from './presse-papiers.js';
@@ -1679,7 +1679,8 @@ export class EditeurDocument {
       modifier: (id, champ, texte, colonne) => this.modifierCellule(id, champ, texte, colonne),
       colonnesModifiees: (disposition) => this.modifierDisposition(disposition),
 
-      inserer: (position, refId, { memeType = false } = {}) => {
+      inserer: (position, ligneId, { memeType = false } = {}) => {
+        const refId = position === 'enfant' ? parentEnfant(this.saisie.lignes, ligneId, this.grille?.venuDe?.(ligneId)) : ligneId;
         const groupeVide = this.groupesVides?.get(refId);
         if (groupeVide) return this.insererPoste(groupeVide);
         const ref = this.saisie.lignes.find((x) => x.lig_id === refId);

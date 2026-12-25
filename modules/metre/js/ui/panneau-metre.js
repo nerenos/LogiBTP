@@ -144,7 +144,7 @@ export class PanneauMetre {
       else if (this.modeDocument && (!this.metre() || !this.pourDocument)) this.grilleVariables.focus();
       else if (this.modeDocument) this.editeur.focus();
       else if (position && this.metre()) this.editeur.allerA(position.ligne, position.colonne);
-      else if (this.metre()) this.editeur.focus();
+      else if (this.metre()) this.editeur.focusSaisie();
     });
   }
 
@@ -165,6 +165,8 @@ export class PanneauMetre {
 
   fermer() {
     this.enregistrerScript();
+    // Script en erreur : la ligne garde son ancienne quantité ; le dire en quittant le métré (T1223d, S7-4).
+    if (this.metre() && this.diagnostic().erreurs.length) this.hote.surMessage?.(texte('metre.panneau.ferme_en_erreur'), { niveau: 'avertissement' });
     this.racine.hidden = true;
     this.fermerExterne?.(this.ligId);
   }
