@@ -79,17 +79,20 @@ Relevé sur 150 adresses des menus (1 440 px, administrateur) : 61 listes géné
 
 R1, R8, R9, R14 et R17 ont été traités par les plans 2 et 5. R10 : D4 ci-dessus ; restent les boutons « OK » de Copier et Transformer.
 
-## 4. À rejouer avant tout développement
+## 4. À rejouer avant tout développement : résultats du 25/12/2026
 
-| Point | Pourquoi |
+| Point | Résultat |
 | --- | --- |
-| S7-3 (deux prix après Ctrl+←), S7-4 (métré au clavier), S7-7 (ouvrage à 0,0000) | Vus une fois, cause non trouvée. Peuvent fausser un devis : à rejouer en premier |
-| S10-9 (acompte payé 0, reste à facturer) | Les chiffres dépendent de CH-2026-003, sur le poste |
-| Sortie TS2026-00060 valorisée à 0 | Donnée du poste ; à lire avec l'historique de l'article |
-| M6 et N5 (« À recevoir », CF2026-00105 soldée à tort), DV2026-00198 | Pièces du poste jamais rejouées |
-| `ordres-demandes`, « Nacelle » | 1 fois sur 4 : relancer en boucle |
-| RT-1 (clavier perdu après insertion), ligne enfant au mauvais niveau, premier caractère perdu après Entrée | Dépendent du rythme de frappe |
-| Coordonnées du client remplacées par celles du contact | L'export prend le contact d'abord (`ContactsDocument.cs:13`, voulu) ; à vérifier sur la pièce |
+| S7-3, deux prix après Ctrl+← | **Reproduit et corrigé.** Un ouvrage de la bibliothèque placé dans un ouvrage en prend les coefficients et les gardait en ressortant. Ses propres coefficients sont maintenant gardés sur la ligne et rendus à la sortie (`regles.js`) |
+| S7-4, métré au clavier | **Reproduit et corrigé.** Le curseur s'ouvrait en tête de script : la frappe partait dans le commentaire. La valeur renvoyée est sélectionnée à l'ouverture ; quitter un métré en erreur le dit. La saisie partie dans « Coefficient de perte » ne s'est pas reproduite |
+| S7-7, ouvrage à 0,0000 | Déjà traité par le plan 5 (`controlerComposition`) |
+| S10-9, rentabilité de CH-2026-003 | **Reproduit au centime et corrigé** (budget 10 565 pour 8 348). La situation reprise après un avoir n'était plus reliée à sa commande : sa facture (2 217) s'ajoutait au budget comme « sans commande ». Vaut pour les situations reprises à partir de maintenant ; les anciennes gardent leur budget faux. « Acompte payé 0,00 » : voulu, la colonne compte les règlements pointés sur le reçu |
+| RT-1, ligne enfant au niveau du titre | **Reproduit et corrigé.** Après Entrée sur le titre, le curseur est sur la ligne du dessous : Alt+Entrée créait la ligne à côté d'elle |
+| RT-1, clavier perdu après une insertion | Non reproduit (F3 et code saisi, frappe rapide et lente) |
+| Premier caractère perdu après Entrée | Corrigé au lot 2 |
+| `ordres-demandes`, « Nacelle » | Non reproduit : 2 passages verts. Les échecs vus venaient des scénarios (auteur affiché par son nom, « Rien à enregistrer »), corrigés |
+| Coordonnées du client remplacées par celles du contact | Voulu pour le courriel et le téléphone (`ContactsDocument.cs`) ; l'adresse reste celle du client. Pièce de l'audit non relue |
+| TS2026-00060 à 0 ; M6, N5 (CF2026-00105) ; DV2026-00198 | **Non rejoués** : pièces du poste |
 
 Les autres gênes du TODO n'ont pas été relues une à une : elles restent listées par zone et sont à vérifier en ouvrant le lot de leur zone.
 

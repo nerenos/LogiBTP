@@ -316,7 +316,7 @@ export const api = {
     materiels: (tache) => appel('GET', `/terrain/taches/${tache}/materiels`),
     pointerMateriel: (tache, m) => appel('POST', `/terrain/taches/${tache}/materiel`, m),
     interventions: () => appel('GET', '/terrain/sav'),
-    choixSav: () => appel('GET', '/terrain/sav/choix'),
+    choixSav: (recherche = '') => appel('GET', `/terrain/sav/choix${recherche ? `?recherche=${encodeURIComponent(recherche)}` : ''}`),
     equipementsSav: (recherche, { ordre = null, chantier = null } = {}) =>
       appel('GET', `/terrain/sav/equipements?${new URLSearchParams({ recherche: recherche ?? '', ...(ordre ? { ent: ordre } : {}), ...(chantier ? { chantier } : {}) })}`),
     // Pièces prises au stock (T1223d, Q19) : dépôts, puis articles en stock du dépôt choisi.

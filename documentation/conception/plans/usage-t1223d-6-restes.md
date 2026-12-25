@@ -18,4 +18,4 @@
 | 10 | Unité 1 : taille des titres, boutons de création, pastille de statut dans l'entête, vocabulaire (Q12) | modules Liste, Planning, Navigation, `fr.json` | Relevé : une seule taille de titre, aucun « Document ▾ » | FAIT |
 | 11 | Unité 2 : en-tête commun des pages maison, ✕ Fermer (Q2) | socle ou Navigation, pages | Relevé : ✕ sur toutes les pages maison | FAIT |
 | 12 | Unité 3 : recherche, tri et compteur des tableaux longs (Q2) | pages règlements, marchés à facturer, rentabilité, prévisionnel, inventaires, habilitations | Relevé : recherche sur ces écrans | FAIT |
-| 13 | Anomalies à rejouer : S7-3, S7-4, S7-7 d'abord, puis le reste du § 4 | selon le résultat | Chaque point : reproduit et corrigé, ou noté non reproduit | À FAIRE |
+| 13 | Anomalies à rejouer : S7-3, S7-4, S7-7 d'abord, puis le reste du § 4 | selon le résultat | Chaque point : reproduit et corrigé, ou noté non reproduit | FAIT |

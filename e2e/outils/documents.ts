@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type BrowserContext, type Page } from '@playwright/test';
 
 /**
  * Aides des scénarios du cycle commercial (e2e/commercial-*.spec.ts) : page document (entête, grille des lignes,
@@ -22,7 +22,7 @@ export const NATURE = 'MO';
  * Les réponses 429 sont rejouées après l'attente demandée (`Retry-After`) ; le flux d'événements (`/api/diffusion`)
  * n'est pas intercepté.
  */
-export async function patienterSurLimiteDebit(page: Page) {
+export async function patienterSurLimiteDebit(page: Page | BrowserContext) {
   await page.route(/\/api\/(?!diffusion)/, async (route) => {
     try {
       for (let essai = 0; ; essai++) {
@@ -123,9 +123,10 @@ export async function onglet(page: Page, nom: 'Entête' | 'Règlements' | 'Ligne
   if (nom === 'Entête') await expect(page.locator('#vue-entete .entete-titre .numero')).not.toBeEmpty();
 }
 
+/** Enregistre la pièce ; reprise d'une autre et non retouchée, elle n'a rien à enregistrer (aucune version inutile). */
 export async function enregistrer(page: Page) {
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-  await attendreMessage(page, /Enregistré \(version \d+\)/);
+  await attendreMessage(page, /Enregistré \(version \d+\)|Rien à enregistrer/);
 }
 
 /** Action du menu ▾ du bouton Enregistrer (Valider, Transformer…, Nouvel indice (dévalider)…, Annuler par avoir…). */
