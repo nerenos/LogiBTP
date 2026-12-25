@@ -8265,6 +8265,7 @@
       "quantite": "Quantité",
       "ajouter_piece": "Ajouter la pièce",
       "piece_incomplete": "Choisissez un article en stock et une quantité",
+      "brouillon_repris": "Saisie du {{date}} reprise depuis cet appareil : signature et photos à refaire",
       "garantie_fin": "jusqu'au {{date}}",
       "interventions": "Interventions précédentes ({{nombre}})"
     },
