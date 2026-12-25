@@ -310,6 +310,11 @@ public static class Structure
                         -- Brouillons sans numéro de situation : rang nul, la comparaison par rang les écartait (T1225a, B4).
                         AND (td.tyd_avancement IN ('S', 'D') OR td.tyd_avancement = 'F' AND NOT d.ent_verrouille AND x.ent_id < d.ent_id)
                         AND s.std_code <> {StatutsDocument.Annule}),
+                  -- Avenants du marché encore en brouillon : pas comptés dans l'avancement tant qu'ils ne sont pas validés (T1225a, N4).
+                  'avenants', (SELECT coalesce(json_agg(json_build_object('ent_id', x.ent_id, 'numero', x.ent_numero, 'total_ht', x.ent_total_ht) ORDER BY x.ent_id), '[]')
+                      FROM document x JOIN type_document tx ON tx.tyd_id = x.ent_tyd_id JOIN statut_document s ON s.std_id = x.ent_std_id
+                      WHERE x.ent_marche_id = d.ent_marche_id AND tx.tyd_code = {TypesDocument.VCommande} AND x.ent_is_reference
+                        AND NOT x.ent_verrouille AND NOT x.ent_intermediaire AND s.std_code <> {StatutsDocument.Annule}),
                   -- Pièces d'avancement annulées du marché (masquées de l'avancement, réaffichables pour contrôle).
                   'annules', (SELECT coalesce(json_agg(json_build_object('ent_id', x.ent_id, 'numero', x.ent_numero, 'type', tx.tyd_libelle,
                         'rang', x.ent_rang_avancement, 'total_ht', x.ent_total_ht, 'nature', x.ent_nature_avoir) ORDER BY x.ent_rang_avancement NULLS FIRST, x.ent_id), '[]')
