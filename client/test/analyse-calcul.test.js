@@ -53,6 +53,17 @@ describe('Analyse des coefficients : montants forcés', () => {
     expect(res.nature).toBe(2);
   });
 
+  // T1223d, S7-8 : l'analyse arrondit le PV de la ligne vendue comme la grille.
+  it('prix client égal au montant de la grille, à 2 comme à 4 décimales de PV', () => {
+    for (const [precision, attendu] of [[2, 15], [4, 16.2]]) {
+      const saisie = { document: { ent_id: 1, ent_mode_calcul_ouvrage: 'V', ent_precision_montant: 2 }, variables: [], metres: [],
+        lignes: [{ lig_id: 1, lig_parent_id: null, lig_ordre: 1, lig_tyl_id: 3, lig_libelle_html: 'Vis', lig_qte: 250, lig_pa: 0.05, lig_coef_fg: 1.08, lig_coef_benef: 1.2, lig_precision_pv: precision, lig_tva_id: 1 }] };
+      const r = calculer(saisie);
+      expect(Number(r.lignes[0].lig_montant_ht)).toBe(attendu);
+      expect(agreger(feuillesAnalyse(r, saisie), 1).client).toBeCloseTo(attendu, 6);
+    }
+  });
+
   it('marges : brute sur le prix client, nette sans frais annexes ni prorata', () => {
     // 10 × (PA 100, PR 110, PV 132), FA 1,05, prorata 1,1, remise 0,95 sur la ligne vendue.
     const ligne = { lig_id: 1, lig_tyl_id: 3, lig_qte_totale: '10', lig_pa: '100', lig_pr: '110', lig_pv: '132', lig_coef_prorata: '1.1', lig_coef_remise: '0.95' };

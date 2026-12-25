@@ -1,3 +1,4 @@
+using LogiBTP.Socle;
 using System.Text.Json;
 
 namespace LogiBTP.Documents;
@@ -33,7 +34,7 @@ public static class RegroupementLivraisons
             : lignes.Where(l => l.LigParentId == porteur.LigId).OrderBy(l => l.LigOrdre).ThenBy(l => l.LigId).Concat(racine.Where(l => l != porteur)).ToList();
         var tranche = new TLigne
         {
-            LigId = nouvelId(), LigEntId = lignes.FirstOrDefault()?.LigEntId ?? 0, LigTylId = TL.Titre, LigLibelleHtml = System.Net.WebUtility.HtmlEncode(libelle),
+            LigId = nouvelId(), LigEntId = lignes.FirstOrDefault()?.LigEntId ?? 0, LigTylId = TL.Titre, LigLibelleHtml = Libelles.EchapperHtml(libelle),
         };
         var corps = new List<TLigne> { tranche };
         var pied = new List<TLigne>();
@@ -67,7 +68,7 @@ public static class RegroupementLivraisons
         var section = new TLigne
         {
             LigId = nouvelId(), LigEntId = livraisons[0].Lignes.FirstOrDefault()?.LigEntId ?? 0, LigTylId = TL.Section,
-            LigLibelleHtml = System.Net.WebUtility.HtmlEncode(libelleSection), LigCode = codeSection,
+            LigLibelleHtml = Libelles.EchapperHtml(libelleSection), LigCode = codeSection,
             LigProprietes = JsonSerializer.SerializeToDocument(new Dictionary<string, long> { [Marqueur] = origine }),
         };
         var res = new List<TLigne> { section };

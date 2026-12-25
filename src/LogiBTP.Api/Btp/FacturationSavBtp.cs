@@ -11,18 +11,21 @@ using Npgsql;
 
 namespace LogiBTP.Api.Btp;
 
-/// <summary>Article « Main-d'œuvre SAV » désigné (db/293) : prix par unité de stock, coefficients, TVA, compte et nature.</summary>
-public sealed record ArticleMainOeuvreSav(long Id, string Code, string LibelleHtml, int BibId, string BibCode, string Unite, decimal? Pa, decimal CoefFg,
+/// <summary>Article facturé d'une intervention (« Main-d'œuvre SAV » désigné, db/293, ou pièce du stock) : prix par unité de stock, coefficients, TVA, compte et nature.</summary>
+public sealed record ArticleFactureSav(long Id, string Code, string LibelleHtml, int BibId, string BibCode, string Unite, decimal? Pa, decimal CoefFg,
     decimal CoefBenef, decimal? Pv, decimal CoefRemise, int? NatId, string? Compte, string? TvaCode);
 
 /// <summary>Paramètre de la facturation SAV saisi : code de l'article (« CODE » dans la bibliothèque par défaut, « BIB:CODE » sinon), vide = aucun.</summary>
 public sealed record ParametresSavSaisis(string? Article);
 
+/// <summary>Équipement de la demande d'intervention ; null : aucun.</summary>
+public sealed record EquipementSavSaisi(long? Equipement);
+
 /// <summary>
 /// Plan terrain-suites, lot 22 (TS21 a, TS22 c) : facture brouillon depuis le bon de SAV, au bureau. Le temps de
 /// l'intervention (pointages retenus de l'ordre, sinon heures réalisées de ses lignes) est facturé au prix de l'article
-/// « Main-d'œuvre SAV » désigné en paramètre (<c>parametre_sav</c>, db/293) ; chaque fourniture des comptes rendus devient
-/// une ligne sans prix, à compléter. La facture (V_FACTURE) reste un brouillon, jamais validée ici, liée à l'ordre
+/// « Main-d'œuvre SAV » désigné en paramètre (<c>parametre_sav</c>, db/293) ; chaque pièce prise au stock (T1223d, Q19) est
+/// facturée au prix de son article, sans second mouvement de stock ; chaque fourniture en texte devient une ligne sans prix, à compléter. La facture (V_FACTURE) reste un brouillon, jamais validée ici, liée à l'ordre
 /// (<c>document_lien</c> TRANSFORMATION) ; un second clic est refusé tant qu'une facture brouillon de l'ordre existe.
 /// Sans article désigné, l'interface masque le bouton avec l'explication. Aucune règle de calcul n'est modifiée : les
 /// lignes sont calculées par le moteur à l'enregistrement.
@@ -35,9 +38,11 @@ public static class FacturationSavBtp
     private sealed record ArticleSql(long Id, string Code, string? LibelleHtml, int BibId, string BibCode, string UntStock, decimal? Pa, decimal CoefFg,
         decimal CoefBenef, decimal? Pv, decimal CoefRemise, int? NatId, string? CptCode, string? TvaCode);
 
-    /// <summary>Heures facturées : pointages retenus de l'ordre (minutes), sinon heures réalisées saisies sur ses lignes.</summary>
-    public static decimal Heures(long minutesPointees, decimal heuresRealisees) =>
-        minutesPointees > 0 ? ArrondiCalcul.Arrondir(minutesPointees / 60m, 2) : heuresRealisees;
+    private sealed record Bon(decimal Heures, List<PieceSav> Pieces, List<string> Fournitures);
+
+    /// <summary>Heures facturées : temps du bon signé, sinon pointages retenus de l'ordre (minutes), sinon heures réalisées saisies sur ses lignes.</summary>
+    public static decimal Heures(decimal? heuresBon, long minutesPointees, decimal heuresRealisees) =>
+        heuresBon is > 0 ? heuresBon.Value : minutesPointees > 0 ? ArrondiCalcul.Arrondir(minutesPointees / 60m, 2) : heuresRealisees;
 
     /// <summary>Refus d'une seconde facture tant qu'une facture brouillon de l'ordre existe.</summary>
     public static void ExigerSansBrouillon(string? brouillon)
@@ -46,33 +51,33 @@ public static class FacturationSavBtp
     }
 
     /// <summary>Code d'appel de l'article : « CODE » dans la bibliothèque du document, « BIB:CODE » sinon (comme l'appel de la bibliothèque).</summary>
-    public static string CodeAppel(ArticleMainOeuvreSav a, int? bibDocument) => a.BibId == bibDocument ? a.Code : $"{a.BibCode}:{a.Code}";
+    public static string CodeAppel(ArticleFactureSav a, int? bibDocument) => a.BibId == bibDocument ? a.Code : $"{a.BibCode}:{a.Code}";
 
     /// <summary>
     /// Lignes de prix de la facture : le temps (article « Main-d'œuvre SAV », quantité en heures, prix de l'article imposé),
-    /// puis une ligne par fourniture du bon (libellé seul, prix à compléter au bureau). Ordre à partir de <paramref name="premier"/>.
+    /// une ligne par pièce prise au stock (article et prix de la bibliothèque), puis une par fourniture en texte (libellé
+    /// seul, prix à compléter au bureau). Ordre à partir de <paramref name="premier"/>.
     /// </summary>
-    public static List<DocumentLigneBtp> LignesFacture(long ent, int premier, int? bibDocument, ArticleMainOeuvreSav a, decimal heures,
-        IReadOnlyList<string> fournitures, int? tvaArticle, int? tvaDefaut)
+    public static List<DocumentLigneBtp> LignesFacture(long ent, int premier, int? bibDocument, ArticleFactureSav a, decimal heures,
+        IReadOnlyList<(ArticleFactureSav Article, decimal Quantite)> pieces, IReadOnlyList<string> fournitures, IReadOnlyDictionary<string, int> tvas, int? tvaDefaut)
     {
-        var tva = tvaArticle ?? tvaDefaut;
-        var lignes = new List<DocumentLigneBtp>
+        int? Tva(ArticleFactureSav x) => x.TvaCode is { } code && tvas.TryGetValue(code, out var id) ? id : tvaDefaut;
+        DocumentLigneBtp Ligne(int ordre, ArticleFactureSav x, decimal quantite) => new()
         {
-            new()
-            {
-                LigId = -premier, LigEntId = ent, LigOrdre = premier, LigTylId = TL.Element, LigArtId = a.Id, LigCode = CodeAppel(a, bibDocument),
-                LigLibelleHtml = a.LibelleHtml, LigQte = heures, LigUntCode = a.Unite, LigPa = a.Pa, LigCoefFg = a.CoefFg, LigCoefBenef = a.CoefBenef,
-                LigPvFixe = a.Pv is not null, LigPv = a.Pv, LigCoefRemise = a.CoefRemise, LigNatId = a.NatId, LigCptCode = a.Compte, LigTvaId = tva, LigTypePrix = "V",
-                LigProprietes = JsonSerializer.SerializeToDocument(new { element = new { id = a.Id, bib = a.BibCode, code = a.Code, type = "ARTICLE" } }),
-            },
+            LigId = -ordre, LigEntId = ent, LigOrdre = ordre, LigTylId = TL.Element, LigArtId = x.Id, LigCode = CodeAppel(x, bibDocument),
+            LigLibelleHtml = x.LibelleHtml, LigQte = quantite, LigUntCode = x.Unite, LigPa = x.Pa, LigCoefFg = x.CoefFg, LigCoefBenef = x.CoefBenef,
+            LigPvFixe = x.Pv is not null, LigPv = x.Pv, LigCoefRemise = x.CoefRemise, LigNatId = x.NatId, LigCptCode = x.Compte, LigTvaId = Tva(x), LigTypePrix = "V",
+            LigProprietes = JsonSerializer.SerializeToDocument(new { element = new { id = x.Id, bib = x.BibCode, code = x.Code, type = "ARTICLE" } }),
         };
         var i = premier;
+        var lignes = new List<DocumentLigneBtp> { Ligne(i, a, heures) };
+        foreach (var (article, quantite) in pieces) lignes.Add(Ligne(++i, article, quantite));
         foreach (var f in fournitures.Select(x => x.Trim()).Where(x => x.Length > 0))
         {
             i++;
             lignes.Add(new DocumentLigneBtp
             {
-                LigId = -i, LigEntId = ent, LigOrdre = i, LigTylId = TL.Element, LigLibelleHtml = WebUtility.HtmlEncode(f), LigQte = 1, LigTvaId = tva, LigTypePrix = "V",
+                LigId = -i, LigEntId = ent, LigOrdre = i, LigTylId = TL.Element, LigLibelleHtml = Libelles.EchapperHtml(f), LigQte = 1, LigTvaId = Tva(a), LigTypePrix = "V",
             });
         }
         return lignes;
@@ -91,20 +96,20 @@ public static class FacturationSavBtp
     // Requêtes constantes (aucun fragment composé à l'exécution) : article du paramètre SAV, par bibliothèque et code, par code.
     private const string SqlArticleParametre = SqlArticleDebut + "e.ele_id = (SELECT psa_ele_mo_id FROM parametre_sav WHERE psa_id = 1)" + SqlArticleFin;
     private const string SqlArticleBibliothequeCode = SqlArticleDebut + "b.bib_code = @b AND e.ele_code = @c" + SqlArticleFin;
+    private const string SqlArticleId = SqlArticleDebut + "e.ele_id = @id" + SqlArticleFin;
     private const string SqlArticleCode = SqlArticleDebut + "e.ele_code = @c" + SqlArticleFin;
 
     private static async Task<ArticleSql?> ArticleAsync(LogiBtpContext db, string sql, NpgsqlParameter[] p, CancellationToken ct) =>
         await db.Database.SqlQueryRaw<ArticleSql>(sql, p).FirstOrDefaultAsync(ct);
 
     /// <summary>Article désigné en paramètre (null : aucun, ou plus actif).</summary>
-    private static async Task<ArticleMainOeuvreSav?> ArticleParametreAsync(LogiBtpContext db, CancellationToken ct)
-    {
-        var a = await ArticleAsync(db, SqlArticleParametre, [], ct);
-        return a is null ? null : new ArticleMainOeuvreSav(a.Id, a.Code, string.IsNullOrWhiteSpace(a.LibelleHtml) ? WebUtility.HtmlEncode(a.Code) : a.LibelleHtml,
-            a.BibId, a.BibCode, a.UntStock, a.Pa, a.CoefFg, a.CoefBenef, a.Pv, a.CoefRemise, a.NatId, a.CptCode, a.TvaCode);
-    }
+    private static async Task<ArticleFactureSav?> ArticleParametreAsync(LogiBtpContext db, CancellationToken ct) => Facture(await ArticleAsync(db, SqlArticleParametre, [], ct));
 
-    private static object? ArticleLu(ArticleMainOeuvreSav? a) => a is null ? null : new { id = a.Id, code = a.Code, bib = a.BibCode, libelle = a.LibelleHtml, unite = a.Unite, pv = a.Pv };
+    private static ArticleFactureSav? Facture(ArticleSql? a) =>
+        a is null ? null : new ArticleFactureSav(a.Id, a.Code, string.IsNullOrWhiteSpace(a.LibelleHtml) ? Libelles.EchapperHtml(a.Code) : a.LibelleHtml,
+            a.BibId, a.BibCode, a.UntStock, a.Pa, a.CoefFg, a.CoefBenef, a.Pv, a.CoefRemise, a.NatId, a.CptCode, a.TvaCode);
+
+    private static object? ArticleLu(ArticleFactureSav? a) => a is null ? null : new { id = a.Id, code = a.Code, bib = a.BibCode, libelle = a.LibelleHtml, unite = a.Unite, pv = a.Pv };
 
     private static async Task<OrdreAFacturer> OrdreAsync(LogiBtpContext db, long ent, CancellationToken ct)
     {
@@ -130,7 +135,7 @@ public static class FacturationSavBtp
     private static string? Brouillon(List<FactureLiee> factures) =>
         factures.FirstOrDefault(f => !f.Verrouille) is { } b ? b.Numero ?? b.Id.ToString(CultureInfo.InvariantCulture) : null;
 
-    private static async Task<(decimal Heures, List<string> Fournitures)> BonAsync(LogiBtpContext db, long ent, CancellationToken ct)
+    private static async Task<Bon> BonAsync(LogiBtpContext db, long ent, CancellationToken ct)
     {
         var minutes = await db.Database.SqlQueryRaw<long>("SELECT coalesce(sum(minutes), 0)::bigint AS \"Value\" FROM v_cout_mo_chantier WHERE ordre_id = @e",
             new NpgsqlParameter("e", ent)).FirstAsync(ct);
@@ -141,7 +146,24 @@ public static class FacturationSavBtp
             SELECT f.valeur AS "Value" FROM intervention_sav i CROSS JOIN LATERAL jsonb_array_elements_text(i.isv_fournitures) WITH ORDINALITY AS f(valeur, rang)
             WHERE i.isv_ent_id = @e ORDER BY i.isv_id, f.rang
             """, new NpgsqlParameter("e", ent)).ToListAsync(ct);
-        return (Heures(minutes, realisees), fournitures);
+        return new Bon(Heures(await PiecesSavBtp.HeuresAsync(db, ent, ct), minutes, realisees), await PiecesSavBtp.OrdreAsync(db, ent, ct), fournitures);
+    }
+
+    /// <summary>
+    /// Lignes de pièces de la facture rattachées à la sortie de stock du bon : déjà sorties, elles ne mouvementent pas le
+    /// stock une seconde fois (même règle qu'une facture issue d'un bon de livraison).
+    /// </summary>
+    private static async Task LierSortiesAsync(LogiBtpContext db, long facture, List<PieceSav> pieces, CancellationToken ct)
+    {
+        // Ligne du temps d'abord, puis les pièces dans l'ordre du bon.
+        var lignes = await db.Database.SqlQueryRaw<long>("""
+            SELECT lig_id AS "Value" FROM document_ligne WHERE lig_ent_id = @f AND lig_parent_id IS NULL AND lig_art_id IS NOT NULL ORDER BY lig_ordre OFFSET 1
+            """, new NpgsqlParameter("f", facture)).ToListAsync(ct);
+        for (var i = 0; i < pieces.Count; i++)
+            if (pieces[i].LigneStock is long sortie)
+                await db.Database.ExecuteSqlRawAsync("""
+                    INSERT INTO document_ligne_lien (lil_source_lig_id, lil_cible_lig_id, lil_etape, lil_qte) VALUES (@s, @c, 'FACTURATION', @q)
+                    """, [new NpgsqlParameter("s", sortie), new NpgsqlParameter("c", lignes[i]), new NpgsqlParameter("q", pieces[i].Quantite)], ct);
     }
 
     public static RouteGroupBuilder MapFacturationSav(this RouteGroupBuilder g)
@@ -173,14 +195,24 @@ public static class FacturationSavBtp
         g.MapGet("/documents/{id:long}/facturation-sav", async (long id, LogiBtpContext db, CancellationToken ct) =>
         {
             await OrdreAsync(db, id, ct);
-            var (heures, fournitures) = await BonAsync(db, id, ct);
+            var bon = await BonAsync(db, id, ct);
             var factures = await FacturesAsync(db, id, ct);
             return new
             {
-                article = ArticleLu(await ArticleParametreAsync(db, ct)), heures, fournitures,
+                article = ArticleLu(await ArticleParametreAsync(db, ct)), heures = bon.Heures, fournitures = bon.Fournitures,
+                pieces = bon.Pieces.Select(p => new { code = p.Code, libelle = p.Libelle, unite = p.Unite, quantite = p.Quantite, depot = p.LieuCode, piece = p.Piece, numero = p.Numero }),
+                equipement = await PiecesSavBtp.EquipementAsync(db, id, ct),
                 factures = factures.Select(f => new { id = f.Id, numero = f.Numero, statut = f.Statut, brouillon = !f.Verrouille }),
                 brouillon = Brouillon(factures) is not null,
             };
+        });
+
+        // Équipement sur lequel porte la demande (T1223d, S14-3) : choisi au bureau, lu sur le terrain.
+        g.MapPut("/documents/{id:long}/equipement-sav", async (long id, EquipementSavSaisi e, LogiBtpContext db, CancellationToken ct) =>
+        {
+            await OrdreAsync(db, id, ct);
+            await PiecesSavBtp.LierEquipementAsync(db, id, e.Equipement, ct);
+            return new { equipement = await PiecesSavBtp.EquipementAsync(db, id, ct) };
         });
 
         // Facture brouillon préremplie (jamais validée ici).
@@ -193,7 +225,11 @@ public static class FacturationSavBtp
                 ?? throw ExceptionMetier.Invalide("SAV_ARTICLE", "Aucun article « Main-d'œuvre SAV » désigné dans les paramètres de l'Exécution");
             ExigerSansBrouillon(Brouillon(await FacturesAsync(db, id, ct)));
             if (o.TiersId is not long tiers) throw ExceptionMetier.Invalide("SAV_CLIENT", "Client de l'intervention inconnu (chantier sans client)");
-            var (heures, fournitures) = await BonAsync(db, id, ct);
+            var bon = await BonAsync(db, id, ct);
+            var pieces = new List<(ArticleFactureSav Article, decimal Quantite)>();
+            foreach (var p in bon.Pieces)
+                pieces.Add((Facture(await ArticleAsync(db, SqlArticleId, [new NpgsqlParameter("id", p.Article)], ct))
+                    ?? throw ExceptionMetier.Invalide("SAV_ARTICLE", $"Article {p.Code} en sommeil : facturez cette intervention à la main ou réactivez l'article"), p.Quantite));
             var objet = $"Intervention {o.Numero}{(string.IsNullOrWhiteSpace(o.Objet) ? "" : $" – {o.Objet.Trim()}")}";
 
             var cree = await documents.Creer(new CreationDocument
@@ -206,21 +242,21 @@ public static class FacturationSavBtp
             c.Document.EntAffaireId = o.AffaireId;
             if (o.AdresseLivraison is string adr) c.Document.EntAdresseLivraison ??= JsonDocument.Parse(adr);
             if (o.ContactClient is string contact) c.Document.EntContactClient ??= JsonDocument.Parse(contact);
-            var tvaArticle = article.TvaCode is { Length: > 0 } code
-                ? await db.TauxTva.Where(t => t.TtvCode == code && t.TtvActif).Select(t => (int?)t.TtvId).FirstOrDefaultAsync(ct) : null;
+            var tvas = (await db.TauxTva.Where(t => t.TtvActif).Select(t => new { t.TtvCode, t.TtvId }).ToListAsync(ct)).GroupBy(t => t.TtvCode).ToDictionary(g => g.Key, g => g.First().TtvId);
             var tvaDefaut = await db.TauxTva.Where(t => t.TtvCategorie == "N" && t.TtvActif).OrderByDescending(t => t.TtvDefaut).ThenByDescending(t => t.TtvTaux)
                 .Select(t => (int?)t.TtvId).FirstOrDefaultAsync(ct);
-            var lignes = LignesFacture(factureId, 1, c.Document.EntBibId, article, heures, fournitures, tvaArticle, tvaDefaut);
+            var lignes = LignesFacture(factureId, 1, c.Document.EntBibId, article, bon.Heures, pieces, bon.Fournitures, tvas, tvaDefaut);
             foreach (var x in c.Lignes.Where(x => x.LigParentId is null)) x.LigOrdre += lignes.Count;
             c.Lignes.AddRange(lignes);
             if (!c.Lignes.Any(l => l.LigParentId is null && l.LigTylId == TL.Tva))
                 c.Lignes.Add(new DocumentLigneBtp { LigId = -1000, LigEntId = factureId, LigOrdre = c.Lignes.Where(l => l.LigParentId is null).Max(l => l.LigOrdre) + 1, LigTylId = TL.Tva, LigLibelleHtml = "TVA", LigTypePrix = "V" });
             await documents.Enregistrer(factureId, c, u, ct);
+            await LierSortiesAsync(db, factureId, bon.Pieces, ct);
             await db.Database.ExecuteSqlRawAsync("""
                 INSERT INTO document_lien (lie_source_ent_id, lie_cible_ent_id, lie_type) VALUES (@o, @f, 'TRANSFORMATION') ON CONFLICT DO NOTHING
                 """, [new NpgsqlParameter("o", id), new NpgsqlParameter("f", factureId)], ct);
             var numero = await db.Database.SqlQueryRaw<string?>("SELECT ent_numero AS \"Value\" FROM document WHERE ent_id = @e", new NpgsqlParameter("e", factureId)).FirstAsync(ct);
-            return new { ent_id = factureId, numero, lignes = lignes.Count, heures };
+            return new { ent_id = factureId, numero, lignes = lignes.Count, heures = bon.Heures };
         });
         return g;
     }

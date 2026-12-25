@@ -13,7 +13,7 @@ import { SavTerrain } from '../terrain/sav-terrain.js';
 import { DemandesTerrain } from '../terrain/demandes-terrain.js';
 import { recevoirLivraison, pointerMateriel } from '../terrain/complements-terrain.js';
 import { saisirAvancement, envoyerPhotos, signalerNonConformite, demanderApprovisionnement } from '../terrain/actions-tache.js';
-import { fournisseurEtapes, OPERATION_TERRAIN, memoriserLimitePhotos, articlesAPrecharger } from '../terrain/operations-terrain.js';
+import { fournisseurEtapes, lienEtape, OPERATION_TERRAIN, memoriserLimitePhotos, articlesAPrecharger } from '../terrain/operations-terrain.js';
 import { listeOperations, marquerOperation, retirerOperation } from '../hors-ligne/operations.js';
 import { estHorsLigne, ETAT_ATTENTE } from '../hors-ligne/attente.js';
 import { SUJET_ATTENTE } from '../hors-ligne/synchro.js';
@@ -183,7 +183,7 @@ export class PageTerrain extends PageBase {
     if (this.onglet === 'demandes') { await new DemandesTerrain(this.conteneur.querySelector('[data-liste]'), { app: this.app }).ouvrir(); return; }
     if (this.onglet === 'sav') { await new SavTerrain(this.conteneur.querySelector('[data-liste]'), { app: this.app }).ouvrir(); return; }
     if (this.onglet === 'ordres') {
-      await new EcranEtapesAtelier(this.conteneur.querySelector('[data-liste]'), fournisseurEtapes(this.app, () => api.terrain.etapes()), { titre: `${icone('pointage_ordre')} ${texte('terrain_btp.page.ordres')}`, message: (t, n) => this.app.message(t, n) }).ouvrir();
+      await new EcranEtapesAtelier(this.conteneur.querySelector('[data-liste]'), fournisseurEtapes(this.app, () => api.terrain.etapes()), { lien: lienEtape, titre: `${icone('pointage_ordre')} ${texte('terrain_btp.page.ordres')}`, message: (t, n) => this.app.message(t, n) }).ouvrir();
       return;
     }
     try {

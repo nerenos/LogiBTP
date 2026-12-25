@@ -259,7 +259,6 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
   rejouer à la prochaine campagne.
 - [ ] Onglet Analyse : la marge diffère du total réel du document pour un ouvrage à PV fixe en mode B et pour les
   ouvrages en mode D (l'onglet additionne les composantes, `margeNette` part du montant HT de la ligne vendue).
-- [ ] Marge non affichée sur le nouvel indice d'un devis copié (`ent_copie_de_id` perdu, origines gardées).
 - [ ] `REMISE_MAX` utilise encore le type de prix de la ligne seule (tranche en option).
 - [ ] Liste des individus gardée en cache par fenêtre dans `client/src/app/execution/execution.js`.
 - [ ] Envoyer, Validé par le tiers, Rejeter proposés sans le droit VALIDER.
@@ -274,7 +273,7 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
   aujourd'hui, sans condition).
 - [ ] Q26 (1) : « Nouveau » crée la pièce aussitôt (tous types, `PageDocument.nouveau`) ; ne la créer qu'au choix du
   tiers ou du marché demanderait de revoir la création (non reproduit tel quel : facture 1838).
-- [ ] Q26 (3) : solde client (dû, échu, retenues) dans l'entête de la fiche client et du marché.
+- [x] Q26 (3) : solde du tiers (dû, échu, retenues, prochaine relance) : onglet « Solde » de sa fiche (fait, T1223d plan 2 lot 10).
 - [ ] Q3 a : partir d'une situation en brouillon (non retenu ; avertissement seulement).
 - [x] Q8 : validation seule du bon de réception par le magasinier quand il ne dépasse pas la commande (fait, T1223c lot 6).
 - [ ] Q11 : marges visibles des profils SAISIE (décision de paramétrage).
@@ -311,7 +310,7 @@ Scénarios e2e (rejoués le 23/12/2026 : commercial, achats, stock, ordres, sous
 Reports :
 - [ ] Suppression d'un brouillon : dans la liste, le bouton suit SUPPRIMER sur un type au moins (le module Liste ne sait
   pas le masquer par ligne) ; le serveur refuse selon le type.
-- [ ] Colonnes de liste sans vue SQL : « Reste dû TTC » des factures (avec le solde client, T1223a Q26 (3)), « Copie de »
+- [ ] Colonnes de liste sans vue SQL (« Reste dû » des factures fait, T1223d plan 2 lot 9) : « Copie de »
   des devis (Q16), nombre d'écarts bloquants sur « En erreur ».
 - [ ] Grille : Alt+Entrée et Ctrl+Entrée sans effet pendant la saisie d'une cellule ; à décider : valider puis insérer.
 - [ ] « Déjà facturé / Reste » : seuls les postes HT en % ou coefficient sont répartis (pas un poste en montant sans
@@ -323,6 +322,42 @@ Reports :
 - [ ] Fenêtre de validation d'avancement : les situations reprises par une facture ne sont pas listées (Q7).
 - [ ] Tâches : une note terminée à la main (hors demande de validation) garde ses notifications « Confiée à vous » ou
   « Message reçu » à traiter.
+
+### Campagne de nuit T1223d, plan 2 Vente ([audit](documentation/audits/usage-2026-12-24-T1223d.md), [plan](documentation/conception/plans/usage-t1223d-2-vente.md), lots 1 à 13 faits le 24/12/2026) : restes
+
+- [ ] Avenant créé depuis le marché : la vue de colonnes par défaut d'une commande n'a que le PV net (non saisissable) ;
+  passer par la vue « Complet » pour taper un prix.
+- [ ] « Nouvel indice » : une facture n'a pas de demande (elle s'annule par avoir) ; une pièce déjà transformée exige
+  FORCER, la demande ne le dit pas.
+- [ ] Récapitulatif du marché : situé et facturé d'une commande sont ramenés au net par le rapport HT net / HT des lignes ;
+  un écart d'un centime avec les pièces reste possible à plusieurs remises.
+- [ ] Causes non trouvées, à rejouer : S7-3 (deux prix après Ctrl+←), S7-4 (métré au clavier), S7-7 (ouvrage à 0,0000),
+  S10-9 (rentabilité : acompte payé à 0, reste à facturer).
+- [ ] S10-11 : lien « Nouvelle condition » (administrateur) depuis la liste des conditions de paiement.
+- [ ] Gênes S7 : codes bruts « NON_GERE » et « FORMULE_VIDE » en bibliothèque, Nature obligatoire sans astérisque, sélection
+  revenue à la ligne 1 après l'enregistrement, « prix client » refusé sur un PV fixe malgré « écrit sur 6 ligne(s) »,
+  coefficient de remise pris pour un pourcentage, montant et marge absents de la liste des devis, message de doublon qui
+  désigne l'original, client et montant absents de la fenêtre de validation d'un devis.
+- [ ] Gênes S10 : Entrée dans un combo de la grille quitte la ligne, échéancier au format ISO, « Répartir » sert
+  d'anciennes échéances d'autres pièces, ligne de demande d'acompte sans unité, marché absent de « Marchés à facturer ».
+
+### Campagne de nuit T1223d, plan 3 Achat ([audit](documentation/audits/usage-2026-12-24-T1223d.md), [plan](documentation/conception/plans/usage-t1223d-3-achat.md), lots 1 à 10 faits le 25/12/2026) : restes
+
+- [ ] Comparatif des offres : ni unité ni délai de livraison par fournisseur.
+- [ ] Objet d'une pièce copiée ou transformée : repris tel quel, à distinguer de l'original.
+- [ ] Statuts « Envoyé » et « Validé » employés pour la même étape selon les écrans.
+- [ ] Imputation d'un règlement : le point décimal n'est pas accepté comme la virgule.
+- [ ] Dernier prix négocié avec le fournisseur absent de la saisie d'une commande.
+- [ ] S8-7 : écart de prix facture / commande signalé à la validation seulement ; date abrégée « 24/12 » perdue avec Tab.
+
+### Campagne de nuit T1223d, plan 4 Stock, exécution, SAV ([audit](documentation/audits/usage-2026-12-24-T1223d.md), [plan](documentation/conception/plans/usage-t1223d-4-stock-execution.md), lots 1 à 7 faits le 25/12/2026) : restes
+
+- [ ] S12-4 : proposition d'approvisionnement sans fournisseur : l'écran ne dit pas d'ajouter un tarif à l'article.
+- [ ] S11-2 : provenance d'une ligne (achat, stock, sous-traitance) invisible sur la ligne ; S11-6 : pas de vue
+  « avancement de la commande par ligne ».
+- [ ] S14-4 : la tâche de validation d'une facture SAV à revoir avec les responsables désignés (plan 1, lot 3).
+- [ ] S12-3 : aucun article EPI dans la démonstration (plan 5).
+- [ ] Bon SAV : pièces d'un article suivi par lot ou numéro de série, non essayées dans un navigateur.
 
 ## Interface
 

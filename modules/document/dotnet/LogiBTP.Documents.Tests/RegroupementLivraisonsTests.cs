@@ -42,6 +42,14 @@ public class RegroupementLivraisonsTests
     }
 
     [Fact]
+    public void Libelles_accentues_en_clair_seuls_les_caracteres_du_html_echappes()
+    {
+        var res = RegroupementLivraisons.Regrouper(new List<(List<DocumentLigne>, string)> { (Livraison(10, false), "Réf. <A> & B") }, 5, "Rénovation – Les Érables", null, Id);
+        Assert.Equal("Rénovation – Les Érables", Assert.Single(res, l => l.LigTylId == TL.Section).LigLibelleHtml);
+        Assert.Equal("Réf. &lt;A&gt; &amp; B", Assert.Single(res, l => l.LigTylId == TL.Titre).LigLibelleHtml);
+    }
+
+    [Fact]
     public void Ajout_a_une_section_regroupee_avant_son_pied()
     {
         var lignes = RegroupementLivraisons.Regrouper(new List<(List<DocumentLigne>, string)> { (Livraison(10, false), "BL RF-1"), (Livraison(20, false), "BL RF-2") }, 5, "Commande CF-1", "CF-1", Id);

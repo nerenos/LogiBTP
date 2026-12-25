@@ -18,6 +18,7 @@ import { AppelBibliotheque } from '../bibliotheque/appel.js';
 import { FicheLogiBTP } from './fiches.js';
 import { sectionVariablesTranche, lierVariablesTranche } from '../variables-tranche.js';
 import { api } from '../api.js';
+import { chargerOuReessayer } from '../erreurs.js';
 
 // Fiche d'un élément de bibliothèque (module Fiche + module Bibliothèque) : référentiels en listes déroulantes,
 // onglets Prix (scénarios, coefficients, remise, historique), Unités (correspondances par formule), Tarifs
@@ -211,8 +212,7 @@ export class FicheElement extends FicheLogiBTP {
         : [{ code: 'tarifs', titre: texte('fiches_btp.element.onglets.tarifs'), court: texte('fiches_btp.element.onglets.tarifs_court'), rendre: (corps, { modifiable }) => new OngletTarifs(corps, this.#contexte(modifiable)) }]),
       // Module Stock : quantités par lieu, valorisation, PMP, emplacements, mouvements (article géré en stock).
       ...(this.id !== null && this.valeur('gestion') === GESTION_ELEMENT.STOCK && this.valeur('type') === 'ARTICLE' && this.moduleActif(MODULE_FACULTATIF.STOCK)
-        ? [{ code: 'stock', titre: texte('fiches_btp.element.onglets.stock'), rendre: (corps) => rendreStockArticle(corps, { id: Number(this.id), message: this.message, naviguer: (url, e) => this.ouvrirUrl(url, e) })
-          .catch((e) => { corps.innerHTML = `<p class="aide">${echapper(e.message)}</p>`; }) }]
+        ? [{ code: 'stock', titre: texte('fiches_btp.element.onglets.stock'), rendre: (corps) => chargerOuReessayer(corps, () => rendreStockArticle(corps, { id: Number(this.id), message: this.message, naviguer: (url, e) => this.ouvrirUrl(url, e) })) }]
         : []),
       // Image et notices : sous les groupes de l'onglet Article.
       { code: 'image', dans: 'article', titre: texte('fiches_btp.element.onglets.image'), court: texte('fiches_btp.element.onglets.image_court'), champs: ['image_ged'], rendre: (corps, { modifiable }) => this.#imageNotices(corps, modifiable).catch((e) => this.message(e.message, 'erreur')) },

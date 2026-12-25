@@ -2,7 +2,7 @@ import { texte, icone } from '@logibtp/socle/dictionnaire';
 import { aujourdhui } from '@logibtp/socle';
 import { tailleMaxDepot } from '@logibtp/ged';
 import { api } from '../api.js';
-import { ETAT_RESERVE } from '../codes.js';
+import { ETAT_RESERVE, ETAPE_ORDRE, TYPE_DOCUMENT } from '../codes.js';
 import { declarerOperation, ecrireOperation } from '../hors-ligne/operations.js';
 import { estHorsLigne } from '../hors-ligne/attente.js';
 import { SUJET_ATTENTE } from '../hors-ligne/synchro.js';
@@ -89,10 +89,10 @@ export const numeroProvisoireSav = (appareil) => texte('terrain_btp.sav.numero_p
  * avec l'identifiant de l'appareil ; `affichage` = même forme que `GET /api/terrain/sav/{id}` (numéro provisoire,
  * chantier ou client choisi parmi ceux déjà lus), pour ouvrir et renseigner l'intervention sur l'appareil.
  */
-export function interventionGardee({ appareil, objet, cha_id: chaId = null, nouveau = null, chantier = null, client = null, adresse = null }) {
+export function interventionGardee({ appareil, objet, cha_id: chaId = null, nouveau = null, chantier = null, client = null, adresse = null, equipement = null }) {
   return {
     appareil,
-    creation: { appareil, cha_id: chaId, objet, nouveau },
+    creation: { appareil, cha_id: chaId, objet, nouveau, equipement },
     affichage: {
       ordre: { id: null, numero: numeroProvisoireSav(appareil), objet, chantier },
       client: { nom: client, contact: null, courriel: null },
@@ -178,6 +178,15 @@ export async function envoyerOuGarder(app, { type, id, corps, libelle, url = '/t
   app.publier(SUJET_ATTENTE, {});
   app.message(texte('terrain_btp.hors_ligne.garde', { libelle }), 'avertissement');
   return { horsLigne: true };
+}
+
+/**
+ * Réception d'un ordre de pose (T1223d, S11-3) : signée avec le client sur son écran (réserves, signature), jamais
+ * terminée d'un geste depuis la liste des étapes. null : étape terminée par le bouton.
+ */
+export function lienEtape(ordre, etape) {
+  if (ordre.type !== TYPE_DOCUMENT.E_PO || etape.code !== ETAPE_ORDRE.RECEPTION) return null;
+  return { url: `/terrain/reception/${ordre.ent_id}`, libelle: `${icone('terrain_btp_reception')} ${texte('terrain_btp.reception.titre')}` };
 }
 
 /**

@@ -44,6 +44,7 @@
       "preparer_titre": "Proposer les relances dues pour les valider ensuite",
       "aucun_lot": "Aucun lot à valider. Préparez un lot pour proposer les relances dues.",
       "aucune_due": "Aucune relance due à cette date.",
+      "aucune_due_jusqu_au": "Aucune relance due à cette date. Prochaine relance le {{date}}.",
       "autres_lots": "{{nombre}} autre(s) lot(s) attendent aussi leur validation.",
       "dues": "Relances dues ({{nombre}} pièces)",
       "sans_charge": "Sans chargé d'affaires",

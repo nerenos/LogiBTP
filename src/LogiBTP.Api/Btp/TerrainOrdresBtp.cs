@@ -57,9 +57,10 @@ public static partial class TerrainBtp
                 : await AtelierBtp.OrdresAsync(db, s, string.IsNullOrWhiteSpace(numero) ? null : numero.Trim(), ct);
             return await AtelierBtp.ReponseAsync(etapes, liste, ct);
         });
-        g.MapPost("/etapes/valider", async (ValidationEtapeTerrain v, HttpContext http, ModulesSociete modules, ServiceEtapes etapes, CancellationToken ct) =>
+        g.MapPost("/etapes/valider", async (ValidationEtapeTerrain v, HttpContext http, LogiBtpContext db, ModulesSociete modules, ServiceEtapes etapes, CancellationToken ct) =>
         {
             if (!await modules.EstActifAsync(ModulesFacultatifs.Execution, ct)) throw ExceptionMetier.Conflit("MODULE_INACTIF", "Module Exécution inactif");
+            await AtelierBtp.ExigerReceptionSigneeAsync(db, v.EntId, v.Code, ct);
             return await etapes.ActionAsync(v.EntId, v.Code, new ActionEtape("VALIDER"), Utilisateur.Depuis(http), ct);
         });
 

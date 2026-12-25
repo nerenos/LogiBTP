@@ -1,7 +1,7 @@
 import { ACTION_DROIT } from '@logibtp/socle';
 import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { echapper } from '@logibtp/socle/ui';
-import { urlDocument, urlFiche, TYPE_FICHE, TYPE_DOCUMENT, MODULE_FACULTATIF, SUJET_FENETRE } from '../codes.js';
+import { urlDocument, urlFiche, TYPE_FICHE, TYPE_DOCUMENT, TYPES_AVANCEMENT_MARCHE, MODULE_FACULTATIF, SUJET_FENETRE } from '../codes.js';
 import { PageBase } from '@logibtp/navigation';
 import { ListeDonnees } from '@logibtp/liste/ui';
 import { PanneauArbres } from '@logibtp/bibliotheque/ui';
@@ -12,7 +12,7 @@ import { api } from '../api.js';
 import { marquerArticles } from '../stock/marquer.js';
 import { memoriserSuite } from '../suite-liste.js';
 import { transformerDocument } from '../documents/transformation.js';
-import { choisirRattachement } from '../structure/selection.js';
+import { creerDepuisMarche } from '../structure/document-marche.js';
 import { activerDepotFactures, choisirFactures, peutDeposerFacture, SOURCE_FE_RECUES } from '../facture-electronique/depot-facture.js';
 
 /**
@@ -26,6 +26,14 @@ function typesCreables(vue, app, themes) {
   return filtres ? types.filter((t) => filtres.includes(t.code)) : types;
 }
 
+/** Document créé depuis le marché choisi, puis ouvert ; refus du serveur (marché sans commande validée…) affiché. */
+async function ouvrirDepuisMarche(app, type) {
+  try {
+    const d = await creerDepuisMarche(app, type);
+    if (d) app.naviguer(urlDocument(d.ent_id));
+  } catch (e) { app.erreur(e); }
+}
+
 /**
  * Création d'un document d'un type (O1) : ordre d'exécution depuis le marché choisi (commandes du marché reprises),
  * ordre d'entretien depuis la fiche du matériel ; sinon nouveau document du type.
@@ -34,17 +42,12 @@ function creationType(type, app) {
   if (type.code === TYPE_DOCUMENT.E_OE) {
     return {
       libelle: texte('pages_btp.liste.creation.ordre_execution', { type: type.libelle }),
-      action: async () => {
-        const { structure } = await app.services();
-        const refs = await structure.referentiels();
-        const marche = await choisirRattachement({ type: TYPE_FICHE.MARCHE, titre: texte('pages_btp.liste.creation.marche_a_lancer', { type: type.libelle }), liste: refs.marches ?? [], refs });
-        if (!marche?.id) return;
-        try {
-          const r = await structure.documentMarche(marche.id, TYPE_DOCUMENT.E_OE);
-          app.naviguer(urlDocument(r.document.ent_id));
-        } catch (e) { app.erreur(e); }
-      },
+      action: () => ouvrirDepuisMarche(app, { ...type, titre: texte('pages_btp.liste.creation.marche_a_lancer', { type: type.libelle }) }),
     };
+  }
+  // Situations et factures d'avancement : jamais vides, depuis le marché choisi.
+  if (TYPES_AVANCEMENT_MARCHE.includes(type.code)) {
+    return { libelle: texte('pages_btp.liste.creation.depuis_marche', { type: type.libelle }), action: () => ouvrirDepuisMarche(app, type) };
   }
   if (type.code === TYPE_DOCUMENT.E_ENT) {
     return { libelle: texte('pages_btp.liste.creation.ordre_entretien', { type: type.libelle }), action: () => app.naviguer('/liste/materiels') };
@@ -123,7 +126,7 @@ function actionsDepuisVue(vue, app, services, themes = []) {
         code: 'transformer', icone: icone('pages_btp_transformer'), libelle: texte('pages_btp.liste.transformer'), titre: texte('pages_btp.liste.transformer_aide'),
         actif: ([l]) => (l.verrouille ?? (l.statut ? l.statut !== 'Brouillon' : true)) !== false,
         action: async ([l], e) => {
-          const cree = await transformerDocument({ entId: l._id, typeCode: l._type, numero: l.numero, objet: l.objet, message: (t, n) => app.message(t, n) });
+          const cree = await transformerDocument({ entId: l._id, typeCode: l._type, numero: l.numero, objet: l.objet, app, message: (t, n) => app.message(t, n) });
           if (!cree) return;
           app.publier(SUJET_FENETRE.ENREGISTRE, { ids: [cree.ent_id], cree: true });
           app.message(`${cree.libelle} ${cree.ent_numero ?? ''} créé`, 'succes');

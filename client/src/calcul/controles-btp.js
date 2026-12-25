@@ -75,19 +75,20 @@ export const COLONNES_CONTROLE_SAISIE = Object.freeze({
  * Avertissements de saisie des lignes de prix et de leurs composantes (lignes calculées) : [{ lig_id, code, message,
  * gravite, colonnes (cellules en cause) }]. Lignes écartées : écart d'arrondi, pour mémoire et frais annexes (type de prix effectif). Coefficients :
  * ventes seulement, sur les lignes sans composante et sur les ouvrages calculés par leurs coefficients (mode D).
- * options : { famille, modeOuvrage, typePrix(l) → type de prix effectif, qteNulle (false : quantités à 0 non signalées,
+ * options : { famille, modeOuvrage (mode, ou fonction (l) → mode effectif), typePrix(l) → type de prix effectif, qteNulle (false : quantités à 0 non signalées,
  * documents transformés ou d'avancement dont les lignes soldées restent à 0), achat (document d'achat) et chantier
  * (chantier de l'entête) : ligne d'achat d'un autre chantier signalée (plusieurs chantiers : entête à vider) }.
  */
 export function controlesSaisie(lignes, { famille = 'V', modeOuvrage = 'V', typePrix = (l) => l.lig_type_prix ?? 'V', qteNulle = true, achat = false, chantier = null } = {}) {
   const parents = new Set(lignes.map((l) => l.lig_parent_id).filter((p) => p !== null && p !== undefined));
+  const modeDe = typeof modeOuvrage === 'function' ? modeOuvrage : () => modeOuvrage;
   const res = [];
   const ajouter = (l, code, message) => res.push({ lig_id: l.lig_id, code, message, gravite: 'avertissement', colonnes: COLONNES_CONTROLE_SAISIE[code] });
   for (const l of lignes) {
     if (!estChiffree(l) || l.lig_is_ecart_arrondi || ['M', 'F'].includes(typePrix(l))) continue;
     const compose = parents.has(l.lig_id);
     if (!l.lig_unt_code) ajouter(l, CONTROLE_SAISIE.UNITE_MANQUANTE, 'Ligne de prix sans unité');
-    if (famille === 'V' && (!compose || modeOuvrage === 'D')) {
+    if (famille === 'V' && (!compose || modeDe(l) === 'D')) {
       if (coef(l.lig_coef_fg).lessThan(1)) ajouter(l, CONTROLE_SAISIE.COEF_FG_INFERIEUR, `Coefficient de frais généraux inférieur à 1 (${l.lig_coef_fg})`);
       if (coef(l.lig_coef_benef).lessThan(1)) ajouter(l, CONTROLE_SAISIE.COEF_BENEF_INFERIEUR, `Coefficient de bénéfice inférieur à 1 (${l.lig_coef_benef})`);
     }

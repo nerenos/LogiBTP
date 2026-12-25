@@ -42,7 +42,7 @@ public static class EcrituresBtp
         new("/api/documents/{id}/indices", Document), new("/api/documents/{id}/transformer", Document),
         new("/api/documents/{id}/*", Action),
         new("/api/documents/plusieurs", Lot), new("/api/cas-test", Action), new("/api/structure/documents/{id}", Action),
-        new("/api/structure/marches/{id}/documents", Document), new("/api/lignes", Action),
+        new("/api/structure/marches/{id}/documents", Document), new("/api/structure/marches/{id}/avenants", Document), new("/api/lignes", Action),
 
         // Paramétrage : tables et listes de valeurs enregistrées entières.
         new("/api/annuaire", Parametrage), new("/api/annuaire/coordonnees", Action), new("/api/annuaire/individus", Action),
@@ -64,7 +64,7 @@ public static class EcrituresBtp
         new("/api/crm/parametres", Parametrage), new("/api/crm/statuts-visa", Parametrage), new("/api/crm/types-notes", Parametrage),
         new("/api/execution/delegations", Parametrage), new("/api/execution/etats", Parametrage), new("/api/execution/etats-types", Parametrage),
         new("/api/execution/etats-types/{type}/appliquer", Lot), new("/api/execution/parcours-modeles", Parametrage),
-        new("/api/execution/sav-parametres", Parametrage), new("/api/execution/types", Parametrage),
+        new("/api/execution/natures-ordres", Parametrage), new("/api/execution/sav-parametres", Parametrage), new("/api/execution/types", Parametrage),
         new("/api/facture-electronique/parametres", Parametrage), new("/api/facture-electronique/annuaire/option", Parametrage),
         new("/api/facture-electronique/emission/option", Parametrage), new("/api/facture-electronique/ereporting/option", Parametrage),
         new("/api/facture-electronique/parametrage", Parametrage),

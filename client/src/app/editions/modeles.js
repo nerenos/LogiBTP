@@ -715,6 +715,7 @@ const BONS_SAV = [{
         champ(`=${IS}.constat`),
         champ('Travaux réalisés', { style: 'section', fond: 'fond_section', marges: 1 }),
         champ(`=${IS}.travaux`),
+        champ(`="Temps passé : " & Nombre(${IS}.heures; 2) & " h"`, { condition: `${IS}.heures > 0` }),
         champ('Fournitures', { style: 'section', fond: 'fond_section', marges: 1 }),
         { type: 'repete', collection: `${IS}.fournitures`, contenu: champ('="• " & element') },
         champ(`=Si(${IS}.terminee; "Intervention terminée."; "Intervention à reprendre : une nouvelle visite est nécessaire.")`, { style: 'gras' }),

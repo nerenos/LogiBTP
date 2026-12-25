@@ -1,0 +1,80 @@
+{
+  "nom": "Précision du PV unitaire reprise de la bibliothèque",
+  "description": "lig_precision_pv à 4 : 250 vis à 0,0648 = 16,20 (à 2 décimales : 0,06 et 15,00) ; un prix à 12,50 garde 2 décimales. Les montants restent à la précision du document (2).",
+  "entree": {
+    "document": {
+      "ent_id": 1,
+      "ent_mode_calcul_ouvrage": "V",
+      "ent_precision_montant": 2
+    },
+    "taux_tva": [
+      {
+        "ttv_id": 1,
+        "ttv_code": "T20",
+        "ttv_libelle": "TVA 20 %",
+        "ttv_taux": 20,
+        "ttv_categorie": "N"
+      }
+    ],
+    "lignes": [
+      {
+        "lig_id": 1,
+        "lig_parent_id": null,
+        "lig_ordre": 1,
+        "lig_tyl_id": 3,
+        "lig_libelle_html": "Vis",
+        "lig_qte": 250,
+        "lig_pa": 0.05,
+        "lig_coef_fg": 1.08,
+        "lig_coef_benef": 1.2,
+        "lig_precision_pv": 4,
+        "lig_tva_id": 1
+      },
+      {
+        "lig_id": 2,
+        "lig_parent_id": null,
+        "lig_ordre": 2,
+        "lig_tyl_id": 3,
+        "lig_libelle_html": "Vis, ancienne ligne",
+        "lig_qte": 250,
+        "lig_pa": 0.05,
+        "lig_coef_fg": 1.08,
+        "lig_coef_benef": 1.2,
+        "lig_precision_pv": 2,
+        "lig_tva_id": 1
+      },
+      {
+        "lig_id": 3,
+        "lig_parent_id": null,
+        "lig_ordre": 3,
+        "lig_tyl_id": 3,
+        "lig_libelle_html": "Platine",
+        "lig_qte": 3,
+        "lig_pa": 10,
+        "lig_coef_benef": 1.25,
+        "lig_precision_pv": 2,
+        "lig_tva_id": 1
+      }
+    ]
+  },
+  "attendu": {
+    "document": {
+      "ent_total_ht": 68.7
+    },
+    "lignes": {
+      "1": {
+        "lig_pv": 0.0648,
+        "lig_pv_affiche": 0.0648,
+        "lig_montant_ht": 16.2
+      },
+      "2": {
+        "lig_pv_affiche": 0.06,
+        "lig_montant_ht": 15
+      },
+      "3": {
+        "lig_pv_affiche": 12.5,
+        "lig_montant_ht": 37.5
+      }
+    }
+  }
+}

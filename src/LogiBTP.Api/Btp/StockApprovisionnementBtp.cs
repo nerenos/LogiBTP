@@ -29,7 +29,14 @@ public sealed partial class SpecialisationStockBtp
     /// commandes (A_COMMANDE livrées au lieu) : reste = quantité − reçue (le plus grand des quantités reçues et facturées).
     /// Pièces de référence validées, ni annulées, remplacées ou soldées ; lignes soldées écartées.
     /// </summary>
-    public override async Task<List<PrevisionStock>> PrevisionsAsync(StockDbContext db, long lieu, CancellationToken ct)
+    public override Task<List<PrevisionStock>> PrevisionsAsync(StockDbContext db, long lieu, CancellationToken ct) => PrevisionsLieuAsync(db, lieu, ct);
+
+    /// <summary>Réservations en brouillon du dépôt (T1223d, S12) : mêmes quantités restantes que les réservations validées.</summary>
+    public override async Task<Dictionary<long, decimal>> ReservationsBrouillonAsync(StockDbContext db, long lieu, CancellationToken ct) =>
+        (await PrevisionsLieuAsync(db, lieu, ct, brouillon: true)).GroupBy(p => p.Ele).ToDictionary(g => g.Key, g => g.Sum(p => p.Quantite));
+
+    /// <summary>Prévisions d'un lieu, lues aussi par les contrôles des pièces de stock (contexte des documents).</summary>
+    public static async Task<List<PrevisionStock>> PrevisionsLieuAsync(DbContext db, long lieu, CancellationToken ct, bool brouillon = false)
     {
         var l = await db.Database.SqlQuery<PrevisionSql>($"""
             SELECT d.ent_id, d.ent_numero AS numero, t.tyd_code AS code, t.tyd_libelle AS type_piece,
@@ -54,7 +61,8 @@ public sealed partial class SpecialisationStockBtp
                 FROM document_ligne_lien k JOIN document_ligne lc ON lc.lig_id = k.lil_cible_lig_id
                 JOIN document dc ON dc.ent_id = lc.lig_ent_id JOIN statut_document sc ON sc.std_id = dc.ent_std_id
                 WHERE k.lil_source_lig_id = l.lig_id AND dc.ent_verrouille AND sc.std_code <> ALL({SqlBtp.StatutsHorsVigueur})) x ON TRUE
-            WHERE f_module_actif('stock') AND d.ent_verrouille AND d.ent_is_reference AND s.std_code <> ALL({SqlBtp.StatutsHorsVigueurOuSolde})
+            WHERE f_module_actif('stock') AND d.ent_verrouille = {!brouillon} AND d.ent_is_reference AND s.std_code <> ALL({SqlBtp.StatutsHorsVigueurOuSolde})
+              AND (NOT {brouillon} OR t.tyd_code = 'S_RESERVATION')
               AND e.ele_gestion = 'STOCK' AND e.ele_type = 'ARTICLE' AND l.lig_type_prix = 'V' AND NOT l.lig_solde
               AND ((t.tyd_code = 'S_RESERVATION' AND d.ent_stk_origine_id = {lieu})
                 OR (t.tyd_code = 'A_COMMANDE' AND coalesce(d.ent_stk_destination_id, d.ent_chantier_id) = {lieu}))

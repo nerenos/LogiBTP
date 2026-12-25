@@ -14,9 +14,11 @@ export const CHAMPS_LIGNE = [
  * (HtmlSanitizer écrit ces caractères en clair) : même texte, écritures différentes, pas un écart de calcul.
  */
 export const normaliserHtml = (s) => s
-  .replace(/&#39;/g, "'").replace(/&#x27;/gi, "'").replace(/&apos;/g, "'")
-  .replace(/&quot;/g, '"').replace(/&#34;/g, '"')
-  .replace(/&nbsp;/g, '\u00a0').replace(/&#160;/g, '\u00a0');
+  .replace(/&#(?:x([0-9a-f]{1,6})|([0-9]{1,7}));/gi, (m, hexa, decimal) => caractere(hexa ? parseInt(hexa, 16) : Number(decimal), m))
+  .replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, '\u00a0');
+
+/** Caractère d'une entité numérique (&#233; : é) ; &, < et > gardent leur écriture. */
+const caractere = (code, brut) => ([38, 60, 62].includes(code) || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff) ? brut : String.fromCodePoint(code));
 
 function egales(a, b) {
   if ((a === null || a === undefined) && (b === null || b === undefined)) return true;

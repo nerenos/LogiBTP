@@ -41,7 +41,7 @@ public sealed record LigneDemandeTerrain(long Ele, decimal? Quantite, string? Un
 public static partial class TerrainBtp
 {
     /// <summary>Étape de l'ordre de pose validée par la réception (catalogue des états, db/209).</summary>
-    public const string EtapeReception = "RECEPTION";
+    public const string EtapeReception = EtapesOrdre.Reception;
     public const string ModelePv = "PV_RECEPTION";
     public const string UsageCourrielReception = "reception_pose";
     private static readonly string[] EtatsReception = ["SANS_RESERVE", "AVEC_RESERVES", "REFUSEE"];
@@ -307,7 +307,7 @@ public static partial class TerrainBtp
             {
                 i++;
                 foreach (var x in c.Lignes.Where(x => x.LigParentId is null && x.LigOrdre >= i)) x.LigOrdre++;
-                c.Lignes.Add(new DocumentLigneBtp { LigId = -i, LigEntId = c.Document.EntId, LigOrdre = i, LigTylId = TL.Texte, LigLibelleHtml = System.Net.WebUtility.HtmlEncode(a), LigTypePrix = "V" });
+                c.Lignes.Add(new DocumentLigneBtp { LigId = -i, LigEntId = c.Document.EntId, LigOrdre = i, LigTylId = TL.Texte, LigLibelleHtml = Libelles.EchapperHtml(a), LigTypePrix = "V" });
             }
             if (!c.Lignes.Any(l => l.LigParentId is null && l.LigTylId == TL.Tva))
                 c.Lignes.Add(new DocumentLigneBtp { LigId = -1000, LigEntId = c.Document.EntId, LigOrdre = i + 100, LigTylId = TL.Tva, LigLibelleHtml = "TVA", LigTypePrix = "V" });

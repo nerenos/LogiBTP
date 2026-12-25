@@ -59,7 +59,8 @@ export function compositionDepuisContenu(contenu, mode = 'V', qtesVendues = new 
       ...x, lig_id: ids.get(l.lig_id), lig_parent_id: l.lig_id === racine ? null : ids.get(l.lig_parent_id) ?? null, lig_ent_id: 0,
       lig_origine_id: null, lig_mtr_id: l.lig_mtr_id === null || l.lig_mtr_id === undefined ? null : mtr.get(l.lig_mtr_id) ?? null,
       lig_st_depuis_id: ids.get(l.lig_st_depuis_id) ?? null, lig_variante_de_id: ids.get(l.lig_variante_de_id) ?? null, lig_pied_base_id: null,
-      ...(l.lig_id === racine ? { lig_ordre: 1 } : {}),
+      // Mode de l'ouvrage racine : celui de la composition (mode), jamais répété sur la ligne.
+      ...(l.lig_id === racine ? { lig_ordre: 1, lig_mode_calcul_ouvrage: null } : {}),
       ...relative(l),
     };
   });
@@ -230,8 +231,8 @@ export class EnvoiBibliotheque {
         if (c.type !== 'ARTICLE') {
           const contenu = ed.pressePapiers.extraire(ed.saisie, [l.lig_id], { entId: ed.saisie.document.ent_id, coupe: false });
           const qtes = new Map(ed.resultat.lignes.map((x) => [x.lig_id, x.lig_qte_vendue]));
-          // Bibliothèque : déboursé (D) ou somme des PV (V) ; un document en bordereau (B) envoie sa composition en V.
-          composition = compositionDepuisContenu(contenu, ed.saisie.document.ent_mode_calcul_ouvrage === 'D' ? 'D' : 'V', qtes);
+          // Bibliothèque : déboursé (D) ou somme des PV (V), mode propre de l'ouvrage d'abord ; un document en bordereau (B) envoie sa composition en V.
+          composition = compositionDepuisContenu(contenu, (l.lig_mode_calcul_ouvrage || ed.saisie.document.ent_mode_calcul_ouvrage) === 'D' ? 'D' : 'V', qtes);
         }
         let id;
         if (c.action === 'creer') {

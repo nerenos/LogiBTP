@@ -18,7 +18,7 @@ public static partial class ReglesGarantie
     public static readonly Dictionary<string, string> Messages = new()
     {
         ["SAV_NUMERO"] = "Numéro de série obligatoire",
-        ["SAV_ARTICLE"] = "Article obligatoire",
+        ["SAV_ARTICLE"] = "Article ou désignation obligatoire",
         ["SAV_POSE_FUTURE"] = "Date de pose dans le futur",
         ["SAV_DUREE"] = "Durée de garantie de 0 à 600 mois",
         ["SAV_FIN_AVANT_POSE"] = "Fin de garantie avant la date de pose",
@@ -50,15 +50,15 @@ public static partial class ReglesGarantie
     }
 
     /// <summary>
-    /// Contrôle d'un équipement saisi : numéro vide (SAV_NUMERO), article absent (SAV_ARTICLE), pose après aujourd'hui
+    /// Contrôle d'un équipement saisi : numéro vide (SAV_NUMERO), ni article ni désignation (SAV_ARTICLE), pose après aujourd'hui
     /// (SAV_POSE_FUTURE), durée non entière ou hors de 0 à <see cref="DureeMax"/> mois (SAV_DUREE), fin saisie avant la
     /// pose (SAV_FIN_AVANT_POSE).
     /// </summary>
-    public static List<string> Controler(string? numero, long? article, DateOnly? pose, decimal? dureeMois, DateOnly? finSaisie, DateOnly aujourdhui)
+    public static List<string> Controler(string? numero, long? article, string? libelle, DateOnly? pose, decimal? dureeMois, DateOnly? finSaisie, DateOnly aujourdhui)
     {
         var erreurs = new List<string>();
         if (Numero(numero) is null) erreurs.Add("SAV_NUMERO");
-        if (article is null) erreurs.Add("SAV_ARTICLE");
+        if (article is null && string.IsNullOrWhiteSpace(libelle)) erreurs.Add("SAV_ARTICLE");
         if (pose is DateOnly p && p > aujourdhui) erreurs.Add("SAV_POSE_FUTURE");
         if (dureeMois is decimal d && (d != decimal.Truncate(d) || d < 0 || d > DureeMax)) erreurs.Add("SAV_DUREE");
         if (pose is DateOnly q && finSaisie is DateOnly f && f < q) erreurs.Add("SAV_FIN_AVANT_POSE");

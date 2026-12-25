@@ -113,7 +113,7 @@ public static class McpDocumentsBtp
         {
             var origine = await LireAsync<DocumentCompletBtp>(x, Chemin(RouteDocument, s), ct);
             if (origine.Document.EntTydId != definition.Type.TydId) throw TypeNonPermis($"Le document {s} n'est pas un devis");
-            // Le tiers d'une copie est figé (lignes d'origine) : vers un autre tiers, création avec le contenu du devis.
+            // Vers un autre tiers : création avec le contenu du devis, sans les coordonnées et contacts de l'ancien.
             // Les opérations désignent les lignes du devis source (lire_document) : traduites vers les lignes créées.
             if (tiers is long t && origine.Document.EntTiersId is long ancien && ancien != t)
             {
@@ -130,7 +130,7 @@ public static class McpDocumentsBtp
                 if (tiers is long nt) d.Document.EntTiersId = nt;
                 if (!string.IsNullOrEmpty(objet)) d.Document.EntObjet = objet;
                 AppliquerEntete(d, a, definition.TauxTva);
-            }, copieDe: s, correspondance: d => d.Lignes.Where(l => l.LigOrigineId is not null).ToDictionary(l => l.LigOrigineId!.Value, l => l.LigId));
+            }, copieDe: s, correspondance: d => CorrespondanceCopie(origine, d));
         }
 
         if (!string.IsNullOrEmpty(modele) && !definition.Modeles.Any(m => m.Code == modele))
@@ -194,8 +194,8 @@ public static class McpDocumentsBtp
                 : throw EnteteRefus($"validite_jours invalide (1 à {ValiditeMaxJours})");
         }
         if (a.ContainsKey("tva")) e.EntTvaId = a["tva"] is null ? null : OperationsLignesBtp.ResoudreTaux(taux, a["tva"]);
-        if (a.ContainsKey("texte_intro")) e.EntTexteIntroHtml = Encoder("texte_intro", TexteEnteteMax) is { } i ? System.Net.WebUtility.HtmlEncode(i) : null;
-        if (a.ContainsKey("texte_fin")) e.EntTexteFinHtml = Encoder("texte_fin", TexteEnteteMax) is { } f ? System.Net.WebUtility.HtmlEncode(f) : null;
+        if (a.ContainsKey("texte_intro")) e.EntTexteIntroHtml = Encoder("texte_intro", TexteEnteteMax) is { } i ? Libelles.EchapperHtml(i) : null;
+        if (a.ContainsKey("texte_fin")) e.EntTexteFinHtml = Encoder("texte_fin", TexteEnteteMax) is { } f ? Libelles.EchapperHtml(f) : null;
         if (a.ContainsKey("reference_client")) e.EntReferenceExterne = Encoder("reference_client", ReferenceClientMax);
     }
 
@@ -232,7 +232,24 @@ public static class McpDocumentsBtp
     /// <summary>Contenu d'un devis source repris pour un autre tiers : nouveaux ID temporaires, sans lien d'origine ni coordonnées de l'ancien tiers.</summary>
     public static DocumentCompletBtp Contenu(DocumentCompletBtp source, long tiers, string? objet) => Contenu(source, tiers, objet, out _);
 
-    /// <summary>Idem, avec la correspondance ligne source → ligne temporaire.</summary>
+    /// <summary>Lignes d'une copie retrouvées par leur place (rang parmi les enfants du même parent) : ligne source → ligne copiée.</summary>
+    public static IReadOnlyDictionary<long, long> CorrespondanceCopie(DocumentCompletBtp source, DocumentCompletBtp copie)
+    {
+        var correspondance = new Dictionary<long, long>();
+        void Parcourir(long? parentSource, long? parentCopie)
+        {
+            var copiees = copie.Lignes.Where(l => l.LigParentId == parentCopie).OrderBy(l => l.LigOrdre);
+            foreach (var (s, c) in source.Lignes.Where(l => l.LigParentId == parentSource).OrderBy(l => l.LigOrdre).Zip(copiees))
+            {
+                correspondance[s.LigId] = c.LigId;
+                Parcourir(s.LigId, c.LigId);
+            }
+        }
+        Parcourir(null, null);
+        return correspondance;
+    }
+
+    /// <summary>Contenu de la copie vers un autre tiers, avec la correspondance ligne source → ligne temporaire.</summary>
     public static DocumentCompletBtp Contenu(DocumentCompletBtp source, long tiers, string? objet, out IReadOnlyDictionary<long, long> correspondance)
     {
         var d = JsonSerializer.Deserialize<DocumentCompletBtp>(JsonSerializer.Serialize(source, Json), Json)!;

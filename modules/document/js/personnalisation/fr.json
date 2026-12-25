@@ -272,6 +272,8 @@
       "total_ht": "Total HT",
       "tva": "TVA",
       "ttc": "TTC",
+      "cumul_ttc": "Cumul TTC",
+      "sans_echeance_situation": "Situation : état cumulé, sans échéance. La facture d'avancement de la période porte le net à payer et ses échéances.",
       "net": "Net à payer",
       "situation_precedent": "Déjà facturé",
       "situation_periode": "Reste à facturer",

@@ -753,7 +753,7 @@ public class ServiceBibliotheque(BibliothequeDbContext db, SpecialisationBibliot
             throw ExceptionMetier.Conflit(ErreurProvisoire.Code, $"Élément {code} déjà existant dans la bibliothèque {bib.BibCode}");
         var e = new Element
         {
-            EleBibId = bib.BibId, EleCode = code, EleType = TypeElement.Article, EleLibelle = libelle, EleLibelleHtml = System.Net.WebUtility.HtmlEncode(libelle),
+            EleBibId = bib.BibId, EleCode = code, EleType = TypeElement.Article, EleLibelle = libelle, EleLibelleHtml = Libelles.EchapperHtml(libelle),
             EleUntStock = unite, EleProvisoire = true, EleProvisoirePar = u.Code, EleProvisoireLe = DateTimeOffset.UtcNow, EleMajPar = u.Code,
         };
         db.Elements.Add(e);

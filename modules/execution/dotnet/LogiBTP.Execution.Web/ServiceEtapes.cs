@@ -442,6 +442,7 @@ public sealed class ServiceEtapes(ExecutionDbContext db, SpecialisationExecution
                 var r = ReglesEtapes.AValider(regles, code);
                 if (r.Erreurs.Count > 0) throw Erreur(r.Erreurs);
                 avertissements.AddRange(r.Avertissements);
+                avertissements.AddRange(await specialisation.ControlerValidationAsync(db, o, r.Codes, u, ct));
                 foreach (var x in etapes.Where(x => r.Codes.Contains(x.OreCode)))
                 {
                     x.OreValideLe = s.Date ?? aujourdhui;

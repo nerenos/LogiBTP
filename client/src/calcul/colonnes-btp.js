@@ -27,6 +27,8 @@ export const COLONNES_LIGNE_BTP = new Set([
   'lig_heures_realisees',
   // Chantier de la ligne des documents d'achat (db/248).
   'lig_cha_id',
+  // Mode de calcul propre à un ouvrage (db/1.13) : D, V, vide : mode du document.
+  'lig_mode_calcul_ouvrage',
 ]);
 
 export const COLONNES_DECIMALES_BTP = new Set([

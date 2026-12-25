@@ -1,9 +1,11 @@
 import { texte, texteHtml, pluriel, icone, iconeHtml, textesParCode } from '@logibtp/socle/dictionnaire';
 import { echapper, formatNombre, ouvrirModale, lireNombre } from '@logibtp/socle/ui';
 import { D } from '@logibtp/socle';
-import { unitesOptionnelles, FAMILLE_DOCUMENT } from '@logibtp/document';
+import { unitesOptionnelles, estChiffree, FAMILLE_DOCUMENT } from '@logibtp/document';
 import { api } from '../api.js';
+import { TYPE_DOCUMENT, TYPES_DEPUIS_MARCHE, urlFiche, TYPE_FICHE } from '../codes.js';
 import { confirmerAvertissements } from './avertissements.js';
+import { refuserBrouillon } from './demande-validation.js';
 import { excedentReception, receptionControlee } from './receptions.js';
 
 // Transformation d'un document (devis → commande, commande → livraison, situation, facture…) : fenêtre de choix du
@@ -39,11 +41,16 @@ export function ciblesTransformation(definition, types) {
   }).filter(Boolean).sort((a, b) => rang(a.etape) - rang(b.etape) || (a.famille === b.famille ? 0 : a.famille === FAMILLE_DOCUMENT.VENTE ? -1 : 1) || a.libelle.localeCompare(b.libelle, 'fr'));
 }
 
+/** Commande client d'un marché : ses situations, BL et factures d'avancement se créent depuis le marché (refus MARCHE_CREATION du serveur). */
+export const ciblesHorsMarche = (cibles, { typeCode, marche }) =>
+  (typeCode === TYPE_DOCUMENT.V_COMMANDE && marche ? cibles.filter((c) => !TYPES_DEPUIS_MARCHE.includes(c.code)) : cibles);
+
 /**
- * Fenêtre de choix ; résout la cible choisie ou null. source : { numero, libelle_type, objet } ; ligneALigne : case
- * « Choisir les lignes et les quantités » proposée (la cible résolue porte alors parLignes).
+ * Fenêtre de choix ; résout la cible choisie ou null. marche : identifiant du marché dont la commande ne propose pas
+ * toutes les cibles (lien vers sa fiche). source : { numero, libelle_type, objet } ; ligneALigne : case
+ * « Choisir les lignes et les quantités » proposée (la cible résolue porte alors parLignes) ; parLignes : cochée d'avance.
  */
-export function choisirTransformation({ source, cibles, ligneALigne = false }) {
+export function choisirTransformation({ source, cibles, ligneALigne = false, parLignes = false, marche = null }) {
   const dlg = document.createElement('dialog');
   dlg.className = 'dialogue-structure dialogue-transformation';
   const groupes = ETAPES.map((e) => ({ ...e, cibles: cibles.filter((c) => c.etape === e.code) }))
@@ -53,12 +60,13 @@ export function choisirTransformation({ source, cibles, ligneALigne = false }) {
   dlg.innerHTML = `<form method="dialog">
     <h3>${texteHtml('documents_btp.transformation.titre', { type: source.libelle_type ?? texte('documents_btp.transformation.le_document'), numero: source.numero ?? '' })}</h3>
     ${source.objet ? `<p class="aide">${echapper(source.objet)}</p>` : ''}
+    ${marche ? `<p class="aide">${texteHtml('documents_btp.transformation.depuis_marche')} <a href="${urlFiche(TYPE_FICHE.MARCHE, marche)}?onglet=gestion">${texteHtml('documents_btp.transformation.ouvrir_marche')}</a></p>` : ''}
     <div class="transformation-choix">${groupes.map((g) => `<section><h4>${echapper(g.titre)}${g.aide ? ` <small>${echapper(g.aide)}</small>` : ''}</h4>
       ${g.cibles.map((c) => `<button type="button" class="transformation-cible" data-i="${i++}">
         <span class="transformation-icone">${ICONES[c.code] ?? iconeHtml('documents_btp_document')}</span>
         <span><b>${echapper(c.libelle)}</b>${c.famille === FAMILLE_DOCUMENT.ACHAT ? ` <span class="pastille">${texteHtml('documents_btp.transformation.achat')}</span>` : c.famille === FAMILLE_DOCUMENT.SOUS_TRAITANCE ? ` <span class="pastille">${texteHtml('documents_btp.transformation.sous_traitance')}</span>` : ''}<small>${echapper(DESCRIPTIONS[c.code] ?? '')}${c.intermediaire ? ` ${texteHtml('documents_btp.transformation.intermediaire', { type: c.intermediaire.toLowerCase() })}` : c.vaut.length ? ` ${texteHtml('documents_btp.transformation.vaut_aussi', { etapes: c.vaut.map((v) => ETAPES.find((e) => e.code === v)?.titre.toLowerCase() ?? v).join(', ') })}` : ''}</small></span>
       </button>`).join('')}</section>`).join('')}</div>
-    ${ligneALigne ? `<label class="coche" title="${texteHtml('documents_btp.transformation.par_lignes_aide')}"><input type="checkbox" data-par-lignes> ${texteHtml('documents_btp.transformation.par_lignes')}</label>`
+    ${ligneALigne ? `<label class="coche" title="${texteHtml('documents_btp.transformation.par_lignes_aide')}"><input type="checkbox" data-par-lignes ${parLignes ? 'checked' : ''}> ${texteHtml('documents_btp.transformation.par_lignes')}</label>`
       : `<p class="aide">${texteHtml('documents_btp.transformation.reliquat')}</p>`}
     <div class="boutons"><button value="annuler">${texteHtml('commun.annuler')}</button></div></form>`;
   document.body.append(dlg);
@@ -149,32 +157,68 @@ export function choisirOptions({ lignes, unites, precision = 2 }) {
   });
 }
 
+/** Montant HT de lignes choisies [{ lig_id, qte }], au prorata de leur quantité ; quantité illisible : ligne ignorée. */
+export function montantLignesChoisies(choix, suivi, documentLignes) {
+  return choix.reduce((total, { lig_id, qte }) => {
+    const entiere = D(suivi.find((s) => s.lig_id === lig_id)?.qte ?? 0);
+    if (qte === null || qte === undefined || entiere.isZero()) return total;
+    return total.plus(D(documentLignes.find((l) => l.lig_id === lig_id)?.lig_montant_ht ?? 0).times(D(qte)).div(entiere));
+  }, D(0));
+}
+
 /**
  * Choix des lignes à transformer et de leur quantité (hors marché) : reliquat de l'étape (le plus petit des étapes
  * couvertes par la cible) proposé, case décochée = ligne laissée en reliquat. Résout [{ lig_id, qte }] ou null.
  * suivi : suivi des lignes de prix (GET /documents/{id}/suivi) ; etapes : étapes couvertes par la cible ; documentLignes :
  * lignes du document source (unités) ; seuils : { seuilPct, seuilQte } quand la cible reçoit une commande (excédent
- * signalé dès la saisie, sans bloquer), sinon null.
+ * signalé dès la saisie, sans bloquer), sinon null ; chantiers : [{ id, libelle }] des lignes quand il y en a plusieurs
+ * (demande de prix commune : une commande par chantier), chantier : celui de l'entête. Le montant HT des lignes choisies
+ * est rappelé et suit la saisie. precochees : lignes cochées d'avance (ordre d'exécution, selon leur nature), null : toutes.
  */
-export function choisirLignes({ suivi, etapes, documentLignes = [], seuils = null, precision = 3 }) {
+export function choisirLignes({ suivi, etapes, documentLignes = [], seuils = null, precision = 3, precisionMontant = 2, chantiers = [], chantier = null, precochees = null }) {
+  const parId = new Map(documentLignes.map((l) => [l.lig_id, l]));
+  const chantierDe = (l) => Number(parId.get(l.lig_id)?.lig_cha_id ?? chantier ?? 0);
+  const nomChantier = new Map(chantiers.map((c) => [Number(c.id), c.libelle]));
+  const plusieurs = chantiers.length > 1;
   const unite = new Map(documentLignes.map((l) => [l.lig_id, l.lig_unt_code ?? '']));
   const reliquat = (s) => s.etapes.filter((e) => etapes.includes(e.etape)).reduce((m, e) => (m === null || D(e.reliquat).lt(m) ? D(e.reliquat) : m), null) ?? D(s.qte ?? 0);
   const lignes = suivi.map((s) => ({ ...s, reliquat: reliquat(s) }));
+  const cochee = (l) => l.reliquat.gt(0) && (precochees === null || precochees.includes(l.lig_id));
   const dlg = document.createElement('dialog');
   dlg.className = 'dialogue-structure dialogue-lignes-transformation';
   dlg.innerHTML = `<form method="dialog">
     <h3>${texteHtml('documents_btp.lignes.titre')}</h3>
     <p class="aide">${texteHtml('documents_btp.lignes.aide')}</p>
-    <div class="options-choix"><table class="tableau-compact"><thead><tr><th><input type="checkbox" data-toutes checked title="${texteHtml('documents_btp.lignes.toutes')}"></th>
-      <th>${texteHtml('documents_btp.lignes.numero')}</th><th>${texteHtml('documents_btp.lignes.libelle')}</th><th class="nombre">${texteHtml('documents_btp.lignes.quantite')}</th><th>${texteHtml('documents_btp.lignes.unite')}</th><th class="nombre">${texteHtml('documents_btp.lignes.reste')}</th><th class="nombre">${texteHtml('documents_btp.lignes.a_transformer')}</th></tr></thead>
-      <tbody>${lignes.map((l, i) => `<tr data-i="${i}"><td><input type="checkbox" data-coche ${l.reliquat.gt(0) ? 'checked' : ''}></td>
-        <td>${echapper(l.numerotation ?? '')}</td><td class="libelle">${echapper(String(l.libelle ?? '').replace(/<[^>]*>/g, '').trim() || '—')}</td>
+    ${precochees ? `<p class="aide">${texteHtml('documents_btp.lignes.par_nature')}</p>` : ''}
+    ${plusieurs ? `<p class="aide">${texteHtml('documents_btp.lignes.par_chantier')} ${chantiers.map((c) => `<button type="button" data-chantier="${Number(c.id)}">${echapper(c.libelle)}</button>`).join(' ')}</p>` : ''}
+    <div class="options-choix"><table class="tableau-compact"><thead><tr><th><input type="checkbox" data-toutes ${lignes.every(cochee) ? 'checked' : ''} title="${texteHtml('documents_btp.lignes.toutes')}"></th>
+      <th>${texteHtml('documents_btp.lignes.numero')}</th><th>${texteHtml('documents_btp.lignes.libelle')}</th>${plusieurs ? `<th>${texteHtml('documents_btp.lignes.chantier')}</th>` : ''}<th class="nombre">${texteHtml('documents_btp.lignes.quantite')}</th><th>${texteHtml('documents_btp.lignes.unite')}</th><th class="nombre">${texteHtml('documents_btp.lignes.reste')}</th><th class="nombre">${texteHtml('documents_btp.lignes.a_transformer')}</th></tr></thead>
+      <tbody>${lignes.map((l, i) => `<tr data-i="${i}"><td><input type="checkbox" data-coche ${cochee(l) ? 'checked' : ''}></td>
+        <td>${echapper(l.numerotation ?? '')}</td><td class="libelle">${echapper(String(l.libelle ?? '').replace(/<[^>]*>/g, '').trim() || '—')}</td>${plusieurs ? `<td>${echapper(nomChantier.get(chantierDe(l)) ?? '')}</td>` : ''}
         <td class="nombre">${formatNombre(l.qte ?? 0, precision)}</td><td>${echapper(unite.get(l.lig_id) ?? '')}</td><td class="nombre">${formatNombre(l.reliquat.toString(), precision)}</td>
         <td class="nombre"><input data-qte size="10" inputmode="decimal" value="${echapper(formatNombre(l.reliquat.toString(), precision))}">${seuils ? '<small class="erreur" data-excedent></small>' : ''}</td></tr>`).join('')}</tbody></table></div>
+    <p data-montant aria-live="polite"></p>
     <p class="erreur" data-erreur></p>
     <div class="boutons"><button value="annuler">${texteHtml('commun.annuler')}</button><button type="button" class="principal" data-valider>${texteHtml('documents_btp.options.transformer')}</button></div></form>`;
   document.body.append(dlg);
   dlg.querySelector('[data-toutes]').addEventListener('change', (e) => dlg.querySelectorAll('[data-coche]').forEach((c) => { c.checked = e.target.checked; }));
+  // Montant HT des lignes cochées, au prorata de la quantité reprise (S8-3 : le total du document trompait).
+  const annoncer = () => {
+    const choix = [...dlg.querySelectorAll('tbody tr')].filter((tr) => tr.querySelector('[data-coche]').checked)
+      .map((tr) => ({ lig_id: lignes[Number(tr.dataset.i)].lig_id, qte: lireNombre(tr.querySelector('[data-qte]').value) }));
+    const total = montantLignesChoisies(choix, suivi, documentLignes);
+    dlg.querySelector('[data-montant]').textContent = texte('documents_btp.lignes.montant', { montant: formatNombre(total.toString(), precisionMontant) });
+  };
+  dlg.addEventListener('input', annoncer);
+  dlg.addEventListener('change', annoncer);
+  dlg.querySelectorAll('[data-chantier]').forEach((b) => b.addEventListener('click', () => {
+    dlg.querySelectorAll('tbody tr').forEach((tr) => {
+      const l = lignes[Number(tr.dataset.i)];
+      tr.querySelector('[data-coche]').checked = chantierDe(l) === Number(b.dataset.chantier) && l.reliquat.gt(0);
+    });
+    dlg.dispatchEvent(new Event('change'));
+  }));
+  annoncer();
   if (seuils) {
     const signaler = () => {
       for (const tr of dlg.querySelectorAll('tbody tr')) {
@@ -214,20 +258,37 @@ export function choisirLignes({ suivi, etapes, documentLignes = [], seuils = nul
   });
 }
 
+/** Chantiers des lignes de prix ([{ id, libelle }]) quand elles en couvrent plusieurs, sinon []. */
+export async function chantiersDesLignes(complet) {
+  const entete = complet.document?.ent_chantier_id ?? null;
+  const ids = [...new Set((complet.lignes ?? []).filter((l) => estChiffree(l) && l.lig_type_prix === 'V').map((l) => Number(l.lig_cha_id ?? entete ?? 0)).filter(Boolean))];
+  if (ids.length < 2) return [];
+  const connus = (await api.structureReferentiels().catch(() => null))?.chantiers ?? [];
+  return ids.map((id) => {
+    const c = connus.find((x) => Number(x.id) === id);
+    return { id, libelle: c ? [c.code, c.libelle].filter(Boolean).join(' – ') : `#${id}` };
+  });
+}
+
 /**
  * Transformation complète d'un document : choix de la cible, des options et variantes, puis transformation du
  * reliquat. Renvoie le document créé ({ ent_id, ent_numero, libelle }) ou null (aucune cible, choix abandonné).
  */
-export async function transformerDocument({ entId, typeCode, numero, objet, types = null, definition = null, message = () => {} }) {
+export async function transformerDocument({ entId, typeCode, numero, objet, types = null, definition = null, app = null, message = () => {} }) {
   const lesTypes = types ?? await api.typesDocument();
   const def = definition ?? await api.definition(typeCode);
-  const cibles = ciblesTransformation(def, lesTypes);
+  const complet = await api.document(entId);
+  if (app && complet.document?.ent_verrouille === false) { await refuserBrouillon(app, { definition: def, document: complet.document }); return null; }
+  const marche = complet.document?.ent_marche_id ?? null;
+  const chantiers = def.type?.tyd_code === TYPE_DOCUMENT.A_DEVIS && !marche ? await chantiersDesLignes(complet) : [];
+  const toutes = ciblesTransformation(def, lesTypes);
+  const cibles = ciblesHorsMarche(toutes, { typeCode, marche });
+  if (toutes.length && !cibles.length) { message(texte('documents_btp.transformation.depuis_marche'), 'avertissement'); return null; }
   if (!cibles.length) { message(texte('documents_btp.transformation.aucune_cible'), 'avertissement'); return null; }
   // Validité dépassée, document rejeté : avertissement, l'utilisateur choisit (R3, P25).
   if (!(await confirmerAvertissements(entId, 'TRANSFORMER', texte('documents_btp.options.transformer')))) return null;
-  const complet = await api.document(entId);
   // Ligne à ligne : hors marché (les documents d'un marché se créent depuis le marché, avec toutes ses commandes).
-  const cible = await choisirTransformation({ source: { numero, objet, libelle_type: def.type?.tyd_libelle }, cibles, ligneALigne: !complet.document?.ent_marche_id });
+  const cible = await choisirTransformation({ source: { numero, objet, libelle_type: def.type?.tyd_libelle }, cibles, ligneALigne: !marche, parLignes: chantiers.length > 1, marche: cibles.length < toutes.length ? marche : null });
   if (!cible) return null;
   const unites = unitesOptionnelles(complet.lignes);
   let choix = [];
@@ -236,14 +297,16 @@ export async function transformerDocument({ entId, typeCode, numero, objet, type
     if (!choix) return null;
   }
   let lignes = [];
-  if (cible.parLignes) {
+  // Ordre d'exécution : lignes précochées selon leur nature (Q8 a) ; aucune ne mène à ce type d'ordre : tout est repris.
+  const precochees = typeCode === TYPE_DOCUMENT.E_OE ? await api.execution.lignesOrdre(entId, cible.code) : [];
+  if (cible.parLignes || precochees.length) {
     let seuils = null;
     if (receptionControlee(typeCode, cible.code)) {
       // Seuils de solde de la famille (achats), comme pour les restes d'un document ; indisponibles : aucun seuil.
       const r = await api.restes(entId).catch(() => null);
       seuils = { seuilPct: r?.seuil_pct ?? 0, seuilQte: r?.seuil_qte ?? 0 };
     }
-    lignes = await choisirLignes({ suivi: await api.suivi(entId), etapes: [cible.etape, ...cible.vaut], documentLignes: complet.lignes, seuils });
+    lignes = await choisirLignes({ suivi: await api.suivi(entId), etapes: [cible.etape, ...cible.vaut], documentLignes: complet.lignes, seuils, precisionMontant: complet.document?.ent_precision_montant ?? 2, chantiers, chantier: complet.document?.ent_chantier_id ?? null, precochees: precochees.length ? precochees : null });
     if (!lignes) return null;
   }
   const rep = await api.transformer(entId, { cible_tyd_id: cible.tyd_id, lignes, choix });

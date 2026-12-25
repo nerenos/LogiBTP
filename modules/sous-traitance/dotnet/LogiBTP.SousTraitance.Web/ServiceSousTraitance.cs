@@ -155,11 +155,20 @@ public sealed class ServiceSousTraitance(SousTraitanceDbContext db, Specialisati
     }
 
     /// <summary>Pièces qui bloquent une action (COMMANDE, FACTURE, PAIEMENT) sur un marché : libellés (vide : rien ne bloque).</summary>
-    public async Task<List<string>> BloquantsAsync(int marche, string action, CancellationToken ct)
-    {
-        var c = await ConformiteMarcheAsync(marche, ct);
-        return c.Bloquants.TryGetValue(action, out var codes) ? c.Pieces.Where(p => codes.Contains(p.Code)).Select(p => $"{p.Libelle} ({(p.Etat == "EXPIREE" ? "expirée" : "manquante")})").ToList() : [];
-    }
+    public async Task<List<string>> BloquantsAsync(int marche, string action, CancellationToken ct) =>
+        Bloquants(await ConformiteMarcheAsync(marche, ct), action);
+
+    /// <summary>Pièces du sous-traitant (portée TIERS) qui bloquent une action, quel que soit le marché : libellés.</summary>
+    public async Task<List<string>> BloquantsTiersAsync(long tiers, string action, CancellationToken ct) =>
+        Bloquants(await ConformiteTiersAsync(tiers, ct), action);
+
+    private static List<string> Bloquants(Conformite c, string action) =>
+        c.Bloquants.TryGetValue(action, out var codes) ? [.. c.Pieces.Where(p => codes.Contains(p.Code)).Select(Libelle)] : [];
+
+    /// <summary>Pièces obligatoires manquantes ou expirées : libellés avec leur état (vide : conforme).</summary>
+    public static List<string> EnDefaut(Conformite c) => [.. c.Pieces.Where(p => p.Obligatoire && p.Etat is "MANQUANTE" or "EXPIREE").Select(Libelle)];
+
+    private static string Libelle(EtatPieceExigee p) => $"{p.Libelle} ({(p.Etat == "EXPIREE" ? "expirée" : "manquante")})";
 
     /// <summary>Pièce ajoutée ou dispensée sur un marché ou un sous-traitant (mode vide : ajustement retiré) ; motif obligatoire pour dispenser.</summary>
     public async Task AjusterAsync(string type, string id, string code, AjustementSaisi s, Utilisateur u, CancellationToken ct)

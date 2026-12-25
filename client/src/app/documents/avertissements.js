@@ -1,8 +1,8 @@
 import { texte, texteHtml, pluriel } from '@logibtp/socle/dictionnaire';
 import { D } from '@logibtp/socle';
 import { api } from '../api.js';
-import { confirmer, echapper, formatNombre } from '@logibtp/socle/ui';
-import { estFamilleAchat } from '@logibtp/document';
+import { confirmer, echapper, formatDate, formatNombre } from '@logibtp/socle/ui';
+import { estFamilleAchat, TL } from '@logibtp/document';
 import { TYPE_DOCUMENT } from '../codes.js';
 import { margeHtml } from './marge-affichee.js';
 
@@ -22,6 +22,9 @@ export async function confirmerAvertissements(entId, action, verbe, { marge = nu
   } catch {
     if (!toujours) return true;
   }
+  if (margePerdue(marge) && !(liste ?? []).some((m) => m.code === 'MARGE_MIN')) {
+    liste = [...(liste ?? []), { message: texte(marge.marge.lt(0) ? 'documents_btp.avertissements.marge_negative' : 'documents_btp.avertissements.marge_nulle') }];
+  }
   const rappel = (resume?.length ? `<ul class="dialogue-message">${resume.map((t) => `<li>${echapper(t)}</li>`).join('')}</ul>` : '')
     + (marge ? `<p class="dialogue-message">${texteHtml('document_btp.panneaux.marge_nette')} : <strong>${margeHtml(marge, precision)}</strong></p>` : '');
   if (!liste?.length) return toujours ? await confirmer('', { titre: texte('documents_btp.avertissements.confirmation', { verbe }), html: rappel, ok: verbe }) : true;
@@ -35,26 +38,73 @@ export async function confirmerAvertissements(entId, action, verbe, { marge = nu
 }
 
 /**
- * Rappel de la validation d'une pièce d'achat ou de sous-traitance (T1223a, lot 11, Q24) : fournisseur, montant HT et
- * effet de la validation (commande : transmise au fournisseur) ; sans la marge. Autre famille : null.
+ * Vente sans marge nette (nulle ou négative) alors qu'elle a un prix (T1223d, Q17) : point à vérifier, pour qui voit la
+ * marge (droit VALIDER : margeAffichee). Marge incalculable (lignes sans prix d'achat) ou sans total vendu : non signalée.
  */
-export function resumeValidationAchat({ famille, code, tiers, totalHt, precision = 2 }) {
+const margePerdue = (marge) => Boolean(marge) && !marge.sansPa && marge.taux !== null && marge.marge.lte(0);
+
+/** Fonctions d'intervenant qui portent le tiers d'une pièce d'achat ou de sous-traitance. */
+const FONCTIONS_FOURNISSEUR = ['FOURNISSEUR', 'SOUS_TRAITANT'];
+
+/**
+ * Nom du tiers d'une pièce d'achat (T1223d, S8-1) : intervenant du tiers de l'entête (identifiants comparés en nombre :
+ * l'un peut venir en texte), sinon intervenant fournisseur ou sous-traitant quand l'entête n'a pas de tiers. Une pièce
+ * créée par une consultation a un tiers sans intervenant : `lire(id)` donne alors son nom (annuaire). '' si inconnu.
+ */
+export async function nomTiersAchat(document, lire = async () => null) {
+  const id = Number(document.ent_tiers_id) || null;
+  const l = document.ent_intervenants ?? [];
+  const x = id ? l.find((i) => Number(i.per_id) === id && i.tiers) : l.find((i) => FONCTIONS_FOURNISSEUR.includes(i.fonction) && i.tiers);
+  if (x) return x.tiers;
+  // Annuaire hors d'atteinte : la fenêtre s'ouvre sans le nom.
+  return (id ? await lire(id).catch(() => null) : null) ?? '';
+}
+
+/**
+ * Rappel de la validation d'une pièce d'achat ou de sous-traitance (T1223a, lot 11, Q24) : fournisseur, chantier (s'il y
+ * en a un), montants HT et TTC, et effet de la validation (commande : transmise au fournisseur) ; sans la marge. Autre
+ * famille : null.
+ */
+export function resumeValidationAchat({ famille, code, tiers, chantier = null, totalHt, totalTtc = null, precision = 2 }) {
   if (!estFamilleAchat(famille)) return null;
   const effet = EFFETS_VALIDATION_ACHAT.includes(code) ? `effet_${code}` : 'effet';
   return [
     texte('documents_btp.avertissements.achat.tiers', { tiers: tiers || texte('documents_btp.avertissements.achat.sans_tiers') }),
+    ...(chantier ? [texte('documents_btp.avertissements.achat.chantier', { chantier })] : []),
     texte('documents_btp.avertissements.achat.montant', { montant: formatNombre(totalHt ?? 0, precision) }),
+    ...(totalTtc === null || totalTtc === undefined ? [] : [texte('documents_btp.avertissements.achat.montant_ttc', { montant: formatNombre(totalTtc, precision) })]),
     texte(`documents_btp.avertissements.achat.${effet}`),
+  ];
+}
+
+/** Types d'ordre dont la validation a un effet propre décrit (demandes d'achat et d'approvisionnement). */
+const EFFETS_VALIDATION_ORDRE = Object.freeze([TYPE_DOCUMENT.E_DAC, TYPE_DOCUMENT.E_DAP]);
+
+/**
+ * Rappel de la validation d'un ordre d'exécution ou d'une demande (T1223d, S11-5) : chantier, nombre de lignes (un
+ * ouvrage compte pour une, ses composantes non), date de besoin, et ce que la validation change.
+ */
+export function resumeValidationOrdre({ code, chantier = null, lignes = [], besoin = null }) {
+  const t = (cle, params) => texte(`documents_btp.avertissements.ordre.${cle}`, params);
+  const ouvrages = new Set(lignes.filter((l) => l.lig_tyl_id === TL.OUVRAGE).map((l) => l.lig_id));
+  const nombre = lignes.filter((l) => (l.lig_tyl_id === TL.OUVRAGE || l.lig_tyl_id === TL.ELEMENT) && !ouvrages.has(l.lig_parent_id)).length;
+  return [
+    chantier ? t('chantier', { chantier }) : t('sans_chantier'),
+    nombre ? pluriel('documents_btp.avertissements.ordre.lignes', nombre, { nombre }) : t('aucune_ligne'),
+    ...(besoin ? [t('besoin', { date: formatDate(besoin) })] : []),
+    t(EFFETS_VALIDATION_ORDRE.includes(code) ? `effet_${code}` : 'effet'),
+    t('figee'),
   ];
 }
 
 /**
  * Rappel de la validation d'une situation ou d'une facture d'avancement (T1223c, lot 8, Q7) : marché, numéro et montants
- * du résultat du moteur (situation : cumul, déjà facturé, reste ; facture : période, TVA, TTC, retenue, net à payer) ;
+ * du résultat du moteur (situation : cumul, déjà facturé, reste ; facture : période, TVA, TTC, retenue, acompte déduit, net à payer) ;
  * sans la marge. Autre type : null.
- * document : entête calculée ; situation : bloc du moteur (precedent, periode) ; retenue : montant retenu (positif).
+ * document : entête calculée ; situation : bloc du moteur (precedent, periode) ; retenue : montant retenu
+ * (positif) ; acompte : déductions d'acompte du pied (positif).
  */
-export function resumeValidationAvancement({ code, document: d, situation = null, marche = null, rang = null, retenuePct = null, retenue = null, precision = 2 }) {
+export function resumeValidationAvancement({ code, document: d, situation = null, marche = null, rang = null, retenuePct = null, retenue = null, acompte = null, precision = 2 }) {
   const estSituation = code === TYPE_DOCUMENT.V_SITUATION;
   if (!estSituation && code !== TYPE_DOCUMENT.V_FACTURE_AVT) return null;
   const t = (cle, params) => texte(`documents_btp.avertissements.avancement.${cle}`, params);
@@ -69,10 +119,16 @@ export function resumeValidationAvancement({ code, document: d, situation = null
   } else {
     lignes.push(montant('periode', d.ent_total_ht), montant('tva', d.ent_total_tva), montant('ttc', d.ent_total_ttc));
     if (!D(retenue ?? 0).isZero()) lignes.push(taux ? t('retenue_taux', { taux, montant: formatNombre(retenue, precision) }) : montant('retenue', retenue));
+    if (!D(acompte ?? 0).isZero()) lignes.push(montant('acompte', acompte));
     lignes.push(montant('net', d.ent_net_a_payer));
   }
   return lignes;
 }
+
+/** Déductions d'acompte posées par le serveur au pied d'une facture d'avancement (lignes système « A… » de Acomptes.cs) : montant positif. */
+export const acompteDeduit = (lignes) => (lignes ?? [])
+  .filter((l) => String(l.lig_proprietes?.poste_marche ?? '').startsWith('A'))
+  .reduce((t, l) => t.minus(D(l.lig_montant_ht ?? 0)), D(0)).toString();
 
 /** Types d'achat dont la validation a un effet propre décrit (sinon l'effet générique). */
 const EFFETS_VALIDATION_ACHAT = Object.freeze([TYPE_DOCUMENT.A_COMMANDE, TYPE_DOCUMENT.T_COMMANDE, TYPE_DOCUMENT.A_RECEPTION, TYPE_DOCUMENT.A_FACTURE]);

@@ -1,11 +1,12 @@
 import { texte, texteHtml, pairesParCode, pluriel, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
-import { TYPE_FICHE, MODULE_FACULTATIF } from '../codes.js';
+import { TYPE_FICHE, TYPE_DOCUMENT, MODULE_FACULTATIF } from '../codes.js';
 import { ajouterJours, aujourdhui } from '@logibtp/socle';
 import { PageBase } from '@logibtp/navigation';
 import { echapper, creerCombo, ouvrirMenuContextuel, confirmer, saisir, formatDate } from '@logibtp/socle/ui';
 import { ETATS_SERVICE, controlerParcours, MESSAGES_EXECUTION } from '@logibtp/execution';
 import { EcranEtapesAtelier } from '@logibtp/execution/ui';
 import { api } from '../api.js';
+import { lienEtape } from '../terrain/operations-terrain.js';
 import { rendreCatalogueEtats, rendreEtatsTypes } from '../execution/parametres-etats.js';
 
 // Module Exécution, lot 2 : synthèse des chantiers (un état par service), vue détaillée d'un chantier (parcours, états,
@@ -251,6 +252,7 @@ export class PageParametresExecution extends PageBase {
       <p class="aide">${texteHtml('execution_btp.modeles.aide')}</p><div data-corps></div>
       <h2>${texteHtml('execution_btp.modeles.catalogue')}</h2><div data-catalogue></div>
       <h2>${texteHtml('execution_btp.modeles.types')}</h2><div data-types></div>
+      <h2>${texteHtml('execution_btp.natures_ordres.titre')}</h2><div data-natures></div>
       <h2>${texteHtml('execution_btp.facturation_sav.parametre_titre')}</h2><div data-sav></div></div>`;
     const corps = this.conteneur.querySelector('[data-corps]');
     const admin = this.app.estAdmin();
@@ -259,6 +261,7 @@ export class PageParametresExecution extends PageBase {
     const zTypes = this.conteneur.querySelector('[data-types]');
     await rendreCatalogueEtats(zCatalogue, { app: this.app, services, apres: () => rendreEtatsTypes(zTypes, { app: this.app }) });
     await rendreEtatsTypes(zTypes, { app: this.app });
+    await rendreNaturesOrdres(this.conteneur.querySelector('[data-natures]'), { app: this.app, admin });
     await rendreParametreSav(this.conteneur.querySelector('[data-sav]'), { app: this.app, admin });
     let courant = modeles[0] ?? null;
     let modifie = false;
@@ -298,6 +301,25 @@ export class PageParametresExecution extends PageBase {
   }
 }
 
+/** Types d'ordre d'une nature proposés au paramétrage (`NaturesOrdreBtp.Types`). */
+const TYPES_NATURE = [TYPE_DOCUMENT.E_BE, TYPE_DOCUMENT.E_BM, TYPE_DOCUMENT.E_OF, TYPE_DOCUMENT.E_PO, TYPE_DOCUMENT.E_OST, TYPE_DOCUMENT.E_DAP, TYPE_DOCUMENT.E_DAC];
+
+/** Nature de ligne → types d'ordre (T1223d, Q8 a) : lignes cochées d'avance à la transformation d'un ordre d'exécution. */
+async function rendreNaturesOrdres(zone, { app, admin }) {
+  const natures = await api.execution.naturesOrdres();
+  const libelles = new Map(TYPES_ORDRE.map((t) => [t.valeur, t.libelle]));
+  zone.innerHTML = `<p class="aide">${texteHtml('execution_btp.natures_ordres.aide')}</p>
+    <table class="tableau-compact"><thead><tr><th>${texteHtml('execution_btp.natures_ordres.nature')}</th>${TYPES_NATURE.map((t) => `<th>${echapper(libelles.get(t))}</th>`).join('')}</tr></thead><tbody>
+    ${natures.map((n) => `<tr data-nature="${n.id}"><td>${echapper(n.code)} – ${echapper(n.libelle)}</td>${TYPES_NATURE.map((t) => `<td class="centre"><input type="checkbox" value="${t}" aria-label="${echapper(`${n.libelle} : ${libelles.get(t)}`)}" ${n.types.includes(t) ? 'checked' : ''} ${admin ? '' : 'disabled'}></td>`).join('')}</tr>`).join('')}</tbody></table>
+    ${admin ? `<p><button type="button" data-enregistrer-natures>${texteHtml('execution_btp.natures_ordres.enregistrer')}</button></p>` : ''}`;
+  zone.querySelector('[data-enregistrer-natures]')?.addEventListener('click', async () => {
+    try {
+      await api.execution.enregistrerNaturesOrdres([...zone.querySelectorAll('[data-nature]')].map((tr) => ({ id: Number(tr.dataset.nature), types: [...tr.querySelectorAll('input:checked')].map((c) => c.value) })));
+      app.message(texte('execution_btp.natures_ordres.enregistre'), 'succes');
+    } catch (e) { app.erreur(e); }
+  });
+}
+
 /**
  * Article « Main-d'œuvre SAV » (terrain-suites lot 22, db/293) : prix horaire, TVA et compte du temps facturé depuis le
  * bon de SAV ; saisi par son code (« CODE » ou « BIB:CODE »), vide : aucun (bouton « Facturer » masqué).
@@ -333,7 +355,7 @@ export class PageAtelierExecution extends PageBase {
       charger: () => api.execution.atelier(),
       valider: (entId, code) => api.execution.validerAtelier(entId, code),
       ordre: async (numero) => (await api.execution.atelier(numero)).ordres[0] ?? null,
-    }, { titre: `${icone('execution_btp_atelier')} ${texte('execution_btp.routes.atelier')}`, message: (t, n) => this.app.message(t, n) });
+    }, { lien: lienEtape, titre: `${icone('execution_btp_atelier')} ${texte('execution_btp.routes.atelier')}`, message: (t, n) => this.app.message(t, n) });
     await ecran.ouvrir();
   }
 }

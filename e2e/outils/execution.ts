@@ -92,6 +92,10 @@ export async function transformerVers(page: Page, cible: RegExp) {
   }).toPass({ timeout: 40000 });
   const transformation = page.waitForResponse((r) => /\/api\/documents\/\d+\/transformer$/.test(r.url()) && r.request().method() === 'POST', { timeout: 20000 });
   await dialogue(page).getByRole('button', { name: cible }).click();
+  // Ordre d'exécution : fenêtre des lignes, cochées d'avance selon leur nature (T1223d, plan 4 lot 2) ; acceptées telles quelles.
+  const fenetreLignes = page.locator('dialog.dialogue-lignes-transformation[open]');
+  await Promise.race([transformation, fenetreLignes.waitFor({ timeout: 20000 }).catch(() => {})]);
+  if (await fenetreLignes.isVisible()) await fenetreLignes.locator('[data-valider]').click();
   expect((await transformation).ok()).toBe(true);
   await expect(page).not.toHaveURL(avant, { timeout: 15000 });
   await attendreDocument(page);

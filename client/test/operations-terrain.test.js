@@ -15,9 +15,9 @@ vi.mock('@logibtp/socle/ui', async (original) => ({
 const { ErreurApi } = await import('@logibtp/socle');
 const { declarerOperation, ecrireOperation, envoyerOperations, lireOperation } = await import('../src/app/hors-ligne/operations.js');
 const { etatNumero, ETAT_NUMERO } = await import('../src/app/terrain/terrain.js');
-const { ERREUR_TERRAIN } = await import('../src/app/codes.js');
+const { ERREUR_TERRAIN, TYPE_DOCUMENT, ETAPE_ORDRE } = await import('../src/app/codes.js');
 const { ETAT_ATTENTE } = await import('../src/app/hors-ligne/attente.js');
-const { memoriserLimitePhotos, limitePhotos, receptionGardee, envoyerOuGarder, OPERATION_TERRAIN, formulaireLevee, pvLeveeAttendu } = await import('../src/app/terrain/operations-terrain.js');
+const { memoriserLimitePhotos, limitePhotos, receptionGardee, envoyerOuGarder, OPERATION_TERRAIN, formulaireLevee, pvLeveeAttendu, lienEtape } = await import('../src/app/terrain/operations-terrain.js');
 const { api } = await import('../src/app/api.js');
 
 describe('hors ligne : ordre saisi par son numéro, résolu à l\'envoi (terrain-suites lot 10)', () => {
@@ -123,7 +123,7 @@ describe('intervention SAV créée hors ligne (terrain-suites lot 23)', () => {
     expect(appareilSav(idSavLocal(appareil))).toBe(appareil);
     expect(appareilSav('42')).toBeNull();
     const gardee = interventionGardee({ appareil, objet: 'Fuite', cha_id: 4, chantier: 'CH-4 Résidence' });
-    expect(gardee.creation).toEqual({ appareil, cha_id: 4, objet: 'Fuite', nouveau: null });
+    expect(gardee.creation).toEqual({ appareil, cha_id: 4, objet: 'Fuite', equipement: null, nouveau: null });
     expect(gardee.affichage.ordre).toMatchObject({ id: null, numero: numeroProvisoireSav(appareil), chantier: 'CH-4 Résidence' });
 
     const appels = [];
@@ -144,5 +144,14 @@ describe('intervention SAV créée hors ligne (terrain-suites lot 23)', () => {
     expect(await lireOperation('sav', OPERATION_TERRAIN.SAV_CREATION, appareil)).toBeUndefined();
     creer.mockRestore();
     enregistrer.mockRestore();
+  });
+});
+
+describe('étapes d\'un ordre (T1223d, S11-3)', () => {
+  it('réception d\'une pose : lien vers l\'écran signé ; les autres étapes se terminent par le bouton', () => {
+    const pose = { ent_id: 12, type: TYPE_DOCUMENT.E_PO };
+    expect(lienEtape(pose, { code: ETAPE_ORDRE.RECEPTION }).url).toBe('/terrain/reception/12');
+    expect(lienEtape(pose, { code: ETAPE_ORDRE.POSE })).toBeNull();
+    expect(lienEtape({ ent_id: 13, type: TYPE_DOCUMENT.E_OF }, { code: ETAPE_ORDRE.RECEPTION })).toBeNull();
   });
 });

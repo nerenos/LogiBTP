@@ -143,6 +143,9 @@ public sealed class DemandeSolde
     public string? Motif { get; set; }
 }
 
+/// <summary>Solde à la main d'une ligne, ou de toutes les lignes ouvertes, d'une pièce validée : motif obligatoire.</summary>
+public sealed record MotifSolde(string? Motif);
+
 /// <summary>Seuils de solde automatique d'une famille : % de la quantité du parent et quantité.</summary>
 public sealed class SeuilSolde
 {
@@ -174,7 +177,10 @@ public sealed record RestesDocument(decimal SeuilPct, decimal SeuilQte, List<Res
 /// <summary>Suivi d'une ligne à une étape ; Brouillons : part de Transforme portée par des documents non validés.</summary>
 public sealed record SuiviEtape(string Etape, decimal Transforme, decimal Solde, decimal Reliquat, decimal Brouillons = 0);
 
-public sealed record SuiviLigne(long LigId, string? Numerotation, string? Libelle, decimal Qte, List<SuiviEtape> Etapes);
+/// <summary>Suivi d'une ligne ; SoldeManuel : solde posé à la main sur la pièce (qui, quand, pourquoi), null sans solde.</summary>
+public sealed record SuiviLigne(long LigId, string? Numerotation, string? Libelle, decimal Qte, List<SuiviEtape> Etapes, SoldeManuel? SoldeManuel = null);
+
+public sealed record SoldeManuel(DateTimeOffset Date, string Utilisateur, string? Motif);
 
 public sealed record DocumentDuLot(long EntId, string? Numero, string Type, string Statut, bool StatutTerminal, bool ReliquatOuvert);
 

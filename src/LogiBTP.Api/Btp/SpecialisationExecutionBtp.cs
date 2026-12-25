@@ -3,6 +3,7 @@ using LogiBTP.Calendrier.Web;
 using LogiBTP.Crm.Web;
 using LogiBTP.Crm;
 using LogiBTP.Planning.Web;
+using LogiBTP.Documents;
 using LogiBTP.Documents.Web;
 using LogiBTP.Domaine;
 using LogiBTP.Execution;
@@ -140,6 +141,42 @@ public class SpecialisationExecutionBtp(IHttpContextAccessor http) : Specialisat
             """, new NpgsqlParameter("i", ind), SqlBtp.P("sal", salarie, NpgsqlDbType.Bigint),
             new NpgsqlParameter("id", o.Id)).FirstOrDefaultAsync(ct);
     }
+
+    private sealed record FabricationOuverte(string Numero, string? Etapes);
+
+    /// <summary>
+    /// Pose avant la fin de la fabrication (T1223d, S11-3) : refusée tant qu'un ordre de fabrication validé du même ordre
+    /// d'exécution n'est pas terminé ; avertissement pour qui a le droit FORCER sur l'ordre (pose par lots).
+    /// </summary>
+    public override async Task<List<string>> ControlerValidationAsync(ExecutionDbContext db, OrdreEtapes o, IReadOnlyCollection<string> codes, Utilisateur u, CancellationToken ct)
+    {
+        if (o.TypeOrdre != TypesDocument.EPo || !codes.Contains(EtapesOrdre.Pose)) return [];
+        var ouvertes = await FabricationsOuvertesAsync(db, o.Id, ct);
+        if (ouvertes.Count == 0) return [];
+        var message = $"Fabrication non terminée : {string.Join(" ; ", ouvertes)}";
+        var droits = Services.GetService<IDroits>();
+        var force = droits is null ? u.EstAdmin
+            : await droits.AutoriseAsync(u, FamillesDocument.NoeudDroits(FamillesDocument.Execution, TypesDocument.EPo), ActionsDroits.Forcer, ct);
+        return force ? [message] : throw ExceptionMetier.Conflit("ETP_FABRICATION", message);
+    }
+
+    /// <summary>Ordres de fabrication en cours liés à une pose (origines de l'ordre et leurs suites), avec leurs étapes à valider.</summary>
+    public static async Task<List<string>> FabricationsOuvertesAsync(DbContext db, long pose, CancellationToken ct) =>
+        (await db.Database.SqlQueryRaw<FabricationOuverte>("""
+            WITH RECURSIVE origine(id) AS (
+                SELECT @id::bigint
+                UNION SELECT l.lie_source_ent_id FROM origine a JOIN document_lien l ON l.lie_cible_ent_id = a.id AND l.lie_type = 'TRANSFORMATION'
+                JOIN document s ON s.ent_id = l.lie_source_ent_id JOIN type_document t ON t.tyd_id = s.ent_tyd_id AND t.tyd_famille = 'E'),
+            suite(id) AS (
+                SELECT id FROM origine WHERE id <> @id
+                UNION SELECT l.lie_cible_ent_id FROM suite s JOIN document_lien l ON l.lie_source_ent_id = s.id AND l.lie_type = 'TRANSFORMATION')
+            SELECT coalesce(d.ent_numero, d.ent_id::text) AS numero,
+                   (SELECT string_agg(e.ore_libelle, ', ' ORDER BY e.ore_ordre) FROM exe_ordre_etape e WHERE e.ore_ordre_id = d.ent_id AND e.ore_valide_le IS NULL) AS etapes
+            FROM suite x JOIN v_ordres_ouverts o ON o.ent_id = x.id JOIN document d ON d.ent_id = x.id JOIN type_document t ON t.tyd_id = d.ent_tyd_id
+            WHERE t.tyd_code = 'E_OF' AND d.ent_verrouille
+            ORDER BY 1
+            """, new NpgsqlParameter("id", pose)).ToListAsync(ct))
+        .Select(f => f.Etapes is null ? f.Numero : $"{f.Numero} ({f.Etapes})").ToList();
 
     /// <summary>Nœud de droits de l'exécution.</summary>
     public const string NoeudExecution = "execution";

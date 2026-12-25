@@ -15,6 +15,10 @@ public class Reglement
     public string? RegCommentaire { get; set; }
     public DateTimeOffset RegCreeLe { get; set; }
     public string RegCreePar { get; set; } = "";
+    /// <summary>Paiement forcé malgré un blocage du tiers : motif, compte, date (vides : règlement ordinaire).</summary>
+    public string? RegForceMotif { get; set; }
+    public string? RegForcePar { get; set; }
+    public DateTimeOffset? RegForceLe { get; set; }
 }
 
 /// <summary>Caution d'un tiers (retenue de garantie cautionnée…), rattachée à un objet de l'application.</summary>

@@ -3,6 +3,7 @@
 // étapes, la validation et la recherche par numéro (fournisseur) ; aucun contrôle du N+1 depuis cet écran.
 //
 import { texte, texteHtml, iconeHtml } from '@logibtp/socle/dictionnaire';
+import { confirmer } from '@logibtp/socle/ui';
 
 // fournisseur : { charger() → { ordres: [{ ent_id, numero, objet, chantier, en_cours, etapes: [{ code, libelle, nature,
 //   date_obligatoire, prevu_le, valide_le, valide_par, en_retard }] }] }, valider(ent_id, code) → réponse, ordre(numero) → ordre | null }.
@@ -18,11 +19,14 @@ export class EcranEtapesAtelier {
   #ordres = [];
   #extra = [];
 
-  /** options : { message(texte, nature), titre, aide } */
+  /**
+   * options : { message(texte, nature), titre, aide, lien(ordre, etape) } ; lien : étape qui se termine sur un autre écran
+   * ({ url, libelle }), proposé à la place du bouton ; null : le bouton termine l'étape, après confirmation.
+   */
   constructor(zone, fournisseur, options = {}) {
     this.#zone = zone;
     this.#f = fournisseur;
-    this.#o = { message: () => {}, titre: texte('execution.atelier.titre'), aide: '', ...options };
+    this.#o = { message: () => {}, titre: texte('execution.atelier.titre'), aide: '', lien: () => null, ...options };
   }
 
   async ouvrir() {
@@ -43,12 +47,13 @@ export class EcranEtapesAtelier {
       ${this.#o.aide ? `<p class="aide">${echapper(this.#o.aide)}</p>` : ''}
       ${ordres.length ? ordres.map((o, i) => {
         const p = EcranEtapesAtelier.etapeProposee(o);
+        const lien = p && this.#o.lien(o, p);
         return `<section class="atelier-ordre" data-i="${i}">
           <header><strong>${echapper(o.numero ?? `#${o.ent_id}`)}</strong> ${echapper(o.objet ?? '')}<small>${echapper(o.chantier ?? '')}</small></header>
           <ol class="atelier-liste">${o.etapes.map((e) => `<li class="${e.valide_le ? 'validee' : ''}${p && e.code === p.code ? ' proposee' : ''}${e.en_retard ? ' retard' : ''}">
             <span>${ICONES[e.nature] ? iconeHtml(ICONES[e.nature]) : ''} ${echapper(e.libelle)}</span>
             <span>${e.valide_le ? `${iconeHtml('execution_etape_validee')} ${jour(e.valide_le)}` : e.prevu_le ? texteHtml('execution.atelier.prevu', { date: jour(e.prevu_le) }) : ''}</span></li>`).join('')}</ol>
-          ${p ? `<button type="button" class="atelier-valider" data-valider="${echapper(p.code)}">${iconeHtml('execution_valider')} ${texteHtml('execution.atelier.termine', { etape: p.libelle })}</button>` : `<p class="aide">${texteHtml('execution.atelier.toutes')}</p>`}
+          ${lien ? `<a class="atelier-valider" href="${echapper(lien.url)}">${echapper(lien.libelle)}</a>` : p ? `<button type="button" class="atelier-valider" data-valider="${echapper(p.code)}">${iconeHtml('execution_valider')} ${texteHtml('execution.atelier.termine', { etape: p.libelle })}</button>` : `<p class="aide">${texteHtml('execution.atelier.toutes')}</p>`}
         </section>`;
       }).join('') : `<p class="aide">${texteHtml('execution.atelier.aucune')}</p>`}</div>`;
     this.#zone.querySelector('.atelier-recherche').addEventListener('submit', async (ev) => {
@@ -64,6 +69,9 @@ export class EcranEtapesAtelier {
     });
     this.#zone.querySelectorAll('[data-valider]').forEach((b) => b.addEventListener('click', async () => {
       const o = ordres[Number(b.closest('[data-i]').dataset.i)];
+      const etape = o.etapes.find((e) => e.code === b.dataset.valider);
+      const verbe = texte('execution.atelier.termine', { etape: etape?.libelle ?? '' });
+      if (!await confirmer(texte('execution.atelier.confirmer', { etape: etape?.libelle ?? '', numero: o.numero ?? '' }), { titre: verbe, ok: verbe })) return;
       b.disabled = true;
       try {
         const r = await this.#f.valider(o.ent_id, b.dataset.valider);

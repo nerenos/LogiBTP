@@ -31,7 +31,8 @@ public sealed record DemandeProposee(int? SrvId, IndividuPropose? Responsable, I
 /// Demandes de validation (campagne T1223d, plan 1, lot 3, Q2 a) : une demande a toujours quelqu'un pour la recevoir.
 /// Responsable du service de la pièce, sinon du service du demandeur ; si aucun n'est désigné, ou si celui trouvé ne peut
 /// pas valider ce type, tous les comptes qui ont Valider sur le type en sont destinataires. La validation de la pièce clôt
-/// la demande. Une seule règle, sur le serveur : l'écran la lit par <c>GET /api/documents/{id}/demande-validation</c>.
+/// la demande. Pièce déjà validée (lot 2.13, Q10) : la demande porte sur un nouvel indice, adressée à ceux qui dévalident ce
+/// type et close par la dévalidation. Une seule règle, sur le serveur : l'écran la lit par <c>GET /api/documents/{id}/demande-validation</c>.
 /// </summary>
 public static class DemandesValidationBtp
 {
@@ -73,8 +74,9 @@ public static class DemandesValidationBtp
         return new ChaineValidation(srvPiece ?? srvDemandeur ?? (responsable is null ? autres.FirstOrDefault(v => v.SrvId is not null)?.SrvId : null), responsable, destinataires);
     }
 
-    /// <summary>Individus des comptes de personnes actifs qui ont Valider sur le type ; sans module Droits : administrateurs.</summary>
-    public static async Task<List<Valideur>> ValideursAsync(DbContext db, string famille, string code, IDroits? droits, CancellationToken ct)
+    /// <summary>Individus des comptes de personnes actifs qui ont l'action (Valider, Devalider) sur le type ; sans module Droits : administrateurs.</summary>
+    public static async Task<List<Valideur>> ValideursAsync(DbContext db, string famille, string code, IDroits? droits, CancellationToken ct,
+        string action = ActionsDroits.Valider)
     {
         var comptes = await db.Database.SqlQueryRaw<LigneCompte>("""
             SELECT c.cpt_profil AS profil, i.ind_id AS id, trim(concat_ws(' ', i.ind_prenom, i.ind_nom)) AS libelle,
@@ -88,7 +90,7 @@ public static class DemandesValidationBtp
         foreach (var profil in comptes.Select(c => c.Profil).Distinct())
         {
             var u = new Utilisateur("", profil);
-            if (droits is null ? u.EstAdmin : await droits.AutoriseAsync(u, FamillesDocument.NoeudDroits(famille, code), ActionsDroits.Valider, ct)) profils.Add(profil);
+            if (droits is null ? u.EstAdmin : await droits.AutoriseAsync(u, FamillesDocument.NoeudDroits(famille, code), action, ct)) profils.Add(profil);
         }
         return comptes.Where(c => profils.Contains(c.Profil)).Select(c => new Valideur(c.Id, c.Libelle, c.SrvId)).ToList();
     }
@@ -104,7 +106,7 @@ public static class DemandesValidationBtp
 
     /// <summary>Chaîne appliquée à un type de pièce et à un service, pour ce demandeur.</summary>
     private static async Task<(ChaineValidation Chaine, List<Valideur> Valideurs)> AppliquerAsync(DbContext db, string famille, string code, int? srv, Utilisateur u,
-        IDroits? droits, CancellationToken ct)
+        IDroits? droits, CancellationToken ct, string action = ActionsDroits.Valider)
     {
         var services = await db.Database.SqlQueryRaw<ServiceValidation>("""
             SELECT srv_id AS id, srv_libelle AS libelle, srv_responsable_id AS responsable_id, srv_parent_id AS parent_id FROM service WHERE srv_actif
@@ -113,7 +115,7 @@ public static class DemandesValidationBtp
         var miens = demandeur is long ind
             ? await db.Database.SqlQueryRaw<int>("SELECT sme_srv_id AS \"Value\" FROM service_membre WHERE sme_ind_id = @i", new NpgsqlParameter("i", ind)).ToListAsync(ct) : [];
         var mien = services.Where(s => miens.Contains(s.Id)).OrderBy(s => s.Libelle, StringComparer.CurrentCulture).FirstOrDefault()?.Id;
-        var valideurs = await ValideursAsync(db, famille, code, droits, ct);
+        var valideurs = await ValideursAsync(db, famille, code, droits, ct, action);
         return (Chaine(srv is int x && services.Any(s => s.Id == x) ? x : null, demandeur, mien, services, valideurs), valideurs);
     }
 
@@ -122,7 +124,8 @@ public static class DemandesValidationBtp
     {
         var piece = await PieceAsync(db, id, ct) ?? throw ExceptionMetier.Introuvable($"Document {id}");
         if (droits is not null) await droits.ExigerAsync(u, FamillesDocument.NoeudDroits(piece.Famille, piece.Code), ActionsDroits.Consulter, ct);
-        var (chaine, valideurs) = await AppliquerAsync(db, piece.Famille, piece.Code, piece.SrvId, u, droits, ct);
+        var (chaine, valideurs) = await AppliquerAsync(db, piece.Famille, piece.Code, piece.SrvId, u, droits, ct,
+            piece.Verrouille ? ActionsDroits.Devalider : ActionsDroits.Valider);
         IndividuPropose? responsable = null;
         if (chaine.ResponsableId is long r)
         {

@@ -93,4 +93,20 @@ public class ResteAPayerTests
             Assert.Equal(Dec(c!["attendu"]), ResteAPayer.ExigibleCaution(Dec(c["cautionne"]), Dec(c["pointe"]), Dec(c["reste"])));
         }
     }
+
+    [Theory]
+    [InlineData(100, 0, 0, 0, 100)] // non libérée : rien à pointer
+    [InlineData(60, 0, 0, 60, 0)] // part cautionnée, exigible avec la pièce
+    [InlineData(60, 0, 20, 60, 20)] // part cautionnée déjà pointée en partie par un autre règlement
+    [InlineData(100, 100, 0, 0, 0)] // règlement modifié, pointage déjà enregistré
+    [InlineData(-30, 0, 0, 0, 0)] // retenue d'un avoir
+    public void Retenue_non_liberee(decimal montant, decimal deja, decimal autres, decimal cautionne, decimal attendu) =>
+        Assert.Equal(attendu, ResteAPayer.PointeNonExigible([new PointageRetenue(montant, deja, autres, cautionne)]));
+
+    [Fact]
+    public void Retenue_d_un_avoir_compense_celle_de_la_facture()
+    {
+        Assert.Equal(0, ResteAPayer.PointeNonExigible([new(100, 0, 0, 0), new(-100, 0, 0, 0)]));
+        Assert.Equal(40, ResteAPayer.PointeNonExigible([new(100, 0, 0, 0), new(-60, 0, 0, 0)]));
+    }
 }

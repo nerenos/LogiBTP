@@ -22,7 +22,7 @@ export async function rendreStockArticle(corps, { id, message, naviguer }) {
   const [f, lieux, marques, portees, dotation] = await Promise.all([api.stock.article(id), api.stock.lieux(), api.stock.marques(), api.stock.marquesArticle(id),
     api.stock.dotationArticle(id)]);
   const depots = lieux.filter((l) => l.depot);
-  const emplacements = new Map(await Promise.all(depots.map(async (d) => [d.id, await api.stock.emplacements(d.id)])));
+  const emplacements = new Map((depots.length ? await api.stock.emplacementsLieux(depots.map((d) => d.id)) : []).map((x) => [x.lieu, x.emplacements]));
   const nb = (v, p = f.precision) => (formatNombre(v, p));
   const piece = f.dernier_pa_piece;
   corps.innerHTML = `<div class="stock-article">

@@ -1,3 +1,4 @@
+using LogiBTP.Socle;
 using LogiBTP.Documents;
 using LogiBTP.Documents.Web;
 using LogiBTP.Domaine;
@@ -71,7 +72,7 @@ public static class EntretiensMateriel
         {
             i++;
             foreach (var x in c.Lignes.Where(x => x.LigParentId is null && x.LigOrdre >= i)) x.LigOrdre++;
-            c.Lignes.Add(new DocumentLigneBtp { LigId = -i, LigEntId = c.Document.EntId, LigOrdre = i, LigTylId = TL.Texte, LigLibelleHtml = System.Net.WebUtility.HtmlEncode(op.Trim()), LigTypePrix = "V" });
+            c.Lignes.Add(new DocumentLigneBtp { LigId = -i, LigEntId = c.Document.EntId, LigOrdre = i, LigTylId = TL.Texte, LigLibelleHtml = Libelles.EchapperHtml(op.Trim()), LigTypePrix = "V" });
         }
         // Pied : ligne de TVA, comme une pièce saisie (l'éditeur ne marque pas l'ordre modifié à l'ouverture).
         if (!c.Lignes.Any(l => l.LigParentId is null && l.LigTylId == TL.Tva))

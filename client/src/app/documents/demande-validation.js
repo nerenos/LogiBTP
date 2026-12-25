@@ -1,4 +1,4 @@
-import { texte } from '@logibtp/socle/dictionnaire';
+import { texte, icone } from '@logibtp/socle/dictionnaire';
 import { ACTION_DROIT } from '@logibtp/socle';
 import { confirmer, formatNombre } from '@logibtp/socle/ui';
 import { construire } from '@logibtp/navigation';
@@ -41,14 +41,43 @@ export function etatValidation(app, { definition, document, modifiable }) {
 }
 
 /**
+ * Transformation d'un brouillon (campagnes T1223a, lot 8, et T1223d, plan 3, lot 7) : seule une pièce validée se
+ * transforme. Avec le droit, il faut valider d'abord ; sans lui, la demande de validation est proposée, ou ce qui manque
+ * est nommé. demander : action de l'écran (la page document enregistre avant) ; par défaut, ouvre la tâche préremplie.
+ */
+export async function refuserBrouillon(app, { definition, document, totalHt, modifiable = !document.ent_verrouille, demander = null }) {
+  const etat = etatValidation(app, { definition, document, modifiable });
+  const type = definition?.type?.tyd_libelle ?? texte('document_btp.page.document');
+  if (etat.valider) { app.message(texte('document_btp.page.transformer_brouillon.valider'), 'avertissement'); return; }
+  if (!etat.demander) { app.message(texte('document_btp.page.transformer_brouillon.sans_droit', { type }), 'avertissement'); return; }
+  if (!await confirmer(texte('document_btp.page.transformer_brouillon.demander', { type }),
+    { titre: texte('document_btp.page.actions.transformer'), ok: texte('document_btp.page.actions.demander_validation', { icone: icone('document_btp_demander_validation') }) })) return;
+  if (demander) { await demander(); return; }
+  if (!etat.active) { app.message(texte('document_btp.page.demande_validation.hors_ligne'), 'avertissement'); return; }
+  app.naviguer(urlDemandeValidation({ document, type: definition.type, totalHt: totalHt ?? document.ent_total_ht }), { nouvelleFenetre: true });
+}
+
+/**
+ * Action « Nouvel indice » d'une pièce validée en vigueur (campagne T1223d, Q10) : { devalider } avec le droit, sinon
+ * { demander } une tâche à ceux qui dévalident ce type. Pièce comptable : pas de demande, elle s'annule par avoir.
+ */
+export function etatNouvelIndice(app, { definition, document, enVigueur }) {
+  const droits = definition?.droits ?? [];
+  const validee = Boolean(document.ent_verrouille) && enVigueur;
+  const devalider = validee && (droits.includes(ACTION_DROIT.DEVALIDER) || droits.includes(ACTION_DROIT.FORCER));
+  const demander = validee && !devalider && document.ent_id > 0 && !definition?.type?.tyd_numerotation_continue && demandePossible(app);
+  return { devalider, demander, active: demander && !app.apiPerdue };
+}
+
+/**
  * Adresse de la note préremplie, rattachée au groupe d'indices de la pièce ; rien n'est créé avant « Enregistrer ». Type
  * de note VALIDATION (terminée à la validation de la pièce) ; service, responsable et destinataires sont donnés par le serveur à
- * l'ouverture de la note (`demande_document` ; campagne T1223d, plan 1, lot 3).
+ * l'ouverture de la note (`demande_document` ; campagne T1223d, plan 1, lot 3). nouvelIndice : demande de dévalidation.
  */
-export function urlDemandeValidation({ document: d, type, totalHt }, maintenant = new Date()) {
+export function urlDemandeValidation({ document: d, type, totalHt, nouvelIndice = false }, maintenant = new Date()) {
   const echeance = new Date(maintenant);
   echeance.setDate(echeance.getDate() + DELAI_VALIDATION);
-  const objet = texte('document_btp.page.demande_validation.objet', {
+  const objet = texte(`document_btp.page.demande_validation.${nouvelIndice ? 'objet_indice' : 'objet'}`, {
     type: type?.tyd_libelle ?? texte('document_btp.page.document'), numero: d.ent_numero ?? d.ent_id,
     montant: formatNombre(totalHt ?? 0, d.ent_precision_montant ?? 2),
   });

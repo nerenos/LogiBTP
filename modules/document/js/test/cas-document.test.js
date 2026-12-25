@@ -59,6 +59,11 @@ describe('Module Document : comparaison client / serveur', () => {
     )).toEqual([]);
   });
 
+  it('caractères accentués en entités numériques (campagne T1223d, S10-7) : pas d\'écart, &lt; et &amp; gardés', () => {
+    expect(comparerResultats(resultat('R&#233;novation &#8211; Les &#xC9;rables'), resultat('Rénovation – Les Érables'))).toEqual([]);
+    expect(comparerResultats(resultat('a &#60; b'), resultat('a < b'))).toHaveLength(1);
+  });
+
   it('libellés de texte différent : écart', () => {
     expect(comparerResultats(resultat('d&#39;une couv'), resultat('d\'un bardage'))).toHaveLength(1);
   });

@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import {
   attendreDocument, attendreStatut, attendreMessage, actionDocument, dialogue, idDocument, numeroDocument, saisirObjet, rattacher,
-  ajouterIntervenant, ajouterLigne, enregistrer, valider, type LignePrix,
+  ajouterIntervenant, ajouterLigne, enregistrer, valider, saisirDansDialogue, type LignePrix,
 } from './documents';
 
 /**
@@ -89,9 +89,10 @@ export const ligneATransformer = (page: Page, libelle: string) => dialogue(page)
 
 /**
  * Page des règlements du tiers ouverte (`/reglements?sens=…&tiers=…`) : nouveau règlement (montant, référence)
- * pointé en entier sur l'échéance de la pièce, enregistré ; il apparaît ensuite, pointé sur la pièce.
+ * pointé en entier sur l'échéance de la pièce, enregistré ; il apparaît ensuite, pointé sur la pièce. `motif` : tiers
+ * au paiement bloqué (sous-traitant non conforme), l'administrateur force en le donnant.
  */
-export async function reglerEcheance(page: Page, numeroPiece: string, montant: string, reference: string) {
+export async function reglerEcheance(page: Page, numeroPiece: string, montant: string, reference: string, motif?: string) {
   // Échéance ouverte de la pièce : la ligne qui porte la zone de pointage (les règlements déjà pointés la citent aussi)
   const echeance = echeanceOuverte(page, numeroPiece);
   await expect(echeance).toHaveCount(1);
@@ -99,6 +100,10 @@ export async function reglerEcheance(page: Page, numeroPiece: string, montant: s
   await page.getByRole('textbox', { name: 'Référence', exact: true }).first().fill(reference);
   await echeance.getByRole('textbox').fill(montant);
   await page.getByRole('button', { name: 'Enregistrer le règlement', exact: true }).click();
+  if (motif) {
+    await expect(dialogue(page)).toContainText('Paiement bloqué : sous-traitant non conforme');
+    await saisirDansDialogue(page, motif, 'Forcer le paiement');
+  }
   await attendreMessage(page, 'Règlement enregistré');
   await expect(page.getByRole('row').filter({ hasText: reference })).toContainText(numeroPiece);
 }

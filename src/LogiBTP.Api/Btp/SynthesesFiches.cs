@@ -29,6 +29,8 @@ public static class SynthesesFiches
 
     private static string Heures(int minutes) => minutes % 60 == 0 ? $"{minutes / 60} h" : $"{minutes / 60} h {minutes % 60:00}";
     private static string Euros(decimal? v) => v is null ? "—" : v.Value.ToString("#,##0 €", Fr);
+    /// <summary>Montant au centime : facturé et reste d'un marché, comparés à l'onglet Gestion et aux situations (T1223d, C-N2).</summary>
+    private static string Centimes(decimal? v) => v is null ? "—" : v.Value.ToString("#,##0.00 €", Fr);
     private static string Nombre(decimal v) => v.ToString("#,##0", Fr);
 
     /// <summary>Pièces jointes (GED) non supprimées d'une fiche.</summary>
@@ -159,9 +161,9 @@ public static class SynthesesFiches
         var avancement = m.Montant is > 0 && m.Facture is { } f ? $" ({Math.Round(f / m.Montant.Value * 100, MidpointRounding.AwayFromZero).ToString("0", Fr)} %)" : "";
         return new SyntheseFiche(
         [
-            new("montant", "Montant HT", Euros(m.Montant)),
-            new("facture", "Facturé HT", Euros(m.Facture) + avancement),
-            new("reste", "Reste à facturer", Euros(m.Reste), m.Reste is < 0 ? "erreur" : null),
+            new("montant", "Montant HT", Centimes(m.Montant)),
+            new("facture", "Facturé HT", Centimes(m.Facture) + avancement),
+            new("reste", "Reste à facturer", Centimes(m.Reste), m.Reste is < 0 ? "erreur" : null),
             new("avenants", "Avenants", m.Avenants.ToString(Fr)),
         ], new Dictionary<string, CompteOnglet> { ["pieces"] = new(m.Pieces) });
     }

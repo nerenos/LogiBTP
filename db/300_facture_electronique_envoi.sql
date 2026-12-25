@@ -12,7 +12,10 @@
 --   dfe_statut = statut du cycle de vie affiché du flux (mis à jour à chaque statut reçu) ;
 -- - v_liste_documents (reprise de 287, colonnes inchangées) reçoit en fin de liste statut_fe : statut affiché du flux,
 --   sinon EN_FILE (flux en file ou déposé sans statut), ERREUR (flux en erreur ou échec), ou l'état de l'émission ;
---   NULL hors facturation électronique ; puis lot (20/11/2026) : code du lot de consultation (ent_consultation).
+--   NULL hors facturation électronique ; puis lot (20/11/2026) : code du lot de consultation (ent_consultation) ; puis
+--   reste_du (T1223d, 24/12/2026) : reste à régler des échéances d'une pièce valable, retenue de garantie comprise, NULL
+--   sans échéancier. Montants signés (T1223d, S10-6, S16-4) : négatifs pour un avoir à montants positifs, dans la liste
+--   et dans ses totaux (la pièce, elle, garde des montants positifs : même règle que f_signe_reglement, db/306).
 --   Toute nouvelle reprise de v_liste_documents part de ce script.
 -- =============================================================================
 
@@ -58,9 +61,9 @@ SELECT d.ent_id                                   AS id,
        coalesce(ch.cha_code || ' – ' || ch.cha_libelle, d.ent_proprietes ->> 'chantier') AS chantier,
        s.std_libelle                              AS statut,
        d.ent_tiers_id                             AS tiers,
-       d.ent_total_ht                             AS total_ht,
-       d.ent_total_ttc                            AS total_ttc,
-       d.ent_net_a_payer                          AS net_a_payer,
+       (d.ent_total_ht * sg.signe)::numeric(18,6)    AS total_ht,
+       (d.ent_total_ttc * sg.signe)::numeric(18,6)   AS total_ttc,
+       (d.ent_net_a_payer * sg.signe)::numeric(18,6) AS net_a_payer,
        d.ent_is_reference                         AS reference,
        d.ent_verrouille                           AS verrouille,
        coalesce(d.ent_modifie_le, d.ent_cree_le)  AS modifie_le,
@@ -125,7 +128,13 @@ SELECT d.ent_id                                   AS id,
           FROM document_fe_emission e LEFT JOIN fe_flux f ON f.ffl_id = e.dfe_flux_id
          WHERE e.dfe_ent_id = d.ent_id)::text      AS statut_fe,
        -- Colonne « Lot » des demandes de prix et appels d'offres (20/11/2026) : code du lot de consultation.
-       d.ent_consultation::text                   AS lot
+       d.ent_consultation::text                   AS lot,
+       -- Colonne « Reste dû » des listes de factures (T1223d, S10-4) : échéances moins pointages (règlements et imputations ;
+       -- une caution ne règle rien).
+       CASE WHEN f_document_valable(d.ent_id, FALSE) THEN
+            (SELECT sum(e.ech_montant * sg.signe
+                        - coalesce((SELECT sum(p.poi_montant) FROM pointage p WHERE p.poi_echeance_id = e.ech_id AND p.poi_cau_id IS NULL), 0))
+               FROM document_echeance e WHERE e.ech_ent_id = d.ent_id) END AS reste_du
 FROM document d
 JOIN type_document t ON t.tyd_id = d.ent_tyd_id
 JOIN statut_document s ON s.std_id = d.ent_std_id
@@ -134,4 +143,14 @@ LEFT JOIN projet pr ON pr.prj_id = coalesce(d.ent_projet_id, (SELECT cha_prj_id 
 LEFT JOIN affaire af ON af.aff_id = coalesce(d.ent_affaire_id, (SELECT cha_aff_id FROM chantier WHERE cha_id = d.ent_chantier_id))
 LEFT JOIN chantier ch ON ch.cha_id = d.ent_chantier_id
 LEFT JOIN marche ma ON ma.mar_id = d.ent_marche_id
+-- Types d'avoir (comme f_type_avoir, db/306, créée après) ; avoir d'avancement : déjà négatif.
+LEFT JOIN (SELECT tyd_avoir_tyd_id AS tyd_id FROM type_document WHERE tyd_avoir_tyd_id IS NOT NULL
+           UNION SELECT tra_cible_tyd_id FROM transformation_autorisee WHERE tra_etape = 'AVOIR') av ON av.tyd_id = d.ent_tyd_id
+CROSS JOIN LATERAL (SELECT CASE WHEN av.tyd_id IS NOT NULL AND coalesce(nullif(d.ent_net_a_payer, 0), d.ent_total_ht, 0) > 0 THEN -1 ELSE 1 END AS signe) sg
 WHERE f_type_visible(t.tyd_famille, t.tyd_actif);
+
+-- Colonne ajoutée en fin de vue : vues dérivées (zones d'entête) reconstruites sur une base déjà installée (db/1.4, 1.8).
+DO $$
+BEGIN
+    IF to_regprocedure('document_zone_vue_liste(text)') IS NOT NULL THEN PERFORM document_zone_vue_liste(NULL); END IF;
+END $$;

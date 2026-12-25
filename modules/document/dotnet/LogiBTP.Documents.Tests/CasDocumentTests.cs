@@ -113,6 +113,8 @@ public class CasDocumentTests
     /// <summary>Le client calcule sur le HTML saisi (apostrophe en &amp;#39;), le serveur sur le HTML nettoyé (en clair).</summary>
     [Theory]
     [InlineData("Réparation d&#39;une couv et d&#39;un bardage &quot;neuf&quot;&nbsp;!", "Réparation d'une couv et d'un bardage \"neuf\"\u00a0!", 0)]
+    [InlineData("R&#233;novation &#8211; Les &#xC9;rables", "Rénovation – Les Érables", 0)]
+    [InlineData("a &#60; b", "a < b", 1)]
     [InlineData("d&#39;une couv", "d'un bardage", 1)]
     public void Libelle_echappe_ou_en_clair_sans_ecart(string client, string serveur, int ecarts)
     {

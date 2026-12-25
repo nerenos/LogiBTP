@@ -54,13 +54,13 @@ export function etatGarantie(equipement, date) {
 
 /**
  * Contrôle d'un équipement saisi (aujourd'hui : « AAAA-MM-JJ ») : codes d'erreur dans l'ordre — numéro de série vide
- * (SAV_NUMERO), article absent (SAV_ARTICLE), pose après aujourd'hui (SAV_POSE_FUTURE), durée de garantie illisible ou
+ * (SAV_NUMERO), ni article ni désignation (SAV_ARTICLE), pose après aujourd'hui (SAV_POSE_FUTURE), durée de garantie illisible ou
  * hors de 0 à DUREE_GARANTIE_MAX mois (SAV_DUREE), fin de garantie saisie avant la pose (SAV_FIN_AVANT_POSE).
  */
-export function controlerEquipement({ numero = null, article = null, pose = null, duree_mois = null, fin_saisie = null }, aujourdhui) {
+export function controlerEquipement({ numero = null, article = null, libelle = null, pose = null, duree_mois = null, fin_saisie = null }, aujourdhui) {
   const erreurs = [];
   if (numeroSerie(numero) === null) erreurs.push('SAV_NUMERO');
-  if (vide(article)) erreurs.push('SAV_ARTICLE');
+  if (vide(article) && String(libelle ?? '').trim() === '') erreurs.push('SAV_ARTICLE');
   if (!vide(pose) && jour(pose) > jour(aujourdhui)) erreurs.push('SAV_POSE_FUTURE');
   if (Number.isNaN(duree(duree_mois))) erreurs.push('SAV_DUREE');
   if (!vide(pose) && !vide(fin_saisie) && jour(fin_saisie) < jour(pose)) erreurs.push('SAV_FIN_AVANT_POSE');

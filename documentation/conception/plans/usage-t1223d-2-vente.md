@@ -7,19 +7,19 @@
 
 | Lot | Titre | Module | Dépend de | Statut |
 |---|---|---|---|---|
-| 1 | Copie d'un document sans origine de lignes (tiers modifiable) | `modules/document` | — | À FAIRE |
-| 2 | Retenue non libérée : pointage refusé | `modules/reglement` | — | À FAIRE |
-| 3 | Retenue : bouton Libérer, base affichée, échéance de retenue | cœur | 2 | À FAIRE |
-| 4 | Acompte déduit dès le brouillon de la facture d'avancement | cœur (serveur, client) | — | À FAIRE |
-| 5 | Mode de calcul propre à chaque ouvrage (règle répliquée) | cœur (`calcul` JS + C#, `db`) | — | À FAIRE |
-| 6 | Précision du PV unitaire reprise de la bibliothèque | cœur (serveur, `calcul`) | 5 | À FAIRE |
-| 7 | Ctrl+S : champ actif validé avant l'enregistrement | cœur (client) | — | À FAIRE |
-| 8 | Unité changée, marge négative, mention de l'onglet Analyse | cœur (client) | — | À FAIRE |
-| 9 | Avoirs en négatif, échéance « à imputer » (vente et achat) | cœur (`db`, client) | — | À FAIRE |
-| 10 | Solde client : onglet de la fiche tiers, reste dû des factures | cœur | 9 | À FAIRE |
-| 11 | Avenant au marché ; transformations proposées à tort | cœur | — | À FAIRE |
-| 12 | Situations : création par le marché, cumul TTC, libellés, déjà facturé unique | cœur | 11 | À FAIRE |
-| 13 | Nouvel indice demandé au gérant ; e2e S10 ; tests de non-régression ; TODO | cœur, e2e, docs | 1 à 12 | À FAIRE |
+| 1 | Copie d'un document sans origine de lignes (tiers modifiable) | `modules/document` | — | FAIT (24/12/2026) |
+| 2 | Retenue non libérée : pointage refusé | `modules/reglement` | — | FAIT (24/12/2026) |
+| 3 | Retenue : bouton Libérer, base affichée, échéance de retenue | cœur | 2 | FAIT (24/12/2026) |
+| 4 | Acompte déduit dès le brouillon de la facture d'avancement | cœur (serveur, client) | — | FAIT (24/12/2026) |
+| 5 | Mode de calcul propre à chaque ouvrage (règle répliquée) | cœur (`calcul` JS + C#, `db`) | — | FAIT (24/12/2026) |
+| 6 | Précision du PV unitaire reprise de la bibliothèque | cœur (serveur, `calcul`) | 5 | FAIT (24/12/2026) |
+| 7 | Ctrl+S : champ actif validé avant l'enregistrement | cœur (client) | — | FAIT (24/12/2026) |
+| 8 | Unité changée, marge négative, mention de l'onglet Analyse | cœur (client) | — | FAIT (24/12/2026) |
+| 9 | Avoirs en négatif, échéance « à imputer » (vente et achat) | cœur (`db`, client) | — | FAIT (24/12/2026) |
+| 10 | Solde client : onglet de la fiche tiers, reste dû des factures | cœur | 9 | FAIT (24/12/2026) |
+| 11 | Avenant au marché ; transformations proposées à tort | cœur | — | FAIT (24/12/2026) |
+| 12 | Situations : création par le marché, cumul TTC, libellés, déjà facturé unique | cœur | 11 | FAIT (24/12/2026) |
+| 13 | Nouvel indice demandé au gérant ; e2e S10 ; tests de non-régression ; TODO | cœur, e2e, docs | 1 à 12 | FAIT (24/12/2026) |
 
 **Fichiers partagés** (jouer les lots l'un après l'autre) : `client/src/app/pages/document.js` (lots 4, 7, 8, 11, 12,
 13) ; `client/personnalisation/fr.json` (lots 3 à 13) ; `src/LogiBTP.Api/Btp/OperationsLignesBtp.cs` (lots 5, 6) ;

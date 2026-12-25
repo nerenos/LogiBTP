@@ -117,6 +117,7 @@ export const api = {
   // Module Relances (routes du module, plans/relances.md) et libellés des pièces et des tiers (cœur, lot 4).
   relances: {
     dues: (date) => appel('GET', `/relances${date ? `?${new URLSearchParams({ date })}` : ''}`),
+    prochaine: (f = {}) => appel('GET', `/relances/prochaine?${new URLSearchParams(Object.entries(f).filter(([, v]) => v !== undefined && v !== null && v !== ''))}`),
     regles: () => appel('GET', '/relances/regles'),
     enregistrerRegle: (nature, r) => appel('PUT', `/relances/regles/${encodeURIComponent(nature)}`, r),
     lots: (etat) => appel('GET', `/relances/lots${etat ? `?${new URLSearchParams({ etat })}` : ''}`),
@@ -199,7 +200,12 @@ export const api = {
     reserves: (id) => appel('GET', `/execution/documents/${id}/reserves`),
     // Facture brouillon depuis le bon de SAV (terrain-suites lot 22) : état, création ; article « Main-d'œuvre SAV ».
     facturationSav: (id) => appel('GET', `/execution/documents/${id}/facturation-sav`),
+    equipementSav: (id, equipement) => appel('PUT', `/execution/documents/${id}/equipement-sav`, { equipement }),
     facturerSav: (id) => appel('POST', `/execution/documents/${id}/facturation-sav`),
+    // Aiguillage des lignes d'un ordre par nature (T1223d) : lignes précochées pour un type d'ordre, table nature → types.
+    lignesOrdre: (id, cible) => appel('GET', `/execution/documents/${id}/lignes-ordre?cible=${encodeURIComponent(cible)}`),
+    naturesOrdres: () => appel('GET', '/execution/natures-ordres'),
+    enregistrerNaturesOrdres: (l) => appel('PUT', '/execution/natures-ordres', l),
     parametresSav: () => appel('GET', '/execution/sav-parametres'),
     enregistrerParametresSav: (p) => appel('PUT', '/execution/sav-parametres', p),
     heuresChantier: (id) => appel('GET', `/execution/chantiers/${id}/heures`),
@@ -310,7 +316,10 @@ export const api = {
     pointerMateriel: (tache, m) => appel('POST', `/terrain/taches/${tache}/materiel`, m),
     interventions: () => appel('GET', '/terrain/sav'),
     choixSav: () => appel('GET', '/terrain/sav/choix'),
-    equipementsSav: (recherche, ordre) => appel('GET', `/terrain/sav/equipements?${new URLSearchParams({ recherche: recherche ?? '', ent: ordre })}`),
+    equipementsSav: (recherche, { ordre = null, chantier = null } = {}) =>
+      appel('GET', `/terrain/sav/equipements?${new URLSearchParams({ recherche: recherche ?? '', ...(ordre ? { ent: ordre } : {}), ...(chantier ? { chantier } : {}) })}`),
+    // Pièces prises au stock (T1223d, Q19) : dépôts, puis articles en stock du dépôt choisi.
+    articlesSav: (lieu = null, recherche = '') => appel('GET', `/terrain/sav/articles?${new URLSearchParams({ recherche, ...(lieu ? { lieu } : {}) })}`),
     creerIntervention: (c) => appel('POST', '/terrain/sav', c),
     // Intervention créée hors ligne, retrouvée après l'envoi par l'identifiant de l'appareil (terrain-suites lot 23).
     interventionAppareil: (appareil) => appel('GET', `/terrain/sav/appareil/${encodeURIComponent(appareil)}`),
@@ -390,6 +399,7 @@ export const api = {
     parametres: () => appel('GET', '/stock/parametres'),
     enregistrerParametres: (p) => appel('PUT', '/stock/parametres', p),
     lieux: () => appel('GET', '/stock/lieux'),
+    emplacementsLieux: (lieux) => appel('GET', `/stock/emplacements?${lieux.map((l) => `lieux=${l}`).join('&')}`),
     emplacements: (lieu) => appel('GET', `/stock/lieux/${lieu}/emplacements`),
     enregistrerEmplacements: (lieu, l) => appel('PUT', `/stock/lieux/${lieu}/emplacements`, l),
     // Lot 10 : clôture du stock (aperçu, création, liste, annulation).
@@ -682,6 +692,9 @@ export const api = {
   creerIndice: (id) => appel('POST', `/documents/${id}/indices`),
   transformer: (id, demande) => appel('POST', `/documents/${id}/transformer`, demande),
   suivi: (id) => appel('GET', `/documents/${id}/suivi`),
+  // Solde à la main d'une ligne, ou de toutes les lignes ouvertes (ligne nulle), d'une pièce validée ; renvoient le suivi.
+  solder: (id, ligne, motif) => appel('POST', ligne === null ? `/documents/${id}/clore` : `/documents/${id}/lignes/${ligne}/solder`, { motif }),
+  annulerSolde: (id, ligne) => appel('DELETE', `/documents/${id}/lignes/${ligne}/solder`),
   // Restes à solder des lignes d'un document issu d'une transformation ; seuils de solde automatique (paramètres).
   restes: (id) => appel('GET', `/documents/${id}/restes`),
   avertissements: (id, action) => appel('GET', `/documents/${id}/avertissements?action=${action}`),
@@ -697,7 +710,7 @@ export const api = {
   gestionMarche: (marche) => appel('GET', `/structure/marches/${marche}/gestion`),
   // Réception et retenue de garantie d'un marché (vente ou sous-traitance).
   retenueMarche: (marche) => appel('GET', `/structure/marches/${marche}/retenue`),
-  libererRetenue: (marche, le) => appel('POST', `/structure/marches/${marche}/retenue/liberer`, { le }),
+  libererRetenue: (marche, { le = null, reservesLeveesLe = null } = {}) => appel('POST', `/structure/marches/${marche}/retenue/liberer`, { le, reserves_levees_le: reservesLeveesLe }),
   // Coordonnées figées d'un document : instantané d'une personne et de son contact dans l'annuaire.
   adressesLivraison: ({ chantier = null, fournisseur = null } = {}) => appel('GET', `/structure/adresses-livraison?${new URLSearchParams({ ...(chantier ? { chantier } : {}), ...(fournisseur ? { fournisseur } : {}) })}`),
   contactDocument: (perId, indId) => appel('GET', `/structure/contact?per_id=${perId}${indId ? `&ind_id=${indId}` : ''}`),
@@ -802,6 +815,7 @@ export const api = {
   pointagesPiece: (piece) => appel('GET', `/reglements/pointages?piece=${encodeURIComponent(piece)}`),
   imputer: (i) => appel('POST', '/reglements/imputations', i),
   reglements: ({ tiers, sens } = {}) => appel('GET', `/reglements?${new URLSearchParams(Object.entries({ tiers, sens }).filter(([, v]) => v !== undefined && v !== null)).toString()}`),
+  blocageReglement: (tiers) => appel('GET', `/reglements/blocage?tiers=${Number(tiers)}`),
   enregistrerReglement: (r) => appel('POST', '/reglements', r),
   supprimerReglement: (id) => appel('DELETE', `/reglements/${id}`),
   cautions: ({ tiers } = {}) => appel('GET', `/reglements/cautions${tiers ? `?tiers=${tiers}` : ''}`),
@@ -815,6 +829,7 @@ export const api = {
   // Révision des prix (lot G1) : paramètres et périodes d'un marché, facture de régularisation ; index, valeurs et modèles.
   revisionMarche: (marche) => appel('GET', `/structure/marches/${marche}/revision`),
   enregistrerRevisionMarche: (marche, r) => appel('PUT', `/structure/marches/${marche}/revision`, r),
+  creerAvenant: (marche) => appel('POST', `/structure/marches/${marche}/avenants`),
   factureRevision: (marche) => appel('POST', `/structure/marches/${marche}/revision/facture`),
   indexRevision: () => appel('GET', '/structure/revision/index'),
   enregistrerIndexRevision: (index) => appel('PUT', '/structure/revision/index', index),

@@ -161,6 +161,7 @@ public sealed record PieceStock(long Id, string Numero, string Type, string? Tie
 
 public sealed record ParametresStockDto(string Methode);
 public sealed record EmplacementDto(long? Id, string Code, string? Libelle, string Niveau, string? Parent, int Ordre, bool Actif);
+public sealed record EmplacementsLieuDto(long Lieu, List<EmplacementDto> Emplacements);
 public sealed record LigneEtatStock(long EleId, string Code, string Libelle, string Unite, int Precision, decimal Quantite, decimal? ValeurUnitaire,
     string? Source, bool Provisoire, decimal? Valeur, string? DernierMouvement, List<string> Emplacements);
 public sealed record EtatStock(long Lieu, string Date, string Methode, decimal Valeur, List<LigneEtatStock> Lignes);
@@ -194,6 +195,8 @@ public abstract class SpecialisationStock
     public abstract Task<List<long>> ArticlesDeFamillesAsync(StockDbContext db, IReadOnlyCollection<long> familles, CancellationToken ct);
     /// <summary>Lot 3 : réservations (SORTIE) et commandes (ENTREE) restantes du lieu, en unité de stock.</summary>
     public abstract Task<List<PrevisionStock>> PrevisionsAsync(StockDbContext db, long lieu, CancellationToken ct);
+    /// <summary>Quantités des réservations en brouillon du lieu, par article, en unité de stock : montrées, jamais comptées dans le disponible.</summary>
+    public virtual Task<Dictionary<long, decimal>> ReservationsBrouillonAsync(StockDbContext db, long lieu, CancellationToken ct) => Task.FromResult(new Dictionary<long, decimal>());
     /// <summary>Fournisseur principal, unité d'achat et conditionnement des articles.</summary>
     public abstract Task<Dictionary<long, ApproArticle>> ApprovisionnementsAsync(StockDbContext db, IReadOnlyCollection<long> ids, CancellationToken ct);
     /// <summary>Commandes fournisseur en brouillon, une par fournisseur, livrées au lieu.</summary>
@@ -258,11 +261,20 @@ public class ServiceStock(StockDbContext db, SpecialisationStock specialisation)
 
     // ------------------------------------------------------------------ emplacements
 
-    public async Task<List<EmplacementDto>> EmplacementsAsync(long lieu, CancellationToken ct)
+    public async Task<List<EmplacementDto>> EmplacementsAsync(long lieu, CancellationToken ct) =>
+        (await EmplacementsLieuxAsync([lieu], ct))[0].Emplacements;
+
+    /// <summary>Emplacements de plusieurs lieux en une seule requête (T1223d, U-2) : un élément par lieu demandé, même vide.</summary>
+    public async Task<List<EmplacementsLieuDto>> EmplacementsLieuxAsync(long[] lieux, CancellationToken ct)
     {
-        var l = await db.Emplacements.AsNoTracking().Where(e => e.EmpLieuId == lieu).OrderBy(e => e.EmpOrdre).ThenBy(e => e.EmpCode).ToListAsync(ct);
-        var codes = l.ToDictionary(e => e.EmpId, e => e.EmpCode);
-        return l.Select(e => new EmplacementDto(e.EmpId, e.EmpCode, e.EmpLibelle, e.EmpNiveau, e.EmpParentId is { } p ? codes.GetValueOrDefault(p) : null, e.EmpOrdre, e.EmpActif)).ToList();
+        var parLieu = (await db.Emplacements.AsNoTracking().Where(e => lieux.Contains(e.EmpLieuId)).OrderBy(e => e.EmpOrdre).ThenBy(e => e.EmpCode).ToListAsync(ct))
+            .ToLookup(e => e.EmpLieuId);
+        return lieux.Distinct().Select(lieu =>
+        {
+            var codes = parLieu[lieu].ToDictionary(e => e.EmpId, e => e.EmpCode);
+            return new EmplacementsLieuDto(lieu, parLieu[lieu].Select(e => new EmplacementDto(e.EmpId, e.EmpCode, e.EmpLibelle, e.EmpNiveau,
+                e.EmpParentId is { } p ? codes.GetValueOrDefault(p) : null, e.EmpOrdre, e.EmpActif)).ToList());
+        }).ToList();
     }
 
     /// <summary>Remplace les emplacements du lieu : parent désigné par son code ; un emplacement retiré est supprimé.</summary>
@@ -541,6 +553,7 @@ public static class Extensions
         g.MapGet("/parametres", (ServiceStock s, CancellationToken ct) => s.ParametresAsync(ct));
         g.MapPut("/parametres", (ParametresStockDto p, HttpContext http, ServiceStock s, CancellationToken ct) => s.EnregistrerParametresAsync(p, Utilisateur.Depuis(http), ct));
         g.MapGet("/lieux", (ServiceStock s, CancellationToken ct) => s.LieuxAsync(ct));
+        g.MapGet("/emplacements", (long[] lieux, ServiceStock s, CancellationToken ct) => s.EmplacementsLieuxAsync(lieux, ct));
         g.MapGet("/lieux/{id:long}/emplacements", (long id, ServiceStock s, CancellationToken ct) => s.EmplacementsAsync(id, ct));
         g.MapPut("/lieux/{id:long}/emplacements", (long id, List<EmplacementDto> l, HttpContext http, ServiceStock s, CancellationToken ct) =>
             s.EnregistrerEmplacementsAsync(id, l, Utilisateur.Depuis(http), ct));

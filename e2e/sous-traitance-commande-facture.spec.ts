@@ -115,7 +115,7 @@ test.describe.serial('Sous-traitance : appel d’offres, commande, marché et fa
     await onglet(page, 'Règlements');
     await expect(page.locator('#vue-reglements')).toContainText('Reste à payer (retenue comprise) : 4 000,00');
     await page.locator('#vue-reglements').getByRole('link', { name: /Règlements du tiers/ }).click();
-    await reglerEcheance(page, facture1.numero, '4000', `VIR-ST-${s}`);
+    await reglerEcheance(page, facture1.numero, '4000', `VIR-ST-${s}`, 'Pièces reçues par courriel, à classer');
     await expect(echeanceOuverte(page, facture1.numero)).toHaveCount(0);
     await page.goto(`/document/${facture1.id}`);
     await attendreDocument(page);

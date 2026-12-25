@@ -41,6 +41,15 @@ export function cleElementVentilation(l, libelleHtml = l.lig_libelle_html) {
 /** Portée où un métré publie ses variables selon le type de sa ligne (les autres lignes : `@`, le document : `$$`). */
 const PUBLICATION_SCRIPT = Object.freeze({ [TL.TITRE]: '$', [TL.OUVRAGE]: '@@' });
 
+/**
+ * Mode de calcul effectif d'un ouvrage : le sien (`lig_mode_calcul_ouvrage`, repris de la bibliothèque), sinon celui du
+ * document. Un document en bordereau (B) et un ouvrage à PV fixe suivent toujours le document (T1223d, Q5).
+ */
+export function modeOuvrage(document, ligne, pvFixe = Boolean(ligne?.lig_pv_fixe)) {
+  const mode = document?.ent_mode_calcul_ouvrage ?? 'V';
+  return mode === 'B' || pvFixe ? mode : ligne?.lig_mode_calcul_ouvrage || mode;
+}
+
 export class MoteurDevisBtp extends MoteurDocument {
   constructor(entree) {
     super(entree);
@@ -283,7 +292,7 @@ export class MoteurDevisBtp extends MoteurDocument {
       pvNat = pvNat.plus(q.times(x.pvNat));
     }
     let res;
-    if (this.mode === 'D') {
+    if (modeOuvrage(this.doc, l, fixe === 'PV') === 'D') {
       const fg = coef(l.lig_coef_fg), bn = coef(l.lig_coef_benef);
       pa = arr6(pa);
       const prD = arr6(pa.times(fg));

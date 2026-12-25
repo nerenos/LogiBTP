@@ -5,7 +5,7 @@ import { accesSousArbre, autorise } from '@logibtp/droits';
 import { Bandeau, PanneauFenetres, confirmerFermetureSession, DISPOSITION_DEFAUT } from '@logibtp/navigation/ui';
 import { GestionThemes } from '@logibtp/liste/ui';
 import { ParametrageFiche } from '@logibtp/fiche/ui';
-import { echapper, appliquerTheme, appliquerDensite, actionDe, definirAideRaccourcis, confirmer, formatHeure, activerCombos, activerDates, activerNomsChamps, activerLignesCliquables, activerInfobulles, notifier } from '@logibtp/socle/ui';
+import { echapper, appliquerTheme, appliquerDensite, actionDe, definirAideRaccourcis, confirmer, formatHeure, activerCombos, activerDates, activerNomsChamps, terminerSaisie, activerLignesCliquables, activerInfobulles, notifier } from '@logibtp/socle/ui';
 import './raccourcis.js';
 import { api, ErreurApi } from './api.js';
 import { creerFournisseurListe, estTypeDocument, LIBELLES_ELEMENTS } from './listes.js';
@@ -387,7 +387,8 @@ export class Application {
     const page = this.routeur?.page;
     // Raccourcis de l'application (personnalisables : /parametres/raccourcis).
     const fonctions = {
-      enregistrer: page?.enregistrer && (() => page.enregistrer()),
+      // Champ en cours de saisie validé d'abord : l'enregistrement porte sur ce qui est affiché (T1223d, U-1).
+      enregistrer: page?.enregistrer && (() => { terminerSaisie(); return page.enregistrer(); }),
       fenetres: () => this.listeFenetres(),
       accueil: () => this.naviguer('/'),
       retour: () => this.retour(),

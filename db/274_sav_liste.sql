@@ -17,7 +17,7 @@ FROM (
            d.ent_numero AS piece, i.eqi_cree_le AS cree_le,
            i.eqi_ele_id AS element_id, i.eqi_lieu_id AS lieu_id, i.eqi_tiers_id AS tiers_id
     FROM equipement_installe i
-    JOIN element e ON e.ele_id = i.eqi_ele_id
+    LEFT JOIN element e ON e.ele_id = i.eqi_ele_id
     LEFT JOIN chantier c ON c.cha_id = i.eqi_lieu_id
     LEFT JOIN personne p ON p.per_id = i.eqi_tiers_id
     LEFT JOIN document d ON d.ent_id = i.eqi_ent_id

@@ -12,6 +12,9 @@ import { api } from '../api.js';
 
 const jour = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 
+/** Pièces obligatoires manquantes ou expirées d'une conformité (règle `Conforme` du module). */
+export const enDefaut = (c) => c.pieces.filter((p) => p.obligatoire && (p.etat === 'MANQUANTE' || p.etat === 'EXPIREE'));
+
 /**
  * Rend l'onglet. `element` : { type: TYPE_FICHE.MARCHE | 'personne', id, tiers } (tiers : sous-traitant du marché) ; `ged` :
  * fournisseur GED de l'application (deposer) ; `demander` : demande des pièces par courriel (facultatif).
@@ -22,12 +25,12 @@ export async function rendrePieces(corps, { element, ged, message, demander = nu
     element.type === TYPE_FICHE.MARCHE ? api.sousTraitance.conformiteMarche(element.id) : api.sousTraitance.conformiteTiers(element.id),
   ]);
   const type = (code) => types.find((t) => t.code === code);
-  const enDefaut = c.pieces.filter((p) => p.etat === 'MANQUANTE' || p.etat === 'EXPIREE');
+  const defauts = c.pieces.filter((p) => p.etat === 'MANQUANTE' || p.etat === 'EXPIREE');
   const bloquants = Object.entries(c.bloquants).filter(([, l]) => l.length);
   corps.innerHTML = `<div class="pieces-st">
     <p class="ligne"><span class="pastille-conformite ${c.conforme ? 'conforme' : 'non-conforme'}">${c.conforme ? `${iconeHtml('sous_traitance_btp_conforme')} ${texteHtml('sous_traitance_btp.pieces.conforme')}` : `${iconeHtml('sous_traitance_btp_non_conforme')} ${texteHtml('sous_traitance_btp.pieces.non_conforme')}`}</span>
       ${c.a_echeance.length ? `<span class="aide">${iconeHtml('sous_traitance_btp_attente')} ${echapper(pluriel('sous_traitance_btp.pieces.a_renouveler', c.a_echeance.length))}</span>` : ''}
-      ${demander && (enDefaut.length || c.a_echeance.length) ? `<button type="button" data-demander title="${texteHtml('sous_traitance_btp.pieces.demander_titre')}">${iconeHtml('sous_traitance_btp_courriel')} ${texteHtml('sous_traitance_btp.pieces.demander')}</button>` : ''}</p>
+      ${demander && (defauts.length || c.a_echeance.length) ? `<button type="button" data-demander title="${texteHtml('sous_traitance_btp.pieces.demander_titre')}">${iconeHtml('sous_traitance_btp_courriel')} ${texteHtml('sous_traitance_btp.pieces.demander')}</button>` : ''}</p>
     ${bloquants.length ? `<p class="avertissement">${bloquants.map(([a, l]) => `${texteHtml('sous_traitance_btp.pieces.bloquee', { action: ACTIONS_BLOQUEES[a] ?? a, pieces: l.map((x) => type(x)?.libelle ?? x).join(', ') })}`).join('<br>')}</p>` : ''}
     <table class="tableau-compact"><thead><tr><th>${texteHtml('sous_traitance_btp.retenue.piece')}</th><th>${texteHtml('sous_traitance_btp.pieces.portee')}</th><th>${texteHtml('sous_traitance_btp.pieces.etat')}</th><th>${texteHtml('sous_traitance_btp.pieces.jusquau')}</th><th>${texteHtml('sous_traitance_btp.pieces.document')}</th><th class="cellule-boutons"></th></tr></thead><tbody>
     ${c.pieces.map((p, i) => `<tr data-i="${i}" class="etat-${p.etat.toLowerCase()}">
@@ -82,5 +85,5 @@ export async function rendrePieces(corps, { element, ged, message, demander = nu
     const code = ajout.valeurCombo;
     if (code) ajuster({ code, portee: element.type === TYPE_FICHE.PERSONNE ? 'TIERS' : 'MARCHE' }, 'AJOUTEE', texte('sous_traitance_btp.pieces.ajoutee'));
   });
-  corps.querySelector('[data-demander]')?.addEventListener('click', () => demander({ manquantes: enDefaut.map((p) => p.libelle), a_renouveler: c.pieces.filter((p) => p.etat === 'A_ECHEANCE').map((p) => p.libelle) }));
+  corps.querySelector('[data-demander]')?.addEventListener('click', () => demander({ manquantes: defauts.map((p) => p.libelle), a_renouveler: c.pieces.filter((p) => p.etat === 'A_ECHEANCE').map((p) => p.libelle) }));
 }

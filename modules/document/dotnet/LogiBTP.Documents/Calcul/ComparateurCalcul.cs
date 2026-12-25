@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
 using LogiBTP.Socle;
 
 namespace LogiBTP.Documents;
@@ -10,7 +12,7 @@ public sealed record EcartCalcul(long? LigId, string Champ, string? ValeurClient
 /// Comparaison champ par champ des résultats des deux moteurs (comparaison.js côté client).
 /// Classe mère : une spécialisation ajoute ses champs et sa règle d'appariement des lignes.
 /// </summary>
-public class ComparateurCalcul
+public partial class ComparateurCalcul
 {
     public static readonly string[] ChampsDocumentGeneriques = ["ent_total_ht", "ent_total_tva", "ent_total_ttc", "ent_net_a_payer"];
 
@@ -47,11 +49,18 @@ public class ComparateurCalcul
     /// (apostrophe échappée en &amp;#39; par echapper, &amp;quot; des libellés repris) et le serveur sur le HTML nettoyé
     /// (HtmlSanitizer écrit ces caractères en clair) : même texte, écritures différentes, pas un écart de calcul.
     /// </summary>
-    public static string NormaliserHtml(string s) => s
-        .Replace("&#39;", "'", StringComparison.Ordinal).Replace("&#x27;", "'", StringComparison.OrdinalIgnoreCase)
+    public static string NormaliserHtml(string s) => ReEntite().Replace(s, m => Caractere(m))
         .Replace("&apos;", "'", StringComparison.Ordinal).Replace("&quot;", "\"", StringComparison.Ordinal)
-        .Replace("&#34;", "\"", StringComparison.Ordinal).Replace("&nbsp;", "\u00a0", StringComparison.Ordinal)
-        .Replace("&#160;", "\u00a0", StringComparison.Ordinal);
+        .Replace("&nbsp;", "\u00a0", StringComparison.Ordinal);
+
+    [GeneratedRegex("&#(?:x([0-9a-f]{1,6})|([0-9]{1,7}));", RegexOptions.IgnoreCase)] private static partial Regex ReEntite();
+
+    /// <summary>Caractère d'une entité numérique (&amp;#233; : é) ; &amp;, &lt; et &gt; gardent leur écriture.</summary>
+    private static string Caractere(Match m)
+    {
+        var code = m.Groups[1].Success ? int.Parse(m.Groups[1].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture) : int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
+        return code is 38 or 60 or 62 || !Rune.IsValid(code) ? m.Value : new Rune(code).ToString();
+    }
 
     public List<EcartCalcul> Comparer(Document client, IEnumerable<DocumentLigne> lignesClient, Document serveur, IEnumerable<DocumentLigne> lignesServeur)
     {

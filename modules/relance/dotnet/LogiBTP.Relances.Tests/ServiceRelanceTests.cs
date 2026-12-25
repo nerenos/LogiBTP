@@ -69,6 +69,17 @@ public sealed class ServiceRelanceTests : IAsyncLifetime
         new(Id(n), NatureRelance.Devis, Id(tiers), charge is int c ? Id(c) : null, Jour.AddDays(-jours), 1000m, GroupeId: groupe is int g ? Id(g) : null,
             Numero: $"D{n}");
 
+    [Fact]
+    public async Task Prochaine_relance_d_un_tiers()
+    {
+        if (Connexion is null) return;
+        await using var db = Db();
+        _specialisation.Pieces.AddRange([Devis(1, 1, 10), Facture(2, 1, -20), Devis(3, 2, 20)]);
+        Assert.Equal(new ProchaineRelanceDto(0, Jour.AddDays(5)), await Service(db).Prochaine(Id(1), null, Admin, default));
+        Assert.Equal(1, (await Service(db).Prochaine(null, null, Admin, default)).Dues);
+        Assert.Equal(new ProchaineRelanceDto(0, null), await Service(db).Prochaine(Id(9), null, Admin, default));
+    }
+
     /// <summary>Facture dont l'unique échéance est échue depuis <paramref name="jours"/> jours.</summary>
     private PieceEnAttente Facture(int n, int tiers, int jours, int? charge = 1, decimal reste = 500m) =>
         new(Id(n), NatureRelance.Facture, Id(tiers), charge is int c ? Id(c) : null, Echeances: [new EcheanceRelance(Id(n) * 10, Jour.AddDays(-jours), reste)],

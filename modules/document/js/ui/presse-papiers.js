@@ -5,6 +5,16 @@ import { CFG_LIGNES as C, descendants, racinesSelection } from '@logibtp/socle/u
 // spécialisation (métrés, variables…) via extraireComplements / renumeroterComplements.
 
 let memoire = null; // repli si l'accès au presse-papiers système est refusé
+const CLE = 'logibtp-presse-papiers'; // même repli, gardé dans l'onglet quand la page est rechargée
+
+const garder = (contenu) => {
+  memoire = contenu;
+  try { sessionStorage.setItem(CLE, JSON.stringify(contenu)); } catch { /* stockage indisponible ou plein : mémoire seule */ }
+};
+const garde = () => {
+  if (memoire) return memoire;
+  try { return JSON.parse(sessionStorage.getItem(CLE) ?? 'null'); } catch { return null; }
+};
 
 /** Presse-papiers des lignes de document (classe mère). */
 export class PressePapiers {
@@ -30,7 +40,7 @@ export class PressePapiers {
   extraireComplements(_saisie, _garder) { return {}; }
 
   async ecrire(contenu) {
-    memoire = contenu;
+    garder(contenu);
     try { await navigator.clipboard.writeText(JSON.stringify(contenu)); } catch { /* mémoire interne */ }
   }
 
@@ -40,11 +50,13 @@ export class PressePapiers {
       const o = JSON.parse(texte);
       if (o?.format === this.format) return o;
     } catch { /* presse-papiers inaccessible ou autre contenu */ }
-    return memoire?.format === this.format ? memoire : null;
+    const contenu = garde();
+    return contenu?.format === this.format ? contenu : null;
   }
 
   oublierCoupe() {
-    if (memoire) memoire.coupe = false;
+    const contenu = garde();
+    if (contenu) garder({ ...contenu, coupe: false });
   }
 
   /**
@@ -62,7 +74,7 @@ export class PressePapiers {
       lig_st_depuis_id: correspondance(lig, l.lig_st_depuis_id),
       lig_variante_de_id: correspondance(lig, l.lig_variante_de_id),
       lig_pied_base_id: correspondance(lig, l.lig_pied_base_id),
-      lig_origine_id: l.lig_id > 0 ? l.lig_id : l.lig_origine_id ?? null,
+      lig_origine_id: null, // aucune ligne parente : seule une transformation en pose une (tiers figé, restes à solder)
       lig_numerotation: l.lig_num_manuelle ? l.lig_numerotation : null,
     }));
     return { racines: contenu.racines.map((r) => lig.get(r)), lignes, ...this.renumeroterComplements(contenu, lignes, lig, compteur) };

@@ -13,5 +13,6 @@
 .atelier-liste li.validee { opacity: 0.6; }
 .atelier-liste li.proposee { border-color: var(--exe-propose); box-shadow: 0 0 0 2px var(--exe-propose-halo); }
 .atelier-liste li.retard span:last-child { color: var(--exe-retard); font-weight: 600; }
+a.atelier-valider { display: block; box-sizing: border-box; text-align: center; text-decoration: none; }
 .atelier-valider { font-size: 1.3em; padding: 14px 20px; width: 100%; border-radius: 8px; background: var(--exe-valider); color: var(--exe-valider-texte); border: none; cursor: pointer; }
 .atelier-valider:disabled { opacity: 0.5; }

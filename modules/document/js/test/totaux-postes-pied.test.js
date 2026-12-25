@@ -26,3 +26,30 @@ describe('totaux : postes du pied après la TVA', () => {
     expect(panneaux().postesApresTva({ pied: [{ genre: 'total', cle: 'NET', lignes: [] }], lignes: [] })).toEqual([]);
   });
 });
+
+describe('totaux d\'une situation (campagne T1223d, RT-N2)', () => {
+  const rendre = (resultat, compact) => {
+    const zone = { innerHTML: '', classList: { toggle() {} } };
+    const p = panneaux();
+    p.editeur = { resultat, saisie: { document: { ent_precision_montant: 2 } } };
+    p.rendreTotaux(zone, { compact });
+    return zone.innerHTML.slice(zone.innerHTML.indexOf('class="net">') + 12).replace(/<[^>]*>/g, ' ').replace(/[\s\u00a0\u202f]+/g, ' ').trim();
+  };
+  const situation = calculerDocument(lireCas(dossier).find(({ fichier }) => fichier.startsWith('20_situation_remise_pied')).cas.entree);
+  const facture = calculerDocument(lireCas(dossier).find(({ fichier }) => fichier.startsWith('03_pied_remise')).cas.entree);
+
+  it.each([[false], [true]])('« Cumul TTC » au lieu de « Net à payer » (compact : %s)', (compact) => {
+    expect(rendre(situation, compact)).toMatch(/^Cumul TTC [\d ]+,\d\d/);
+    expect(rendre(facture, compact)).toMatch(/^Net à payer /);
+  });
+
+  it('aperçu de l\'échéancier : aucune échéance', () => {
+    const div = { innerHTML: '' };
+    const p = panneaux();
+    p.editeur = { resultat: situation, definition: {}, saisie: { document: { ent_date: '2026-12-24' } } };
+    p.reglementEffectif = () => ({ condition: null, origine: 'DEFAUT', mode: null });
+    p.rendreEcheancier(div);
+    expect(div.innerHTML).not.toContain('<table');
+    expect(div.innerHTML).toContain('sans échéance');
+  });
+});

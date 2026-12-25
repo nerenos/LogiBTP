@@ -22,3 +22,15 @@ export function positionInsertion(ref, position, { memeType = false, limitees = 
   }
   return { type, position: pos };
 }
+
+/**
+ * Où ajouter un élément par le bouton « Ajouter une ligne » : dans la tranche courante, sinon après la ligne courante ; sans
+ * ligne courante (ou dans le pied), à la suite de la dernière ligne de la racine. Renvoie les arguments de `inserer`.
+ */
+export function referenceAjout(lignes, courant) {
+  const corps = lignes.filter((l) => !estPied(l));
+  const ref = corps.find((l) => l.lig_id === courant)
+    ?? corps.filter((l) => l.lig_parent_id === null).sort((a, b) => a.lig_ordre - b.lig_ordre).at(-1);
+  if (!ref) return { ref: null, position: 'apres', memeType: false };
+  return { ref: ref.lig_id, position: 'apres', memeType: ref.lig_tyl_id === TL.TITRE };
+}

@@ -34,10 +34,25 @@ export function feuillesAnalyse(resultat, saisie, { portee = null, horsTotal = f
   return res;
 }
 
+/**
+ * PV unitaire client d'une feuille (Dec) : frais annexes, prorata puis remise, arrondi comme dans la grille à la
+ * précision du PV quand la feuille est elle-même la ligne vendue (T1223d, S7-8). Composante d'un ouvrage : sans arrondi
+ * (c'est l'ouvrage qui est arrondi).
+ */
+function pvClient(f, pv, coefFa) {
+  const p = f.prix;
+  const vendue = p === f.ligne && p.lig_precision_pv !== null && p.lig_precision_pv !== undefined;
+  const ar = (v) => (vendue ? arrondir(v, Number(p.lig_precision_pv)) : v);
+  const affiche = vendue && p.lig_pv_affiche_fixe ? D(p.lig_pv_affiche ?? 0)
+    : ar(D(pv).times(D(p.lig_coef_fa ?? coefFa ?? 1)).times(D(p.lig_coef_prorata ?? 1)));
+  return ar(affiche.times(D(p.lig_coef_remise ?? 1)));
+}
+
 /** Montants d'une feuille (nombres) ; coefficient de frais annexes de sa ligne de prix (à défaut, `coefFa`). */
 export function montantsFeuille(f, coefFa) {
   const qt = Number(f.ligne.lig_qte_totale ?? 0);
   const p = f.prix;
+  const client = qt * Number(pvClient(f, f.ligne.lig_pv ?? 0, coefFa));
   coefFa = Number(p.lig_coef_fa ?? coefFa ?? 1);
   const prorata = Number(p.lig_coef_prorata ?? 1); // ligne vendue qui porte la feuille
   const remise = Number(p.lig_coef_remise ?? 1);
@@ -45,7 +60,7 @@ export function montantsFeuille(f, coefFa) {
   const rev = qt * Number(f.ligne.lig_pr ?? 0);
   const pv = qt * Number(f.ligne.lig_pv ?? 0);
   const pvFa = pv * coefFa;
-  return { ds, rev, pv, pvFa, fa: pvFa - pv, client: pvFa * prorata * remise, pvRemise: pv * remise, avantProrata: pvFa * remise };
+  return { ds, rev, pv, pvFa, fa: pvFa - pv, client, pvRemise: pv * remise, avantProrata: pvFa * remise };
 }
 
 /** Agrégat d'un groupe de feuilles : montants, coefficients moyens pondérés et marges. */
@@ -84,7 +99,7 @@ export const MONTANTS_FORCABLES = {
 /** Feuille dont le coefficient pilote le montant (pas d'écart d'arrondi, pas de prix imposé, base non nulle). */
 function ajustable(f, cle, modeDebourse) {
   if (f.ligne.lig_is_ecart_arrondi) return false;
-  if (modeDebourse && f.prix !== f.ligne) return false;
+  if ((typeof modeDebourse === 'function' ? modeDebourse(f) : modeDebourse) && f.prix !== f.ligne) return false;
   if (MONTANTS_FORCABLES[cle].base(f).isZero()) return false;
   if (cle !== 'rev') {
     // PV imposé (saisi, affiché ou ventilé) : le bénéfice est recalculé par le moteur.
@@ -95,6 +110,7 @@ function ajustable(f, cle, modeDebourse) {
 
 /**
  * Coefficients à écrire pour que le montant `cle` du groupe vaille `cible` (au centime), et ligne d'écart éventuelle.
+ * `modeDebourse` : vrai, ou fonction (feuille) → vrai quand l'ouvrage de la feuille est calculé au déboursé.
  * Renvoie { coefs: Map(lig_id → coefficient), ecart: montant résiduel ou null, nature, erreur }.
  */
 export function forcerMontant(feuilles, cle, cible, { coefFa = 1, modeDebourse = false } = {}) {
@@ -104,10 +120,11 @@ export function forcerMontant(feuilles, cle, cible, { coefFa = 1, modeDebourse =
   const qt = (f) => D(f.ligne.lig_qte_totale ?? 0);
   const coefActuel = (f) => D(f.saisie?.[m.champ] ?? f.ligne[m.champ] ?? 1);
   const unite = (f, k) => arrondir(m.base(f).times(k), 6);
-  const contribution = (f, k) => qt(f).times(unite(f, k)).times(m.facteur(f, c));
+  const montant = (f, v) => qt(f).times(cle === 'client' ? pvClient(f, v, c) : v.times(m.facteur(f, c)));
+  const contribution = (f, k) => montant(f, unite(f, k));
   const actuelle = (f) => {
     const v = cle === 'rev' ? D(f.ligne.lig_pr ?? 0) : D(f.ligne.lig_pv ?? 0);
-    return qt(f).times(v).times(m.facteur(f, c));
+    return montant(f, v);
   };
 
   const adj = feuilles.filter((f) => ajustable(f, cle, modeDebourse) && !qt(f).isZero());

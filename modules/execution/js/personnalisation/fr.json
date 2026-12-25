@@ -53,6 +53,7 @@
       "toutes": "Toutes les étapes sont validées.",
       "aucune": "Aucune étape à valider pour vous aujourd'hui : saisissez le numéro d'un ordre.",
       "introuvable": "Ordre introuvable",
+      "confirmer": "{{numero}} : l'étape « {{etape}} » sera marquée terminée. Seul le bureau peut revenir en arrière.",
       "validee": "{{numero}} : étape validée"
     }
   },

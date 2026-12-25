@@ -32,6 +32,16 @@ public class SpecialisationReglement
     /// </summary>
     public virtual Task ApresPointageAsync(ReglementDbContext db, IReadOnlyCollection<long> echeances, CancellationToken ct) => Task.CompletedTask;
 
+    /// <summary>
+    /// Paiement bloqué pour un tiers : motifs à lire par l'utilisateur (vide : rien ne bloque). Un règlement émis vers ce
+    /// tiers est alors refusé (PAIEMENT_BLOQUE), sauf droit FORCER et motif saisi, gardé avec le règlement.
+    /// </summary>
+    public virtual Task<IReadOnlyList<string>> PaiementBloqueAsync(ReglementDbContext db, long tiers, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<string>>([]);
+
+    /// <summary>Nœud de droits des règlements (droit FORCER d'un paiement bloqué).</summary>
+    public virtual string NoeudDroits => "reglement";
+
     /// <summary>Seuil d'écart sous lequel une échéance est réglée (centimes) ; 0 par défaut.</summary>
     public virtual decimal Seuil => 0;
 }

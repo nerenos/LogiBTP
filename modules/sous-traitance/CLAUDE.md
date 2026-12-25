@@ -26,6 +26,7 @@
 - Tiers d'une pièce T : fonction FOURNISSEUR de l'annuaire du document, liste filtrée sur la relation SOUS_TRAITANT (`PanneauxBtp.relationsTiers`).
 - Commande T issue d'une commande client : elle garde le marché de vente, proposé comme marché lié ; la fenêtre du marché s'ouvre tant que le marché n'est pas un marché ST de ce sous-traitant (`pages/document.js` `marcheSousTraitanceValable`).
 - Marché ST en autoliquidation : à la validation, les lignes de prix prennent le taux de catégorie A (`SpecialisationSousTraitanceBtp.AutoliquiderAsync`, appelé par `CompleterValidationAsync`) ; le brouillon garde le taux saisi.
+- Onglet Gestion d'un marché ST (T1223d) : facturé = factures d'avancement validées, brouillons à part ; deux brouillons d'avancement au même numéro : le second est renuméroté à la validation (`NumeroterAvancement`).
 - Facture d'avancement à période négative → avoir T_AVOIR (Q26) avec un numéro de son propre compteur (AVS…), sauf indice suivant.
 
 ## Textes et icônes (module Personnalisation, lot P3n)

@@ -200,6 +200,13 @@ public static class Extensions
             await s.Solder(ligId, d, Utilisateur.Depuis(http), ct);
             return Results.NoContent();
         });
+        // Solde à la main d'une pièce validée : une ligne (et son annulation), ou toutes les lignes ouvertes (clôture).
+        api.MapPost("/documents/{id:long}/lignes/{ligId:long}/solder", (long id, long ligId, MotifSolde m, HttpContext http, TransformationService<TDoc, TLigne, TComplet> s,
+            CancellationToken ct) => s.SolderLignes(id, ligId, m.Motif, Utilisateur.Depuis(http), ct));
+        api.MapDelete("/documents/{id:long}/lignes/{ligId:long}/solder", (long id, long ligId, HttpContext http, TransformationService<TDoc, TLigne, TComplet> s,
+            CancellationToken ct) => s.AnnulerSolde(id, ligId, Utilisateur.Depuis(http), ct));
+        api.MapPost("/documents/{id:long}/clore", (long id, MotifSolde m, HttpContext http, TransformationService<TDoc, TLigne, TComplet> s, CancellationToken ct) =>
+            s.SolderLignes(id, null, m.Motif, Utilisateur.Depuis(http), ct));
         // Plusieurs documents sources : création (une section par source), ajout à un brouillon, documents en attente.
         // Au-delà de TraitementTransformationMultiple.SeuilSynchrone sources : traitement long (202, lot 16), contrôles rapides avant.
         api.MapPost("/documents/plusieurs", async (DemandeTransformationMultiple d, HttpContext http, TransformationService<TDoc, TLigne, TComplet> s,

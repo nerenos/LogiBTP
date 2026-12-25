@@ -30,6 +30,7 @@ public static class TypesDocument
     public const string VRepriseAvt = "V_REPRISE_AVT";
     public const string VAvoir = "V_AVOIR";
     public const string VDemandeAcompte = "V_DEMANDE_ACOMPTE";
+    public const string ADevis = "A_DEVIS";
     public const string ACommande = "A_COMMANDE";
     public const string AReception = "A_RECEPTION";
     public const string ARetour = "A_RETOUR";
@@ -39,7 +40,10 @@ public static class TypesDocument
     public const string TAo = "T_AO";
     public const string TCommande = "T_COMMANDE";
     public const string TFactureAvt = "T_FACTURE_AVT";
+    public const string TAvoir = "T_AVOIR";
     public const string EOe = "E_OE";
+    public const string EBe = "E_BE";
+    public const string EBm = "E_BM";
     public const string EOf = "E_OF";
     public const string EPo = "E_PO";
     public const string EDap = "E_DAP";
@@ -54,6 +58,10 @@ public static class TypesDocument
     public const string SDemande = "S_DEMANDE";
     public const string SInventaire = "S_INVENTAIRE";
 
+    /// <summary>Avoirs : montants affichés en négatif dans les listes, à imputer sur une facture (T1223d).</summary>
+    public static readonly string[] Avoirs = [VAvoir, AAvoir, TAvoir];
+    /// <summary>Documents d'une commande de marché créés depuis le marché, avec toutes ses commandes, jamais par transformation d'une seule.</summary>
+    public static readonly string[] DepuisMarche = [VReception, VSituation, VFactureAvt, VRepriseAvt];
     /// <summary>Commandes qui reçoivent un accusé de réception (ARC).</summary>
     public static readonly string[] Arc = [ACommande, TCommande];
     /// <summary>Documents d'où l'on sous-traite (assistant « Sous-traiter »).</summary>
@@ -120,6 +128,15 @@ public static class ErreursReception
     public const string DepasseeMagasinier = "RECEPTION_DEPASSEE_MAGASINIER";
 }
 
+/// <summary>Refus des pièces de stock du cœur à la validation (campagne T1223d, plan 4 lot 3).</summary>
+public static class ErreursPieceStock
+{
+    /// <summary>Sortie ou transfert qui rendrait négatif le stock du lieu d'origine, sans le droit FORCER.</summary>
+    public const string Negatif = "STK_NEGATIF";
+    /// <summary>Entrée, sortie ou transfert d'un article non géré en stock : la pièce serait sans effet.</summary>
+    public const string ArticleNonGere = "STK_ARTICLE_NON_GERE";
+}
+
 /// <summary>Codes des avertissements de gestion du cœur à la validation d'une pièce (non bloquants).</summary>
 
 public static class AvertissementsGestion
@@ -131,6 +148,10 @@ public static class AvertissementsGestion
     public const string ReceptionDepassee = "RECEPTION_DEPASSEE";
     /// <summary>Autre devis en brouillon du même tiers et du même projet, de montant voisin (T1223a, lot 14).</summary>
     public const string CopieEnBrouillon = "COPIE_EN_BROUILLON";
+    /// <summary>Pièces obligatoires du sous-traitant manquantes ou expirées (T1223d, S9-1).</summary>
+    public const string SousTraitantNonConforme = "ST_NON_CONFORME";
+    /// <summary>Sortie ou transfert au-delà du disponible du lieu : en stock moins réservé (T1223d, plan 4 lot 3).</summary>
+    public const string StockDisponible = "STK_DISPONIBLE";
 }
 
 /// <summary>Modules facultatifs d'une société (module_societe) : <c>EstActifAsync</c>, <c>ExigeModule</c>.</summary>
@@ -589,4 +610,11 @@ public static class AdressesApp
 
     /// <summary>Page de consentement OAuth d'un client distant (module MCP, lot 12) : ?demande=… ou ?erreur=CODE.</summary>
     public const string UrlAutorisationAgent = "/agents/autoriser";
+}
+
+/// <summary>Étapes d'un ordre connues de l'application (catalogue des états, module Exécution).</summary>
+public static class EtapesOrdre
+{
+    public const string Pose = "POSE";
+    public const string Reception = "RECEPTION";
 }

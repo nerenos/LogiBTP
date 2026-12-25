@@ -13,6 +13,7 @@ import { choixMultiple } from '../choix-multiple.js';
 import { api } from '../api.js';
 import { pastilleRelancesTiers } from '../relances/journal-relances.js';
 import { rendreTarifsFournisseur } from '../annuaire/tarifs-fournisseur.js';
+import { rendreSolde, soldeVisible } from '../annuaire/solde-tiers.js';
 
 // Fiches de l'annuaire (module Fiche + module Annuaire) : personne (niveau, hiérarchie, casquettes qui déverrouillent
 // leurs groupes de champs, identifiants pour la facturation électronique, reprise depuis l'annuaire des entreprises
@@ -381,6 +382,13 @@ export class FichePersonne extends FicheAnnuaire {
       this.ongletGraphe(TYPE_FICHE.PERSONNE),
       this.ongletPhoto(TYPE_FICHE.PERSONNE, texte('fiches_btp.annuaire.onglets.logo')),
       ...(fournisseur && this.id !== null && this.services.bibliotheque?.tarifsTiers ? [{ code: 'tarifs', titre: texte('fiches_btp.annuaire.onglets.tarifs'), rendre: (corps, { modifiable }) => this.#tarifs(corps, modifiable).catch((e) => this.message(e.message, 'erreur')) }] : []),
+      ...(soldeVisible(this) ? [{
+        code: 'solde', titre: texte('fiches_btp.annuaire.onglets.solde'),
+        rendre: (corps) => rendreSolde(corps, {
+          tiers: Number(this.id), client: (this.valeur('casquettes') ?? []).includes('CLIENT'),
+          relances: this.moduleActif(MODULE_FACULTATIF.RELANCE) && this.acces('relances'), ouvrir: (url, e) => this.ouvrirLien(url, e),
+        }).catch((e) => this.message(e.message, 'erreur')),
+      }] : []),
       // Sous-traitant (module Sous-traitance, lot 2) : pièces annexes valables pour tous ses marchés.
       ...((this.valeur('casquettes') ?? []).includes('SOUS_TRAITANT') && this.id !== null && this.moduleActif(MODULE_FACULTATIF.SOUS_TRAITANCE) && this.services.ged
         ? [{

@@ -24,6 +24,8 @@ public class TransformationService<TDoc, TLigne, TComplet>(
     /// <summary>Étapes facultatives : elles n'ouvrent pas de reliquat bloquant l'archivage.</summary>
     public static readonly HashSet<string> EtapesFacultatives = ["RETOUR", "AVOIR"];
 
+    private const string EtapeFacturation = "FACTURATION";
+
     private static bool EstNegative(string etape) => etape is "RETOUR" or "AVOIR";
 
     /// <summary>
@@ -73,6 +75,7 @@ public class TransformationService<TDoc, TLigne, TComplet>(
         {
             PreparerEntete(d, typeCible, numero, intermediaire);
             specialisation.PreparerEnteteTransformee(d, p.TypeSource, typeCible);
+            specialisation.PreparerEnteteLignes(d, [.. p.Source.Lignes.Where(l => p.Retenues.GetValueOrDefault(l.LigId) != 0)], typeCible);
         }, u, ct,
             contenu => PreparerAvancement(Filtrer(contenu, p.Garder, p.Retenues, p.EnVendu), p));
         await EcrireLiens(p, cible.Document.Document.EntId, cible.Document.Lignes, ct);
@@ -331,13 +334,20 @@ public class TransformationService<TDoc, TLigne, TComplet>(
                 });
             }
             // Retours et avoirs : quantité négative sur l'étape amont, qui rouvre le reliquat du document d'origine ; les
-            // soldes demandés par la ligne annulée sont retirés.
+            // soldes demandés par la ligne annulée sont retirés. Avoir d'un retour : le retour a déjà rouvert la réception
+            // (liens négatifs, laissés de côté) ; ce qui était facturé en amont redevient à facturer.
             if (EstNegative(p.Regle.TraEtape))
             {
                 var amont = await db.LignesLien.AsNoTracking().Where(x => x.LilCibleLigId == src && !EtapesFacultatives.Contains(x.LilEtape)).ToListAsync(ct);
-                foreach (var a in amont)
+                foreach (var a in amont.Where(a => a.LilQte >= 0))
                 {
                     db.LignesLien.Add(new DocumentLigneLien { LilSourceLigId = a.LilSourceLigId, LilCibleLigId = lc.LigId, LilEtape = a.LilEtape, LilQte = -qte });
+                }
+                foreach (var origine in amont.Where(a => a.LilQte < 0).Select(a => a.LilSourceLigId).Distinct())
+                {
+                    var facturee = await db.LignesLien.Where(x => x.LilSourceLigId == origine && x.LilEtape == EtapeFacturation).SumAsync(x => x.LilQte, ct);
+                    var rouverte = Math.Min(qte, facturee);
+                    if (rouverte > 0) db.LignesLien.Add(new DocumentLigneLien { LilSourceLigId = origine, LilCibleLigId = lc.LigId, LilEtape = EtapeFacturation, LilQte = -rouverte });
                 }
                 await db.LignesSolde.Where(x => x.LsoCibleLigId == src).ExecuteDeleteAsync(ct);
             }
@@ -653,7 +663,7 @@ public class TransformationService<TDoc, TLigne, TComplet>(
         }
         else
         {
-            section = new TLigne { LigId = --n, LigEntId = c.Document.EntId, LigTylId = TL.Section, LigLibelleHtml = System.Net.WebUtility.HtmlEncode(libelle), LigOrdre = 0 };
+            section = new TLigne { LigId = --n, LigEntId = c.Document.EntId, LigTylId = TL.Section, LigLibelleHtml = Libelles.EchapperHtml(libelle), LigOrdre = 0 };
             c.Lignes.Add(section);
         }
         if (string.IsNullOrWhiteSpace(section.LigCode) && !string.IsNullOrWhiteSpace(code)) section.LigCode = code;
@@ -788,7 +798,9 @@ public class TransformationService<TDoc, TLigne, TComplet>(
                 var solde = soldes.Where(x => x.LsoLigId == l.LigId && x.LsoEtape == e).Sum(x => x.LsoQte);
                 return new SuiviEtape(e, transforme, solde, qte - transforme - solde, EstNegative(e) ? -enBrouillon : enBrouillon);
             }).ToList();
-            return new SuiviLigne(l.LigId, l.LigNumerotation, l.LigLibelleBrut, qte, parEtape);
+            var manuel = soldes.Where(x => x.LsoLigId == l.LigId && x.LsoCibleLigId == null).MaxBy(x => x.LsoDate);
+            return new SuiviLigne(l.LigId, l.LigNumerotation, l.LigLibelleBrut, qte, parEtape,
+                manuel is null ? null : new SoldeManuel(manuel.LsoDate, manuel.LsoUtilisateur, manuel.LsoMotif));
         }).ToList();
     }
 
@@ -848,6 +860,86 @@ public class TransformationService<TDoc, TLigne, TComplet>(
             LsoLigId = ligId, LsoEtape = s.Etape, LsoQte = s.Qte, LsoDate = DateTimeOffset.UtcNow, LsoUtilisateur = u.Code, LsoMotif = s.Motif,
         });
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Étapes soldées à la main, dans l'ordre du cycle : la première qui existe pour le type fixe ce qui ne viendra pas ;
+    /// les suivantes sont soldées d'autant (reçu et non facturé : la facturation du reçu reste ouverte).
+    /// </summary>
+    private static readonly string[] EtapesCycle = ["COMMANDE", "RECEPTION", "SITUATION", "PRODUCTION", "FACTURATION"];
+
+    /// <summary>
+    /// Quantités à solder d'une ligne, par étape du cycle ; vide si rien ne reste. Un reste au-delà de la commande (signe
+    /// inverse de la quantité) ne se solde pas.
+    /// </summary>
+    public static List<(string Etape, decimal Qte)> ASolder(SuiviLigne l)
+    {
+        var etapes = EtapesCycle.Select(e => l.Etapes.FirstOrDefault(x => x.Etape == e)).OfType<SuiviEtape>().ToList();
+        if (etapes.Count == 0) return [];
+        var signe = l.Qte < 0 ? -1 : 1;
+        var reste = Math.Max(etapes[0].Reliquat * signe, 0);
+        return [.. etapes.Select(e => (e.Etape, Qte: signe * Math.Min(reste, Math.Max(e.Reliquat * signe, 0)))).Where(x => x.Qte != 0)];
+    }
+
+    /// <summary>
+    /// Solde à la main de lignes d'une pièce validée (T1223d, S8-2 : ce qui ne viendra pas) : sans dévalidation ni nouvel
+    /// indice, motif obligatoire, gardé avec le compte et la date. `ligne` nulle : toutes les lignes ouvertes. Droit MODIFIER
+    /// (le montant de la pièce ne change pas). Renvoie le suivi relu.
+    /// </summary>
+    public async Task<List<SuiviLigne>> SolderLignes(long entId, long? ligne, string? motif, Utilisateur u, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(motif)) throw ExceptionMetier.Invalide("SOLDE_MOTIF", "Motif du solde obligatoire");
+        await using var tx = await db.Unite().CommencerAsync(ct);
+        var complet = await PieceASolder(entId, u, ct);
+        var lignes = LignesDuSuivi(await Suivi(complet, ct), ligne).Select(l => (l.LigId, Restes: ASolder(l))).Where(x => x.Restes.Count > 0).ToList();
+        if (lignes.Count == 0) throw ExceptionMetier.Invalide("SOLDE_VIDE", ligne is null ? "Aucune ligne ouverte à solder" : "Rien à solder : plus rien ne reste sur cette ligne");
+        var maintenant = DateTimeOffset.UtcNow;
+        db.LignesSolde.AddRange(lignes.SelectMany(l => l.Restes.Select(r => new DocumentLigneSolde
+        {
+            LsoLigId = l.LigId, LsoEtape = r.Etape, LsoQte = r.Qte, LsoDate = maintenant, LsoUtilisateur = u.Code, LsoMotif = motif.Trim(),
+        })));
+        await db.SaveChangesAsync(ct);
+        return await RelireSuivi(entId, tx, ct);
+    }
+
+    /// <summary>Annule le solde à la main d'une ligne, tant qu'aucune pièce n'a été créée d'après elle depuis.</summary>
+    public async Task<List<SuiviLigne>> AnnulerSolde(long entId, long ligne, Utilisateur u, CancellationToken ct)
+    {
+        await using var tx = await db.Unite().CommencerAsync(ct);
+        var complet = await PieceASolder(entId, u, ct);
+        var suivi = LignesDuSuivi(await Suivi(complet, ct), ligne).Single();
+        if (suivi.SoldeManuel is not { } solde) throw ExceptionMetier.Invalide("SOLDE_VIDE", "Cette ligne n'est pas soldée à la main");
+        var suite = await (from x in db.LignesLien.AsNoTracking()
+                           join l in db.Lignes.AsNoTracking() on x.LilCibleLigId equals l.LigId
+                           join d in db.Documents.AsNoTracking() on l.LigEntId equals d.EntId
+                           where x.LilSourceLigId == ligne && x.LilQte != 0 && d.EntCreeLe > solde.Date
+                           select d.EntNumero ?? "#" + d.EntId).FirstOrDefaultAsync(ct);
+        if (suite is not null) throw ExceptionMetier.Conflit("SOLDE_SUIVI", $"Le solde ne s'annule plus : {suite} a repris cette ligne depuis");
+        await db.LignesSolde.Where(x => x.LsoLigId == ligne && x.LsoCibleLigId == null).ExecuteDeleteAsync(ct);
+        return await RelireSuivi(entId, tx, ct);
+    }
+
+    private async Task<TComplet> PieceASolder(long entId, Utilisateur u, CancellationToken ct)
+    {
+        var complet = await documents.Charger(entId, ct);
+        await documents.VerifierDroit(u, complet.Document.EntTydId, ActionsDroits.Modifier, ct);
+        var statut = await db.StatutsDocument.AsNoTracking().FirstAsync(s => s.StdId == complet.Document.EntStdId, ct);
+        return complet.Document.EntVerrouille && statut.StdCode is not (StatutsDocument.Annule or StatutsDocument.Remplace) ? complet
+            : throw ExceptionMetier.Invalide("SOLDE_PIECE", "Seules les lignes d'une pièce validée, ni annulée ni remplacée, se soldent");
+    }
+
+    private static List<SuiviLigne> LignesDuSuivi(List<SuiviLigne> suivi, long? ligne) =>
+        ligne is not long id ? suivi
+        : suivi.FirstOrDefault(l => l.LigId == id) is { } l ? [l]
+        : throw ExceptionMetier.Invalide("SOLDE_LIGNE", "Cette ligne ne se solde pas (ligne de prix vendue de la pièce seulement)");
+
+    /// <summary>Statut recalculé (Soldé quand plus rien n'est à recevoir), suivi relu, transaction close.</summary>
+    private async Task<List<SuiviLigne>> RelireSuivi(long entId, TransactionUnite tx, CancellationToken ct)
+    {
+        await documents.RecalculerStatuts([entId], ct);
+        var suivi = await Suivi(await documents.Charger(entId, ct), ct);
+        await tx.CommitAsync(ct);
+        return suivi;
     }
 
     // ------------------------------------------------------------------ archivage

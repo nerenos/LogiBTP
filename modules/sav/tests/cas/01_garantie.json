@@ -27,6 +27,7 @@
     { "nom": "équipement complet", "equipement": { "numero": "SN-001", "article": 12, "pose": "2026-11-06", "duree_mois": 24, "fin_saisie": null }, "aujourdhui": "2026-11-06", "attendu": [] },
     { "nom": "sans pose ni garantie", "equipement": { "numero": "SN-001", "article": 12, "pose": null, "duree_mois": null, "fin_saisie": null }, "aujourdhui": "2026-11-06", "attendu": [] },
     { "nom": "numéro vide et article absent", "equipement": { "numero": "  ", "article": null, "pose": null, "duree_mois": null, "fin_saisie": null }, "aujourdhui": "2026-11-06", "attendu": ["SAV_NUMERO", "SAV_ARTICLE"] },
+    { "nom": "désignation sans article", "equipement": { "numero": "SN-001", "article": null, "libelle": "Porte sectionnelle", "pose": null, "duree_mois": null, "fin_saisie": null }, "aujourdhui": "2026-11-06", "attendu": [] },
     { "nom": "pose dans le futur", "equipement": { "numero": "SN-001", "article": 12, "pose": "2026-11-07", "duree_mois": 24, "fin_saisie": null }, "aujourdhui": "2026-11-06", "attendu": ["SAV_POSE_FUTURE"] },
     { "nom": "durée négative", "equipement": { "numero": "SN-001", "article": 12, "pose": null, "duree_mois": -1, "fin_saisie": null }, "aujourdhui": "2026-11-06", "attendu": ["SAV_DUREE"] },
     { "nom": "durée au-delà de 600 mois", "equipement": { "numero": "SN-001", "article": 12, "pose": null, "duree_mois": 601, "fin_saisie": null }, "aujourdhui": "2026-11-06", "attendu": ["SAV_DUREE"] },

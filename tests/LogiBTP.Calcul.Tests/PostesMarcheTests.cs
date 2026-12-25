@@ -40,6 +40,7 @@ public class PostesMarcheTests
         var r = Calculer(d);
         Assert.Equal((6649.64m, 1329.93m, 7979.57m), (r.Document.EntTotalHt, r.Document.EntTotalTva, r.Document.EntTotalTtc));
         Assert.Equal(-398.98m, Retenue(r));
+        Assert.Equal("Retenue de garantie 5 % du TTC", d.Lignes.Single(l => l.LigPiedRetenue).LigLibelleHtml);
         Assert.Equal(7580.59m, r.Document.EntNetAPayer);
         Assert.False(PostesMarche.Appliquer(d, [], 5m));
     }

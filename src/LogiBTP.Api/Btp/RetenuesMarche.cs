@@ -1,3 +1,4 @@
+using LogiBTP.Domaine;
 using LogiBTP.Reglements;
 using LogiBTP.Socle.Web;
 using LogiBTP.SousTraitance;
@@ -7,7 +8,8 @@ using LogiBTP.Socle.Donnees;
 
 namespace LogiBTP.Api.Btp;
 
-public sealed record LiberationSaisie(DateOnly? Le);
+/// <summary>Libération demandée : jour, et levée des réserves à porter sur le marché si la réception en avait.</summary>
+public sealed record LiberationSaisie(DateOnly? Le, DateOnly? ReservesLeveesLe = null);
 
 /// <summary>
 /// Réception des travaux d'un marché et libération de la retenue de garantie (ANALYSE-MODULE-SOUS-TRAITANCE.md ST23,
@@ -20,7 +22,7 @@ public sealed record LiberationSaisie(DateOnly? Le);
 /// </summary>
 public static class RetenuesMarche
 {
-    private sealed record EtatMarche(DateOnly? Reception, bool Reserves, DateOnly? LeveesLe, DateOnly? LibereeLe);
+    private sealed record EtatMarche(DateOnly? Reception, bool Reserves, DateOnly? LeveesLe, DateOnly? LibereeLe, decimal? RetenuePct, int ReservesOuvertes);
     private sealed record Retenue(long EchId, long EntId, string? Numero, string Type, DateOnly? DateDocument, decimal Montant, DateOnly? Date);
     private sealed record Caution(long Id, string Organisme, decimal Montant, DateOnly Date, DateOnly? DateFin, string? Reference, DateOnly? Mainlevee, long? ObjetId);
 
@@ -36,9 +38,11 @@ public static class RetenuesMarche
 
     private static async Task<EtatMarche> EtatAsync(LogiBtpContext db, int id, CancellationToken ct) =>
         await db.Database.SqlQueryRaw<EtatMarche>("""
-            SELECT mar_date_reception AS reception, mar_reserves AS reserves, mar_reserves_levees_le AS levees_le, mar_retenue_liberee_le AS liberee_le
+            SELECT mar_date_reception AS reception, mar_reserves AS reserves, mar_reserves_levees_le AS levees_le, mar_retenue_liberee_le AS liberee_le, mar_retenue_pct AS retenue_pct,
+                   (SELECT count(*)::int FROM reception_reserve r JOIN document d ON d.ent_id = r.rre_ent_id
+                    WHERE r.rre_etat = @ouverte AND (d.ent_marche_id = mar_id OR (mar_sens <> 'ST' AND d.ent_marche_id IS NULL AND d.ent_chantier_id = mar_cha_id))) AS reserves_ouvertes
             FROM marche WHERE mar_id = @id
-            """, new NpgsqlParameter("id", id)).FirstOrDefaultAsync(ct) ?? throw ExceptionMetier.Introuvable($"Marché {id}");
+            """, new NpgsqlParameter("id", id), new NpgsqlParameter("ouverte", EtatsReserve.Ouverte)).FirstOrDefaultAsync(ct) ?? throw ExceptionMetier.Introuvable($"Marché {id}");
 
     public static async Task<object> LireAsync(LogiBtpContext db, int id, CancellationToken ct)
     {
@@ -73,7 +77,7 @@ public static class RetenuesMarche
         }
         return new
         {
-            reception = m.Reception, reserves = m.Reserves, levees_le = m.LeveesLe, liberee_le = m.LibereeLe,
+            reception = m.Reception, reserves = m.Reserves, levees_le = m.LeveesLe, liberee_le = m.LibereeLe, retenue_pct = m.RetenuePct, reserves_ouvertes = m.ReservesOuvertes,
             liberation = ReglesRetenue.Calculer(m.Reception, m.Reserves, m.LeveesLe, DateOnly.FromDateTime(DateTime.Today)),
             total = retenues.Sum(r => r.Montant), cautionne = retenues.Sum(r => cautionne.GetValueOrDefault(r.EchId)),
             retenues = retenues.Select(r => new
@@ -89,20 +93,30 @@ public static class RetenuesMarche
         };
     }
 
-    /// <summary>Libération : échéances RETENUE non datées du marché datées au jour donné (au plus tôt l'échéance de libération).</summary>
+    /// <summary>
+    /// Libération : levée des réserves portée sur le marché si elle est donnée, puis échéances RETENUE non datées du marché
+    /// datées au jour donné, au plus tôt à l'échéance de libération (réception + 1 an). Refusée sans réception, tant que les
+    /// réserves ne sont pas levées ou qu'une réserve de la réception de pose reste ouverte.
+    /// </summary>
     public static async Task<object> LibererAsync(LogiBtpContext db, int id, LiberationSaisie s, Utilisateur u, CancellationToken ct)
     {
         var m = await EtatAsync(db, id, ct);
         var le = s.Le ?? DateOnly.FromDateTime(DateTime.Today);
-        var r = ReglesRetenue.Calculer(m.Reception, m.Reserves, m.LeveesLe, le);
+        if (m.ReservesOuvertes > 0)
+        {
+            throw ExceptionMetier.Invalide("RET_RESERVES", $"Retenue bloquée : {m.ReservesOuvertes} réserve{(m.ReservesOuvertes > 1 ? "s" : "")} de la réception reste{(m.ReservesOuvertes > 1 ? "nt" : "")} à lever sur le chantier");
+        }
+        var levees = m.Reserves ? m.LeveesLe ?? s.ReservesLeveesLe : m.LeveesLe;
+        if (levees < m.Reception) throw ExceptionMetier.Invalide("RET_RESERVES", "La levée des réserves ne précède pas la réception");
+        var r = ReglesRetenue.Calculer(m.Reception, m.Reserves, levees, le);
         if (r.Bloquee) throw ExceptionMetier.Invalide(r.Motif!, r.Motif == "RET_RESERVES" ? "Réserves non levées : la retenue reste bloquée" : "Travaux non réceptionnés : pas d'échéance de libération");
-        if (!r.Liberable) throw ExceptionMetier.Invalide("RET_ECHEANCE", $"Retenue libérable à partir du {r.Date:dd/MM/yyyy}");
+        var date = r.Liberable ? le : r.Date!.Value;
         await using var tx = await db.Unite().CommencerAsync(ct);
         await db.Database.ExecuteSqlRawAsync($"""
-            UPDATE document_echeance e SET ech_date = @le
+            UPDATE document_echeance e SET ech_date = @date
             WHERE e.ech_date IS NULL AND e.ech_id IN (SELECT x.ech_id FROM ({SqlRetenues}) x)
-            """, [new NpgsqlParameter("id", id), new NpgsqlParameter("le", le)], ct);
-        await db.Database.ExecuteSqlRawAsync("UPDATE marche SET mar_retenue_liberee_le = @le WHERE mar_id = @id", [new NpgsqlParameter("id", id), new NpgsqlParameter("le", le)], ct);
+            """, [new NpgsqlParameter("id", id), new NpgsqlParameter("date", date)], ct);
+        await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE marche SET mar_reserves_levees_le = {levees}, mar_retenue_liberee_le = {(r.Liberable ? le : (DateOnly?)null)} WHERE mar_id = {id}", ct);
         await tx.CommitAsync(ct);
         return await LireAsync(db, id, ct);
     }

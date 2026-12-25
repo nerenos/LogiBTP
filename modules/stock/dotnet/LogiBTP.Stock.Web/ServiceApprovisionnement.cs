@@ -41,7 +41,7 @@ public sealed record ProjectionArticle(long Lieu, long Ele, string Code, string 
     List<EvenementDto> Evenements, Projection Projection, SeuilDto? Seuil, string Horizon, decimal MinimumHorizon, Proposition? Proposition, ApproArticle? Appro);
 public sealed record LigneSynthese(long Ele, string Code, string Libelle, string Unite, int Precision, decimal Stock, decimal Reserve, decimal Attendu,
     decimal Disponible, string? PremiereRupture, decimal Minimum, string? MinimumDate, decimal? Mini, decimal? Maxi, string Horizon, decimal MinimumHorizon,
-    Proposition? Proposition, ApproArticle? Appro, int Retards);
+    Proposition? Proposition, ApproArticle? Appro, int Retards, decimal ReserveBrouillon = 0);
 public sealed record CommandeSaisie(List<LigneACommander>? Lignes);
 
 /// <summary>
@@ -145,7 +145,8 @@ public class ServiceApprovisionnement(StockDbContext db, SpecialisationStock spe
     public async Task<List<LigneSynthese>> SyntheseAsync(long lieu, CancellationToken ct)
     {
         var c = await ContexteAsync(lieu, ct);
-        var ids = c.Previsions.Select(p => p.Ele).Union(c.Seuils.Keys).Distinct().ToList();
+        var brouillons = await specialisation.ReservationsBrouillonAsync(db, lieu, ct);
+        var ids = c.Previsions.Select(p => p.Ele).Union(c.Seuils.Keys).Union(brouillons.Keys).Distinct().ToList();
         var articles = await specialisation.ArticlesAsync(db, ids, ct);
         var appros = await specialisation.ApprovisionnementsAsync(db, ids, ct);
         var lignes = new List<LigneSynthese>();
@@ -164,7 +165,7 @@ public class ServiceApprovisionnement(StockDbContext db, SpecialisationStock spe
             var attendu = prev.Where(p => p.Type == "ENTREE").Sum(p => p.Quantite);
             lignes.Add(new LigneSynthese(id, a.Code, a.Libelle, a.Unite, a.Precision, q, reserve, attendu, q - reserve + attendu, proj.PremiereRupture,
                 proj.Minimum.Disponible, proj.Minimum.Date, seuil?.SseMini, seuil?.SseMaxi, horizon, minH,
-                ReglesProjection.Proposer(seuil?.SseMini, seuil?.SseMaxi, minH, appro?.Conditionnement ?? 1), appro, proj.Retards.Count));
+                ReglesProjection.Proposer(seuil?.SseMini, seuil?.SseMaxi, minH, appro?.Conditionnement ?? 1), appro, proj.Retards.Count, brouillons.GetValueOrDefault(id)));
         }
         return lignes.OrderBy(l => l.PremiereRupture is null).ThenBy(l => l.PremiereRupture, StringComparer.Ordinal).ThenBy(l => l.Code, StringComparer.OrdinalIgnoreCase).ToList();
     }

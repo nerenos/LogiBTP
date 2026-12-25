@@ -28,6 +28,7 @@ export const TYPE_DOCUMENT = Object.freeze({
   V_REPRISE_AVT: 'V_REPRISE_AVT',
   V_AVOIR: 'V_AVOIR',
   V_DEMANDE_ACOMPTE: 'V_DEMANDE_ACOMPTE',
+  A_DEVIS: 'A_DEVIS',
   A_COMMANDE: 'A_COMMANDE',
   A_RECEPTION: 'A_RECEPTION',
   A_RETOUR: 'A_RETOUR',
@@ -37,7 +38,10 @@ export const TYPE_DOCUMENT = Object.freeze({
   T_AO: 'T_AO',
   T_COMMANDE: 'T_COMMANDE',
   T_FACTURE_AVT: 'T_FACTURE_AVT',
+  T_AVOIR: 'T_AVOIR',
   E_OE: 'E_OE',
+  E_BE: 'E_BE',
+  E_BM: 'E_BM',
   E_OF: 'E_OF',
   E_PO: 'E_PO',
   E_DAP: 'E_DAP',
@@ -52,6 +56,15 @@ export const TYPE_DOCUMENT = Object.freeze({
   S_DEMANDE: 'S_DEMANDE',
   S_INVENTAIRE: 'S_INVENTAIRE',
 });
+
+/** Avoirs : montants affichés en négatif dans les listes, à imputer sur une facture (T1223d). */
+export const TYPES_AVOIR = Object.freeze([TYPE_DOCUMENT.V_AVOIR, TYPE_DOCUMENT.A_AVOIR, TYPE_DOCUMENT.T_AVOIR]);
+
+/** Documents d'une commande de marché créés depuis le marché, avec toutes ses commandes, jamais par transformation d'une seule. */
+export const TYPES_DEPUIS_MARCHE = Object.freeze([TYPE_DOCUMENT.V_RECEPTION, TYPE_DOCUMENT.V_SITUATION, TYPE_DOCUMENT.V_FACTURE_AVT, TYPE_DOCUMENT.V_REPRISE_AVT]);
+
+/** Pièces d'avancement : jamais créées vides, toujours depuis un marché choisi (T1223d, Q20). */
+export const TYPES_AVANCEMENT_MARCHE = Object.freeze([TYPE_DOCUMENT.V_SITUATION, TYPE_DOCUMENT.V_PRODUCTION, TYPE_DOCUMENT.V_FACTURE_AVT, TYPE_DOCUMENT.V_REPRISE_AVT]);
 
 /** Commandes qui reçoivent un accusé de réception (ARC). */
 export const TYPES_ARC = Object.freeze([TYPE_DOCUMENT.A_COMMANDE, TYPE_DOCUMENT.T_COMMANDE]);
@@ -134,12 +147,20 @@ export const ERREUR_RECEPTION = Object.freeze({
   DEPASSEE_MAGASINIER: 'RECEPTION_DEPASSEE_MAGASINIER',
 });
 
+/** Refus des pièces de stock du cœur à la validation (campagne T1223d, plan 4 lot 3). */
+export const ERREUR_PIECE_STOCK = Object.freeze({
+  NEGATIF: 'STK_NEGATIF',
+  ARTICLE_NON_GERE: 'STK_ARTICLE_NON_GERE',
+});
+
 /** Avertissements de gestion du cœur à la validation d'une pièce (non bloquants). */
 export const AVERTISSEMENT_GESTION = Object.freeze({
   TVA_NON_AUTOLIQUEE: 'TVA_NON_AUTOLIQUEE',
   CLIENT_CHANTIER: 'CLIENT_CHANTIER',
   RECEPTION_DEPASSEE: 'RECEPTION_DEPASSEE',
   COPIE_EN_BROUILLON: 'COPIE_EN_BROUILLON',
+  SOUS_TRAITANT_NON_CONFORME: 'ST_NON_CONFORME',
+  STOCK_DISPONIBLE: 'STK_DISPONIBLE',
 });
 
 /** Modèles d'édition connus du code (editions/modeles.js) ; FRAIS_ANNEXES (interne) n'est jamais le dernier imprimé du document. */
@@ -551,4 +572,10 @@ export const PASTILLES_STATUT_STRUCTURE = Object.freeze({
     { valeur: 'EN_COURS', libelle: 'En cours', teinte: 'info' }, { valeur: 'SOLDE', libelle: 'Soldé', teinte: 'termine' },
     { valeur: 'RESILIE', libelle: 'Résilié', teinte: 'erreur' },
   ],
+});
+
+/** Étapes d'un ordre connues de l'application (catalogue des états, module Exécution). */
+export const ETAPE_ORDRE = Object.freeze({
+  POSE: 'POSE',
+  RECEPTION: 'RECEPTION',
 });

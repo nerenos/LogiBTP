@@ -73,6 +73,17 @@ public class McpDocumentsBtpTests
     private static List<long> Enfants(DocumentCompletBtp d, long? parent) =>
         d.Lignes.Where(l => l.LigParentId == parent).OrderBy(l => l.LigOrdre).Select(l => l.LigId).ToList();
 
+    [Theory]
+    [InlineData(null, 2)]
+    [InlineData("12.50", 2)]
+    [InlineData("12.505", 3)]
+    [InlineData("0.0648", 4)]
+    [InlineData("0.0661", 4)]
+    [InlineData("53.19072", 4)]
+    [InlineData("15.00001", 2)]
+    public void Precision_du_pv_reprise_de_la_bibliotheque(string? pv, int attendu) =>
+        Assert.Equal(attendu, OperationsLignesBtp.PrecisionPv(pv is null ? null : decimal.Parse(pv, System.Globalization.CultureInfo.InvariantCulture)));
+
     [Fact]
     public void Operations_de_lignes_appliquees_au_document_lu()
     {
@@ -105,6 +116,9 @@ public class McpDocumentsBtpTests
         Assert.Equal(TL.Ouvrage, o.LigTylId);
         Assert.Equal(7, o.LigTvaId);
         Assert.Null(o.LigOrigineId);
+        // Mode de calcul de la composition (V sans mode), précision du PV de la bibliothèque (20).
+        Assert.Equal("V", o.LigModeCalculOuvrage);
+        Assert.Equal(2, o.LigPrecisionPv);
         var c = d.Lignes.Single(l => l.LigParentId == o.LigId);
         Assert.True(c.LigId < 0);
         Assert.Null(c.LigTvaId);
@@ -677,7 +691,7 @@ public class McpDocumentsBtpTests
         var put = JsonNode.Parse(s.Appels.Single(a => a.Methode == "PUT").Corps!)!;
         var l = put["lignes"]!.AsArray().Single(x => x!["lig_id"]!.GetValue<long>() < 0)!;
         Assert.Equal(5, l["lig_parent_id"]!.GetValue<long>());
-        Assert.Equal(System.Net.WebUtility.HtmlEncode("Joint <spécial>"), l["lig_libelle_html"]!.GetValue<string>());
+        Assert.Equal(LogiBTP.Socle.Libelles.EchapperHtml("Joint <spécial>"), l["lig_libelle_html"]!.GetValue<string>());
         Assert.Equal("M2", l["lig_unt_code"]!.GetValue<string>());
         Assert.Equal(7, l["lig_nat_id"]!.GetValue<int>());
         Assert.Equal(2, l["lig_tva_id"]!.GetValue<int>());

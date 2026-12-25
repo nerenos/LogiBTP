@@ -127,7 +127,7 @@ public static class PostesMarche
         var voulus = new List<(string Cle, PosteMarche Poste, bool Retenue)>();
         if (retenuePct is > 0)
         {
-            voulus.Add((CleRetenue, new PosteMarche(null, "G", "AUTRE", "Retenue de garantie", "TTC", "P", retenuePct.Value, -1, null, 0, true), true));
+            voulus.Add((CleRetenue, new PosteMarche(null, "G", "AUTRE", LibelleRetenue(retenuePct.Value), "TTC", "P", retenuePct.Value, -1, null, 0, true), true));
         }
         voulus.AddRange(postes.Select(p => (p.Id!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), p, false)));
 
@@ -173,6 +173,10 @@ public static class PostesMarche
         }
         return change;
     }
+
+    /// <summary>Libellé du poste de retenue, avec sa base : « Retenue de garantie 5 % du TTC ».</summary>
+    public static string LibelleRetenue(decimal pct) =>
+        $"Retenue de garantie {pct.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))} % du TTC";
 
     private static string? Cle(DocumentLigneBtp l) =>
         l.LigProprietes is { } p && p.RootElement.ValueKind == JsonValueKind.Object && p.RootElement.TryGetProperty(Marqueur, out var v) && v.ValueKind == JsonValueKind.String

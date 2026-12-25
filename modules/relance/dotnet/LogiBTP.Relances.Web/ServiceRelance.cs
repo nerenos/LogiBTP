@@ -14,6 +14,9 @@ public sealed record PieceDueDto(long Id, long? GroupeId, string? Numero, int Ni
 public sealed record GroupeDuDto(long TiersId, string? Tiers, long? ChargeId, string? Charge, string Nature, string Mode, int Niveau,
     long? ModeleCourriel, long? ModeleEdition, int Jours, decimal Montant, List<PieceDueDto> Pieces);
 
+/// <summary>Relances à venir : pièces à relancer à la date demandée, première date suivante où une relance sera due (null : aucune prévue).</summary>
+public sealed record ProchaineRelanceDto(int Dues, DateOnly? Date);
+
 /// <summary>Relance du journal.</summary>
 public sealed record RelanceDto(long Id, long? LotId, int Groupe, long PieceId, long? GroupeId, string Nature, long TiersId, long? ChargeId,
     int Niveau, int Repetition, string Mode, string Etat, DateOnly Date, string Auteur, decimal Montant, int Jours, long? CourrielId, long? GedId,
@@ -102,7 +105,7 @@ public class ServiceRelance(RelanceDbContext db, SpecialisationRelance specialis
     // ----- Relances dues -----
 
     private sealed record Calcul(List<RelanceDue> Dues, Dictionary<long, PieceEnAttente> Pieces, Dictionary<string, RegleRelance> Regles,
-        Dictionary<long, SurchargeTiers> Surcharges, PorteeRelance Portee);
+        Dictionary<long, SurchargeTiers> Surcharges, PorteeRelance Portee, List<PieceRelance> Calculees);
 
     /// <summary>
     /// Relances dues à une date : pièces de la spécialisation dans la portée, sans relance déjà proposée dans un lot ;
@@ -140,14 +143,14 @@ public class ServiceRelance(RelanceDbContext db, SpecialisationRelance specialis
             var s = surcharges.GetValueOrDefault(p.TiersId);
             return new PieceRelance(p.Id, p.Nature, p.TiersId, p.ChargeId, p.Depart, p.Montant, p.Echeances, Derniere(p),
                 p.Arretee || s is { NePasRelancer: true }, Suspendue(p), s?.Regle);
-        });
+        }).ToList();
         var dues = ReglesRelance.Dues(regles, aCalculer, date, specialisation.Seuil).Select(d =>
         {
             var prefere = surcharges.GetValueOrDefault(d.Tiers)?.ModePrefere;
             // Un niveau en RECOMMANDE (mise en demeure, Q13) n'est jamais remplacé par le mode préféré du tiers.
             return d.Mode != ModeRelance.Recommande && prefere is not null && ModeAdmis(prefere, d.Nature) ? d with { Mode = prefere } : d;
         }).ToList();
-        return new Calcul(dues, pieces.ToDictionary(p => p.Id), regles, surcharges, portee);
+        return new Calcul(dues, pieces.ToDictionary(p => p.Id), regles, surcharges, portee, aCalculer);
     }
 
     /// <summary>Relances dues à une date (défaut : aujourd'hui), regroupées par tiers, chargé, nature et mode.</summary>
@@ -167,6 +170,18 @@ public class ServiceRelance(RelanceDbContext db, SpecialisationRelance specialis
                     return new PieceDueDto(p.Id, piece.GroupeId, piece.Numero, p.Niveau, p.Repetition, p.Jours, p.Montant, d.Depart, d.Echues, d.Futures);
                 }).ToList());
         }).ToList();
+    }
+
+    /// <summary>
+    /// Prochaine relance (campagne T1223d, S10-4) des pièces d'un tiers, ou de toutes : pièces à relancer à la date (défaut :
+    /// aujourd'hui) et première date suivante où l'une le sera, si rien n'est réglé ni relancé d'ici là.
+    /// </summary>
+    public async Task<ProchaineRelanceDto> Prochaine(long? tiers, DateOnly? date, Utilisateur u, CancellationToken ct)
+    {
+        var jour = date ?? Aujourdhui;
+        var c = await CalculerAsync(jour, u, new FiltrePieces(tiers), ct);
+        return new ProchaineRelanceDto(c.Dues.Count,
+            c.Calculees.Min(p => ReglesRelance.Prochaine(p.Regle ?? c.Regles.GetValueOrDefault(p.Nature), p, jour, specialisation.Seuil)));
     }
 
     // ----- Lots -----

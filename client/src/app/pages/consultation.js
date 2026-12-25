@@ -5,6 +5,7 @@ import { echapper, formatNombre, confirmer } from '@logibtp/socle/ui';
 import { D, Dz } from '@logibtp/socle';
 import { api } from '../api.js';
 import { transformerDocument } from '../documents/transformation.js';
+import { refuserBrouillon } from '../documents/demande-validation.js';
 
 // Comparatif des offres d'un lot de consultation (Sous-traitance, lot 5 ; aussi pour les demandes de prix d'achat) :
 // une rangée par ligne de prix rapprochée (code, sinon libellé), une colonne par offre (PU, montant), offre la moins
@@ -37,7 +38,7 @@ export class PageComparatifConsultation extends PageBase {
       <div class="tableau-defilant"><table class="tableau-compact"><thead><tr><th>${texteHtml('commun.code')}</th><th>${texteHtml('commun.libelle')}</th>
         ${docs.map((d) => `<th colspan="2" class="nombre"><a href="${urlDocument(d.id)}" title="${texteHtml('sous_traitance_btp.comparatif.ouvrir')}">${echapper(d.numero ?? `#${d.id}`)}</a><br>
           <small>${d.tiers ? echapper(d.tiers) : texteHtml('sous_traitance_btp.comparatif.sans_fournisseur')} · ${echapper(d.statut)}</small>
-          ${d.valide && !d.terminal ? `<br><button type="button" data-retenir="${d.id}" title="${texteHtml('sous_traitance_btp.comparatif.retenir_titre')}">${iconeHtml('sous_traitance_btp_retenir')} ${texteHtml('sous_traitance_btp.comparatif.retenir')}</button>` : ''}</th>`).join('')}</tr>
+          ${!d.terminal ? `<br><button type="button" data-retenir="${d.id}" title="${texteHtml(`sous_traitance_btp.comparatif.${d.valide ? 'retenir_titre' : 'retenir_a_valider'}`)}">${iconeHtml('sous_traitance_btp_retenir')} ${texteHtml('sous_traitance_btp.comparatif.retenir')}</button>` : ''}</th>`).join('')}</tr>
         <tr><th></th><th></th>${docs.map(() => `<th class="nombre">${texteHtml('sous_traitance_btp.comparatif.qte_pu')}</th><th class="nombre">${texteHtml('sous_traitance_btp.paiements.montant')}</th>`).join('')}</tr></thead><tbody>
       ${c.lignes.map((l) => {
         const best = meilleure(l);
@@ -56,6 +57,14 @@ export class PageComparatifConsultation extends PageBase {
 
   /** Offre retenue : transformation (commande), puis les autres offres en cours du lot passent « Non retenue ». */
   async retenir(offre, docs) {
+    // Offre pas encore validée : la validation (ou sa demande) d'abord, sinon la commande se ressaisit sans lien (T1223d, S9-2).
+    if (!offre.valide) {
+      try {
+        const [definition, complet] = await Promise.all([api.definition(offre.type_code), api.document(offre.id)]);
+        await refuserBrouillon(this.app, { definition, document: complet.document });
+      } catch (e) { this.app.erreur(e); }
+      return;
+    }
     const autres = docs.filter((d) => d.id !== offre.id && !d.terminal).length;
     if (!await confirmer(texte('sous_traitance_btp.comparatif.confirmer', { numero: offre.numero ?? '', tiers: offre.tiers ?? texte('sous_traitance_btp.comparatif.sans_fournisseur_court'), autres: autres ? pluriel('sous_traitance_btp.comparatif.autres', autres) : '' }), { titre: `${icone('sous_traitance_btp_retenir')} ${texte('sous_traitance_btp.comparatif.retenue')}`, ok: texte('sous_traitance_btp.comparatif.retenir') })) return;
     try {

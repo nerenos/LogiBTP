@@ -27,6 +27,12 @@ public sealed record RetenueCouverte(long Id, decimal Cautionne, decimal Retenu)
 /// <summary>Caution après consommation : consommé et disponible.</summary>
 public sealed record CautionConsommee(long Id, decimal Consomme, decimal Disponible);
 
+/// <summary>
+/// Pointage d'une retenue non libérée : montant demandé (signe de l'échéance), montant déjà enregistré par la même source,
+/// pointé des autres sources, part cautionnée (exigible avec la pièce).
+/// </summary>
+public sealed record PointageRetenue(decimal Montant, decimal DejaEnregistre, decimal AutresPointes, decimal Cautionne);
+
 /// <summary>Consommation des cautions : affectations, retenues et cautions dans l'ordre d'entrée.</summary>
 public sealed record ConsommationCautions(List<AllocationCaution> Allocations, List<RetenueCouverte> Retenues, List<CautionConsommee> Cautions);
 
@@ -118,5 +124,18 @@ public static class ResteAPayer
     {
         var e = cautionne - pointe;
         return e <= 0 || reste <= 0 ? 0 : Math.Min(e, reste);
+    }
+
+    /// <summary>
+    /// Montant pointé à tort sur des retenues de garantie non libérées (sans date) par une même source : au-delà de la part
+    /// cautionnée de chacune, déduction faite des retenues d'avoirs (négatives) pointées avec elles. 0 : pointage permis. Un
+    /// pointage déjà enregistré par cette source n'est pas remis en cause.
+    /// </summary>
+    public static decimal PointeNonExigible(IEnumerable<PointageRetenue> retenues)
+    {
+        var liste = retenues.ToList();
+        var auDela = liste.Where(r => r.Montant > 0)
+            .Sum(r => Math.Max(0, Math.Min(r.Montant - r.DejaEnregistre, r.AutresPointes + r.Montant - r.Cautionne)));
+        return Math.Max(0, auDela + liste.Where(r => r.Montant < 0).Sum(r => r.Montant));
     }
 }

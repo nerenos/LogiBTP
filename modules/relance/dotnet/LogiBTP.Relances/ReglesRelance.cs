@@ -162,6 +162,32 @@ public static class ReglesRelance
             niveau.ModeleCourriel, niveau.ModeleEdition, dep, n.Palier, n.Jours, montant, echues, futures);
     }
 
+    /// <summary>
+    /// Première date après <paramref name="date"/> où une relance de la pièce sera due, si rien n'est réglé ni relancé d'ici
+    /// là, ou null (pièce arrêtée, soldée, sans échéance datée ou dernier niveau fait). Une facture part de sa première
+    /// échéance datée non soldée ; dates essayées : chaque niveau, les deux prochaines répétitions du dernier et la fin de
+    /// la suspension.
+    /// </summary>
+    public static DateOnly? Prochaine(RegleRelance? regle, PieceRelance piece, DateOnly date, decimal seuil = 0)
+    {
+        if (regle is null || piece.Arretee) return null;
+        var depart = piece.Nature == NatureRelance.Facture
+            ? (piece.Echeances ?? []).Where(e => e.Date is not null && e.Reste > seuil).Min(e => e.Date)
+            : piece.Depart;
+        if (depart is not { } dep) return null;
+        var essais = regle.Niveaux.Select(n => dep.AddDays(n.Delai)).ToList();
+        if (regle.Repeter && regle.Intervalle is >= 1 and var intervalle)
+        {
+            var depuis = new[] { date, piece.Derniere?.Date, piece.SuspendueJusquAu }.Max()!.Value;
+            var delai = regle.Niveaux.Max(n => n.Delai);
+            var k = Math.Max(0, (int)Math.Floor((depuis.DayNumber - dep.DayNumber - delai) / (double)intervalle));
+            essais.Add(dep.AddDays(delai + (k + 1) * intervalle));
+            essais.Add(dep.AddDays(delai + (k + 2) * intervalle));
+        }
+        if (piece.SuspendueJusquAu is { } s) essais.Add(s.AddDays(1));
+        return essais.Where(d => d > date).Order().Cast<DateOnly?>().FirstOrDefault(d => Due(regle, piece, d!.Value, seuil) is not null);
+    }
+
     /// <summary>Relances dues des pièces à une date (règle propre de la pièce, sinon règle de sa nature).</summary>
     public static List<RelanceDue> Dues(IReadOnlyDictionary<string, RegleRelance> regles, IEnumerable<PieceRelance> pieces, DateOnly date, decimal seuil = 0) =>
         pieces.Select(p => Due(p.Regle ?? regles.GetValueOrDefault(p.Nature), p, date, seuil)).OfType<RelanceDue>().ToList();

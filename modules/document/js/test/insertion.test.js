@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { positionInsertion, TL } from '../src/index.js';
+import { positionInsertion, referenceAjout, TL } from '../src/index.js';
 
 const ligne = (type) => ({ lig_tyl_id: type });
 const suivante = (type, options) => positionInsertion(ligne(type), 'apres', { memeType: true, ...options });
@@ -41,5 +41,21 @@ describe('insertion d\'une ligne', () => {
     expect(positionInsertion(ligne(TL.TITRE), 'enfant', { limitees: true })).toEqual({ type: TL.TEXTE, position: 'enfant' });
     expect(positionInsertion(ligne(TL.OUVRAGE), 'enfant', { limitees: true })).toEqual({ type: TL.TEXTE, position: 'apres' });
     expect(suivante(TL.PIED_HT, { limitees: true })).toEqual({ type: TL.PIED_HT, position: 'apres' });
+  });
+});
+
+describe('bouton « Ajouter une ligne »', () => {
+  const lignes = [
+    { lig_id: 1, lig_parent_id: null, lig_ordre: 1, lig_tyl_id: TL.TITRE }, { lig_id: 2, lig_parent_id: 1, lig_ordre: 1, lig_tyl_id: TL.ELEMENT },
+    { lig_id: 4, lig_parent_id: null, lig_ordre: 3, lig_tyl_id: TL.PIED_HT }, { lig_id: 3, lig_parent_id: null, lig_ordre: 2, lig_tyl_id: TL.ELEMENT },
+  ];
+  it('après la ligne courante, dans la tranche courante', () => {
+    expect(referenceAjout(lignes, 2)).toEqual({ ref: 2, position: 'apres', memeType: false });
+    expect(referenceAjout(lignes, 1)).toEqual({ ref: 1, position: 'apres', memeType: true });
+  });
+  it('sans ligne courante ou dans le pied : à la fin, avant le pied ; document vide : à la racine', () => {
+    expect(referenceAjout(lignes, null).ref).toBe(3);
+    expect(referenceAjout(lignes, 4).ref).toBe(3);
+    expect(referenceAjout([], null)).toEqual({ ref: null, position: 'apres', memeType: false });
   });
 });

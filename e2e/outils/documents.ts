@@ -56,11 +56,11 @@ export async function confirmer(page: Page, ok = true) {
 }
 
 /** Répond à une saisie du socle (`saisir`) : texte puis OK. */
-export async function saisirDansDialogue(page: Page, valeur: string) {
+export async function saisirDansDialogue(page: Page, valeur: string, bouton = 'OK') {
   const d = dialogue(page);
   await expect(d).toBeVisible();
   await d.getByRole('textbox').fill(valeur);
-  await d.getByRole('button', { name: 'OK', exact: true }).click();
+  await d.getByRole('button', { name: bouton, exact: true }).click();
 }
 
 /**
@@ -128,7 +128,7 @@ export async function enregistrer(page: Page) {
   await attendreMessage(page, /Enregistré \(version \d+\)/);
 }
 
-/** Action du menu ▾ du bouton Enregistrer (Valider, Transformer…, Dévalider…, Annuler par avoir…). */
+/** Action du menu ▾ du bouton Enregistrer (Valider, Transformer…, Nouvel indice (dévalider)…, Annuler par avoir…). */
 export async function actionDocument(page: Page, nom: string) {
   // Une page masquée (fenêtre précédente gardée par l'application) peut rester dans le DOM : menu de la page affichée.
   const menu = page.locator('[data-menu-actions]:not([hidden])');

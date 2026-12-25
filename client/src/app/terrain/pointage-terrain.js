@@ -8,7 +8,7 @@ import { choixMultiple } from '../choix-multiple.js';
 import { EcranEtapesAtelier } from '@logibtp/execution/ui';
 import { MODULE_FACULTATIF } from '../codes.js';
 import { completerJournee, presaisirJournee, minutesPlanifiees, ligneDuPointage, completerReferentiel, journeeSansReseau, chercherOrdre, etatNumero, ETAT_NUMERO } from './terrain.js';
-import { envoyerOuGarder, fournisseurEtapes, OPERATION_TERRAIN } from './operations-terrain.js';
+import { envoyerOuGarder, fournisseurEtapes, lienEtape, OPERATION_TERRAIN } from './operations-terrain.js';
 import { lireOperation, marquerOperation, retirerOperation } from '../hors-ligne/operations.js';
 import { estHorsLigne, ETAT_ATTENTE } from '../hors-ligne/attente.js';
 import { SUJET_ATTENTE } from '../hors-ligne/synchro.js';
@@ -361,7 +361,7 @@ export class PointageTerrain {
     const aValider = r.ordres.filter((o) => o.etapes.some((e) => !e.valide_le));
     if (!aValider.length) return;
     const zone = this.zone.querySelector('[data-etape-terminee]');
-    await new EcranEtapesAtelier(zone, fournisseurEtapes(this.app, () => api.terrain.etapes(ordres)), { titre: texte('terrain_btp.pointage.etape_terminee'), message: (t, n) => this.app.message(t, n) }).ouvrir();
+    await new EcranEtapesAtelier(zone, fournisseurEtapes(this.app, () => api.terrain.etapes(ordres)), { lien: lienEtape, titre: texte('terrain_btp.pointage.etape_terminee'), message: (t, n) => this.app.message(t, n) }).ouvrir();
     zone.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }

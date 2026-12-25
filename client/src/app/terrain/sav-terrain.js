@@ -2,8 +2,10 @@ import { texte, texteHtml, icone, iconeHtml } from '@logibtp/socle/dictionnaire'
 import { echapper, formatDate, ouvrirDialogue, creerCombo } from '@logibtp/socle/ui';
 import { api } from '../api.js';
 import { ACTION_DROIT } from '@logibtp/socle';
+import { MODULE_FACULTATIF } from '../codes.js';
 import { estHorsLigne } from '../hors-ligne/attente.js';
 import { listeOperations } from '../hors-ligne/operations.js';
+import { poserComboRecherche } from './combo-recherche.js';
 import { boutonPrincipal } from './actions-tache.js';
 import { envoyerOuGarder, OPERATION_TERRAIN, interventionGardee, idSavLocal, nouvelAppareilSav } from './operations-terrain.js';
 
@@ -49,10 +51,13 @@ export class SavTerrain {
     }
     let chantier = null;
     let client = null;
+    let equipement = null;
+    const equipements = this.app.moduleActif(MODULE_FACULTATIF.SAV);
     const id = await ouvrirDialogue({
       titre: `${icone('terrain_btp_sav')} ${texte('terrain_btp.sav.nouvelle')}`,
       html: `<p><label>${texteHtml('terrain_btp.sav.champs.objet')}<br><input data-objet size="34" placeholder="${texteHtml('terrain_btp.sav.champs.objet_exemple')}"></label></p>
         <p><label>${texteHtml('terrain_btp.sav.champs.chantier')} <span data-chantier></span></label></p>
+        ${equipements ? `<p><label>${texteHtml('terrain_btp.sav.champs.equipement')} <span data-equipement></span></label></p>` : ''}
         <details data-sans-chantier><summary>${texteHtml('terrain_btp.sav.champs.sans_chantier')}</summary>
           <p><label>${texteHtml('terrain_btp.sav.champs.client')} <span data-client></span></label></p>
           <p><label>${texteHtml('terrain_btp.sav.champs.adresse')}<br><input data-adresse size="34"></label></p>
@@ -65,7 +70,18 @@ export class SavTerrain {
           cb.addEventListener('change', () => changer(cb.valeurCombo ? Number(cb.valeurCombo) : null));
           dlg.querySelector(sel).append(cb);
         };
-        combo('[data-chantier]', c.chantiers, (v) => { chantier = v; });
+        // Équipement de la demande : ceux du chantier choisi d'abord, cherchés par numéro de série ou désignation.
+        const choisirEquipement = () => {
+          const zone = dlg.querySelector('[data-equipement]');
+          if (!zone) return;
+          const de = chantier;
+          const chercher = async (recherche) => (await api.terrain.equipementsSav(recherche, { chantier: de }))
+            .map((q) => ({ valeur: q.id, libelle: `${q.numero} · ${q.article ?? ''}`, detail: q.chantier ?? '' }));
+          equipement = null;
+          poserComboRecherche(zone, chercher, { changer: (v) => { equipement = Number(v) || null; } });
+        };
+        choisirEquipement();
+        combo('[data-chantier]', c.chantiers, (v) => { chantier = v; choisirEquipement(); });
         combo('[data-client]', c.clients, (v) => { client = v; });
         boutonPrincipal(dlg, texte('commun.creer'), async () => {
           const objet = dlg.querySelector('[data-objet]').value.trim();
@@ -75,7 +91,7 @@ export class SavTerrain {
           const nouveau = chantier ? null : { client, adresse: val('[data-adresse]'), code_postal: val('[data-cp]'), ville: val('[data-ville]') };
           const appareil = nouvelAppareilSav();
           const gardee = interventionGardee({
-            appareil, objet, cha_id: chantier, nouveau,
+            appareil, objet, cha_id: chantier, nouveau, equipement,
             chantier: chantier ? c.chantiers.find((x) => x.id === chantier)?.libelle ?? null : null,
             client: chantier ? null : c.clients.find((x) => x.id === client)?.libelle ?? null,
             adresse: nouveau ? [nouveau.adresse, nouveau.code_postal, nouveau.ville].filter(Boolean).join(' ') || null : null,

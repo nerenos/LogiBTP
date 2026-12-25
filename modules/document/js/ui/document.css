@@ -170,6 +170,7 @@ table.totaux tr.net th, table.totaux tr.net td { font-weight: 700; color: var(--
 .grille td.col-solde { text-align: center; }
 .grille .solde-seuil { color: var(--discret); font-style: italic; }
 .grille .solde-excedent { color: var(--alerte); }
+.grille .solde-ferme { color: var(--discret); font-style: italic; }
 /* Tranche de frais annexes : son montant (frais à ventiler) en italique, hors total mais pas barré. */
 .grille tr.tranche-frais td.col-montant { text-decoration: none; font-style: italic; }
 .grille tr.coupee td { opacity: 0.45; }

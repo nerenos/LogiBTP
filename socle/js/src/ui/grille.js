@@ -827,6 +827,12 @@ export class GrilleArbre {
     }
   }
 
+  /** Insertion demandée hors clavier (bouton) : la ligne créée est courante et sa saisie ouverte. */
+  inserer(position, refId, options = {}) {
+    this.edition?.champ?.blur();
+    this.#apresInsertion(this.o.actions.inserer(position, refId, options));
+  }
+
   #apresInsertion(id) {
     if (id === undefined || id === null) return;
     this.courant = id;

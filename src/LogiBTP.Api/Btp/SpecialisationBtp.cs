@@ -203,6 +203,8 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         // Stock : date du mouvement, lieux des entrées, sorties et transferts (module Stock, S9, S10).
         MouvementsStockBtp.Controler(document.Document, type, erreurs);
         await MouvementsStockBtp.ControlerLotsAsync(db, document.Lignes, type, erreurs, ct);
+        await MouvementsStockBtp.ControlerGestionAsync(db, document.Lignes, type, erreurs, ct);
+        await MouvementsStockBtp.ControlerSortiesAsync(db, document.Document, document.Lignes, type, Http?.HttpContext, erreurs, ct);
         await ControlerAvancementNumerote(db, document, type, erreurs, ct);
         await ControlerProductionMois(db, document, type, erreurs, ct);
         await ControlerNumeroSituation(db, document, type, erreurs, ct);
@@ -421,9 +423,11 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
             requete?.RequestServices.GetService<IDroits>(), avertissements, ct);
         // Lots et numéros de série (S24.2) : entrée d'un article suivi dont une partie reste sans lot.
         await MouvementsStockBtp.AvertirLotsAsync(db, document.Lignes, type, avertissements, ct);
+        await MouvementsStockBtp.AvertirSortiesAsync(db, document.Document, document.Lignes, type, avertissements, ct);
         var d = document.Document;
         await AvertirTvaAutoliqueeAsync(db, document, type, avertissements, ct);
         await AvertirClientAsync(db, d, type, avertissements, ct);
+        await SpecialisationSousTraitanceBtp.AvertirConformiteAsync(db, requete?.RequestServices, type, d, avertissements, ct);
         await AvertirReceptionDepasseeAsync(db, document, type, avertissements, ct);
         await AvertirCopieEnBrouillonAsync(db, d, type, avertissements, ct);
         var parId = document.Lignes.ToDictionary(l => l.LigId);
@@ -632,6 +636,12 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     /// <summary>Ordre créé par une transformation et à valider par un autre : demande de validation (campagne T1223d, plan 1, lot 3).</summary>
     public override async Task ApresTransformationAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, TypeDocument type, Utilisateur u, CancellationToken ct)
     {
+        // Service porteur : celui du type d'ordre (db/208), sinon celui de l'ordre d'origine (S11-1).
+        if (type.TydFamille == FamillesDocument.Execution)
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE document c SET ent_srv_id = s.ent_srv_id FROM document_lien l JOIN document s ON s.ent_id = l.lie_source_ent_id
+                WHERE c.ent_id = {entId} AND c.ent_srv_id IS NULL AND l.lie_cible_ent_id = c.ent_id AND l.lie_type = 'TRANSFORMATION' AND s.ent_srv_id IS NOT NULL
+                """, ct);
         if (Http?.HttpContext?.RequestServices is { } services) await DemandesValidationBtp.ApresTransformationAsync(db, services, entId, type, u, ct);
     }
 
@@ -742,7 +752,8 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     /// Numéro de situation (Q29) d'un document d'avancement du marché qui n'en a pas : le suivant des documents validés
     /// de même nature (situations de travaux de référence, situations de production, ou factures d'avancement et reprises) ;
     /// à la création depuis le marché et
-    /// à la validation (un numéro saisi est gardé).
+    /// à la validation (un numéro saisi est gardé). Facture d'avancement : deux brouillons portent le même numéro, le second
+    /// validé prend le suivant (T1223d, S9-5) ; pour une situation, un numéro déjà pris est refusé.
     /// </summary>
     public static async Task NumeroterAvancement(DbContext db, long entId, CancellationToken ct)
     {
@@ -754,18 +765,33 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
                 WHERE x.ent_marche_id = d.ent_marche_id AND x.ent_id <> d.ent_id AND f_document_valable(x.ent_id, FALSE)
                   AND CASE WHEN td.tyd_avancement IN ('S', 'D') THEN tx.tyd_avancement = td.tyd_avancement
                            ELSE x.ent_avt_presentation = 'P' OR tx.tyd_avancement = 'R' END), 0)
-            WHERE d.ent_id = {entId} AND d.ent_rang_avancement IS NULL AND d.ent_avt_presentation IS NOT NULL AND d.ent_marche_id IS NOT NULL
+            WHERE d.ent_id = {entId} AND d.ent_avt_presentation IS NOT NULL AND d.ent_marche_id IS NOT NULL
+              AND (d.ent_rang_avancement IS NULL OR EXISTS (
+                SELECT 1 FROM type_document td, document x JOIN type_document tx ON tx.tyd_id = x.ent_tyd_id
+                WHERE td.tyd_id = d.ent_tyd_id AND td.tyd_avancement = 'F' AND tx.tyd_avancement = 'F' AND x.ent_marche_id = d.ent_marche_id
+                  AND x.ent_rang_avancement = d.ent_rang_avancement AND x.ent_id <> d.ent_id
+                  AND coalesce(x.ent_groupe_id, -x.ent_id) <> coalesce(d.ent_groupe_id, -d.ent_id) AND f_document_valable(x.ent_id, FALSE)))
             """, ct);
     }
 
     /// <summary>
     /// Brouillon de facture d'un marché : retenue de garantie et postes du pied global visibles avant la validation
-    /// (campagne T1223c, lot 7). Le modèle de pied des commandes n'est posé qu'à la validation.
+    /// (campagne T1223c, lot 7), déductions d'acompte d'une facture d'avancement (T1223d, S10-1) : le net du brouillon est
+    /// celui de la validation. Le modèle de pied des commandes n'est posé qu'à la validation.
     /// </summary>
-    public override async Task CompleterBrouillonAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentCompletBtp brouillon, TypeDocument type, CancellationToken ct)
+    public override async Task<bool> CompleterBrouillonAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentCompletBtp brouillon,
+        ResultatDocument<DocumentBtp, DocumentLigneBtp> calcul, TypeDocument type, CancellationToken ct)
     {
-        if (await PostesMarche.Portee(db, type, brouillon.Document, ct) is "G") await PostesMarche.Appliquer(db, brouillon, "G", ct);
+        var change = await PostesMarche.Portee(db, type, brouillon.Document, ct) is "G" && await PostesMarche.Appliquer(db, brouillon, "G", ct);
+        if (AcomptesADeduire(type, brouillon.Document))
+        {
+            change |= await Acomptes.Appliquer((LogiBtpContext)db, brouillon, new DocumentCompletBtp { Document = calcul.Document, Lignes = calcul.Lignes }, ct);
+        }
+        return change;
     }
+
+    /// <summary>Facture d'avancement d'un marché, hors avoir : elle déduit les acomptes émis (Q12, 11.2).</summary>
+    private static bool AcomptesADeduire(TypeDocument type, DocumentBtp d) => type.TydAvancement == "F" && d.EntMarcheId is not null && d.EntNatureAvoir is null;
 
     /// <summary>
     /// Pièce d'un marché : postes de pied du marché synchronisés avant le calcul de la validation (retenue de garantie et
@@ -797,11 +823,8 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         await ContactsDocument.Completer(db, saisie.Document, type.TydFamille, ct);
         // Adresse des travaux ou de livraison : celle du chantier si elle manque ; ventes : vidée si identique au client.
         await AdressesDocument.Completer(db, saisie.Document, type.TydFamille, ct);
-        // Facture d'avancement d'un marché : déductions des acomptes émis (Q12, 11.2).
-        if (type.TydAvancement == "F" && saisie.Document.EntMarcheId is not null && saisie.Document.EntNatureAvoir is null)
-        {
-            await Acomptes.Appliquer((LogiBtpContext)db, saisie, ct);
-        }
+        // Déductions des acomptes émis, confirmées (un autre brouillon a pu être validé depuis l'enregistrement).
+        if (AcomptesADeduire(type, saisie.Document)) await Acomptes.Appliquer((LogiBtpContext)db, saisie, saisie, ct);
         // Révision des prix du marché (lot G1) : poste de la période et régularisation des périodes précédentes.
         await RevisionPrix.Appliquer(db, saisie, type, ct);
         // Sous-traitance : marché en autoliquidation, TVA autoliquidée sur les lignes de prix (CGI 283-2 nonies).
@@ -822,6 +845,8 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE marche_acompte SET mac_demande_ent_id = {nouveau} WHERE mac_demande_ent_id = {ancien}", ct);
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE marche_acompte SET mac_piece_ent_id = {nouveau} WHERE mac_piece_ent_id = {ancien}", ct);
         await RevisionPrix.ReporterVersionAsync(db, ancien, nouveau, ct);
+        // Demande de nouvel indice (T1223d, Q10) : terminée par la dévalidation.
+        await CloreDemandesValidationAsync(db, nouveau, Http?.HttpContext is { } h ? Utilisateur.Depuis(h).Code : "devalidation", ct, Notifications);
     }
 
     /// <summary>Délai de paiement (mêmes codes que les conditions de paiement) et mode de règlement du tiers (annuaire).</summary>
@@ -1156,6 +1181,19 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     }
 
     /// <summary>
+    /// Achat repris en partie (demande de prix de deux chantiers → une commande par chantier, T1223d, S8-3) : l'entête
+    /// prend le chantier commun des lignes ; l'adresse de livraison d'un autre chantier n'est pas gardée.
+    /// </summary>
+    public override void PreparerEnteteLignes(DocumentBtp cible, IReadOnlyList<DocumentLigneBtp> reprises, TypeDocument typeCible)
+    {
+        if (!FamillesDocument.EstAchat(typeCible.TydFamille)) return;
+        var chantiers = reprises.Select(l => l.LigChaId ?? cible.EntChantierId).Distinct().ToList();
+        if (chantiers.Count != 1 || chantiers[0] is not int chantier || chantier == cible.EntChantierId) return;
+        if (cible.EntChantierId is not null) cible.EntAdresseLivraison = null;
+        cible.EntChantierId = chantier;
+    }
+
+    /// <summary>
     /// Document créé depuis plusieurs sources : un rattachement (projet, affaire, chantier, marché) n'est gardé que s'il
     /// est commun à toutes (une facture fournisseur peut couvrir plusieurs chantiers).
     /// </summary>
@@ -1199,7 +1237,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         // Type d'ordre désactivé (E39) : plus de nouvel ordre de ce type.
         if (!typeCible.TydActif) throw LogiBTP.Socle.Web.ExceptionMetier.Invalide("TYPE_INACTIF", $"{typeCible.TydLibelle} : type de document désactivé");
         if (!depuisPlusieurs && typeSource.TydCode == TypesDocument.VCommande && source.Document.EntMarcheId is not null
-            && typeCible.TydCode is TypesDocument.VReception or TypesDocument.VSituation or TypesDocument.VFactureAvt or TypesDocument.VRepriseAvt)
+            && TypesDocument.DepuisMarche.Contains(typeCible.TydCode))
         {
             throw LogiBTP.Socle.Web.ExceptionMetier.Invalide("MARCHE_CREATION", "Commande d'un marché : créez ce document depuis la fiche du marché (toutes ses commandes)");
         }

@@ -103,7 +103,7 @@ public static class OperationsLignesBtp
                     var l = Ligne(d, o, i);
                     var t = Texte(o["valeur"])?.Trim();
                     if (string.IsNullOrEmpty(t) || t.Length > DesignationMax) throw Refus(ErreursMcpBtp.Operation, $"Désignation attendue (1 à {DesignationMax} caractères)", i);
-                    l.LigLibelleHtml = WebUtility.HtmlEncode(t);
+                    l.LigLibelleHtml = Libelles.EchapperHtml(t);
                     break;
                 }
                 case Remise:
@@ -209,7 +209,7 @@ public static class OperationsLignesBtp
         new(422, code, message, new JsonObject { ["taux_disponibles"] = tauxDisponibles });
 
     /// <summary>
-    /// Ligne libre (outil <c>ajouter_ligne_libre</c>) : ELEMENT sans article, prix de vente fixé. Désignation encodée (<c>HtmlEncode</c>),
+    /// Ligne libre (outil <c>ajouter_ligne_libre</c>) : ELEMENT sans article, prix de vente fixé. Désignation encodée (<c>EchapperHtml</c>),
     /// unité du référentiel des unités actives (code ou synonyme, refus sinon), nature obligatoire parmi les natures actives (code),
     /// PV fixé obligatoire. Déboursé (<c>pa</c>) et coefficients (<c>coef_fg</c>, <c>coef_benef</c>) facultatifs, refusés sous le
     /// garde-fou COUTS (<paramref name="couts"/>) ; le serveur recalcule. TVA : <paramref name="tva"/> désignée, sinon <see cref="TauxParDefaut"/> à la pose.
@@ -241,7 +241,7 @@ public static class OperationsLignesBtp
 
         var ligne = new DocumentLigneBtp
         {
-            LigTylId = TL.Element, LigLibelleHtml = WebUtility.HtmlEncode(designation), LigQte = quantite, LigUntCode = unite.UntCode, LigNatId = nature.Id,
+            LigTylId = TL.Element, LigLibelleHtml = Libelles.EchapperHtml(designation), LigQte = quantite, LigUntCode = unite.UntCode, LigNatId = nature.Id,
             LigPvFixe = true, LigPv = ArrondiCalcul.Arr6(prix), LigTvaId = tva,
         };
         if (Facultatif("pa") is decimal pa) ligne.LigPa = ArrondiCalcul.Arr6(pa);
@@ -251,7 +251,7 @@ public static class OperationsLignesBtp
     }
 
     /// <summary>
-    /// Titre (outil <c>ajouter_titre</c>) : tranche sans quantité ni prix, libellé encodé (<c>HtmlEncode</c>). Sous-titre par <c>parent_id</c>
+    /// Titre (outil <c>ajouter_titre</c>) : tranche sans quantité ni prix, libellé encodé (<c>EchapperHtml</c>). Sous-titre par <c>parent_id</c>
     /// (titre ou section), sinon par <c>apres_id</c> ou en fin de corps (<see cref="Inserer"/>). TVA facultative <paramref name="tva"/> portée
     /// par le titre : les lignes de prix posées dessous l'héritent (<see cref="TauxParDefaut"/>).
     /// </summary>
@@ -259,11 +259,11 @@ public static class OperationsLignesBtp
     {
         var libelle = Texte(a.GetValueOrDefault("libelle"))?.Trim();
         if (string.IsNullOrEmpty(libelle) || libelle.Length > DesignationMax) throw Refus(ErreursMcpBtp.Operation, $"Libellé attendu (1 à {DesignationMax} caractères)");
-        return new DocumentLigneBtp { LigTylId = TL.Titre, LigLibelleHtml = WebUtility.HtmlEncode(libelle), LigTvaId = tva };
+        return new DocumentLigneBtp { LigTylId = TL.Titre, LigLibelleHtml = Libelles.EchapperHtml(libelle), LigTvaId = tva };
     }
 
     /// <summary>
-    /// Ligne de texte (outil <c>ajouter_texte</c>), sans prix : texte libre (<c>texte</c>, encodé par <c>HtmlEncode</c> comme la désignation) ou texte de
+    /// Ligne de texte (outil <c>ajouter_texte</c>), sans prix : texte libre (<c>texte</c>, encodé par <c>EchapperHtml</c> comme la désignation) ou texte de
     /// la bibliothèque (<paramref name="element"/>, type TEXTE actif seulement, libellé et lien posés comme <c>contenuTexte</c> du client). L'un ou l'autre, jamais les deux.
     /// </summary>
     public static DocumentLigneBtp LigneTexte(DocumentCompletBtp d, IReadOnlyDictionary<string, JsonNode?> a, ElementDetailDto? element)
@@ -272,7 +272,7 @@ public static class OperationsLignesBtp
         if (element is null)
         {
             if (string.IsNullOrEmpty(libre) || libre.Length > DesignationMax) throw Refus(ErreursMcpBtp.Operation, $"Texte attendu (1 à {DesignationMax} caractères) ou element_id d'un texte de bibliothèque");
-            return new DocumentLigneBtp { LigTylId = TL.Texte, LigLibelleHtml = WebUtility.HtmlEncode(libre) };
+            return new DocumentLigneBtp { LigTylId = TL.Texte, LigLibelleHtml = Libelles.EchapperHtml(libre) };
         }
         if (!string.IsNullOrEmpty(libre)) throw Refus(ErreursMcpBtp.Operation, "texte et element_id s'excluent : un texte libre ou un texte de bibliothèque");
         if (element.Type != TypeElement.Texte || !element.Actif)
@@ -753,6 +753,7 @@ public static class OperationsLignesBtp
                 racine.LigCoefRemise = ArrondiCalcul.Arr6(e.CoefRemise);
                 // PV fixe de l'ouvrage de la bibliothèque : imposé à la ligne (sinon, prix de la composition).
                 racine.LigPvFixe = e.PvFixe;
+                racine.LigPrecisionPv = PrecisionPv(e.Pv);
                 if (e.PvFixe) racine.LigPv = e.Pv is decimal pv ? ArrondiCalcul.Arr6(pv) : null;
             }
             else
@@ -771,6 +772,7 @@ public static class OperationsLignesBtp
                 LigPa = e.Pa is decimal pa ? ArrondiCalcul.Arr6(pa * ratio) : null,
                 LigCoefFg = ArrondiCalcul.Arr6(e.CoefFg), LigCoefBenef = ArrondiCalcul.Arr6(e.CoefBenef), LigCoefRemise = ArrondiCalcul.Arr6(e.CoefRemise),
                 LigPvFixe = e.PvFixe, LigPv = e.PvFixe && e.Pv is decimal pv ? ArrondiCalcul.Arr6(pv * ratio) : null,
+                LigPrecisionPv = PrecisionPv(e.Pv * ratio),
                 LigCode = CalculElement.CodeAppel(e.BibCode, e.Code, bibDocument), LigArtId = e.Id, LigNatId = e.NatId, LigLibelleHtml = e.LibelleHtml,
                 LigProprietes = Proprietes(null, Lien(e, unite, ratio)),
             };
@@ -790,6 +792,8 @@ public static class OperationsLignesBtp
         var c = e.Composition is { ValueKind: JsonValueKind.Object } x ? x : default;
         List<T> Liste<T>(string cle) => c.ValueKind == JsonValueKind.Object && c.TryGetProperty(cle, out var v) && v.ValueKind == JsonValueKind.Array
             ? v.Deserialize<List<T>>(Json) ?? [] : [];
+        var mode = c.ValueKind == JsonValueKind.Object && c.TryGetProperty("mode", out var m0) && m0.ValueKind == JsonValueKind.String ? m0.GetString() : "V";
+        if (mode == "B") mode = null;
         var lignes = Liste<DocumentLigneBtp>("lignes");
         var metres = Liste<Metre>("metres");
         var variables = Liste<VariableDefinition>("variables");
@@ -810,6 +814,8 @@ public static class OperationsLignesBtp
             l.LigVarianteDeId = Map(lig, l.LigVarianteDeId);
             l.LigPiedBaseId = Map(lig, l.LigPiedBaseId);
             l.LigOrigineId = null;
+            // Mode de calcul de la composition (T1223d) : prix du document = prix de la bibliothèque.
+            if (l.LigTylId == TL.Ouvrage && string.IsNullOrEmpty(l.LigModeCalculOuvrage)) l.LigModeCalculOuvrage = mode;
             l.LigMtrId = Map(mtr, l.LigMtrId);
             if (!l.LigNumManuelle) l.LigNumerotation = null;
         }
@@ -830,6 +836,17 @@ public static class OperationsLignesBtp
         d.Metres.AddRange(metres);
         d.Variables.AddRange(variables);
         return lignes.First(l => l.LigId == racine);
+    }
+
+    /// <summary>
+    /// Précision du PV d'une ligne (T1223d, S7-8) : décimales utiles du prix de la bibliothèque dans l'unité de la ligne, de
+    /// 2 à 4 ; les montants restent à la précision du document. Réplique de precisionPv (bibliotheque/appel.js).
+    /// </summary>
+    public static short PrecisionPv(decimal? pv)
+    {
+        if (pv is not decimal v) return 2;
+        var v4 = ArrondiCalcul.Arrondir(v, 4);
+        return ArrondiCalcul.Arrondir(v, 2) == v4 ? (short)2 : ArrondiCalcul.Arrondir(v, 3) == v4 ? (short)3 : (short)4;
     }
 
     /// <summary>Unité de la ligne d'un article (unité de vente, sinon de stock) et quantité en unité de stock pour 1 unité.</summary>

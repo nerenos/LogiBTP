@@ -9,7 +9,7 @@ public class EquipementEntite
 {
     public long EqiId { get; set; }
     public string EqiNumero { get; set; } = "";
-    public long EqiEleId { get; set; }
+    public long? EqiEleId { get; set; }
     public long? EqiLotId { get; set; }
     public string? EqiLibelle { get; set; }
     public long? EqiLieuId { get; set; }
@@ -52,7 +52,7 @@ public sealed record OrigineMouvement(long Piece, long? Ligne, long? Mouvement);
 /// <summary>Libellés fournis par l'application pour l'affichage d'un équipement.</summary>
 public sealed record DescriptionEquipement(string? ArticleCode, string? ArticleLibelle, string? LieuCode, string? LieuLibelle, string? TiersNom, string? Piece);
 
-public sealed record EquipementDto(long Id, string Numero, long Article, long? Lot, string? Libelle, long? Lieu, long? Tiers, DateOnly? Pose,
+public sealed record EquipementDto(long Id, string Numero, long? Article, long? Lot, string? Libelle, long? Lieu, long? Tiers, DateOnly? Pose,
     int? GarantieMois, DateOnly? FinGarantieSaisie, GarantieEquipement Garantie, string Etat, DateOnly? RetireLe, string Origine,
     long? Piece, long? Ligne, long? Remplace, long? Remplacant, string? Commentaire, string Cree, DateTimeOffset CreeLe,
     DescriptionEquipement? Description);
@@ -185,7 +185,7 @@ public class ServiceEquipements(SavDbContext db, SpecialisationSav specialisatio
         if (numeroEtArticle)
         {
             e.EqiNumero = ReglesGarantie.Numero(s.Numero)!;
-            e.EqiEleId = s.Article!.Value;
+            e.EqiEleId = s.Article;
             e.EqiLotId = s.Lot;
         }
         e.EqiLibelle = string.IsNullOrWhiteSpace(s.Libelle) ? null : s.Libelle.Trim();
@@ -200,7 +200,7 @@ public class ServiceEquipements(SavDbContext db, SpecialisationSav specialisatio
     /// <summary>Contrôles du module puis de l'application (422) ; numéro déjà installé pour l'article (409).</summary>
     private async Task ControlerAsync(EquipementSaisi s, long? soi, CancellationToken ct, bool installe = true)
     {
-        var erreurs = ReglesGarantie.Controler(s.Numero, s.Article, s.Pose, s.GarantieMois, s.FinGarantie, Aujourdhui);
+        var erreurs = ReglesGarantie.Controler(s.Numero, s.Article, s.Libelle, s.Pose, s.GarantieMois, s.FinGarantie, Aujourdhui);
         if (erreurs.Count == 0) erreurs.AddRange(await specialisation.ControlerAsync(db, s, ct));
         if (erreurs.Count > 0)
             throw ExceptionMetier.Invalide(erreurs[0], string.Join(" · ", erreurs.Select(Message)), erreurs);
@@ -208,7 +208,7 @@ public class ServiceEquipements(SavDbContext db, SpecialisationSav specialisatio
         var numero = ReglesGarantie.Numero(s.Numero)!.ToUpperInvariant();
         if (await db.Equipements.AnyAsync(e => e.EqiEleId == s.Article && e.EqiEtat == EtatEquipement.Installe
                 && e.EqiNumero.ToUpper() == numero && e.EqiId != (soi ?? 0), ct))
-            throw ExceptionMetier.Conflit("SAV_NUMERO_PRIS", $"Numéro de série {ReglesGarantie.Numero(s.Numero)} déjà installé pour cet article");
+            throw ExceptionMetier.Conflit("SAV_NUMERO_PRIS", $"Numéro de série {ReglesGarantie.Numero(s.Numero)} déjà installé{(s.Article is null ? "" : " pour cet article")}");
     }
 
     private string Message(string code) =>

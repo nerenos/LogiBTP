@@ -123,7 +123,8 @@ public sealed class EcheancierDocument<TDoc, TLigne, TComplet>(DocumentDbContext
         {
             var x = existantes.FirstOrDefault(y => y.EchRang == e.Rang);
             if (x is null) db.Echeances.Add(x = new DocumentEcheance { EchEntId = entId, EchRang = (short)e.Rang });
-            x.EchDate = e.Date;
+            // Retenue déjà datée (libérée) : le recalcul ne lui retire pas sa date.
+            x.EchDate = e.Date ?? (x.EchNature == e.Nature ? x.EchDate : null);
             x.EchMontant = e.Montant;
             x.EchMode = e.Mode;
             x.EchNature = e.Nature;

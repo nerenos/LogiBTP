@@ -1,6 +1,7 @@
 import { texte, texteHtml, textesParCode, pluriel, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { urlDocument, MODULE_FACULTATIF, SUJET_FENETRE, TYPE_DOCUMENT, ETAT_RESERVE } from '../codes.js';
 import { echapper, creerCombo, formatNombre, formatDate, formatDateHeure, confirmer } from '@logibtp/socle/ui';
+import { ETAT_EQUIPEMENT, ETAT_GARANTIE } from '@logibtp/sav';
 import { api } from '../api.js';
 import { rendreEtapes, optionsRessources, ressourceDe } from './etapes.js';
 
@@ -129,6 +130,7 @@ async function rendreReservesOrdre(zone, entId) {
 async function rendreFacturationSav(zone, { app, entId }) {
   const f = await api.execution.facturationSav(entId).catch(() => null);
   if (!f) return;
+  const avecEquipement = app.moduleActif(MODULE_FACULTATIF.SAV) && app.acces('sav');
   const factures = f.factures.map((x) => `<a href="${urlDocument(x.id)}">${echapper(x.numero ?? texte('execution_btp.facturation_sav.sans_numero'))}</a>${x.brouillon ? ` ${texteHtml('execution_btp.facturation_sav.brouillon')}` : ''}`).join(' · ');
   const action = !f.article
     ? `<p class="aide">${texteHtml('execution_btp.facturation_sav.sans_article')}</p>`
@@ -136,10 +138,29 @@ async function rendreFacturationSav(zone, { app, entId }) {
       ? `<p class="aide">${texteHtml('execution_btp.facturation_sav.deja_brouillon')}</p>`
       : `<p><button type="button" data-facturer>${iconeHtml('execution_btp_facturer')} ${texteHtml('execution_btp.facturation_sav.facturer')}</button></p>`;
   zone.innerHTML = `<h4>${texteHtml('execution_btp.facturation_sav.titre')}</h4>
-    <p class="aide">${texteHtml('execution_btp.facturation_sav.bon', { heures: nombre(f.heures), fournitures: f.fournitures.length })}</p>
+    ${avecEquipement ? `<p><label>${texteHtml('execution_btp.facturation_sav.equipement')} <span data-equipement-sav></span></label>${f.equipement ? ` <a href="/sav/equipement/${f.equipement.id}">${texteHtml('sav_btp.equipement.voir')}</a>` : ''}</p>` : ''}
+    ${f.equipement?.garantie.etat === ETAT_GARANTIE.EN_COURS ? `<p class="avertissement">${texteHtml('execution_btp.facturation_sav.sous_garantie', { date: formatDate(f.equipement.garantie.fin) })}</p>` : ''}
+    <p class="aide">${texteHtml('execution_btp.facturation_sav.bon', { heures: nombre(f.heures), pieces: f.pieces.length, fournitures: f.fournitures.length })}</p>
+    ${f.pieces.length ? `<ul class="liste-simple">${f.pieces.map((p) => `<li>${echapper(`${formatNombre(p.quantite, null)} ${p.unite} ${p.code} – ${p.libelle}`)} · ${p.piece
+    ? `<a href="${urlDocument(p.piece)}">${echapper(p.numero ?? '')}</a>` : `<span class="avertissement">${texteHtml('execution_btp.facturation_sav.a_sortir', { depot: p.depot })}</span>`}</li>`).join('')}</ul>` : ''}
     ${factures ? `<p>${texteHtml('execution_btp.facturation_sav.factures')} ${factures}</p>` : ''}${action}`;
+  if (avecEquipement) {
+    const e = f.equipement;
+    const combo = creerCombo({
+      options: e ? [{ valeur: e.id, libelle: `${e.numero} · ${e.designation}` }] : [], valeur: e?.id ?? '', vide: true,
+      rechercher: async (recherche) => (await api.sav.equipements({ numero: recherche, etat: ETAT_EQUIPEMENT.INSTALLE, limite: 30 }))
+        .map((q) => ({ valeur: q.id, libelle: `${q.numero} · ${q.libelle ?? q.description?.article_libelle ?? ''}`, detail: q.description?.lieu_code ?? '' })),
+    });
+    combo.addEventListener('change', async () => {
+      try {
+        await api.execution.equipementSav(entId, combo.valeurCombo ? Number(combo.valeurCombo) : null);
+        await rendreFacturationSav(zone, { app, entId });
+      } catch (err) { app.erreur(err); }
+    });
+    zone.querySelector('[data-equipement-sav]').append(combo);
+  }
   zone.querySelector('[data-facturer]')?.addEventListener('click', async () => {
-    if (!(await confirmer(texte('execution_btp.facturation_sav.confirmer', { heures: nombre(f.heures), article: f.article.code, fournitures: f.fournitures.length })))) return;
+    if (!(await confirmer(texte('execution_btp.facturation_sav.confirmer', { heures: nombre(f.heures), article: f.article.code, pieces: f.pieces.length, fournitures: f.fournitures.length })))) return;
     try {
       const r = await api.execution.facturerSav(entId);
       app.message(texte('execution_btp.facturation_sav.creee', { numero: r.numero ?? '' }), 'succes');

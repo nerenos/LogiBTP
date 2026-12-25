@@ -2,7 +2,7 @@ import { texte, texteHtml, pluriel, icone, iconeHtml, textesParCode, pairesParCo
 import { urlDocument, urlFiche, TYPE_FICHE, TYPE_POSTE_MARCHE, TYPE_DOCUMENT, MODULE_FACULTATIF } from '../codes.js';
 import { MODES } from '@logibtp/fiche';
 import { echapper, formatDate, formatNombre, formatLibre, lireNombre, creerCombo, lirePreferences, ecrirePreferences, confirmer, actionDe } from '@logibtp/socle/ui';
-import { rendrePieces } from '../sous-traitance/pieces.js';
+import { rendrePieces, enDefaut } from '../sous-traitance/pieces.js';
 import { rendrePaiements, rendreRetenue } from '../sous-traitance/paiements.js';
 import { rendreRevision } from '../structure/revision-marche.js';
 import { D, Dz, aujourdhui } from '@logibtp/socle';
@@ -61,6 +61,12 @@ export class FicheStructure extends FicheLogiBTP {
   validerMetier(v) {
     return controlerIntervenants(v.intervenants ?? [], this.refs.fonctions ?? [], 'S').map((message) => ({ champ: 'intervenants', message }));
   }
+
+  /** Retenue libérée depuis son onglet : la levée des réserves portée sur le marché est relue (saisie en cours gardée). */
+  retenueLiberee = async () => {
+    if (!this.modifiee) await this.recharger();
+    this.rendre();
+  };
 
   /** Recharge les référentiels (après une création liée). */
   async rechargerReferentiels() { this.refs = await this.services.structure.referentiels(); }
@@ -397,6 +403,14 @@ export class FicheMarche extends FicheStructure {
   /** Marché de sous-traitance (ST2) : groupe Sous-traitance ; marché de vente : pas ce groupe. */
   groupeVisible(g) { return g.titre !== 'Sous-traitance' || this.valeur('sens') === 'ST'; }
 
+  /** Marché de sous-traitance : pièces obligatoires en défaut, annoncées dans l'encart (T1223d, S9-1). */
+  async ouvrir() {
+    await super.ouvrir();
+    if (this.id === null || this.valeur('sens') !== 'ST' || !this.moduleActif(MODULE_FACULTATIF.SOUS_TRAITANCE)) return;
+    this.piecesEnDefaut = await api.sousTraitance.conformiteMarche(Number(this.id)).then(enDefaut).catch(() => []);
+    if (this.piecesEnDefaut.length) this.rendre();
+  }
+
   /** Marché de vente lié : marchés de vente du même chantier. */
   filtreReference(champ) {
     if (champ.code !== 'marche_vente_id') return null;
@@ -447,7 +461,8 @@ export class FicheMarche extends FicheStructure {
     try { e = await api.engageSousTraitance(Number(this.id)); } catch (x) { zone.innerHTML = `<p class="erreur">${echapper(x.message)}</p>`; return; }
     const f = (v) => formatNombre(v, 2);
     const ecart = Dz(e.prevu).minus(Dz(e.engage));
-    zone.innerHTML = `<p class="ligne">${texteHtml('fiches_btp.structure.engage.resume_html', { prevu: f(e.prevu), engage: f(e.engage), facture: f(e.facture) })} · ${ecart.isNegative() ? `<span class="erreur">${texteHtml('fiches_btp.structure.engage.depassement', { montant: f(ecart.abs().toString()) })}</span>` : texteHtml('fiches_btp.structure.engage.reste', { montant: f(ecart.toString()) })}</p>
+    // Aucune ligne de nature sous-traitance dans les commandes : rien à comparer, ce n'est pas un dépassement (T1223d, S9-4).
+    zone.innerHTML = `<p class="ligne">${texteHtml('fiches_btp.structure.engage.resume_html', { prevu: f(e.prevu), engage: f(e.engage), facture: f(e.facture) })} · ${Dz(e.prevu).isZero() ? texteHtml('fiches_btp.structure.engage.sans_prevu') : ecart.isNegative() ? `<span class="erreur">${texteHtml('fiches_btp.structure.engage.depassement', { montant: f(ecart.abs().toString()) })}</span>` : texteHtml('fiches_btp.structure.engage.reste', { montant: f(ecart.toString()) })}</p>
       ${e.marches.length ? `<table class="tableau-gestion"><thead><tr><th>${texteHtml('fiches_btp.structure.colonnes.marche')}</th><th>${texteHtml('fiches_btp.structure.colonnes.sous_traitant')}</th><th>${texteHtml('fiches_btp.structure.colonnes.garantie')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.agree')}</th>
         <th class="nombre">${texteHtml('fiches_btp.structure.colonnes.engage_ht')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.realise_ht')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.reste_a_facturer')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.paiement_direct')}</th><th>${texteHtml('fiches_btp.structure.colonnes.prestations')}</th></tr></thead><tbody>
         ${e.marches.map((m) => `<tr><td><a href="${urlFiche(TYPE_FICHE.MARCHE, m.marche_id)}">${echapper(m.code)}</a> <small class="aide">${echapper(m.libelle ?? '')}</small></td>
@@ -470,12 +485,12 @@ export class FicheMarche extends FicheStructure {
       }, {
         // Lot 4 : paiement direct ou délégation, réception et retenue de garantie.
         code: 'paiements', titre: texte('fiches_btp.structure.onglets.paiements'),
-        rendre: (corps) => rendrePaiements(corps, { marche: Number(this.id), message: this.message }).catch((e) => this.message(e.message, 'erreur')),
+        rendre: (corps) => rendrePaiements(corps, { marche: Number(this.id), message: this.message, surLiberee: this.retenueLiberee }).catch((e) => this.message(e.message, 'erreur')),
       }]
       : [];
     // Marché de vente : réception et retenue de garantie (en ligne).
     const retenue = this.valeur('sens') !== 'ST' && this.id !== null && this.services.structure.gestion
-      ? [{ code: 'retenue', titre: texte('fiches_btp.structure.onglets.retenue'), rendre: (corps) => rendreRetenue(corps, { marche: Number(this.id), message: this.message }).catch((e) => this.message(e.message, 'erreur')) }]
+      ? [{ code: 'retenue', titre: texte('fiches_btp.structure.onglets.retenue'), rendre: (corps) => rendreRetenue(corps, { marche: Number(this.id), message: this.message, surLiberee: this.retenueLiberee }).catch((e) => this.message(e.message, 'erreur')) }]
       : [];
     // Révision des prix (lots G1 et G3) : paramètres du marché et périodes révisées, vente et sous-traitance.
     const revision = this.id !== null && this.services.structure.gestion
@@ -560,28 +575,32 @@ export class FicheMarche extends FicheStructure {
       ${contenu}</details></div>`;
     const creation = this.creationPossible();
     const B = (type) => (creation ? [CREATIONS_MARCHE[type]] : []);
+    // Marché de sous-traitance (T1223d, S9-3) : une seule pièce à créer, la situation reçue du sous-traitant.
+    const st = this.valeur('sens') === 'ST';
 
     corps.innerHTML = `<div class="gestion-marche">
-      ${groupe('recapitulatif', texteHtml('fiches_btp.structure.gestion.recapitulatif'), [...B(TYPE_DOCUMENT.V_RECEPTION), ...(this.moduleActif(MODULE_FACULTATIF.EXECUTION) ? B(TYPE_DOCUMENT.E_OE) : [])], `
+      ${groupe('recapitulatif', texteHtml('fiches_btp.structure.gestion.recapitulatif'), st ? [] : [...B(TYPE_DOCUMENT.V_COMMANDE), ...B(TYPE_DOCUMENT.V_RECEPTION), ...(this.moduleActif(MODULE_FACULTATIF.EXECUTION) ? B(TYPE_DOCUMENT.E_OE) : [])], `
       <table class="tableau-gestion"><thead><tr><th>${texteHtml('fiches_btp.structure.colonnes.commande')}</th><th>${texteHtml('fiches_btp.structure.colonnes.numero')}</th><th>${texteHtml('fiches_btp.structure.colonnes.objet')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.ht_net')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.ttc_net')}</th>
         <th class="nombre">${texteHtml('fiches_btp.structure.colonnes.travaux_ht')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.situe')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.avancement')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.facture_ht')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.reste_a_facturer')}</th></tr></thead>
       <tbody>${g.commandes.map((c) => `<tr><td>${c.role === 'BASE' ? texteHtml('fiches_btp.structure.gestion.marche') : texteHtml('fiches_btp.structure.gestion.ts', { rang: c.rang })}</td><td>${lien(c)}</td><td>${echapper(c.objet ?? '')}</td>
-        <td class="nombre">${f(c.prevu_ht)}</td><td class="nombre">${f(c.prevu_ttc)}</td><td class="nombre">${f(c.travaux_ht)}</td><td class="nombre">${f(c.situe_ht)}</td>
-        <td class="nombre">${pct(c.situe_ht, c.travaux_ht)}</td><td class="nombre">${f(c.facture_ht)}</td>
-        <td class="nombre">${f(Dz(c.travaux_ht).minus(Dz(c.facture_ht)).toString())}</td></tr>`).join('')}</tbody>
+        <td class="nombre">${f(c.prevu_ht)}</td><td class="nombre">${f(c.prevu_ttc)}</td><td class="nombre">${f(c.travaux_ht)}</td><td class="nombre">${f(c.situe_net_ht)}</td>
+        <td class="nombre">${pct(c.situe_ht, c.travaux_ht)}</td><td class="nombre">${f(c.facture_net_ht)}</td>
+        <td class="nombre">${f(Dz(c.prevu_ht).minus(Dz(c.facture_net_ht)).toString())}</td></tr>`).join('')}</tbody>
       <tfoot><tr><th colspan="3">${texteHtml('commun.total')}</th><th class="nombre">${f(prevu)}</th><th class="nombre">${f(total('prevu_ttc'))}</th><th class="nombre">${f(total('travaux_ht'))}</th>
-        <th class="nombre">${f(total('situe_ht'))}</th><th class="nombre">${pct(total('situe_ht'), total('travaux_ht'))}</th>
+        <th class="nombre">${f(total('situe_net_ht'))}</th><th class="nombre">${pct(total('situe_ht'), total('travaux_ht'))}</th>
         <th class="nombre">${f(g.facture_ht)}</th><th class="nombre">${f(Dz(g.montant_ht).minus(Dz(g.facture_ht)).toString())}</th></tr></tfoot></table>
-      <p class="aide">${texteHtml('fiches_btp.structure.gestion.recapitulatif_aide')}</p>`)}
+      ${g.avenants_brouillon?.length ? `<p class="ligne">${texteHtml('fiches_btp.structure.gestion.avenants_brouillon')} ${g.avenants_brouillon.map((c) => `${lien(c)} ${echapper(c.objet ?? '')} <small>${texteHtml('fiches_btp.structure.montant_ht', { montant: f(c.total_ht) })}</small>`).join(' · ')}</p>` : ''}
+      ${st ? agrementSousTraitant(this.valeur('montant_agree'), g.facture_ht) : ''}
+      <p class="aide">${texteHtml(`fiches_btp.structure.gestion.${st ? 'recapitulatif_aide_st' : 'recapitulatif_aide'}`)}</p>`)}
 
-      ${groupe('situations', texteHtml('fiches_btp.structure.gestion.situations'), [...B(TYPE_DOCUMENT.V_SITUATION), ...B(TYPE_DOCUMENT.V_PRODUCTION)], g.situations.length ? `<table class="tableau-gestion"><thead><tr><th>${texteHtml('fiches_btp.structure.colonnes.n_de_situation')}</th><th>${texteHtml('fiches_btp.structure.colonnes.document')}</th><th>${texteHtml('fiches_btp.structure.colonnes.indice')}</th><th>${texteHtml('fiches_btp.structure.colonnes.date')}</th><th>${texteHtml('fiches_btp.structure.colonnes.statut')}</th>
+      ${st ? '' : groupe('situations', texteHtml('fiches_btp.structure.gestion.situations'), [...B(TYPE_DOCUMENT.V_SITUATION), ...B(TYPE_DOCUMENT.V_PRODUCTION)], g.situations.length ? `<table class="tableau-gestion"><thead><tr><th>${texteHtml('fiches_btp.structure.colonnes.n_de_situation')}</th><th>${texteHtml('fiches_btp.structure.colonnes.document')}</th><th>${texteHtml('fiches_btp.structure.colonnes.indice')}</th><th>${texteHtml('fiches_btp.structure.colonnes.date')}</th><th>${texteHtml('fiches_btp.structure.colonnes.statut')}</th>
         <th class="nombre">${texteHtml('fiches_btp.structure.colonnes.cumul_ht')}</th><th class="nombre" title="${texteHtml('fiches_btp.structure.colonnes.avancement_marche_aide')}">${texteHtml('fiches_btp.structure.colonnes.avancement_du_marche')}</th><th></th></tr></thead><tbody>${g.situations.map((x) => `<tr><td>${x.rang ?? ''}</td><td>${lien(x)}</td>
         <td>${echapper(x.indice ?? '')}${x.indices > 1 ? ` <small>${texteHtml('fiches_btp.structure.gestion.indices', { nombre: x.indices })}</small>` : ''}</td><td>${echapper(x.date ?? '')}</td>
         <td>${echapper(x.statut ?? '')}${x.facturee ? ` · ${texteHtml('fiches_btp.structure.gestion.facturee')}` : ''}</td><td class="nombre">${f(x.total_ht)}</td><td class="nombre">${pct(x.total_ht, prevu)}</td>
         <td>${x.valide && !x.facturee ? `<button type="button" data-facturer="${x.ent_id}">${texteHtml('fiches_btp.structure.gestion.facturer')}</button> <button type="button" data-reviser="${x.ent_id}">${texteHtml('fiches_btp.structure.gestion.reviser')}</button>` : ''}</td></tr>${detail ? (x.liste_indices ?? []).map((i) => `<tr class="indice-detail${i.annule ? ' annulee' : ''}"><td></td><td>${lien(i)}</td><td>${echapper(i.indice ?? '')}</td><td>${echapper(i.date ?? '')}</td><td>${echapper(i.statut ?? '')}</td><td class="nombre">${f(i.total_ht)}</td><td></td><td></td></tr>`).join('') : ''}`).join('')}
         </tbody></table>` : `<p class="aide">${texteHtml('fiches_btp.structure.gestion.aucune_situation')}</p>`)}
 
-      ${groupe('factures', texteHtml('fiches_btp.structure.gestion.factures'), [...B(TYPE_DOCUMENT.V_FACTURE_AVT), ...B(TYPE_DOCUMENT.V_REPRISE_AVT)], `
+      ${groupe('factures', texteHtml(`fiches_btp.structure.gestion.${st ? 'factures_st' : 'factures'}`), st ? B(TYPE_DOCUMENT.T_FACTURE_AVT) : [...B(TYPE_DOCUMENT.V_FACTURE_AVT), ...B(TYPE_DOCUMENT.V_REPRISE_AVT)], `
       <label class="fiche-option"><input type="checkbox" data-detail ${detail ? 'checked' : ''}> ${texteHtml('fiches_btp.structure.gestion.voir_detail')}</label>
       ${factures.length ? `<table class="tableau-gestion"><thead><tr><th>${texteHtml('fiches_btp.structure.colonnes.n_de_situation')}</th><th>${texteHtml('fiches_btp.structure.colonnes.piece')}</th>${detail ? `<th>${texteHtml('fiches_btp.structure.colonnes.indice')}</th>` : ''}<th>${texteHtml('fiches_btp.structure.colonnes.type')}</th><th>${texteHtml('fiches_btp.structure.colonnes.date')}</th><th>${texteHtml('fiches_btp.structure.colonnes.statut')}</th>
         <th class="nombre">${texteHtml('fiches_btp.structure.colonnes.ht_net')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.ttc_net')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.net_a_payer')}</th>${reglements ? `<th class="nombre">${texteHtml('fiches_btp.structure.colonnes.regle')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.reste_a_payer')}</th>` : ''}<th></th></tr></thead><tbody>${factures.map((x) => `<tr class="${x.annule ? 'annulee' : ''}">
@@ -593,7 +612,7 @@ export class FicheMarche extends FicheStructure {
         ${reglements ? `<th class="nombre">${f(totalRegle('pointe'))}</th><th class="nombre">${f(totalRegle('reste'))}</th>` : ''}<th></th></tr></tfoot></table>`
         : `<p class="aide">${texteHtml('fiches_btp.structure.gestion.aucune_facture')}</p>`}`)}
 
-      ${groupe('sous_traitants', texteHtml('fiches_btp.structure.gestion.sous_traitants'), creation ? [CREATIONS_MARCHE.A_FACTURE] : [], sousTraitants.length ? `<table class="tableau-gestion"><thead><tr><th>${texteHtml('fiches_btp.structure.colonnes.piece')}</th><th>${texteHtml('fiches_btp.structure.colonnes.ref_sous_traitant')}</th>
+      ${st ? '' : groupe('sous_traitants', texteHtml('fiches_btp.structure.gestion.sous_traitants'), creation ? [CREATIONS_MARCHE.A_FACTURE] : [], sousTraitants.length ? `<table class="tableau-gestion"><thead><tr><th>${texteHtml('fiches_btp.structure.colonnes.piece')}</th><th>${texteHtml('fiches_btp.structure.colonnes.ref_sous_traitant')}</th>
         <th>${texteHtml('fiches_btp.structure.colonnes.sous_traitant')}</th><th>${texteHtml('fiches_btp.structure.colonnes.type')}</th><th>${texteHtml('fiches_btp.structure.colonnes.date')}</th><th>${texteHtml('fiches_btp.structure.colonnes.statut')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.ht_net')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.ttc_net')}</th><th>${texteHtml('fiches_btp.structure.colonnes.facture_liee')}</th></tr></thead>
         <tbody>${sousTraitants.map((x) => `<tr class="${x.annule ? 'annulee' : ''}"><td>${lien(x)}</td><td>${echapper(x.reference ?? '')}</td><td>${echapper(x.tiers ?? '')}</td>
         <td>${echapper(x.type)}</td><td>${echapper(x.date ?? '')}</td><td>${echapper(x.statut ?? '')}</td><td class="nombre">${f(x.total_ht)}</td>
@@ -788,7 +807,8 @@ export class FicheMarche extends FicheStructure {
   async creerDocumentMarche(type, e) {
     const c = CREATIONS_MARCHE[type];
     if (type === TYPE_DOCUMENT.A_FACTURE) { this.ouvrirUrl(`/document/nouveau?type=A_FACTURE&marche=${Number(this.id)}`, e); return; }
-    const r = await this.services.structure.documentMarche(Number(this.id), type);
+    // Commande client depuis le marché : avenant en brouillon, compté à sa validation (T1223d).
+    const r = type === TYPE_DOCUMENT.V_COMMANDE ? await this.services.structure.creerAvenant(Number(this.id)) : await this.services.structure.documentMarche(Number(this.id), type);
     this.message(texte('fiches_btp.structure.document_cree', { nom: c.nom, numero: r.document.ent_numero ?? '' }), 'succes');
     this.ouvrirUrl(urlDocument(r.document.ent_id), e);
   }
@@ -796,25 +816,38 @@ export class FicheMarche extends FicheStructure {
   /** Commandes du marché (db/170 : marche_document) : la commande de base puis les avenants, avec leur montant. */
   rendreInformations(v) {
     const commandes = (this.refs.marche_documents ?? []).filter((x) => x.mar_id === Number(this.id));
-    if (!commandes.length) return super.rendreInformations(v);
+    const defauts = this.piecesEnDefaut ?? [];
+    const conformite = defauts.length ? `<div class="fiche-info" title="${echapper(defauts.map((p) => p.libelle).join(', '))}"><span>${texteHtml('fiches_btp.infos.conformite')}</span>
+      <b class="erreur">${iconeHtml('sous_traitance_btp_non_conforme')} ${echapper(pluriel('sous_traitance_btp.pieces.en_defaut', defauts.length))}</b></div>` : '';
+    if (!commandes.length) return super.rendreInformations(v) + conformite;
     const ligne = (x) => `<a href="${urlDocument(Number(x.ent_id))}">${echapper(x.numero ?? texte('fiches_btp.structure.document', { id: x.ent_id }))}</a> ${echapper(x.objet ?? '')}`
       + ` <small>${texteHtml('fiches_btp.structure.montant_ht', { montant: formatNombre(x.total_ht ?? 0, 2) })}</small>`;
     const base = commandes.filter((x) => x.role === 'BASE');
     const avenants = commandes.filter((x) => x.role === 'AVENANT');
-    return super.rendreInformations(v)
+    return super.rendreInformations(v) + conformite
       + (base.length ? `<div class="fiche-info"><span>${texteHtml('fiches_btp.structure.commande')}</span> <b>${base.map(ligne).join(' · ')}</b></div>` : '')
       + (avenants.length ? `<div class="fiche-info"><span>${texteHtml('fiches_btp.structure.avenants')}</span> <b>${avenants.map((x) => `${texteHtml('fiches_btp.structure.numero_rang', { rang: x.rang })} : ${ligne(x)}`).join(' · ')}</b></div>` : '');
   }
 }
 
+/** Montant agréé par le maître d'ouvrage (DC4) et reste agréé après les factures du sous-traitant ; vide : signalé. */
+export function agrementSousTraitant(agree, facture) {
+  if (agree === null || agree === undefined || agree === '') return `<p class="avertissement">${texteHtml('fiches_btp.structure.gestion.agrement_absent')}</p>`;
+  const reste = Dz(agree).minus(Dz(facture));
+  const f = (v) => formatNombre(v.toString(), 2);
+  return `<p class="ligne${reste.isNegative() ? ' erreur' : ''}">${texteHtml(`fiches_btp.structure.gestion.${reste.isNegative() ? 'agrement_depasse' : 'agrement'}`, { agree: f(Dz(agree)), reste: f(reste.abs()) })}</p>`;
+}
+
 /** Boutons de création des regroupements de l'onglet Gestion du marché. */
 const CREATIONS_MARCHE = {
+  V_COMMANDE: { type: TYPE_DOCUMENT.V_COMMANDE, get libelle() { return `${icone('ajouter')} ${texte('fiches_btp.structure.creations.V_COMMANDE.libelle')}`; }, get nom() { return texte('fiches_btp.structure.creations.V_COMMANDE.nom'); }, get titre() { return texte('fiches_btp.structure.creations.V_COMMANDE.titre'); } },
   V_RECEPTION: { type: TYPE_DOCUMENT.V_RECEPTION, get libelle() { return `${icone('fiches_btp_bl')} ${texte('fiches_btp.structure.creations.V_RECEPTION.libelle')}`; }, get nom() { return texte('fiches_btp.structure.creations.V_RECEPTION.nom'); }, get titre() { return texte('fiches_btp.structure.creations.V_RECEPTION.titre'); } },
   E_OE: { type: TYPE_DOCUMENT.E_OE, get libelle() { return `${icone('fiches_btp_ordre')} ${texte('fiches_btp.structure.creations.E_OE.libelle')}`; }, get nom() { return texte('fiches_btp.structure.creations.E_OE.nom'); }, get titre() { return texte('fiches_btp.structure.creations.E_OE.titre'); } },
   V_SITUATION: { type: TYPE_DOCUMENT.V_SITUATION, get libelle() { return `${icone('fiches_btp_situation')} ${texte('fiches_btp.structure.creations.V_SITUATION.libelle')}`; }, get nom() { return texte('fiches_btp.structure.creations.V_SITUATION.nom'); }, get titre() { return texte('fiches_btp.structure.creations.V_SITUATION.titre'); } },
   V_PRODUCTION: { type: TYPE_DOCUMENT.V_PRODUCTION, get libelle() { return `${icone('fiches_btp_production')} ${texte('fiches_btp.structure.creations.V_PRODUCTION.libelle')}`; }, get nom() { return texte('fiches_btp.structure.creations.V_PRODUCTION.nom'); }, get titre() { return texte('fiches_btp.structure.creations.V_PRODUCTION.titre'); } },
   V_FACTURE_AVT: { type: TYPE_DOCUMENT.V_FACTURE_AVT, get libelle() { return `${icone('fiches_btp_facture_avt')} ${texte('fiches_btp.structure.creations.V_FACTURE_AVT.libelle')}`; }, get nom() { return texte('fiches_btp.structure.creations.V_FACTURE_AVT.nom'); }, get titre() { return texte('fiches_btp.structure.creations.V_FACTURE_AVT.titre'); } },
   V_REPRISE_AVT: { type: TYPE_DOCUMENT.V_REPRISE_AVT, get libelle() { return `${icone('fiches_btp_reprise')} ${texte('fiches_btp.structure.creations.V_REPRISE_AVT.libelle')}`; }, get nom() { return texte('fiches_btp.structure.creations.V_REPRISE_AVT.nom'); }, get titre() { return texte('fiches_btp.structure.creations.V_REPRISE_AVT.titre'); } },
+  T_FACTURE_AVT: { type: TYPE_DOCUMENT.T_FACTURE_AVT, get libelle() { return `${icone('fiches_btp_facture_avt')} ${texte('fiches_btp.structure.creations.T_FACTURE_AVT.libelle')}`; }, get nom() { return texte('fiches_btp.structure.creations.T_FACTURE_AVT.nom'); }, get titre() { return texte('fiches_btp.structure.creations.T_FACTURE_AVT.titre'); } },
   A_FACTURE: { type: TYPE_DOCUMENT.A_FACTURE, get libelle() { return `${icone('ajouter')} ${texte('fiches_btp.structure.creations.A_FACTURE.libelle')}`; }, get nom() { return texte('fiches_btp.structure.creations.A_FACTURE.nom'); }, get titre() { return texte('fiches_btp.structure.creations.A_FACTURE.titre'); } },
 };
 
