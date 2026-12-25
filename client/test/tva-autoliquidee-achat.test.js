@@ -18,6 +18,12 @@ describe('taux autoliqué par défaut', () => {
     expect(tvaAutoliqueeParDefaut({ ...base, tvaIntracom: false })).toBeNull();
     expect(tvaAutoliqueeParDefaut({ ...base, famille: 'V' })).toBeNull();
   });
+  it('sous-traitant autoliquidé (fiche) : taux autoliqué sur ses pièces de sous-traitance (T1225a, N13)', () => {
+    const st = { ...base, famille: 'T', tvaIntracom: false, stAutoliquidation: true };
+    expect(tvaAutoliqueeParDefaut(st)).toBe(4);
+    expect(tvaAutoliqueeParDefaut({ ...st, stAutoliquidation: false })).toBeNull();
+    expect(tvaAutoliqueeParDefaut({ ...st, famille: 'A' })).toBeNull();
+  });
   it('aucun taux autoliqué paramétré : rien', () => {
     expect(tvaAutoliqueeParDefaut({ ...base, tauxTva: [taux[0]] })).toBeNull();
   });

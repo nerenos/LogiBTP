@@ -232,6 +232,7 @@ export class EditeurDevisBtp extends EditeurDocument {
     return tvaAutoliqueeParDefaut({
       famille: this.definition?.type?.tyd_famille ?? 'V', comptabiliteActive: !!this.regleVentilation,
       tvaIntracom: !!id && this.comptesTiers?.get(id)?.TVA_INTRACOM === '1', tauxTva: this.definition?.taux_tva ?? [],
+      stAutoliquidation: !!id && this.comptesTiers?.get(id)?.ST_AUTOLIQUIDATION === '1',
     });
   }
   creerPressePapiers() { return new PressePapiersBtp(); }
