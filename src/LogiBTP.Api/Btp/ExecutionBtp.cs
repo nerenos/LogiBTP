@@ -268,6 +268,8 @@ public static class ExecutionBtp
         g.MapGet("/documents/{id:long}/reserves", (long id, LogiBtpContext db, CancellationToken ct) => TerrainBtp.ReservesAsync(db, id, ct));
         // Facture brouillon depuis le bon de SAV et son article « Main-d'œuvre SAV » (plan terrain-suites, lot 22 ; db/293).
         g.MapFacturationSav();
+        // Aiguillage des lignes d'un ordre par nature (T1223d, plan 4 lot 2 ; db/1.15) : paramétrage et lignes précochées.
+        g.MapNaturesOrdre();
         // Heures budget d'un chantier par service (commandes validées ; natures MO → services).
         g.MapGet("/chantiers/{id:int}/heures", async (int id, LogiBtpContext db, CancellationToken ct) => Results.Content(await db.Database.SqlQueryRaw<string>("""
             SELECT coalesce(json_agg(json_build_object('srv_id', h.srv_id, 'service', s.srv_libelle, 'heures', h.heures) ORDER BY s.srv_ordre), '[]')::text AS "Value"

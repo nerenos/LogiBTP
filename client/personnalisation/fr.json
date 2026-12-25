@@ -3527,6 +3527,13 @@
       "statut": "Statut",
       "aucun_ordre": "Aucun ordre."
     },
+    "natures_ordres": {
+      "titre": "Lignes d'un ordre d'exécution, par nature",
+      "aide": "Types d'ordre où vont les lignes de chaque nature : elles sont cochées d'avance à la transformation. Coché à la fois en approvisionnement et en achat : un article géré en stock va à l'approvisionnement, les autres à l'achat. Un ouvrage sans type d'ordre suit ses composantes.",
+      "nature": "Nature",
+      "enregistrer": "Enregistrer les natures",
+      "enregistre": "Types d'ordre des natures enregistrés"
+    },
     "modeles": {
       "titre": "Modèles de parcours (exécution)",
       "aide": "Un parcours enchaîne les services d'un chantier (études, fabrication, livraison, pose…) ; une étape démarre quand ses étapes amont sont terminées.",
@@ -6689,6 +6696,7 @@
       }
     },
     "lignes": {
+        "par_nature": "Lignes cochées d'avance selon leur nature (Paramètres › Exécution) ; ajustez au besoin.",
       "titre": "Lignes à transformer",
       "aide": "Les lignes décochées restent à transformer ; la quantité proposée est le reste de l'étape.",
       "toutes": "Tout cocher ou décocher",

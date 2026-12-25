@@ -40,6 +40,8 @@ export const TYPE_DOCUMENT = Object.freeze({
   T_FACTURE_AVT: 'T_FACTURE_AVT',
   T_AVOIR: 'T_AVOIR',
   E_OE: 'E_OE',
+  E_BE: 'E_BE',
+  E_BM: 'E_BM',
   E_OF: 'E_OF',
   E_PO: 'E_PO',
   E_DAP: 'E_DAP',

@@ -182,7 +182,7 @@ public sealed class SpecialisationDroitsBtp : SpecialisationDroits
         new("/api/editions-btp/mentions", ModeRoute.Parametrage),
         new("/api/editions/chartes", ModeRoute.Parametrage),
         new("/api/editions/defauts", ModeRoute.Parametrage),
-        new("/api/execution/parcours-modeles", ModeRoute.Parametrage),
+        new("/api/execution/natures-ordres", ModeRoute.Parametrage),
         new("/api/execution/sav-parametres", ModeRoute.Parametrage),
         new("/api/rentabilite/parametres", ModeRoute.Parametrage),
         new("/api/facture-electronique/parametres", ModeRoute.Parametrage),
@@ -259,6 +259,8 @@ public sealed class SpecialisationDroitsBtp : SpecialisationDroits
         new("/api/facture-electronique/releve", ModeRoute.Action, SpecialisationFactureElectroniqueBtp.Noeud, ActionsDroits.Modifier),
         new("/api/facture-electronique/annuaire/personnes/{id}/verification", ModeRoute.Action, SpecialisationFactureElectroniqueBtp.Noeud, ActionsDroits.Modifier),
         new("/api/execution", ModeRoute.Module, "execution"),
+        // Modèles de parcours : lus par la fiche d'exécution d'un chantier (S11-4), écrits par l'administrateur seul (contrôle du service).
+        new("/api/execution/parcours-modeles", ModeRoute.Module, "execution"),
         // Agents IA, lot 9 (McpExecutionBtp, lecture seule) : lignes d'un marché pour un ordre filtré, unités de stock d'une pièce,
         // ventilation proposée d'une demande d'appro ; droits du type de pièce vérifiés en plus par la route.
         new("/api/execution/marches", ModeRoute.Module, "execution"),

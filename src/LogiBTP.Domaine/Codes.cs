@@ -42,6 +42,8 @@ public static class TypesDocument
     public const string TFactureAvt = "T_FACTURE_AVT";
     public const string TAvoir = "T_AVOIR";
     public const string EOe = "E_OE";
+    public const string EBe = "E_BE";
+    public const string EBm = "E_BM";
     public const string EOf = "E_OF";
     public const string EPo = "E_PO";
     public const string EDap = "E_DAP";

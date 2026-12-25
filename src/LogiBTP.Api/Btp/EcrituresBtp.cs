@@ -64,7 +64,7 @@ public static class EcrituresBtp
         new("/api/crm/parametres", Parametrage), new("/api/crm/statuts-visa", Parametrage), new("/api/crm/types-notes", Parametrage),
         new("/api/execution/delegations", Parametrage), new("/api/execution/etats", Parametrage), new("/api/execution/etats-types", Parametrage),
         new("/api/execution/etats-types/{type}/appliquer", Lot), new("/api/execution/parcours-modeles", Parametrage),
-        new("/api/execution/sav-parametres", Parametrage), new("/api/execution/types", Parametrage),
+        new("/api/execution/natures-ordres", Parametrage), new("/api/execution/sav-parametres", Parametrage), new("/api/execution/types", Parametrage),
         new("/api/facture-electronique/parametres", Parametrage), new("/api/facture-electronique/annuaire/option", Parametrage),
         new("/api/facture-electronique/emission/option", Parametrage), new("/api/facture-electronique/ereporting/option", Parametrage),
         new("/api/facture-electronique/parametrage", Parametrage),

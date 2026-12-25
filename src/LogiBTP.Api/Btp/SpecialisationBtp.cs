@@ -636,6 +636,12 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     /// <summary>Ordre créé par une transformation et à valider par un autre : demande de validation (campagne T1223d, plan 1, lot 3).</summary>
     public override async Task ApresTransformationAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, TypeDocument type, Utilisateur u, CancellationToken ct)
     {
+        // Service porteur : celui du type d'ordre (db/208), sinon celui de l'ordre d'origine (S11-1).
+        if (type.TydFamille == FamillesDocument.Execution)
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE document c SET ent_srv_id = s.ent_srv_id FROM document_lien l JOIN document s ON s.ent_id = l.lie_source_ent_id
+                WHERE c.ent_id = {entId} AND c.ent_srv_id IS NULL AND l.lie_cible_ent_id = c.ent_id AND l.lie_type = 'TRANSFORMATION' AND s.ent_srv_id IS NOT NULL
+                """, ct);
         if (Http?.HttpContext?.RequestServices is { } services) await DemandesValidationBtp.ApresTransformationAsync(db, services, entId, type, u, ct);
     }
 

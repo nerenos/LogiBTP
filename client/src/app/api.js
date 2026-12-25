@@ -201,6 +201,10 @@ export const api = {
     // Facture brouillon depuis le bon de SAV (terrain-suites lot 22) : état, création ; article « Main-d'œuvre SAV ».
     facturationSav: (id) => appel('GET', `/execution/documents/${id}/facturation-sav`),
     facturerSav: (id) => appel('POST', `/execution/documents/${id}/facturation-sav`),
+    // Aiguillage des lignes d'un ordre par nature (T1223d) : lignes précochées pour un type d'ordre, table nature → types.
+    lignesOrdre: (id, cible) => appel('GET', `/execution/documents/${id}/lignes-ordre?cible=${encodeURIComponent(cible)}`),
+    naturesOrdres: () => appel('GET', '/execution/natures-ordres'),
+    enregistrerNaturesOrdres: (l) => appel('PUT', '/execution/natures-ordres', l),
     parametresSav: () => appel('GET', '/execution/sav-parametres'),
     enregistrerParametresSav: (p) => appel('PUT', '/execution/sav-parametres', p),
     heuresChantier: (id) => appel('GET', `/execution/chantiers/${id}/heures`),

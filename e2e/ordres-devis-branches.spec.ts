@@ -78,7 +78,8 @@ test.describe.serial('Ordres : devis, ordre d’exécution et ses branches', { t
     await ouvrir(page, oe.id);
     const of = ordres.fabrication = await transformerVers(page, /Ordre de fabrication/);
     expect(of.numero).toMatch(/^OF\d{4}-\d+$/);
-    await garderLignes(page, [menuiseries.libelle]);
+    // Seule la ligne de fabrication est cochée d'avance (nature FABAT ; T1223d, S11-1)
+    expect(await libellesLignes(page)).toEqual([expect.stringContaining(menuiseries.libelle)]);
     await valider(page);
     await attendreStatut(page, 'Pris en charge');
     // Débit (étape masquée) validé d'office avec la fabrication ; contrôle qualité : contrôle du N+1 en simple alerte
@@ -150,7 +151,8 @@ test.describe.serial('Ordres : devis, ordre d’exécution et ses branches', { t
   test('Sous-traitance : ordre de sous-traitance puis commande de sous-traitance', async () => {
     await ouvrir(page, oe.id);
     ost = await transformerVers(page, /Ordre de sous-traitance/);
-    await garderLignes(page, [plomberie.libelle]);
+    // Nature ST : ligne de sous-traitance seule
+    expect(await libellesLignes(page)).toEqual([expect.stringContaining(plomberie.libelle)]);
     await valider(page);
     await validerEtape(page, 'Consultation');
 

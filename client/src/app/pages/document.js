@@ -1044,7 +1044,22 @@ export class PageDocument extends PageBase {
 
   suivant() { if (this.voisinage?.suivant) this.app.naviguer(this.voisinage.suivant, { remplacer: true }); }
 
+  /**
+   * Un seul enregistrement à la fois : demandé pendant un autre (double clic, « Enregistrer puis valider » trop rapide),
+   * il l'attend, puis n'enregistre que ce qui a changé depuis ; deux envois de la même version finiraient en conflit.
+   */
   async enregistrer() {
+    if (this.enregistrementEnCours) {
+      await this.enregistrementEnCours.catch(() => {});
+      if (!this.modifiee) return;
+      await this.enregistrer();
+      return;
+    }
+    this.enregistrementEnCours = this.#enregistrerSaisie();
+    try { await this.enregistrementEnCours; } finally { this.enregistrementEnCours = null; }
+  }
+
+  async #enregistrerSaisie() {
     if (this.$('[data-action="enregistrer"]').disabled) return;
     if (this.importEnCours) { await creerDepuisImport(this); return; }
     const ed = this.editeur;
@@ -1499,6 +1514,8 @@ export class PageDocument extends PageBase {
     const orphelines = messagesFrais(ed.resultat).filter((m) => m.code === 'FA_CLE_ORPHELINE' || m.code === 'FA_CLE_BLOQUEE');
     if (orphelines.length && !await confirmer(texte('document_btp.page.valider_cles', { nombre: orphelines.length, liste: orphelines.map((m) => `${icone('document_puce')} ${m.message}`).join('\n') }))) return;
     if (this.modifiee) await this.enregistrer();
+    // Enregistrement refusé (document modifié entre-temps) : à fusionner d'abord, rien n'est validé.
+    if (this.attente?.etat === ETAT_ATTENTE.CONFLIT) return;
     // Contrôles de gestion (lot 6 des règles) : avertissements non bloquants, l'utilisateur choisit ; marge nette
     // rappelée sur une vente directe.
     const precision = ed.saisie.document.ent_precision_montant ?? 2;

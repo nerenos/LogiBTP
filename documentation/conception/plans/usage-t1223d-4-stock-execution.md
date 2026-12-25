@@ -7,7 +7,7 @@
 | Lot | Titre | Module | Dépend de | Statut |
 |---|---|---|---|---|
 | 1 | Onglet Stock d'un article : un seul appel d'emplacements ; Réessayer sur 429 | cœur (serveur, client) | — | FAIT (25/12/2026) |
-| 2 | Transformation d'un OE : choix des lignes précochées par nature, service repris | cœur | plan 1 lot 3 | À FAIRE |
+| 2 | Transformation d'un OE : choix des lignes précochées par nature, service repris | cœur | plan 1 lot 3 | FAIT (25/12/2026) |
 | 3 | Sortie au-delà du disponible ; entrée d'un article non stocké | cœur (serveur) | — | FAIT (25/12/2026) |
 | 4 | Grilles de pièces de stock : « Ajouter une ligne » ; réservation en brouillon | cœur (client) | — | À FAIRE |
 | 5 | Exécution : route des modèles de parcours en lecture ; fenêtre de validation des ordres | cœur | — | À FAIRE |
