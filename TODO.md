@@ -349,7 +349,6 @@ Reports :
 - [ ] Imputation d'un règlement : le point décimal n'est pas accepté comme la virgule.
 - [ ] Dernier prix négocié avec le fournisseur absent de la saisie d'une commande.
 - [ ] S8-7 : écart de prix facture / commande signalé à la validation seulement ; date abrégée « 24/12 » perdue avec Tab.
-- [ ] Sous-traitant non conforme refusé au règlement : couvert par un test .NET, pas par un parcours e2e.
 
 ## Interface
 

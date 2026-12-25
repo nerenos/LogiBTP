@@ -60,8 +60,7 @@ export async function validerCommandeDansMarche(page: Page, { venteLiee, venteAt
   if (agree) await d.getByRole('textbox', { name: 'Montant agréé (DC4)', exact: true }).fill(agree);
   await d.getByRole('checkbox', { name: 'Autoliquidation de la TVA' }).setChecked(autoliquidation);
   await d.getByRole('button', { name: 'Valider la commande', exact: true }).click();
-  // Fenêtre de validation d'une pièce de sous-traitance (fournisseur, montant : T1223a, lot 11)
-  await page.getByRole('dialog', { name: 'Valider le document ?' }).getByRole('button', { name: 'Valider', exact: true }).click();
+  await confirmerNonConforme(page);
   await attendreMessage(page, /Document validé/);
 }
 
@@ -105,8 +104,7 @@ export async function saisirAvancement(page: Page, avancements: Record<string, s
  */
 export async function approuver(page: Page) {
   await actionDocument(page, 'Approuver');
-  // Fenêtre de validation d'une pièce de sous-traitance (T1223a, lot 11)
-  await page.getByRole('dialog', { name: 'Valider le document ?' }).getByRole('button', { name: 'Valider', exact: true }).click();
+  await confirmerNonConforme(page);
   await attendreMessage(page, /Document validé/);
 }
 
@@ -114,4 +112,11 @@ export async function approuver(page: Page) {
 export async function attendreTotalTtc(page: Page, montant: string) {
   await onglet(page, 'Entête');
   await expect(page.locator('#vue-entete table.totaux tr').filter({ hasText: 'Total TTC' }).locator('td')).toHaveText(montant);
+}
+
+/** Fenêtre de validation : le sous-traitant de démonstration n'a aucune pièce, l'avertissement le dit (T1223d, plan 3 lot 2). */
+async function confirmerNonConforme(page: Page) {
+  const confirmation = page.getByRole('dialog', { name: '1 point à vérifier' });
+  await expect(confirmation).toContainText('Sous-traitant non conforme');
+  await confirmation.getByRole('button', { name: 'Valider', exact: true }).click();
 }
