@@ -1614,6 +1614,9 @@ export class PageDocument extends PageBase {
       if (this.modifiee) await this.enregistrer();
       if (this.attente?.etat === ETAT_ATTENTE.CONFLIT) return;
     }
+    // Facture d'achat : son prix devient le dernier PA de la bibliothèque, quel que soit le lieu de livraison ; un prix
+    // plus bas (remise ponctuelle ?) est d'abord demandé à l'utilisateur (B1226A-M27, Q8).
+    const ecartsPa = ed.definition.type?.tyd_code === TYPE_DOCUMENT.A_FACTURE && ed.mettreAJourPa ? ed.lignesEcartPa() : null;
     let rep;
     try {
       rep = await api.valider(ed.saisie.document.ent_id, ed.saisie.document.ent_version);
@@ -1621,6 +1624,12 @@ export class PageDocument extends PageBase {
       const piece = { document: ed.saisie.document, type: ed.definition.type, totalHt: ed.resultat.document.ent_total_ht };
       if (await proposerDemandeApresRefus(this.app, e, piece)) return;
       throw e;
+    }
+    if (ecartsPa) {
+      try {
+        if (ecartsPa.plusCher.length) await ed.mettreAJourBibliotheque(ecartsPa.plusCher, { demander: false });
+        if (ecartsPa.moinsCher.length) await ed.mettreAJourBibliotheque(ecartsPa.moinsCher, { titre: texte('document_btp.editeur.ecart_pa.titre_moins_cher') });
+      } catch (x) { this.app.message(x.message, 'erreur'); }
     }
     await this.chargerDocument(rep.document.document.ent_id);
     this.app.publier(SUJET_FENETRE.ENREGISTRE, { ids: [rep.document.document.ent_id] });

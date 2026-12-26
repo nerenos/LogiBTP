@@ -44,7 +44,9 @@ public static class SousTraitanceAssistant
             ?? throw ExceptionMetier.Invalide("CONSULTATION_VIDE", "Pas encore de lot de consultation pour ce document");
         var docs = await db.Database.SqlQueryRaw<DocumentOffre>($"""
             SELECT d.ent_id AS id, d.ent_numero AS numero, p.per_raison_sociale AS tiers, coalesce(d.ent_total_ht, 0) AS total_ht, s.std_libelle AS statut, d.ent_verrouille AS valide,
-                   t.tyd_code AS type_code, s.std_terminal AS terminal, p.per_fou_delai_livraison AS delai
+                   t.tyd_code AS type_code, s.std_terminal AS terminal,
+                   -- Délai répondu par l'offre (date de livraison), sinon celui de la fiche du fournisseur (B1226A-M21).
+                   coalesce(d.ent_date_livraison - d.ent_date, p.per_fou_delai_livraison) AS delai
             FROM document d JOIN statut_document s ON s.std_id = d.ent_std_id JOIN type_document t ON t.tyd_id = d.ent_tyd_id
             LEFT JOIN personne p ON p.per_id = d.ent_tiers_id
             WHERE d.ent_consultation = @c AND d.ent_is_reference AND s.std_code NOT IN ({SqlBtp.HorsVigueur})

@@ -399,6 +399,11 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         if (retours.Count > 0)
             avertissements.Add(new MessageCalcul(null, AvertissementsGestion.AvoirSansOrigine,
                 $"Avoir sans origine alors que des retours de ce fournisseur ne sont pas encore passés en avoir : {string.Join(", ", retours)} (transformez plutôt le retour en avoir)"));
+        // Facture du fournisseur : retour en cours rappelé, l'avoir est attendu (B1226A-M26).
+        if (type.TydCode == TypesDocument.AFacture && d.EntNatureAvoir is null && d.EntTiersId is not null
+            && await RetoursEnAttenteAsync(db, d.EntTiersId.Value, ct) is { Count: > 0 } enCours)
+            avertissements.Add(new MessageCalcul(null, AvertissementsGestion.RetourEnCours,
+                $"Retour en cours chez ce fournisseur, avoir attendu : {string.Join(", ", enCours)}"));
     }
 
     /// <summary>Numéros des retours validés du fournisseur de l'avoir <paramref name="d"/> jamais transformés, si l'avoir n'a pas d'origine.</summary>
@@ -407,10 +412,16 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         if (type.TydCode != TypesDocument.AAvoir || d.EntTiersId is null) return [];
         if (await db.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM document_lien WHERE lie_cible_ent_id = {d.EntId} AND lie_type = 'TRANSFORMATION'").FirstAsync(ct) > 0)
             return [];
+        return await RetoursEnAttenteAsync(db, d.EntTiersId.Value, ct);
+    }
+
+    /// <summary>Numéros des retours validés du fournisseur jamais transformés (en avoir) par une pièce non annulée.</summary>
+    private static async Task<List<string>> RetoursEnAttenteAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long tiers, CancellationToken ct)
+    {
         return await db.Database.SqlQuery<string>($"""
             SELECT coalesce(x.ent_numero, '#' || x.ent_id) AS "Value"
             FROM document x JOIN type_document tx ON tx.tyd_id = x.ent_tyd_id JOIN statut_document s ON s.std_id = x.ent_std_id
-            WHERE tx.tyd_code = {TypesDocument.ARetour} AND x.ent_tiers_id = {d.EntTiersId} AND x.ent_verrouille AND x.ent_is_reference
+            WHERE tx.tyd_code = {TypesDocument.ARetour} AND x.ent_tiers_id = {tiers} AND x.ent_verrouille AND x.ent_is_reference
               AND s.std_code NOT IN ('ANNULE', 'REMPLACE')
               AND NOT EXISTS (SELECT 1 FROM document_lien l JOIN document c ON c.ent_id = l.lie_cible_ent_id
                               JOIN statut_document sc ON sc.std_id = c.ent_std_id

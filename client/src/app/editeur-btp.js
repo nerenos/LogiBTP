@@ -623,7 +623,24 @@ export class EditeurDevisBtp extends EditeurDocument {
    * du serveur par simulation, fenêtre listant les éléments (PA fixe, tarif du fournisseur, nouveau tarif ou motif
    * d'absence), puis écriture et relecture des PA de référence. Retourne le nombre d'éléments mis à jour.
    */
-  async mettreAJourBibliotheque(ligIds) {
+  /**
+   * Lignes à écart de PA avec la bibliothèque, partagées par sens (B1226A-M27, Q8) : { plusCher, moinsCher } (lig_id).
+   * Références non encore lues : lignes ignorées.
+   */
+  lignesEcartPa() {
+    const r = { plusCher: [], moinsCher: [] };
+    for (const l of this.saisie?.lignes ?? []) {
+      const e = this.ecartLigne(l);
+      if (e) (e.sens === SENS_ECART_PA.PLUS_CHER ? r.plusCher : r.moinsCher).push(l.lig_id);
+    }
+    return r;
+  }
+
+  /**
+   * Mise à jour du PA de la bibliothèque depuis les lignes. `demander` faux (facture plus chère que la bibliothèque, Q8) :
+   * sans fenêtre, ni message s'il n'y a rien à faire.
+   */
+  async mettreAJourBibliotheque(ligIds, { demander = true, titre = texte('document_btp.editeur.ecart_pa.titre') } = {}) {
     const dans = new Set(ligIds);
     const vus = new Set();
     const items = [];
@@ -634,7 +651,7 @@ export class EditeurDevisBtp extends EditeurDocument {
       vus.add(id);
       items.push({ l, id, ecart });
     }
-    if (!items.length) { await alerter(texte('document_btp.editeur.ecart_pa.aucun')); return 0; }
+    if (!items.length) { if (demander) await alerter(texte('document_btp.editeur.ecart_pa.aucun')); return 0; }
     const tiers = this.tiersPa();
     const fournisseur = tiers ? this.nomTiersPa() : null;
     const demandes = items.map((x) => ({ ele_id: x.id, pa: Number(x.ecart.pa_stock), tiers_id: tiers, fournisseur, empreinte: x.ecart.reference.empreinte ?? null }));
@@ -649,8 +666,8 @@ export class EditeurDevisBtp extends EditeurDocument {
     }).join('');
     const tableau = `<table class="tableau-compact ecart-pa-liste"><thead><tr><th>${texteHtml('document_btp.editeur.ecart_pa.col_element')}</th>
       <th>${texteHtml('document_btp.editeur.ecart_pa.col_pa')}</th><th>${texteHtml('document_btp.editeur.ecart_pa.col_maj')}</th></tr></thead><tbody>${lignes}</tbody></table>`;
-    if (!aMettre.length) { await alerter('', { titre: texte('document_btp.editeur.ecart_pa.titre'), html: tableau }); return 0; }
-    if (!await confirmer('', { titre: texte('document_btp.editeur.ecart_pa.titre'), html: tableau, ok: texte('document_btp.editeur.ecart_pa.ok') })) return 0;
+    if (!aMettre.length) { if (demander) await alerter('', { titre: texte('document_btp.editeur.ecart_pa.titre'), html: tableau }); return 0; }
+    if (demander && !await confirmer('', { titre, html: tableau, ok: texte('document_btp.editeur.ecart_pa.ok') })) return 0;
     const faits = await this.mettreAJourPa(demandes.filter((d) => aMettre.some((x) => x.id === d.ele_id)), false);
     this.oublierPaReferences(items.map((x) => x.id));
     const ecrits = faits.filter((x) => x.ecrit).length;

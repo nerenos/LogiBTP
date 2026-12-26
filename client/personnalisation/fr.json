@@ -711,6 +711,7 @@
         "ouvrage": "Une composante de cet ouvrage a un PA différent de la bibliothèque",
         "source_TARIF_FOURNISSEUR": "tarif du fournisseur de la pièce",
         "source_PA_EFFECTIF": "PA de l'élément",
+        "titre_moins_cher": "Facture moins chère que la bibliothèque : mettre à jour le prix d'achat ? (non pour une remise ponctuelle)",
         "titre": "Mettre à jour la bibliothèque",
         "ok": "Mettre à jour",
         "aucun": "Aucune ligne sélectionnée n'a un PA différent de la bibliothèque.",
