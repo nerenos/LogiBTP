@@ -1383,7 +1383,7 @@ export class EditeurDocument {
         titreCellule: (r) => (this.soldeLigne(r) ? texte('document.editeur.aide_pct_cumul') : ''),
       },
       {
-        cle: 'reste', titre: texte('document.colonnes.reste'), classe: 'col-nombre col-reste', editable: () => false,
+        cle: 'reste', titre: texte('document.colonnes.reste'), aide: () => texte('document.colonnes.aide_reste_origine'), classe: 'col-nombre col-reste', editable: () => false,
         // Transformé au-delà du parent : « Excédent n » plutôt qu'un reste négatif (T1223a, lot 2).
         valeur: (r) => {
           const s = this.soldeLigne(r);
@@ -1402,7 +1402,7 @@ export class EditeurDocument {
         },
       },
       {
-        cle: 'solde', titre: texte('document.colonnes.solde'), classe: 'col-solde', editeur: 'select',
+        cle: 'solde', titre: texte('document.colonnes.solde'), aide: () => texte('document.colonnes.aide_reste_origine'), classe: 'col-solde', editeur: 'select',
         editable: (l) => saisissable(l) && this.restes.parLigne.has(l.lig_id),
         champ: () => 'lig_solde', lire: (l) => (l.lig_solde ? '1' : ''),
         options: () => [{ valeur: '', libelle: '—' }, { valeur: '1', libelle: texte('document.editeur.soldee') }],

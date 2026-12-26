@@ -1244,8 +1244,14 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     /// (le client de l'ordre n'est pas le fournisseur, et le tiers d'une transformation est ensuite figé), ni son annuaire,
     /// ni ses coordonnées figées, ni le marché de la source ne sont repris ; le chantier, l'affaire et le projet restent.
     /// </summary>
+    /// <summary>Factures et avoirs reçus des fournisseurs et sous-traitants (référence externe = leur numéro).</summary>
+    private static readonly string[] FacturesRecues = [TypesDocument.AFacture, TypesDocument.AFactureAvt, TypesDocument.AAvoir, TypesDocument.TFactureAvt, TypesDocument.TAvoir];
+
     public override void PreparerEnteteTransformee(DocumentBtp cible, TypeDocument typeSource, TypeDocument typeCible)
     {
+        // Facture ou avoir reçu : la référence externe est le numéro de la pièce du fournisseur, à saisir ; celle de la
+        // source (n° du BL, de la commande…) n'est pas reprise (B1225B, M19).
+        if (FacturesRecues.Contains(typeCible.TydCode) && typeCible.TydCode != typeSource.TydCode) cible.EntReferenceExterne = null;
         // Ordre transmis à un ordre d'un autre type (fabrication → livraison…) : l'exécution de la source (service porteur,
         // responsable, état, motif, dates prévues) n'est pas reprise ; le service par défaut du type s'applique à la
         // création (db/208), les dates et l'état suivent ensuite les étapes du nouvel ordre.

@@ -14,6 +14,7 @@ public class CodesTests
     [InlineData("TYPE_AVANCEMENT", typeof(TypesAvancement))]
     [InlineData("NATURE_AVOIR", typeof(NaturesAvoir))]
     [InlineData("MODE_PIED", typeof(ModesPied))]
+    [InlineData("AVERTISSEMENT_DOCUMENT", typeof(AvertissementsDocument))]
     [InlineData("CLASSE_STYLE_LIGNE", typeof(ClassesStyleLigne))]
     [InlineData("TAILLE_STYLE_LIGNE", typeof(TaillesStyleLigne))]
     [InlineData("TYPE_ZONE_ENTETE", typeof(TypesZoneEntete))]

@@ -128,9 +128,12 @@ export class GrilleArbre {
       th.className = c.classe ?? '';
       th.dataset.col = i;
       th.append(c.titre);
+      // Aide de la colonne (infobulle de l'entête), avant celle du déplacement.
+      const aide = typeof c.aide === 'function' ? c.aide() : c.aide;
+      if (aide) th.title = aide;
       if (disposable) {
         th.classList.add('deplacable');
-        th.title = texte('socle.grille.entete_colonne');
+        th.title = aide ? `${aide}\n${texte('socle.grille.entete_colonne')}` : texte('socle.grille.entete_colonne');
         th.addEventListener('pointerdown', (e) => this.#debutDeplacementColonne(e, i));
         const bord = document.createElement('span');
         bord.className = 'redim';

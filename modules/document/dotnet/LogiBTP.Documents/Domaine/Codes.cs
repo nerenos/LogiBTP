@@ -49,6 +49,12 @@ public static class NaturesAvoir
     public const string Avancement = "AVANCEMENT";
 }
 
+/// <summary>Avertissements de gestion du serveur lus par l'interface (renvoyés aussi à l'enregistrement).</summary>
+public static class AvertissementsDocument
+{
+    public const string QuantiteDepassee = "QUANTITE_DEPASSEE";
+}
+
 /// <summary>Modes de calcul d'un pied (lig_pied_mode) : M montant, P pourcentage de la base, C pourcentage du cumul.</summary>
 public static class ModesPied
 {

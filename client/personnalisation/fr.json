@@ -161,7 +161,8 @@
       "retour_saisie": "Retour à la saisie",
       "appliquee": "Correction appliquée",
       "reponse": "Réponse au demandeur :",
-      "rejetee": "Correction rejetée"
+      "rejetee": "Correction rejetée",
+      "valider_semaine": "Valider la semaine"
     },
     "paie": {
       "sans_profil": "Aucun profil de paie : variables non calculées.",
@@ -1149,7 +1150,8 @@
         "ligne": "Notifications de la ligne",
         "suivante": "Notification suivante",
         "precedente": "Notification précédente",
-        "aucune": "Aucune notification"
+        "aucune": "Aucune notification",
+        "serveur": "Contrôles du dernier enregistrement"
       },
       "filtre_html": "Affichage filtré : <strong>{{description}}</strong> (saisie et totaux sur tout le document)",
       "tout_afficher": "Tout afficher",
@@ -6633,7 +6635,8 @@
         "effet_A_RECEPTION": "Reçu : les quantités entrent en stock (articles gérés en stock).",
         "effet_A_FACTURE": "Approuvée : la facture est prête pour la comptabilité et le règlement.",
         "chantier": "Chantier : {{chantier}}",
-        "montant_ttc": "Montant TTC : {{montant}}"
+        "montant_ttc": "Montant TTC : {{montant}}",
+        "effet_A_RECEPTION_chantier": "Reçu sur le chantier : consommé sur place, sans entrée en stock (le chantier ne tient pas de stock)."
       },
       "avancement": {
         "marche": "Marché : {{marche}}",

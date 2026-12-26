@@ -1,6 +1,6 @@
 import { texte, texteHtml, icone, iconeHtml, pluriel, nouveau } from '@logibtp/socle/dictionnaire';
 import { urlDocument, TYPE_FICHE, TYPE_DOCUMENT, TYPES_AVANCEMENT_MARCHE, TYPES_SOUS_TRAITABLES, MODULE_FACULTATIF, SUJET_FENETRE, CHAMPS_ERREUR_DOCUMENT, MODELE_EDITION, AVERTISSEMENT_GESTION, PASTILLES_ETAT_DOCUMENT } from '../codes.js';
-import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat, libelleValidationTiers, montantRetenue, referenceAjout, MODE_PIED } from '@logibtp/document';
+import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat, libelleValidationTiers, montantRetenue, referenceAjout, MODE_PIED, AVERTISSEMENT_DOCUMENT } from '@logibtp/document';
 import { PageBase } from '@logibtp/navigation';
 import { ExplorateurGed } from '@logibtp/ged/ui';
 import { ArborescenceBtp } from '../ged/arborescence.js';
@@ -698,6 +698,8 @@ export class PageDocument extends PageBase {
           messages: () => controlesValidation(lignes(), regles).map((m) => ({ ...m, gravite: 'erreur', message: texte('document_btp.page.notifications.bloquant', { message: m.message }) })),
         },
         { cle: 'metres', libelle: texte('document_btp.page.notifications.metres'), messages: () => messagesMetres(ed.resultat) },
+        // Contrôles du serveur au dernier enregistrement (quantité au-delà du reste du parent : B1225B, M18).
+        { cle: 'serveur', libelle: texte('document_btp.page.notifications.serveur'), messages: () => (this.avertissementsServeur ?? []).map((m) => ({ ...m, gravite: 'avertissement' })) },
       ],
       libelles: { ...LIBELLES_CONTROLE_SAISIE, NATURE_OBLIGATOIRE: texte('document_btp.page.notifications.nature_manquante'), [AVERTISSEMENT_GESTION.CLIENT_CHANTIER]: texte('document_btp.page.notifications.client_different') },
       // Métré : ouvert à la position de l'erreur ; sinon la ligne (tranches dépliées, filtre retiré au besoin).
@@ -1174,6 +1176,8 @@ export class PageDocument extends PageBase {
     }
     this.creee = null;
     this.#appliquerReponse(rep, false);
+    this.avertissementsServeur = (rep.avertissements ?? []).filter((m) => m.code === AVERTISSEMENT_DOCUMENT.QUANTITE_DEPASSEE);
+    if (this.notifications) { this.notifications.cache = null; this.notifications.rendre(); }
     this.dernierEnvoi = { entree: saisieEnvoyee, client: envoi, serveur: rep.document };
     this.marque = ed.magasin.pile.at(-1);
     this.rafraichir();
@@ -1662,6 +1666,7 @@ export class PageDocument extends PageBase {
     const d = saisie.document;
     return resumeValidationAchat({
       famille, code: definition.type?.tyd_code, precision, chantier: await this.libelleChantier(d), totalHt: resultat.document.ent_total_ht, totalTtc: resultat.document.ent_total_ttc,
+      consommeSurChantier: (this.structure?.chantiers ?? []).find((x) => Number(x.id) === Number(d.ent_chantier_id))?.stock_tenu === false,
       tiers: await nomTiersAchat(d, async (id) => (await this.servicesAnnuaire?.personne(id))?.raison_sociale ?? null),
     });
   }

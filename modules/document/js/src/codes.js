@@ -29,6 +29,11 @@ export const NATURE_AVOIR = Object.freeze({
   AVANCEMENT: 'AVANCEMENT',
 });
 
+/** Avertissements de gestion du serveur lus par l'interface (renvoyés aussi à l'enregistrement). */
+export const AVERTISSEMENT_DOCUMENT = Object.freeze({
+  QUANTITE_DEPASSEE: 'QUANTITE_DEPASSEE',
+});
+
 /** Modes de calcul d'un pied (lig_pied_mode) : M montant, P pourcentage de la base, C pourcentage du cumul. */
 export const MODE_PIED = Object.freeze({
   MONTANT: 'M',

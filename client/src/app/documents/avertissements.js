@@ -63,11 +63,13 @@ export async function nomTiersAchat(document, lire = async () => null) {
 /**
  * Rappel de la validation d'une pièce d'achat ou de sous-traitance (T1223a, lot 11, Q24) : fournisseur, chantier (s'il y
  * en a un), montants HT et TTC, et effet de la validation (commande : transmise au fournisseur) ; sans la marge. Autre
- * famille : null.
+ * famille : null. consommeSurChantier : pièce rattachée à un chantier qui ne tient pas de stock.
  */
-export function resumeValidationAchat({ famille, code, tiers, chantier = null, totalHt, totalTtc = null, precision = 2 }) {
+export function resumeValidationAchat({ famille, code, tiers, chantier = null, totalHt, totalTtc = null, precision = 2, consommeSurChantier = false }) {
   if (!estFamilleAchat(famille)) return null;
-  const effet = EFFETS_VALIDATION_ACHAT.includes(code) ? `effet_${code}` : 'effet';
+  // Réception livrée sur un chantier qui ne tient pas de stock : consommée sur place (B1225B, M21).
+  const effet = consommeSurChantier && code === TYPE_DOCUMENT.A_RECEPTION ? 'effet_A_RECEPTION_chantier'
+    : EFFETS_VALIDATION_ACHAT.includes(code) ? `effet_${code}` : 'effet';
   return [
     texte('documents_btp.avertissements.achat.tiers', { tiers: tiers || texte('documents_btp.avertissements.achat.sans_tiers') }),
     ...(chantier ? [texte('documents_btp.avertissements.achat.chantier', { chantier })] : []),
