@@ -31,8 +31,8 @@ public static class Extensions
         g.MapGet("/types-notes", (ServiceCrm s, CancellationToken ct) => s.TypesNotes(ct));
         g.MapPut("/types-notes", (List<TypeNoteDto> t, HttpContext http, ServiceCrm s, CancellationToken ct) => s.EnregistrerTypesNotes(t, Utilisateur.Depuis(http), ct));
         g.MapGet("/notes", (string? vue, string? type_element, string? id_element, string? nature, string? etat, int? srv, string? recherche, int? page, int? taille,
-                HttpContext http, ServiceCrm s, CancellationToken ct) =>
-            s.Notes(new FiltreNotes(vue, type_element, id_element, nature, etat, srv, recherche, page ?? 1, taille ?? 50), Utilisateur.Depuis(http), ct));
+                string? tri, HttpContext http, ServiceCrm s, CancellationToken ct) =>
+            s.Notes(new FiltreNotes(vue, type_element, id_element, nature, etat, srv, recherche, page ?? 1, taille ?? 50, tri), Utilisateur.Depuis(http), ct));
         g.MapGet("/notes/{id:long}", (long id, bool? reveler, HttpContext http, ServiceCrm s, CancellationToken ct) => s.Note(id, reveler ?? false, Utilisateur.Depuis(http), ct));
         g.MapPost("/notes", (NoteSaisie n, HttpContext http, ServiceCrm s, CancellationToken ct) => s.Enregistrer(null, n, Utilisateur.Depuis(http), ct));
         g.MapPut("/notes/{id:long}", (long id, NoteSaisie n, HttpContext http, ServiceCrm s, CancellationToken ct) => s.Enregistrer(id, n, Utilisateur.Depuis(http), ct));

@@ -538,7 +538,8 @@
       "avt_autre_pct": "% {{autre}}",
       "avt_autre_qte": "Qté {{autre}}",
       "avt_autre_montant": "Montant {{autre}}",
-      "avt_autre_ecart": "Écart / {{autre}}"
+      "avt_autre_ecart": "Écart / {{autre}}",
+      "aide_reste_origine": "Reste et solde vis-à-vis de la pièce d'origine de la ligne (demande, devis, commande…), pas de ses suites : la quantité à recevoir ou à livrer est dans sa propre colonne"
     },
     "virtuelles": {
       "total": "Total",

@@ -308,6 +308,21 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
                 erreurs.Add(new MessageCalcul(null, "AVANCEMENT_NON_NUMEROTE",
                     $"La facture d'avancement du {x.EntDate:dd/MM/yyyy}{(string.IsNullOrEmpty(x.EntObjet) ? "" : $" « {x.EntObjet} »")} (document {x.EntId}), créée avant celle-ci dans le marché, n'a pas de numéro : numérotez-la d'abord"));
             }
+            // Factures d'avancement validées dans l'ordre (T1225a, Q1) : une plus ancienne du marché encore en brouillon part
+            // du même précédent ; validée après celle-ci, elle facturerait un avancement négatif.
+            var brouillons = await db.Database.SqlQuery<string>($"""
+                SELECT coalesce(x.ent_numero, x.ent_id::text) AS "Value" FROM document x
+                JOIN type_document tx ON tx.tyd_id = x.ent_tyd_id JOIN statut_document s ON s.std_id = x.ent_std_id
+                WHERE x.ent_marche_id = {marche} AND tx.tyd_avancement = 'F' AND x.ent_id < {d.EntId} AND x.ent_is_reference
+                  AND NOT x.ent_verrouille AND x.ent_total_ht <> 0 AND x.ent_numero IS NOT NULL
+                  AND coalesce(x.ent_groupe_id, -x.ent_id) <> {groupe} AND s.std_code <> {StatutsDocument.Annule}
+                ORDER BY x.ent_id
+                """).ToListAsync(ct);
+            if (brouillons.Count > 0)
+            {
+                erreurs.Add(new MessageCalcul(null, "AVANCEMENT_ORDRE",
+                    $"Facture d'avancement plus ancienne du marché encore en brouillon ({string.Join(", ", brouillons)}) : validez-la (ou supprimez-la) d'abord, puis enregistrez celle-ci pour relire son précédent"));
+            }
         }
         await ControlerMarchePublic(db, document, type, erreurs, ct);
     }
@@ -371,6 +386,37 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         if (copies.Count > 0)
             avertissements.Add(new MessageCalcul(null, AvertissementsGestion.CopieEnBrouillon,
                 $"Autre devis en brouillon pour ce client et ce projet, de montant voisin : {string.Join(", ", copies)} (vérifiez lequel est à valider)"));
+    }
+
+    /// <summary>
+    /// Avoir fournisseur saisi sans origine alors qu'un retour validé du même fournisseur n'est pas encore passé en avoir
+    /// (T1225a, Q2) : le retour resterait « à facturer » et l'avoir ne se rapprocherait de rien.
+    /// </summary>
+    private static async Task AvertirAvoirSansOrigineAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp d, TypeDocument type,
+        List<MessageCalcul> avertissements, CancellationToken ct)
+    {
+        var retours = await RetoursSansAvoirAsync(db, d, type, ct);
+        if (retours.Count > 0)
+            avertissements.Add(new MessageCalcul(null, AvertissementsGestion.AvoirSansOrigine,
+                $"Avoir sans origine alors que des retours de ce fournisseur ne sont pas encore passés en avoir : {string.Join(", ", retours)} (transformez plutôt le retour en avoir)"));
+    }
+
+    /// <summary>Numéros des retours validés du fournisseur de l'avoir <paramref name="d"/> jamais transformés, si l'avoir n'a pas d'origine.</summary>
+    public static async Task<List<string>> RetoursSansAvoirAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp d, TypeDocument type, CancellationToken ct)
+    {
+        if (type.TydCode != TypesDocument.AAvoir || d.EntTiersId is null) return [];
+        if (await db.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM document_lien WHERE lie_cible_ent_id = {d.EntId} AND lie_type = 'TRANSFORMATION'").FirstAsync(ct) > 0)
+            return [];
+        return await db.Database.SqlQuery<string>($"""
+            SELECT coalesce(x.ent_numero, '#' || x.ent_id) AS "Value"
+            FROM document x JOIN type_document tx ON tx.tyd_id = x.ent_tyd_id JOIN statut_document s ON s.std_id = x.ent_std_id
+            WHERE tx.tyd_code = {TypesDocument.ARetour} AND x.ent_tiers_id = {d.EntTiersId} AND x.ent_verrouille AND x.ent_is_reference
+              AND s.std_code NOT IN ('ANNULE', 'REMPLACE')
+              AND NOT EXISTS (SELECT 1 FROM document_lien l JOIN document c ON c.ent_id = l.lie_cible_ent_id
+                              JOIN statut_document sc ON sc.std_id = c.ent_std_id
+                              WHERE l.lie_source_ent_id = x.ent_id AND l.lie_type = 'TRANSFORMATION' AND sc.std_code <> 'ANNULE')
+            ORDER BY x.ent_id
+            """).ToListAsync(ct);
     }
 
     /// <summary>Numéros des autres devis en brouillon réputés copies de <paramref name="d"/> (voir AvertirCopieEnBrouillonAsync).</summary>
@@ -447,6 +493,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         await SpecialisationSousTraitanceBtp.AvertirConformiteAsync(db, requete?.RequestServices, type, d, avertissements, ct);
         await AvertirReceptionDepasseeAsync(db, document, type, avertissements, ct);
         await AvertirCopieEnBrouillonAsync(db, d, type, avertissements, ct);
+        await AvertirAvoirSansOrigineAsync(db, d, type, avertissements, ct);
         var vendues = LignesVendues(document.Lignes);
 
         if (Seuil(regles, "REMISE_MAX") is decimal remiseMax)
@@ -657,7 +704,22 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
                 WHERE c.ent_id = {entId} AND c.ent_srv_id IS NULL AND l.lie_cible_ent_id = c.ent_id AND l.lie_type = 'TRANSFORMATION' AND s.ent_srv_id IS NOT NULL
                 """, ct);
         if (Http?.HttpContext?.RequestServices is { } services) await DemandesValidationBtp.ApresTransformationAsync(db, services, entId, type, u, ct);
+        await ProjetObtenuAsync(db, entId, ct);
     }
+
+    /// <summary>
+    /// Devis accepté par le client (validation du tiers, ou source envoyée transformée, acceptée d'office) : son projet
+    /// encore en chiffrage ou remis passe à « Obtenu », date de décision du jour si elle est vide (B1225B, M7, Q5).
+    /// <paramref name="entId"/> : le devis lui-même, ou la pièce créée depuis lui.
+    /// </summary>
+    public static Task<int> ProjetObtenuAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, CancellationToken ct) =>
+        db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE projet p SET prj_statut = 'OBTENU', prj_date_decision = coalesce(p.prj_date_decision, current_date)
+            WHERE p.prj_statut IN ('EN_COURS', 'REMIS') AND p.prj_id IN (
+              SELECT d.ent_projet_id FROM document d JOIN type_document t ON t.tyd_id = d.ent_tyd_id AND t.tyd_code = {TypesDocument.VDevis}
+              WHERE d.ent_valide_tiers_le IS NOT NULL AND d.ent_projet_id IS NOT NULL
+                AND (d.ent_id = {entId} OR d.ent_id IN (SELECT l.lie_source_ent_id FROM document_lien l WHERE l.lie_cible_ent_id = {entId})))
+            """, ct);
 
     public override async Task ApresSuppressionAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp document, Utilisateur u, CancellationToken ct)
     {
@@ -674,6 +736,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     /// </summary>
     public override async Task ApresHistoriqueAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentHistorique historique, Utilisateur u, CancellationToken ct)
     {
+        if (historique.HisAction == "VALIDATION_TIERS") await ProjetObtenuAsync(db, historique.HisEntId, ct);
         if (u.Agent is not { } agent) return;
         var origine = OrigineEcriture.Agent;
         var delegation = Tronquer(agent.Delegation);
@@ -1181,8 +1244,14 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     /// (le client de l'ordre n'est pas le fournisseur, et le tiers d'une transformation est ensuite figé), ni son annuaire,
     /// ni ses coordonnées figées, ni le marché de la source ne sont repris ; le chantier, l'affaire et le projet restent.
     /// </summary>
+    /// <summary>Factures et avoirs reçus des fournisseurs et sous-traitants (référence externe = leur numéro).</summary>
+    private static readonly string[] FacturesRecues = [TypesDocument.AFacture, TypesDocument.AFactureAvt, TypesDocument.AAvoir, TypesDocument.TFactureAvt, TypesDocument.TAvoir];
+
     public override void PreparerEnteteTransformee(DocumentBtp cible, TypeDocument typeSource, TypeDocument typeCible)
     {
+        // Facture ou avoir reçu : la référence externe est le numéro de la pièce du fournisseur, à saisir ; celle de la
+        // source (n° du BL, de la commande…) n'est pas reprise (B1225B, M19).
+        if (FacturesRecues.Contains(typeCible.TydCode) && typeCible.TydCode != typeSource.TydCode) cible.EntReferenceExterne = null;
         // Ordre transmis à un ordre d'un autre type (fabrication → livraison…) : l'exécution de la source (service porteur,
         // responsable, état, motif, dates prévues) n'est pas reprise ; le service par défaut du type s'applique à la
         // création (db/208), les dates et l'état suivent ensuite les étapes du nouvel ordre.

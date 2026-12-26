@@ -10,6 +10,7 @@ import { envoyerOuGarder, OPERATION_TERRAIN, formulairePhotos, appareilSav, ordr
 import { selecteurPhotos } from '../terrain/actions-tache.js';
 import { poserComboRecherche } from '../terrain/combo-recherche.js';
 import { heuresSaisies, ajouterPiece, piecesEnvoyees, depotHabituel, memoriserDepot } from '../terrain/pieces-sav.js';
+import { lireBrouillonSav, ecrireBrouillonSav, effacerBrouillonSav, CHAMPS_BROUILLON_SAV, CASES_BROUILLON_SAV } from '../terrain/brouillon-sav.js';
 
 // Application de terrain, lot 6 (ANALYSE-TERRAIN.md T20 ; Exécution E12, E22) : compte rendu d'une intervention SAV
 // (droit execution/sav) : constat, travaux, fournitures, photos, intervention terminée ou à reprendre, signature du client
@@ -105,11 +106,37 @@ export class PageSavTerrain extends PageBase {
     const $ = (s) => zone.querySelector(s);
     this.pad = new PadSignature($('[data-signature]'), { changer: () => { this.#modifiee = true; } });
     this.photos = selecteurPhotos($('[data-photos]'));
-    zone.querySelectorAll('input, textarea').forEach((c) => c.addEventListener('input', () => { this.#modifiee = true; }));
+    zone.querySelectorAll('input, textarea').forEach((c) => c.addEventListener('input', () => { this.#modifiee = true; this.#garderBrouillon(); }));
+    zone.querySelectorAll('input[type="checkbox"]').forEach((c) => c.addEventListener('change', () => this.#garderBrouillon()));
     $('[data-absent]').addEventListener('change', (e) => { $('[data-bloc-signature]').hidden = e.target.checked; });
+    this.#reprendreBrouillon();
     $('[data-signer]').addEventListener('click', () => this.#enregistrer());
     if (this.avecEquipement) this.#equipements();
     this.#preparerPieces();
+  }
+
+  /** Saisie en cours gardée sur l'appareil (T1225a, N18). */
+  #garderBrouillon() {
+    const $ = (s) => this.conteneur.querySelector(s);
+    if (!$('[data-constat]')) return;
+    ecrireBrouillonSav(this.urlCourante(), {
+      champs: Object.fromEntries(CHAMPS_BROUILLON_SAV.map((n) => [n, $(`[data-${n}]`)?.value ?? ''])),
+      cases: Object.fromEntries(CASES_BROUILLON_SAV.map((n) => [n, Boolean($(`[data-${n}]`)?.checked)])),
+      pieces: this.#pieces,
+    });
+  }
+
+  /** Brouillon de l'appareil repris à l'ouverture, annoncé (la signature et les photos sont à refaire). */
+  #reprendreBrouillon() {
+    const b = lireBrouillonSav(this.urlCourante());
+    if (!b) return;
+    const $ = (s) => this.conteneur.querySelector(s);
+    for (const n of CHAMPS_BROUILLON_SAV) { const c = $(`[data-${n}]`); if (c && b.champs[n] !== undefined) c.value = b.champs[n]; }
+    for (const n of CASES_BROUILLON_SAV) { const c = $(`[data-${n}]`); if (c && b.cases?.[n] !== undefined) c.checked = b.cases[n]; }
+    $('[data-bloc-signature]').hidden = $('[data-absent]').checked;
+    this.#pieces = Array.isArray(b.pieces) ? b.pieces : [];
+    this.#modifiee = true;
+    this.app.message(texte('terrain_btp.sav_page.brouillon_repris', { date: formatDateHeure(b.le) }), 'info');
   }
 
   /** Équipement de la demande : numéro, désignation, garantie au jour de la demande, dernières interventions. */
@@ -138,6 +165,7 @@ export class PageSavTerrain extends PageBase {
     zone.querySelector('[data-depot]').append(combo);
     zone.querySelector('[data-ajouter-piece]').addEventListener('click', () => this.#ajouterPiece());
     this.#comboArticle();
+    if (this.#pieces.length) this.#rendrePieces();
   }
 
   #comboArticle() {
@@ -164,6 +192,7 @@ export class PageSavTerrain extends PageBase {
   }
 
   #rendrePieces() {
+    this.#garderBrouillon();
     const liste = this.conteneur.querySelector('[data-pieces]');
     liste.innerHTML = this.#pieces.map((p, i) => `<li>${echapper(`${formatNombre(p.quantite, null)} ${p.unite} ${p.code} – ${p.libelle}`)} <small class="aide">${echapper(p.depot)}</small>
       <button type="button" data-retirer="${i}" title="${texteHtml('commun.retirer')}">${iconeHtml('supprimer')}</button></li>`).join('');
@@ -216,6 +245,7 @@ export class PageSavTerrain extends PageBase {
         return api.terrain.enregistrerSav(this.ordre, compteRendu);
       });
       this.#modifiee = false;
+      effacerBrouillonSav(this.urlCourante());
       bouton.hidden = true;
       const res = $('[data-resultat]');
       if (r.horsLigne) { res.innerHTML = `<p class="carte">${iconeHtml('terrain_btp_attente')} ${texteHtml('terrain_btp.sav_page.gardee')}</p>`; return; }

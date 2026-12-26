@@ -732,6 +732,7 @@ export class PageSynthesePointage extends PageBase {
       this.app.message(`${texte(`pointage.synthese.${action === 'valider' ? 'valides' : 'devalides'}`, { nombre: faits, niveau: r.role })}${refus.length ? ` · ${texte('pointage.synthese.refus', { nombre: refus.length, motifs: [...new Set(refus.flatMap((x) => x.codes))].map((x) => MESSAGES_VALIDATION[x] ?? x).join(', ') })}` : ''}`,
         refus.length ? 'avertissement' : 'succes');
       if (r.resultats.some((x) => x.apres_export)) this.app.message(texte('pointage.synthese.apres_export'), 'avertissement');
+      if (r.resultats.some((x) => x.conges_demandes)) this.app.message(texte('pointage.synthese.conges_demandes'), 'avertissement');
       this.selection.clear();
       await this.#charger();
     } catch (e) { this.app.erreur(e); }
@@ -777,7 +778,7 @@ export class PageSynthesePointage extends PageBase {
           <td><input type="checkbox" data-choix ${this.selection.has(l.salarie.id) ? 'checked' : ''} ${d.rh || l.chef ? '' : 'disabled'}></td>
           <td class="synthese-nom">${echapper(nomSalarie(l.salarie, this.ref.parametres.ordre_nom))}${l.corrigee ? ` <span title="${texteHtml('pointage.synthese.corrige')}">${iconeHtml('pointage_corrige')}</span>` : ''}
             <br><small class="aide">${echapper(l.salarie.matricule)}${l.salarie.code ? ` · ${echapper(l.salarie.code)}` : ''}${l.salarie.interimaire ? ` · ${texteHtml('pointage.panneau.interim')}` : ''}</small></td>
-          ${visibles.map((i) => `<td class="nombre etat-${l.etats[i].toLowerCase()}" title="${echapper(ETATS_VALIDATION[l.etats[i]].libelle)}">${congePointe(l, i) ? `<span class="conge-pointe" role="img" aria-label="${echapper(MESSAGES_VALIDATION.EXC_CONGE_POINTE)}" title="${echapper(MESSAGES_VALIDATION.EXC_CONGE_POINTE)}">${iconeHtml('avertissement')}</span>` : ''}${(l.absences?.[i] ?? []).map((a) => pastilleConge(a, d.natures)).join('')}${ecrireDuree(l.jours[i]) || '·'}<br>${pastilleEtat(l.etats[i])}</td>`).join('')}
+          ${visibles.map((i) => `<td class="nombre etat-${l.etats[i].toLowerCase()}" title="${echapper(ETATS_VALIDATION[l.etats[i]].libelle)}">${congePointe(l, i) ? `<span class="conge-pointe" role="img" aria-label="${echapper(MESSAGES_VALIDATION.EXC_CONGE_POINTE)}" title="${echapper(MESSAGES_VALIDATION.EXC_CONGE_POINTE)}">${iconeHtml('avertissement')}</span>` : ''}${(l.absences?.[i] ?? []).map((a) => pastilleConge(a, d.natures)).join('')}${ecrireDuree(l.jours[i]) || '·'}${l.commentaires?.[i]?.length ? ` <span class="pointage-commentaire" role="img" aria-label="${echapper(l.commentaires[i].join('\n'))}" title="${echapper(l.commentaires[i].join('\n'))}">${iconeHtml('pointage_commentaire')}</span>` : ''}<br>${pastilleEtat(l.etats[i])}</td>`).join('')}
           <td class="nombre"><b>${ecrireDuree(l.jours.reduce((a, b) => a + b, 0))}</b></td>
           <td class="synthese-exceptions">${l.exceptions.map((x) => `<span class="badge-exception" title="${echapper(MESSAGES_VALIDATION[x])}">${echapper(MESSAGES_VALIDATION[x])}</span>`).join(' ')}</td></tr>`).join('')}</tbody></table>` : ''}
       ${masques ? `<p class="aide">${texteHtml('pointage.synthese.masques', { nombre: masques })}</p>` : ''}`;
@@ -825,7 +826,7 @@ export class PageSynthesePointage extends PageBase {
       <div class="titre-actions"><h3>${texteHtml(d.corrigee ? 'pointage.detail.couche_validee' : 'pointage.detail.retenus')}${modifiable ? '' : ` <small class="aide">— ${texteHtml('pointage.detail.semaine_validee')}</small>`}</h3>
         <span class="titre-actions-boutons">${modifiable ? `<button type="button" data-enregistrer title="${texteHtml('pointage.detail.enregistrer_aide')}">${iconeHtml('enregistrer')} ${texteHtml('commun.enregistrer')}</button>${d.corrigee ? ` <button type="button" data-retablir title="${texteHtml('pointage.detail.retablir_aide')}">${iconeHtml('pointage_retablir')} ${texteHtml('pointage.detail.retablir')}</button>` : ''}` : ''}
         ${validee ? `<button type="button" data-devalider-un title="${texteHtml('pointage.detail.devalider_aide')}">${iconeHtml('pointage_devalider')} ${texteHtml('pointage.detail.devalider')}</button>`
-          : `<button type="button" data-valider-un title="${texteHtml('pointage.detail.valider_aide')}">${iconeHtml('pointage_valider')} ${texteHtml('commun.valider')}</button>`}</span></div>
+          : `<button type="button" data-valider-un title="${texteHtml('pointage.detail.valider_aide')}">${iconeHtml('pointage_valider')} ${texteHtml('pointage.detail.valider_semaine')}</button>`}</span></div>
       <div data-grille-valide></div>
       ${d.corrigee ? `<details><summary>${texteHtml('pointage.detail.saisie_origine')}</summary><div data-grille-saisie></div></details>` : ''}
       <div data-paie></div>
@@ -936,6 +937,10 @@ export class PageExportPointage extends PageBase {
         ${r.jours_vides?.length ? `<details class="avertissement" open><summary>${iconeHtml('avertissement')} ${echapper(pluriel('pointage.export.jours_vides', r.jours_vides.length))}</summary>
           <div class="tableau-defilant largeur-contenu"><table class="tableau-compact"><thead><tr>${ENTETE_SALARIE}<th>${texteHtml('pointage.export.jours_sans_pointage')}</th></tr></thead><tbody>
           ${r.jours_vides.map((x) => `<tr><td class="synthese-nom">${echapper(x.salarie.nom)} ${echapper(x.salarie.prenom)}<br><small class="aide">${echapper(x.salarie.matricule ?? '')}</small></td><td>${x.jours.map(jourCourt).join(', ')}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+        ${r.sans_pointage?.length ? `<details class="avertissement"><summary>${iconeHtml('avertissement')} ${texteHtml('pointage.export.sans_pointage', { nombre: r.sans_pointage.length, total: r.total_salaries })}</summary>
+          <div class="tableau-defilant largeur-contenu"><table class="tableau-compact"><thead><tr>${ENTETE_SALARIE}</tr></thead><tbody>
+          ${r.sans_pointage.map((x) => `<tr><td class="synthese-nom">${echapper(x.salarie.nom)} ${echapper(x.salarie.prenom)}<br><small class="aide">${echapper(x.salarie.matricule ?? '')}</small></td></tr>`).join('')}</tbody></table></div></details>` : ''}
+        ${r.hors_export ? `<p class="aide">${texteHtml('pointage.export.hors_export', { nombre: r.hors_export })}</p>` : ''}
         ${r.non_valides.length ? `<details class="avertissement"><summary>${iconeHtml('avertissement')} ${texteHtml('pointage.export.non_valides', { nombre: r.non_valides.length })}</summary>
           <div class="tableau-defilant largeur-contenu"><table class="tableau-compact"><thead><tr>${ENTETE_SALARIE}<th>${texteHtml('pointage.export.jours_non_valides')}</th></tr></thead><tbody>
           ${r.non_valides.map((x) => `<tr><td class="synthese-nom">${echapper(x.salarie.nom)} ${echapper(x.salarie.prenom)}<br><small class="aide">${echapper(x.salarie.matricule ?? '')}</small></td><td>${x.jours.map(jourCourt).join(', ')}</td></tr>`).join('')}</tbody></table></div></details>` : ''}

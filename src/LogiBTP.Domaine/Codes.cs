@@ -152,6 +152,8 @@ public static class AvertissementsGestion
     public const string SousTraitantNonConforme = "ST_NON_CONFORME";
     /// <summary>Sortie ou transfert au-delà du disponible du lieu : en stock moins réservé (T1223d, plan 4 lot 3).</summary>
     public const string StockDisponible = "STK_DISPONIBLE";
+    /// <summary>Avoir fournisseur sans origine alors qu'un retour du même fournisseur n'est pas passé en avoir (T1225a, Q2).</summary>
+    public const string AvoirSansOrigine = "AVOIR_SANS_ORIGINE";
 }
 
 /// <summary>Modules facultatifs d'une société (module_societe) : <c>EstActifAsync</c>, <c>ExigeModule</c>.</summary>

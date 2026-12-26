@@ -23,7 +23,7 @@ public sealed record NoteSaisie(string Nature, string Etat, int? TnoId, int? Srv
 
 /// <summary>Filtre des listes : vue (mes, a_prendre, creees, recues, toutes), élément, nature, état (ouvertes ou code), service, recherche, page.</summary>
 public sealed record FiltreNotes(string? Vue = null, string? TypeElement = null, string? IdElement = null, string? Nature = null, string? Etat = null,
-    int? Srv = null, string? Recherche = null, int Page = 1, int Taille = 50);
+    int? Srv = null, string? Recherche = null, int Page = 1, int Taille = 50, string? Tri = null);
 
 /// <summary>Note d'une liste (masquee : PRIVEE ou RGPD quand le contenu n'est pas lisible).</summary>
 public sealed record NoteListe(long Id, string Nature, string Etat, int? TnoId, string? Type, string? Icone, int? SrvId, string? Service, string Objet,
@@ -216,7 +216,10 @@ public partial class ServiceCrm(CrmDbContext db, SpecialisationCrm specialisatio
         var taille = Math.Clamp(f.Taille, 1, 200);
         var page = Math.Max(1, f.Page);
         var total = await q.CountAsync(ct);
-        var notes = await q.OrderBy(n => n.NotEcheance == null).ThenBy(n => n.NotEcheance).ThenByDescending(n => n.NotCreeLe)
+        // Tri « recentes » (widget de l'accueil, B1225B M5) : dernières reçues d'abord ; sinon échéance la plus proche.
+        var triees = f.Tri == "recentes" ? q.OrderByDescending(n => n.NotCreeLe)
+            : q.OrderBy(n => n.NotEcheance == null).ThenBy(n => n.NotEcheance).ThenByDescending(n => n.NotCreeLe);
+        var notes = await triees
             .Skip((page - 1) * taille).Take(taille).ToListAsync(ct);
         return new PageNotes(await EnListe(notes, c, false, ct), total, page, taille);
     }
@@ -322,6 +325,13 @@ public partial class ServiceCrm(CrmDbContext db, SpecialisationCrm specialisatio
     public async Task<NoteDetail> Enregistrer(long? id, NoteSaisie s, Utilisateur u, CancellationToken ct)
     {
         var destinataires = (s.Destinataires ?? []).Distinct().ToList();
+        // Réponse sans destinataire (B1225B, M4) : adressée à l'auteur de la note d'origine, qui en est prévenu.
+        if (id is null && s.ParentId is long origine && destinataires.Count == 0
+            && await db.Notes.AsNoTracking().Where(z => z.NotId == origine).Select(z => z.NotCreePar).FirstOrDefaultAsync(ct) is string auteur
+            && auteur != u.Code && await specialisation.IndividuAsync(db, auteur, ct) is long individuAuteur)
+        {
+            destinataires.Add(individuAuteur);
+        }
         var erreurs = LogiBTP.Crm.ReglesNote.Controler(new LogiBTP.Crm.NoteAControler(s.Nature, s.Etat, s.Objet, s.ResponsableId, s.SrvId, s.Echeance,
             destinataires, s.ParentId, s.Prive, s.Rgpd, s.DansFil));
         if (erreurs.Count > 0)

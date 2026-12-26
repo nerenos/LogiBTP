@@ -33,10 +33,11 @@ export function adresseChantierInitiale(doc, projet) {
 /**
  * Ouvre le dialogue ; résout { ent_marche_id, cree, avenant } ou null (abandon).
  * refs : référentiels de la structure ; doc : entête de la commande ; totalHt : total HT ;
+ * retenue : taux de retenue de garantie proposé (celui de la commande ou de son devis, sinon 0 : B1225B, M8) ;
  * creerChantier(valeurs) → { id } ; creerMarche(valeurs) → { id } ; codePrevisionnel(type, valeurs) → code prévisionnel
  * (texte indicatif ; code vide = calculé par le chrono à la création).
  */
-export function proposerMarche({ refs, doc, totalHt, creerChantier, creerMarche, codePrevisionnel = async () => '' }) {
+export function proposerMarche({ refs, doc, totalHt, retenue = 0, creerChantier, creerMarche, codePrevisionnel = async () => '' }) {
   const chantiers = ouverts(refs.chantiers ?? []);
   const client = doc.ent_tiers_id ?? null;
   const projet = (refs.projets ?? []).find((p) => p.id === doc.ent_projet_id) ?? null;
@@ -82,7 +83,7 @@ export function proposerMarche({ refs, doc, totalHt, creerChantier, creerMarche,
         <label>${texteHtml('commun.code')} <input data-code class="code-previsionnel" title="${texteHtml('structure_btp.marche_commande.code_aide')}"></label>
         <label class="large">${texteHtml('commun.libelle')} <input data-libelle required value="${echapper(doc.ent_objet ?? '')}"></label>
         <label>${texteHtml('structure_btp.marche_commande.nature')} <span data-nature></span></label>
-        <label>${texteHtml('structure_btp.marche_commande.retenue')} <input data-retenue value="5"></label>
+        <label>${texteHtml('structure_btp.marche_commande.retenue')} <input data-retenue inputmode="decimal" value="${echapper(formatNombre(retenue ?? 0, 2))}"></label>
         <p class="aide">${texteHtml('structure_btp.marche_commande.montant', { montant: totalHt === null || totalHt === undefined ? '—' : texte('structure_btp.montant_ht', { montant: formatNombre(totalHt, 2) }) })}</p>
       </div>
       <div data-avenant hidden><span data-marche></span></div>

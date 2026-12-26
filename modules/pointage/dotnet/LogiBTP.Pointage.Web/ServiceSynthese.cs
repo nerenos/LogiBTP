@@ -83,6 +83,9 @@ public sealed class ServiceSynthese(PointageDbContext db, SpecialisationPointage
             lignes.Add(new
             {
                 salarie = s, jours = Enumerable.Range(0, 7).Select(i => l.Where(p => p.PoiDate == lundi.AddDays(i)).Sum(p => p.PoiMinutes)).ToList(),
+                // Commentaires saisis par jour (B1225B, M24 : la raison d'une heure de plus doit se lire sans ouvrir le détail).
+                commentaires = Enumerable.Range(0, 7).Select(i => l.Where(p => p.PoiDate == lundi.AddDays(i) && !string.IsNullOrWhiteSpace(p.PoiCommentaire))
+                    .Select(p => p.PoiCommentaire!.Trim()).Distinct().ToList()).ToList(),
                 etats = etats[s.Id], exceptions, jours_vides = ReglesValidation.JoursVides(attendus, pointes), corrigee, chef = roles.Chef.Contains(s.Id),
                 absences = Enumerable.Range(0, 7).Select(i => abs.Where(a => a.Date == lundi.AddDays(i))
                     .Select(a => new { conge = a.Conge, etat = a.Etat, nature = a.Nature, part = a.Part }).ToList()).ToList(),
@@ -242,7 +245,10 @@ public sealed class ServiceSynthese(PointageDbContext db, SpecialisationPointage
             var codes = ReglesValidation.ControlerAction(action, role, p0.Validation, jours.Select(i => etats[s][i]).ToList(), a.Motif);
             var apresExport = action == "DEVALIDER" && codes.Count == 0
                 && await db.Exports.AnyAsync(e => e.PexDu <= au && e.PexAu >= du && e.PexSalaries.Contains(s), ct);
-            resultats.Add(new { salarie = s, codes, apres_export = apresExport });
+            // Congé encore demandé sur la période validée (T1225a, Q3) : signalé, il ne pourra plus être validé sans dévalider.
+            var congesDemandes = action == "VALIDER" && codes.Count == 0
+                && await db.Conges.AnyAsync(c => c.PcoSalId == s && c.PcoEtat == EtatConge.Demande && c.PcoDu <= au && c.PcoAu >= du, ct);
+            resultats.Add(new { salarie = s, codes, apres_export = apresExport, conges_demandes = congesDemandes });
             if (codes.Count > 0) continue;
             if (action == "VALIDER")
             {

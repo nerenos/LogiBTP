@@ -119,7 +119,13 @@ export class FiltreRattachement {
   }
 
   #appliquerDocuments() {
-    for (const n of NIVEAUX) this.liste.definirFiltreExterne(n.colonne, n === this.niveau && this.id ? [String(this.id)] : null, { recharger: false });
+    // Même colonne que l'adresse (filtresPour) : chantiers des lignes pour un chantier, plus le chantier d'entête seul
+    // (T1225a, N15 : les commandes à plusieurs chantiers disparaissaient à la saisie).
+    for (const n of NIVEAUX) {
+      const cle = n.colonneDocuments ?? n.colonne;
+      if (n.colonneDocuments) this.liste.definirFiltreExterne(n.colonne, null, { recharger: false });
+      this.liste.definirFiltreExterne(cle, n === this.niveau && this.id ? [String(this.id)] : null, { recharger: false });
+    }
     this.surChange(this.codes());
     this.rendre();
     this.liste.recharger();

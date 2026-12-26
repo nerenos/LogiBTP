@@ -17,6 +17,8 @@ describe('Marge nette du document (jeu 02_marge_nette.json)', () => {
     // Même marge que le total de l'onglet Analyse, au centime (hors postes de pied, que l'onglet ne compte pas).
     if (c.hors_analyse) return;
     const a = agreger(feuillesAnalyse(resultat, c.entree), resultat.document.ent_coef_fa);
+    // Lignes sans prix d'achat : marge non calculable dans l'onglet comme au pied (B1225B, M6).
+    if (m.sansPa > 0) { expect(a.sansPa).toBeGreaterThan(0); expect(a.margeNette).toBeNull(); return; }
     expect(a.margeNette).toBeCloseTo(Number(m.marge), 2);
     if (m.taux !== null) expect(a.tauxNette).toBeCloseTo(Number(m.taux), 6);
   });

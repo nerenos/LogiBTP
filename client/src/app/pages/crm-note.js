@@ -1,12 +1,12 @@
 import { texte, texteHtml, icone, iconeHtml, textesParCode } from '@logibtp/socle/dictionnaire';
-import { urlFiche, SUJET_FENETRE, HISTORIQUE_NOTE } from '../codes.js';
+import { urlFiche, SUJET_FENETRE, HISTORIQUE_NOTE, TYPE_NOTE } from '../codes.js';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, creerCombo, htmlSur, confirmer, formatDateHeure, nomCompte } from '@logibtp/socle/ui';
+import { echapper, creerCombo, htmlSur, confirmer, saisir, formatDateHeure, nomCompte } from '@logibtp/socle/ui';
 import { ExplorateurGed } from '@logibtp/ged/ui';
-import { NATURES_NOTE, ETATS_NOTE, controlerNote, MESSAGES_NOTE, LONGUEUR_OBJET, TYPES_RAPPEL, controlerRappel, MESSAGES_RAPPEL, NATURE_NOTE } from '@logibtp/crm';
+import { NATURES_NOTE, ETATS_NOTE, ETATS_CLOS, controlerNote, MESSAGES_NOTE, LONGUEUR_OBJET, TYPES_RAPPEL, controlerRappel, MESSAGES_RAPPEL, NATURE_NOTE, ETAT_NOTE } from '@logibtp/crm';
 import { api } from '../api.js';
 import { choisirRattachement } from '../structure/selection.js';
-import { contexteCrm, individusCrm, saisieDepuisAdresse, saisieDeNote, versChampDate, depuisChampDate, zoneRiche, lienElement, pastilleEtat, iconeNature, libelleEtat, pastilleRappel, libelleRappel, appliquerDemande, confierAuService, quiRecoit } from '../crm/crm.js';
+import { contexteCrm, individusCrm, nouvelleSaisie, saisieDepuisAdresse, saisieDeNote, versChampDate, depuisChampDate, zoneRiche, lienElement, pastilleEtat, iconeNature, libelleEtat, pastilleRappel, libelleRappel, appliquerDemande, confierAuService, quiRecoit } from '../crm/crm.js';
 
 const QUOI = textesParCode('crm_btp.historique', ['CREATION', 'ETAT', 'RESPONSABLE', 'SERVICE', 'ECHEANCE', HISTORIQUE_NOTE.SUPPRESSION]);
 const STRUCTURE = { projet: 'projets', affaire: 'affaires', chantier: 'chantiers', marche: 'marches' };
@@ -70,6 +70,7 @@ export class PageNoteCrm extends PageBase {
         ${lecture ? '' : `<button type="button" class="principal" data-enregistrer title="${texteHtml('crm_btp.commun.enregistrer_titre')}">${texteHtml('commun.enregistrer')}</button>`}
         ${droits.prendre ? `<button type="button" data-prendre title="${texteHtml('crm_btp.note.prendre_titre')}">${texteHtml('crm_btp.liste.prendre')}</button>` : ''}
         ${droits.rendre ? `<button type="button" data-rendre title="${texteHtml('crm_btp.note.rendre_titre')}">${texteHtml('crm_btp.commun.rendre')}</button>` : ''}
+        ${this.#renvoyable(droits) ? `<button type="button" data-renvoyer title="${texteHtml('crm_btp.note.renvoyer_titre')}">${iconeHtml('crm_btp_repondre')} ${texteHtml('crm_btp.note.renvoyer')}</button>` : ''}
         ${d && !masquee ? `<button type="button" data-repondre title="${texteHtml('crm_btp.note.repondre_titre')}">${iconeHtml('crm_btp_repondre')} ${texteHtml('crm_btp.fil.repondre')}</button>` : ''}
         ${droits.reveler ? `<button type="button" data-reveler title="${texteHtml('crm_btp.note.reveler_titre', { droit: masquee === 'PRIVEE' ? 'SUPERVISER' : 'RGPD' })}">${iconeHtml('crm_btp_reveler')} ${texteHtml('crm_btp.note.reveler')}</button>` : ''}
         ${droits.supprimer ? `<button type="button" data-supprimer title="${texteHtml('crm_btp.note.supprimer_titre')}">${texteHtml('commun.supprimer')}</button>` : ''}
@@ -161,7 +162,8 @@ export class PageNoteCrm extends PageBase {
     $('[data-reveler]')?.addEventListener('click', async () => {
       try { await this.charger(this.detail.note.id, true); this.rendre(); } catch (e) { this.app.erreur(e); }
     });
-    $('[data-repondre]')?.addEventListener('click', (e) => this.app.naviguer(`/crm/note/nouveau?nature=${NATURE_NOTE.MESSAGE}&parent=${this.detail.note.id}${this.liens[0] ? `&type_element=${this.liens[0].type}&id_element=${encodeURIComponent(this.liens[0].id)}` : ''}`, { nouvelleFenetre: e.ctrlKey || e.shiftKey }));
+    $('[data-repondre]')?.addEventListener('click', (e) => this.app.naviguer(`/crm/note/nouveau?nature=${NATURE_NOTE.MESSAGE}&parent=${this.detail.note.id}&objet=${encodeURIComponent(texte('crm_btp.note.objet_reponse', { objet: this.detail.note.objet }))}${this.liens[0] ? `&type_element=${this.liens[0].type}&id_element=${encodeURIComponent(this.liens[0].id)}` : ''}`, { nouvelleFenetre: e.ctrlKey || e.shiftKey }));
+    $('[data-renvoyer]')?.addEventListener('click', () => this.renvoyer());
     $('[data-supprimer]')?.addEventListener('click', async () => {
       if (!await confirmer(texte('crm_btp.note.supprimer_confirmer'))) return;
       try {
@@ -302,10 +304,51 @@ export class PageNoteCrm extends PageBase {
       this.titre = this.detail.note.objet;
       this.modifie = false;
       if (nouveau) this.app.routeur.remplacerUrl(`/crm/note/${this.detail.note.id}`);
+      if (nouveau) await this.#clorePrecedente();
       this.app.publier(SUJET_FENETRE.CRM, { id: this.detail.note.id });
       this.app.message(texte('crm_btp.note.enregistree'), 'succes');
       this.rendre();
     } catch (e) { this.app.erreur(e); }
+  }
+
+  /** Demande de validation ouverte, modifiable, non masquée : le valideur peut la renvoyer pour correction (B1225B, M3). */
+  #renvoyable(droits) {
+    const n = this.detail?.note;
+    if (!n || n.masquee || !droits.modifier || ETATS_CLOS.includes(n.etat)) return false;
+    return (this.ctx.types ?? []).find((t) => t.id === n.tno_id)?.code === TYPE_NOTE.VALIDATION;
+  }
+
+  /**
+   * Renvoi pour correction : motif obligatoire, réponse adressée à l'auteur de la demande (le serveur la lui adresse),
+   * puis la demande est close. Le demandeur corrige et redemande la validation.
+   */
+  async renvoyer() {
+    if (this.modifie && !await confirmer(texte('crm_btp.commun.perdues'))) return;
+    const motif = await saisir(texte('crm_btp.note.renvoyer_motif'), '', { multiligne: true, obligatoire: true });
+    if (!motif?.trim()) return;
+    const n = this.detail.note;
+    try {
+      const reponse = nouvelleSaisie({ nature: NATURE_NOTE.MESSAGE, etat: ETAT_NOTE.MEMO, parent: n.id,
+        objet: texte('crm_btp.note.objet_renvoi', { objet: n.objet }).slice(0, LONGUEUR_OBJET) });
+      reponse.liens = saisieDeNote(this.detail).liens;
+      reponse.message_html = `<p>${echapper(motif.trim())}</p>`;
+      await api.crm.creer(reponse);
+      this.modifie = false;
+      const close = { ...saisieDeNote(this.detail), etat: ETAT_NOTE.TERMINE };
+      await this.action(() => api.crm.enregistrer(n.id, close), texte('crm_btp.note.renvoyee'));
+    } catch (e) { this.app.erreur(e); }
+  }
+
+  /** Nouvelle demande de validation créée alors qu'une autre restait ouverte sur la pièce : l'ancienne est close (B1225B, M3). */
+  async #clorePrecedente() {
+    const id = this.demande?.en_cours?.id;
+    if (!id || id === this.detail?.note.id) return;
+    try {
+      const ancienne = await api.crm.note(id);
+      if (ETATS_CLOS.includes(ancienne.note.etat) || !ancienne.droits?.modifier) return;
+      await api.crm.enregistrer(id, { ...saisieDeNote(ancienne), etat: ETAT_NOTE.TERMINE });
+      this.demande = { ...this.demande, en_cours: null };
+    } catch { this.app.message(texte('crm_btp.note.demande.precedente_ouverte'), 'avertissement'); }
   }
 
   async action(f, message) {

@@ -22,6 +22,15 @@ export function selectionEncaissees(propositions, cles) {
   return propositions.filter((p) => retenues.has(p.cle)).map((p) => ({ cle: p.cle, montant: p.montant }));
 }
 
+/**
+ * Facture mixte (T1225a, N16) : seule la part des services est encaissée au sens de la TVA, d'où un encaissé par taux
+ * inférieur au pointé ; la part est dite sur la ligne.
+ */
+export function partServices(p) {
+  if (p.part_services === null || p.part_services === undefined) return '';
+  return `<br><small class="aide" data-part-services>${texteHtml('facture_electronique_btp.encaissements.part_services', { pct: formatNombre(Number(p.part_services) * 100, 2) })}</small>`;
+}
+
 /** Tableau de la liste (vide : message). */
 export function encaissementsFeHtml(propositions, { peutModifier = false } = {}) {
   if (!propositions?.length) return `<p class="aide" data-encaissements-vide>${texteHtml('facture_electronique_btp.encaissements.aucune')}</p>`;
@@ -36,7 +45,7 @@ export function encaissementsFeHtml(propositions, { peutModifier = false } = {})
     return `<tr data-cle="${echapper(p.cle)}">${coche}
       <td><a href="${echapper(urlDocument(p.ent_id))}" data-ouvrir-piece="${p.ent_id}">${echapper(p.numero ?? texte('facture_electronique_btp.element_document', { id: p.ent_id }))}</a></td>
       <td>${echapper(p.tiers ?? '')}</td><td>${reglement}</td>
-      <td class="nombre">${formatNombre(p.montant, 2)}</td><td>${echapper(ventilationEncaisseeTexte(p.encaissements))} ${nature}</td></tr>`;
+      <td class="nombre">${formatNombre(p.montant, 2)}</td><td>${echapper(ventilationEncaisseeTexte(p.encaissements))} ${nature}${partServices(p)}</td></tr>`;
   }).join('');
   const t = (c) => `<th>${texteHtml(`facture_electronique_btp.encaissements.colonnes.${c}`)}</th>`;
   return `<table class="tableau-compact" data-encaissements><thead><tr>${peutModifier ? `<th><input type="checkbox" data-tout checked title="${texteHtml('facture_electronique_btp.encaissements.tout')}"></th>` : ''}
