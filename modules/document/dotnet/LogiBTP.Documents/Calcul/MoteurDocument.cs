@@ -380,6 +380,8 @@ public class MoteurDocument<TDoc, TLigne>
         {
             Erreur(l.LigId, "LIGNE_DEPASSEE", "Avancement au-delà du montant du marché pour cette ligne", false);
         }
+        // Cumul de signe contraire au marché (-10 % saisi) : aucun cas légitime, refusé (B1225B, M13).
+        if (pct < 0) Erreur(l.LigId, "AVANCEMENT_NEGATIF", "Avancement cumulé négatif pour cette ligne", false);
         l.LigAvtMontantCumul = m;
         l.LigAvtPct = pct;
         l.LigAvtQteCumul = q;

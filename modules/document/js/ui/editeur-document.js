@@ -180,7 +180,8 @@ export class EditeurDocument {
     this.libellesUneLigne = (this.transforme ? preferences.libellesTransformes ?? 'ligne' : preferences.libelles) === 'ligne';
     conteneur.classList.toggle('libelles-une-ligne', this.libellesUneLigne);
     conteneur.classList.toggle('document-transforme', this.transforme);
-    this.remisesPct = preferences.remises === MODES_REMISE.POURCENTAGE;
+    // Remise en % par défaut (B1225B, M10 : « 5 » tapé comme coefficient multipliait le prix par 5) ; coefficient sur choix.
+    this.remisesPct = preferences.remises !== MODES_REMISE.COEFFICIENT;
     this.magasin = new Magasin(saisie, {
       recalculer: (s) => this.figerResultat(this.calculer(this.entree(s)), s),
       identifiants: (s, r) => this.identifiants(s, r),
