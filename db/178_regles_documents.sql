@@ -11,6 +11,8 @@ FROM (VALUES
   ('PIECE_COMPTABLE', 'V_FACTURE', 'true'), ('PIECE_COMPTABLE', 'V_AVOIR', 'true'), ('PIECE_COMPTABLE', 'V_FACTURE_AVT', 'true'),
   ('PIECE_COMPTABLE', 'V_FACTURE_ACOMPTE', 'true'), ('PIECE_COMPTABLE', 'A_FACTURE', 'true'), ('PIECE_COMPTABLE', 'A_AVOIR', 'true'),
   ('PIECE_COMPTABLE', 'A_FACTURE_AVT', 'true'), ('PIECE_COMPTABLE', 'S_INVENTAIRE', 'true'),
+  -- Reçu d'acompte (avance de trésorerie) : échéance à pointer par le règlement du client (B1226A-M50).
+  ('ECHEANCIER', 'V_RECU_ACOMPTE', 'true'),
   -- Statuts automatiques (P4) : commandes et BL ; devis : facturation directe seulement.
   ('STATUTS_AUTO', 'V_DEVIS', 'true'), ('STATUTS_AUTO', 'V_COMMANDE', 'true'), ('STATUTS_AUTO', 'V_RECEPTION', 'true'),
   ('STATUTS_AUTO', 'A_DEVIS', 'true'), ('STATUTS_AUTO', 'A_COMMANDE', 'true'), ('STATUTS_AUTO', 'A_RECEPTION', 'true'),

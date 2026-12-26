@@ -930,6 +930,12 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         await RevisionPrix.Appliquer(db, saisie, type, ct);
         // Sous-traitance : marché en autoliquidation, TVA autoliquidée sur les lignes de prix (CGI 283-2 nonies).
         await SpecialisationSousTraitanceBtp.AutoliquiderAsync(db, type, saisie, ct);
+        // Facture du solde du marché : écart d'arrondi de TVA absorbé (B1226A-M47, Q6), après tout ce qui change le TTC.
+        if (type.TydAvancement == "F" && saisie.Document.EntMarcheId is not null)
+        {
+            var taux = await db.TauxTva.AsNoTracking().ToListAsync(ct);
+            await SoldeMarche.AppliquerAsync(db, saisie, type, d => MoteurDevisBtp.Calculer((EntreeCalcul)CreerEntree(d, taux, new OptionsCalcul())), ct);
+        }
     }
 
     /// <summary>

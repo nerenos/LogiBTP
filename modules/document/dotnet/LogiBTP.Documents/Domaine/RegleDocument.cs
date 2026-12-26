@@ -32,6 +32,7 @@ public static class CatalogueRegles
         new("TIERS_OBLIGATOIRE", "Tiers obligatoire", "Tiers exigé à la validation (stock : notre société).", "BOOLEEN", true, null, "BLOQUANT"),
         new("STATUTS_AUTO", "Statuts automatiques", "Statut calculé d'après les documents aval : SOLDE, FACTURATION, FACTURE.", "BOOLEEN", false),
         new("PIECE_COMPTABLE", "Pièce comptable", "État comptable, échéancier (ventes, achats), suppression impossible.", "BOOLEEN", false),
+        new("ECHEANCIER", "Échéancier", "Échéance à régler écrite à la validation sans être une pièce comptable (reçu d'acompte).", "BOOLEEN", false),
         new("APPROBATION", "Approbation interne", "Validation interne (APPROUVE) avant l'envoi.", "BOOLEEN", false),
         new("VALIDATION_TIERS", "Validation du tiers", "Après l'envoi, le document attend la validation du tiers (VALIDE).", "BOOLEEN", true),
         new("INDICE", "Indices", "Création d'indices (versions) permise.", "BOOLEEN", true),

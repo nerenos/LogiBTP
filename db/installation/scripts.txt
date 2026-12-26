@@ -332,6 +332,7 @@ db/1.17_marches_vente_chantier.sql
 db/1.18_rh_salaries_confidentiel.sql
 db/1.19_pieces_recues_sans_validation_tiers.sql
 db/1.20_vues_ventilation_achats.sql
+db/1.21_echeance_recus_acompte.sql
 modules/reglement/db/1.1_reglement_force.sql
 modules/rentabilite/db/1.1_rentabilite_fait_facture.sql
 modules/sav/db/1.1_sav_article_facultatif.sql

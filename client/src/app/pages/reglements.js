@@ -231,6 +231,9 @@ export class PageReglements extends PageBase {
         tiers_id: this.tiers, sens: this.sens, date: champ('date').value, mode: mode.valeurCombo, montant,
         reference: champ('reference').value.trim() || null, commentaire: null, pointages: pointages(),
       };
+      // Référence de virement déjà saisie pour ce tiers : doublon probable (B1226A-M49).
+      const double = saisie.reference ? reglements.find((r) => (r.reference ?? '').trim().toLowerCase() === saisie.reference.toLowerCase()) : null;
+      if (double && !await confirmer(texte('reglements_btp.messages.reference_double', { reference: saisie.reference, date: formatDate(double.date), montant: formatNombre(double.montant, 2) }))) return;
       // Rien de réparti alors que des échéances sont ouvertes : souvent un oubli de « Répartir » (T1223d, D16).
       if (!saisie.pointages.length && echeances.some((e) => !e.reglee)
         && !await confirmer(texte('reglements_btp.messages.non_reparti', { montant: formatNombre(montant, 2) }), { ok: texte('reglements_btp.messages.non_reparti_ok') })) return;

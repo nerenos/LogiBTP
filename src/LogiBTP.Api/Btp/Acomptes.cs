@@ -11,7 +11,8 @@ using Npgsql;
 namespace LogiBTP.Api.Btp;
 
 /// <summary>Acompte demandé depuis le marché : % du montant HT du marché (P) ou montant (M), mode de déduction.</summary>
-public sealed record DemandeAcompte(string? Libelle, string Saisie, decimal Valeur, string Deduction);
+/// <summary>Demande d'un acompte ; <c>Mode</c> : TRESORERIE ou CA, choisi par acompte (B1226A, Q10), sinon celui de la société.</summary>
+public sealed record DemandeAcompte(string? Libelle, string Saisie, decimal Valeur, string Deduction, string? Mode = null);
 
 /// <summary>Mode d'acompte de la société : TRESORERIE (avance de trésorerie) ou CA (chiffre d'affaires).</summary>
 public sealed record ModeAcomptes(string Mode);
@@ -90,7 +91,8 @@ public static class Acomptes
     {
         if (d.Saisie is not ("P" or "M") || d.Valeur <= 0 || (d.Saisie == "P" && d.Valeur > 100)) throw ExceptionMetier.Invalide("ACOMPTE", "Acompte : % (100 au plus) ou montant positif");
         if (!Deductions.Contains(d.Deduction)) throw ExceptionMetier.Invalide("ACOMPTE", "Déduction PREMIERE, DERNIERE ou LINEAIRE");
-        var mode = (await Mode(db, ct)).Mode;
+        if (d.Mode is not (null or "TRESORERIE" or "CA")) throw ExceptionMetier.Invalide("MODE_ACOMPTE", "Mode TRESORERIE ou CA");
+        var mode = d.Mode ?? (await Mode(db, ct)).Mode;
         var m = await db.Database.SqlQuery<MarcheAcompteSql>($"""
             SELECT mar_libelle AS libelle, mar_code AS code, mar_tiers_id AS tiers, mar_montant_ht AS montant, mar_cha_id AS chantier,
                    (SELECT coalesce(max(mac_rang), 0) + 1 FROM marche_acompte WHERE mac_mar_id = mar_id)::int AS rang

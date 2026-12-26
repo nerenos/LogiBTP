@@ -659,7 +659,7 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         // Une pièce déjà transférée (nouvelle version après dévalidation) reste transférée : le comptable corrige (P22).
         // Pièce comptable (règle PIECE_COMPTABLE, P9) : état comptable ; échéancier pour les ventes et les achats.
         var comptable = await Regles.Booleen("PIECE_COMPTABLE", type, ct);
-        var echeancier = comptable && FamillesDocument.EstCommerciale(type.TydFamille);
+        var echeancier = (comptable || await Regles.Booleen("ECHEANCIER", type, ct)) && FamillesDocument.EstCommerciale(type.TydFamille);
         if (comptable && r.Document.EntEtatCompta != "T") r.Document.EntEtatCompta = r.Document.EntTotalTtc == 0 ? "S" : "A";
         if (type.TydNumerotationContinue && r.Document.EntNumero is null)
         {
