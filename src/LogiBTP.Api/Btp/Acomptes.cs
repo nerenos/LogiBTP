@@ -108,23 +108,22 @@ public static class Acomptes
         var c = await documents.Charger(cree.Document.EntId, ct);
         c.Document.EntMarcheId = marche;
         c.Document.EntChantierId = m.Chantier;
-        // Mode CA : une ligne par taux de TVA du marché, au prorata du HT des lignes vendues de ses commandes (la dernière
-        // prend l'arrondi) ; trésorerie : une ligne exonérée. Nature Prestation (P10).
-        var taux = mode == "CA"
-            ? await db.Database.SqlQuery<TauxAcompteSql>($"""
+        // Une ligne par taux de TVA du marché, au prorata du HT des lignes vendues de ses commandes (la dernière prend
+        // l'arrondi), dans les deux modes : l'avance de trésorerie est elle aussi soumise à la TVA du marché (B1226A, Q10) ;
+        // montants HT. Nature Prestation (P10).
+        var taux = await db.Database.SqlQuery<TauxAcompteSql>($"""
                 SELECT l.lig_tva_id AS tva, sum(coalesce(l.lig_montant_ht, 0)) AS montant
                 FROM marche_document x JOIN document_ligne l ON l.lig_ent_id = x.mdo_ent_id
                 LEFT JOIN document_ligne p ON p.lig_id = l.lig_parent_id
                 WHERE x.mdo_mar_id = {marche} AND l.lig_tva_id IS NOT NULL AND l.lig_tyl_id IN (2, 3) AND coalesce(l.lig_type_prix, 'V') = 'V'
                   AND (p.lig_id IS NULL OR p.lig_tyl_id <> 2)
                 GROUP BY l.lig_tva_id HAVING sum(coalesce(l.lig_montant_ht, 0)) <> 0 ORDER BY 2 DESC
-                """).ToListAsync(ct)
-            : [];
+                """).ToListAsync(ct);
         if (taux.Count == 0)
         {
-            var exo = mode == "CA" ? null : await db.TauxTva.Where(t => t.TtvCategorie == "E" && t.TtvActif).Select(t => (int?)t.TtvId).FirstOrDefaultAsync(ct);
-            exo ??= await db.TauxTva.Where(t => t.TtvActif).OrderByDescending(t => t.TtvDefaut).ThenByDescending(t => t.TtvTaux).Select(t => (int?)t.TtvId).FirstOrDefaultAsync(ct);
-            taux = [new TauxAcompteSql(exo, 1)];
+            // Marché sans lignes vendues : taux par défaut de la société.
+            var defaut = await db.TauxTva.Where(t => t.TtvActif).OrderByDescending(t => t.TtvDefaut).ThenByDescending(t => t.TtvTaux).Select(t => (int?)t.TtvId).FirstOrDefaultAsync(ct);
+            taux = [new TauxAcompteSql(defaut, 1)];
         }
         var totalBase = taux.Sum(t => t.Montant);
         var nature = await db.Database.SqlQuery<int?>($"SELECT nat_id AS \"Value\" FROM nature_element WHERE nat_code = 'PRE'").ToListAsync(ct);
@@ -208,7 +207,7 @@ public static class Acomptes
             SELECT a.mac_id AS id, a.mac_rang AS rang, a.mac_mode AS mode, a.mac_montant AS montant, a.mac_deduction AS deduction,
               (SELECT coalesce(sum(x.acd_montant), 0) FROM acompte_deduction x JOIN document f ON f.ent_id = x.acd_ent_id
                JOIN statut_document s ON s.std_id = f.ent_std_id WHERE x.acd_mac_id = a.mac_id AND s.std_code <> {StatutsDocument.Annule} AND f.ent_id <> {d.Document.EntId}) AS deduit,
-              a.mac_libelle AS libelle
+              a.mac_libelle AS libelle, coalesce(p.ent_total_ttc <> p.ent_total_ht, FALSE) AS soumis
             FROM marche_acompte a JOIN document p ON p.ent_id = a.mac_piece_ent_id JOIN statut_document sp ON sp.std_id = p.ent_std_id
             WHERE a.mac_mar_id = {marche} AND f_document_valable(p.ent_id, FALSE) ORDER BY a.mac_rang
             """).ToListAsync(ct);
@@ -219,8 +218,9 @@ public static class Acomptes
         var res = new List<DeductionCalculee>();
         foreach (var a in acomptes)
         {
-            // Trésorerie : déduction TTC (plafond PREMIERE : TTC de la période, au taux moyen du document).
-            var base_ = a.Mode == "CA" || d.Document.EntTotalHt == 0 ? periode : ArrondiCalcul.Arrondir(periode * d.Document.EntTotalTtc / d.Document.EntTotalHt, 2);
+            // Acompte soumis à la TVA (facture, ou reçu depuis B1226A-Q10) : déduction HT par taux ; ancien reçu exonéré :
+            // déduction TTC (plafond PREMIERE : TTC de la période, au taux moyen du document).
+            var base_ = DeduitHt(a.Mode, a.Soumis) || d.Document.EntTotalHt == 0 ? periode : ArrondiCalcul.Arrondir(periode * d.Document.EntTotalTtc / d.Document.EntTotalHt, 2);
             res.Add(new DeductionCalculee(a, Montant(a.Deduction, a.Montant, a.Deduit, base_, cumul, total)));
         }
         return (res, periode);
@@ -244,7 +244,7 @@ public static class Acomptes
             mode, valide = d.Document.EntVerrouille,
             deductions = calcul.Select(x => new
             {
-                acompte = x.Acompte.Id, rang = x.Acompte.Rang, libelle = x.Acompte.Libelle, mode = x.Acompte.Mode, deduction = x.Acompte.Deduction,
+                acompte = x.Acompte.Id, rang = x.Acompte.Rang, libelle = x.Acompte.Libelle, mode = x.Acompte.Mode, soumis = x.Acompte.Soumis, deduction = x.Acompte.Deduction,
                 montant_acompte = x.Acompte.Montant, deja_deduit = x.Acompte.Deduit,
                 a_deduire = ecrites is null ? x.Montant : ecrites.Where(e => e.Acompte == x.Acompte.Id).Sum(e => e.Montant),
                 reste = x.Acompte.Montant - x.Acompte.Deduit - (ecrites is null ? x.Montant : ecrites.Where(e => e.Acompte == x.Acompte.Id).Sum(e => e.Montant)),
@@ -260,11 +260,14 @@ public static class Acomptes
     public static async Task<bool> Appliquer(LogiBtpContext db, DocumentCompletBtp d, DocumentCompletBtp calcul, CancellationToken ct)
     {
         var (deductions, periode) = await CalculerAsync(db, calcul, ct);
-        return Poser(d, [.. deductions.Select(x => new DeductionAPoser(x.Acompte.Id, x.Acompte.Rang, x.Acompte.Mode, x.Montant))], calcul, periode);
+        return Poser(d, [.. deductions.Select(x => new DeductionAPoser(x.Acompte.Id, x.Acompte.Rang, x.Acompte.Mode, x.Montant, x.Acompte.Soumis))], calcul, periode);
     }
 
     /// <summary>Déduction d'un acompte à poser dans une facture d'avancement (positive : à déduire).</summary>
-    public sealed record DeductionAPoser(int Id, short Rang, string Mode, decimal Montant);
+    public sealed record DeductionAPoser(int Id, short Rang, string Mode, decimal Montant, bool Soumis = false);
+
+    /// <summary>Déduction HT dans le pied de chaque commande (donc par taux) : facture d'acompte, ou reçu soumis à la TVA.</summary>
+    public static bool DeduitHt(string mode, bool soumis) => mode == "CA" || soumis;
 
     /// <summary>Lignes système des déductions synchronisées (règle pure, testable) ; vrai si le document a changé.</summary>
     public static bool Poser(DocumentCompletBtp d, IReadOnlyList<DeductionAPoser> deductions, DocumentCompletBtp calcul, decimal periode)
@@ -300,13 +303,13 @@ public static class Acomptes
             var montant = a.Montant;
             if (montant == 0) continue;
             var libelle = $"Déduction de l'acompte n° {a.Rang}";
-            if (a.Mode != "CA")
+            if (!DeduitHt(a.Mode, a.Soumis))
             {
                 var racine = d.Lignes.Where(x => x.LigParentId is null).Select(x => x.LigOrdre).DefaultIfEmpty(0).Max();
                 d.Lignes.Add(Ligne(prochainId--, d, null, racine + 1, TL.PiedTtc, libelle, montant, $"A{a.Id}"));
                 continue;
             }
-            // Chiffre d'affaires : poste HT dans le pied de chaque commande (section), au prorata de sa période (11.2 a).
+            // Soumis à la TVA : poste HT dans le pied de chaque commande (section), au prorata de sa période (11.2 a).
             var parents = d.Lignes.ToDictionary(l => l.LigId);
             long? Section(DocumentLigneBtp l)
             {
@@ -358,6 +361,6 @@ public static class Acomptes
     private sealed record MarcheAcompteSql(string Libelle, string Code, long? Tiers, decimal? Montant, int? Chantier, int Rang);
     private sealed record AcompteSql(string Mode, long? Demande, long? Piece);
     private sealed record TauxAcompteSql(int? Tva, decimal Montant);
-    private sealed record AcompteEmisSql(int Id, short Rang, string Mode, decimal Montant, string Deduction, decimal Deduit, string? Libelle);
+    private sealed record AcompteEmisSql(int Id, short Rang, string Mode, decimal Montant, string Deduction, decimal Deduit, string? Libelle, bool Soumis);
     private sealed record DeductionEcriteSql(int Acompte, decimal Montant);
 }

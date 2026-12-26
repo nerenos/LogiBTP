@@ -6392,11 +6392,11 @@
     "acomptes": {
       "piece": "Reçu ou facture",
       "nature": "Nature",
-      "nature_tresorerie": "Avance de trésorerie (reçu)",
+      "nature_tresorerie": "Avance de trésorerie (reçu avec TVA)",
       "nature_ca": "Facture d'acompte",
-      "montant_mode": "Montant (TTC en avance, HT en facture)",
+      "montant_mode": "Montant HT",
       "mode_ca": "Mode de la société : chiffre d'affaires (facture d'acompte avec TVA, déduction HT par commande) ; montants HT. La déduction est posée dès le brouillon de chaque facture d'avancement, une fois la facture ou le reçu de l'acompte validé.",
-      "mode_tresorerie": "Mode de la société : avance de trésorerie (reçu sans TVA, déduction TTC au pied global) ; montants TTC. La déduction est posée dès le brouillon de chaque facture d'avancement, une fois la facture ou le reçu de l'acompte validé.",
+      "mode_tresorerie": "Mode de la société : avance de trésorerie (reçu à la TVA du marché, déduction HT par commande, donc par taux) ; montants HT. La déduction est posée dès le brouillon de chaque facture d'avancement, une fois la facture ou le reçu de l'acompte validé.",
       "facturer": "Facturer",
       "recu": "Reçu",
       "montant_ht": "Montant HT",
@@ -8963,7 +8963,7 @@
       },
       "acomptes": {
         "titre": "Acomptes",
-        "aide": "Avance de trésorerie : demande puis reçu d'acompte (non comptable, sans TVA), déduction TTC au pied des factures. Chiffre d'affaires : demande puis facture d'acompte (TVA du marché, comptée dans le facturé), déduction HT dans le pied de chaque commande.",
+        "aide": "Avance de trésorerie : demande puis reçu d'acompte (non comptable) à la TVA du marché. Chiffre d'affaires : demande puis facture d'acompte (TVA du marché, comptée dans le facturé). Dans les deux cas, déduction HT dans le pied de chaque commande, donc par taux (les anciens reçus sans TVA restent déduits en TTC).",
         "mode": "Mode",
         "enregistrer": "Enregistrer le mode",
         "TRESORERIE": "Avance de trésorerie",

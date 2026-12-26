@@ -45,7 +45,7 @@ Lots 1 à 9 faits le 26/12/2026 (un commit par lot) ; restes et reports au [TODO
   retour en cours (`RETOUR_EN_COURS`, M26), délai des offres (M21), ventilation des achats (M23, `db/1.20`).
 - **Lot 6** : somme de l'échéancier contrôlée (M41), référence de règlement en double (M49), échéance des reçus d'acompte
   (`ECHEANCIER`, `db/1.21`, M50), tiers sans échéance au règlement (M51), ligne d'écart TTC de la facture qui solde
-  (`SoldeMarche`, Q6), nature de l'acompte trésorerie / chiffre d'affaires (Q10, déduction à trancher).
+  (`SoldeMarche`, Q6), nature de l'acompte trésorerie / chiffre d'affaires, avance de trésorerie à la TVA du marché déduite en HT par taux (Q10, M52 ; anciens reçus exonérés déduits en TTC).
 - **Lot 7** : avoir d'annulation émis en FE quand la facture l'est (B5), état FE relu après validation (M11), refus des paramètres (M54).
 - **Lot 8** : note longue (M19), PA de référence lus par lot (M18), brouillon supprimable par son auteur (M17), relances du
   comptable (`db/1.22`, M59), fenêtre de validation d'achat avec net et lignes sans prix (M12).
