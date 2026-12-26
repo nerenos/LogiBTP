@@ -191,6 +191,20 @@ public sealed class ServiceConges(PointageDbContext db, SpecialisationPointage s
         if (jours.Count > 0) throw ExceptionMetier.Conflit(ErreursPointage.CngJourPointe, ReglesConges.Messages[ErreursPointage.CngJourPointe], jours);
     }
 
+    /// <summary>
+    /// Congé validé (ou retiré) sur des jours déjà validés par le RH (T1225a, Q3) : refusé avec ces jours ; la semaine se
+    /// dévalide d'abord, pour que l'export de paie ne diverge pas de ce qui a été validé.
+    /// </summary>
+    private async Task SemainesValideesAsync(int salarie, DateOnly du, DateOnly au, CancellationToken ct)
+    {
+        var validations = await db.Validations.AsNoTracking()
+            .Where(v => v.PvlSalId == salarie && v.PvlAnnuleLe == null && v.PvlNiveau == "RH" && v.PvlDu <= au && v.PvlAu >= du)
+            .Select(v => new { v.PvlDu, v.PvlAu }).ToListAsync(ct);
+        var jours = validations.SelectMany(v => Enumerable.Range(0, v.PvlAu.DayNumber - v.PvlDu.DayNumber + 1).Select(i => v.PvlDu.AddDays(i)))
+            .Where(j => j >= du && j <= au).Distinct().Order().Select(j => j.ToString("yyyy-MM-dd")).ToList();
+        if (jours.Count > 0) throw ExceptionMetier.Conflit(ErreursPointage.CngSemaineValidee, ReglesConges.Messages[ErreursPointage.CngSemaineValidee], jours);
+    }
+
     private async Task NatureActiveAsync(string? nature, CancellationToken ct)
     {
         if (nature is not null && !await db.NaturesAbsence.AnyAsync(n => n.PnaCode == nature && n.PnaActif, ct))
@@ -220,6 +234,7 @@ public sealed class ServiceConges(PointageDbContext db, SpecialisationPointage s
             var codes = ReglesConges.ControlerTraitement("VALIDER", Periode(c), d.Nature);
             if (codes.Count > 0) throw ExceptionMetier.Invalide(codes[0], ReglesConges.Messages[codes[0]]);
             await NatureActiveAsync(d.Nature, ct);
+            await SemainesValideesAsync(c.PcoSalId, c.PcoDu, c.PcoAu, ct);
             Traiter(c, "VALIDE", d.Nature, null, u);
         }
         db.Conges.Add(c);
@@ -252,9 +267,15 @@ public sealed class ServiceConges(PointageDbContext db, SpecialisationPointage s
         var rh = await RhAsync(u, ct);
         if (c.PcoEtat != "DEMANDE" && !(rh && c.PcoEtat == "VALIDE")) throw ExceptionMetier.Conflit("CNG_ETAT", ReglesConges.Messages["CNG_ETAT"]);
         var avant = Periode(c);
+        var (avantDu, avantAu) = (c.PcoDu, c.PcoAu);
         Remplir(c, d);
         await ControlerAsync(c, ct);
         if (Periode(c) != avant) await JoursPointesAsync(c, d.Confirme, ct);
+        if (c.PcoEtat == "VALIDE" && (Periode(c) != avant || (rh && d.Nature is not null && d.Nature != c.PcoNature)))
+        {
+            await SemainesValideesAsync(c.PcoSalId, avantDu, avantAu, ct);
+            await SemainesValideesAsync(c.PcoSalId, c.PcoDu, c.PcoAu, ct);
+        }
         if (rh && c.PcoEtat == "VALIDE" && d.Nature is not null && d.Nature != c.PcoNature)
         {
             await NatureActiveAsync(d.Nature, ct);
@@ -276,6 +297,7 @@ public sealed class ServiceConges(PointageDbContext db, SpecialisationPointage s
         var codes = ReglesConges.ControlerTraitement(action, Periode(c), nature);
         if (codes.Count > 0) throw ExceptionMetier.Invalide(codes[0], string.Join(" · ", codes.Select(k => ReglesConges.Messages[k])), codes);
         await NatureActiveAsync(nature, ct);
+        if (action == "VALIDER" || (action == "ANNULER" && c.PcoEtat == "VALIDE")) await SemainesValideesAsync(c.PcoSalId, c.PcoDu, c.PcoAu, ct);
         Traiter(c, action switch { "VALIDER" => "VALIDE", "REFUSER" => "REFUSE", _ => "ANNULE" }, nature, t.Reponse, u);
         c.PcoVersion++;
         await db.SaveChangesAsync(ct);

@@ -1910,7 +1910,10 @@ export class PageDocument extends PageBase {
       ? `<tr><td colspan="2"><small>${texteHtml('document_btp.page.avancement.retenue_situation', { taux: formatNombre(a.retenue_pct, 2) })}</small></td></tr>` : '';
     const brouillons = (a.brouillons ?? []).length
       ? `<p class="avertissement">${texteHtml(`document_btp.page.avancement.${situation ? 'brouillons' : 'brouillons_facture'}`, { pieces: a.brouillons.map((x) => x.numero ?? x.ent_id).join(', ') })}</p>` : '';
-    bloc.innerHTML = `<h4>${titre}</h4>${brouillons}
+    // Avenant du marché en brouillon : hors de l'avancement tant qu'il n'est pas validé (T1225a, N4).
+    const avenants = (a.avenants ?? []).length && !this.editeur.saisie.document.ent_verrouille
+      ? `<p class="avertissement">${texteHtml('document_btp.page.avancement.avenants', { pieces: a.avenants.map((x) => x.numero ?? x.ent_id).join(', ') })}</p>` : '';
+    bloc.innerHTML = `<h4>${titre}</h4>${brouillons}${avenants}
       <table><tbody>
         <tr><th>${texteHtml('document_btp.page.avancement.cumul')}</th><td class="nombre">${f(cumul)}</td></tr>
         ${periode ? `${precedents.map((x) => `<tr><td>${texteHtml('document_btp.page.avancement.a_deduire')} ${rang(x)}${echapper(x.type ?? '')} ${echapper(x.numero ?? '')}</td><td class="nombre">−${f(x.total_ht)}</td></tr>`).join('')}

@@ -108,7 +108,7 @@ export class PageMagasin extends PageBase {
   #benef() { return this.conteneur.querySelector('input[name="benef"]:checked').value; }
 
   #comboArticle() {
-    const liste = this.articles.filter((a) => !this.marque || a.marques.includes(this.marque));
+    const liste = this.articles.filter((a) => articleDeMarque(a, this.marque));
     this.comboArticle = creerCombo({ options: liste.map((a) => ({ valeur: a.id, libelle: `${a.code} – ${a.libelle}${a.dotation ? ` [${DOTATIONS[a.dotation]}]` : ''}` })), valeur: '', titre: texte('stock_btp.colonnes.article') });
     this.comboArticle.placeholder = texte('stock_btp.magasin.article_placeholder');
     this.comboArticle.size = 40;
@@ -177,6 +177,14 @@ export class PageMagasin extends PageBase {
       await this.#chargerDisponibles();
     } catch (e) { this.app.erreur(e); }
   }
+}
+
+/**
+ * Article retenu par la pastille de marque : marqué, ou mis en dotation du même code (marques livrées EPI et OUTILLAGE =
+ * types de dotation) ; sans pastille, tous (T1225a, N6 : la pastille EPI vidait la liste des articles en dotation EPI).
+ */
+export function articleDeMarque(a, marque) {
+  return !marque || (a.marques ?? []).includes(marque) || a.dotation === marque;
 }
 
 /** Dotations par salarié sur une période : /stock/dotations?du=&au=. */

@@ -43,7 +43,7 @@ public static class Structure
           'projets', (SELECT coalesce(json_agg(json_build_object('id', prj_id, 'code', prj_code, 'libelle', prj_libelle, 'statut', prj_statut,
                          'tiers_id', prj_tiers_id, 'adresse', prj_adresse, 'code_postal', prj_code_postal, 'ville', prj_ville, 'zone', prj_zone, 'montant_estime', prj_montant_estime) ORDER BY prj_code), '[]') FROM projet),
           'chantiers', (SELECT coalesce(json_agg(json_build_object('id', cha_id, 'code', cha_code, 'libelle', cha_libelle, 'statut', cha_statut,
-                         'aff_id', cha_aff_id, 'prj_id', cha_prj_id, 'tiers_id', cha_tiers_id, 'ville', cha_ville) ORDER BY cha_code), '[]') FROM chantier),
+                         'aff_id', cha_aff_id, 'prj_id', cha_prj_id, 'tiers_id', cha_tiers_id, 'tiers_nom', (SELECT per_raison_sociale FROM personne WHERE per_id = cha_tiers_id), 'ville', cha_ville) ORDER BY cha_code), '[]') FROM chantier),
           'marches', (SELECT coalesce(json_agg(json_build_object('id', mar_id, 'code', mar_code, 'libelle', mar_libelle, 'statut', mar_statut,
                          'cha_id', mar_cha_id, 'ent_id', mar_ent_id, 'tiers_id', mar_tiers_id, 'montant_ht', mar_montant_ht, 'sens', mar_sens,
                          'nature', mar_nature, 'marche_vente_id', mar_marche_vente_id, 'garantie', mar_garantie) ORDER BY mar_code), '[]') FROM marche),
@@ -310,6 +310,11 @@ public static class Structure
                         -- Brouillons sans numéro de situation : rang nul, la comparaison par rang les écartait (T1225a, B4).
                         AND (td.tyd_avancement IN ('S', 'D') OR td.tyd_avancement = 'F' AND NOT d.ent_verrouille AND x.ent_id < d.ent_id)
                         AND s.std_code <> {StatutsDocument.Annule}),
+                  -- Avenants du marché encore en brouillon : pas comptés dans l'avancement tant qu'ils ne sont pas validés (T1225a, N4).
+                  'avenants', (SELECT coalesce(json_agg(json_build_object('ent_id', x.ent_id, 'numero', x.ent_numero, 'total_ht', x.ent_total_ht) ORDER BY x.ent_id), '[]')
+                      FROM document x JOIN type_document tx ON tx.tyd_id = x.ent_tyd_id JOIN statut_document s ON s.std_id = x.ent_std_id
+                      WHERE x.ent_marche_id = d.ent_marche_id AND tx.tyd_code = {TypesDocument.VCommande} AND x.ent_is_reference
+                        AND NOT x.ent_verrouille AND NOT x.ent_intermediaire AND s.std_code <> {StatutsDocument.Annule}),
                   -- Pièces d'avancement annulées du marché (masquées de l'avancement, réaffichables pour contrôle).
                   'annules', (SELECT coalesce(json_agg(json_build_object('ent_id', x.ent_id, 'numero', x.ent_numero, 'type', tx.tyd_libelle,
                         'rang', x.ent_rang_avancement, 'total_ht', x.ent_total_ht, 'nature', x.ent_nature_avoir) ORDER BY x.ent_rang_avancement NULLS FIRST, x.ent_id), '[]')

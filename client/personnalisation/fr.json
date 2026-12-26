@@ -121,6 +121,7 @@
       "devalides": "{{nombre}} salarié(s) dévalidé(s) (niveau {{niveau}})",
       "refus": "{{nombre}} refus : {{motifs}}",
       "apres_export": "Dévalidation après un export de paie : un export correctif sera à faire (tracé au journal).",
+      "conges_demandes": "Des congés encore demandés couvrent la période validée : ils ne pourront être validés qu'après dévalidation.",
       "salarie": "Salarié {{id}}",
       "aucun": "Aucun salarié (choisissez un service ; un chef de service ne voit que ses salariés).",
       "tout_selectionner": "Tout sélectionner",
@@ -204,6 +205,8 @@
       "conges_attente": "{{nombre}} congé(s) encore à valider sur la période (non exportés)",
       "conges_a_traiter": "congés à traiter",
       "non_valides": "{{nombre}} salarié(s) avec des jours non validés (non exportés)",
+      "sans_pointage": "{{nombre}} salarié(s) sur {{total}} sans aucune heure ni absence sur la période (rien d'exporté)",
+      "hors_export": "{{nombre}} salarié(s) d'un profil non exporté, écartés de l'export",
       "jours_non_valides": "Jours non validés",
       "matricule_paie": "matricule de paie",
       "code_paie": "code paie",
@@ -765,6 +768,8 @@
     "etapes": {
       "nature": "Nature",
       "pv_fixe": "PV fixe",
+      "pv_affiche_fixe": "PV affiché imposé",
+      "pa": "Prix d'achat",
       "creation_metre": "Création du métré",
       "creation_metre_tranche": "Création du métré de la tranche",
       "creation_metre_document": "Création du métré du document",
@@ -1336,7 +1341,8 @@
         "situation": "Situation : état cumulé, non comptable",
         "annules": "Afficher les pièces annulées ({{nombre}})",
         "avoir_annulation": "(avoir d'annulation)",
-        "brouillons_facture": "Pièce précédente encore en brouillon ({{pieces}}) : son avancement n'est ni repris ni déduit ici, validez-la d'abord"
+        "brouillons_facture": "Pièce précédente encore en brouillon ({{pieces}}) : son avancement n'est ni repris ni déduit ici, validez-la d'abord",
+        "avenants": "Avenant du marché à valider ({{pieces}}) : ses lignes ne seront reprises dans l'avancement qu'après sa validation"
       },
       "marche": {
         "indisponible": "Marché obligatoire : structure des affaires indisponible",
@@ -7074,6 +7080,7 @@
       "taux": "{{taux}} % : {{montant}}",
       "separateur": " · ",
       "sans_montant": "aucun montant à déclarer",
+      "part_services": "Facture mixte : seule la part des services ({{pct}} % du HT) est déclarée à l'encaissement, la TVA des biens est due à la livraison",
       "reglement_supprime": "Règlement supprimé",
       "annulation": "Annulation",
       "annulation_aide": "Annulation d'encaissement : règlement diminué ou supprimé après l'envoi du statut Encaissée",
@@ -8259,6 +8266,7 @@
       "quantite": "Quantité",
       "ajouter_piece": "Ajouter la pièce",
       "piece_incomplete": "Choisissez un article en stock et une quantité",
+      "brouillon_repris": "Saisie du {{date}} reprise depuis cet appareil : signature et photos à refaire",
       "garantie_fin": "jusqu'au {{date}}",
       "interventions": "Interventions précédentes ({{nombre}})"
     },

@@ -47,10 +47,15 @@ export function corpsNotificationHtml({ message = '', details = [] } = {}) {
 export function notifier({ titre, message = '', details = [], niveau = 'erreur', delai = DELAI_NOTIFICATION } = {}) {
   const lvl = NIVEAUX.includes(niveau) ? niveau : 'erreur';
   const t = titreNotification({ titre, details, niveau: lvl });
+  // Même notification déjà affichée (plusieurs chargeurs refusés pour la même raison) : pas de seconde fenêtre (T1225a, N10).
+  const signature = JSON.stringify([lvl, t, message, details.map((x) => x.message)]);
+  const deja = typeof document === 'undefined' ? null : [...(pile?.children ?? [])].find((x) => x.dataset.signature === signature);
+  if (deja) return { fermer() { deja.querySelector('[data-fermer]')?.click(); }, element: deja };
   globalThis.dispatchEvent?.(new CustomEvent(EVENEMENT_NOTIFICATION, { detail: { titre: t, message, details: details.map((d) => ({ libelle: d.libelle, message: d.message })), niveau: lvl } }));
   if (typeof document === 'undefined') return { fermer() {}, element: null };
   const d = document.createElement('dialog');
   d.className = `notification ${lvl}`;
+  d.dataset.signature = signature;
   // Fenêtre non modale qui ne prend pas le focus : rôle dialog (alertdialog annoncerait une question modale) ;
   // l'annonce passe par la pile aria-live.
   d.setAttribute('role', 'dialog');

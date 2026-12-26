@@ -242,7 +242,10 @@ public sealed class ServiceSynthese(PointageDbContext db, SpecialisationPointage
             var codes = ReglesValidation.ControlerAction(action, role, p0.Validation, jours.Select(i => etats[s][i]).ToList(), a.Motif);
             var apresExport = action == "DEVALIDER" && codes.Count == 0
                 && await db.Exports.AnyAsync(e => e.PexDu <= au && e.PexAu >= du && e.PexSalaries.Contains(s), ct);
-            resultats.Add(new { salarie = s, codes, apres_export = apresExport });
+            // Congé encore demandé sur la période validée (T1225a, Q3) : signalé, il ne pourra plus être validé sans dévalider.
+            var congesDemandes = action == "VALIDER" && codes.Count == 0
+                && await db.Conges.AnyAsync(c => c.PcoSalId == s && c.PcoEtat == EtatConge.Demande && c.PcoDu <= au && c.PcoAu >= du, ct);
+            resultats.Add(new { salarie = s, codes, apres_export = apresExport, conges_demandes = congesDemandes });
             if (codes.Count > 0) continue;
             if (action == "VALIDER")
             {
