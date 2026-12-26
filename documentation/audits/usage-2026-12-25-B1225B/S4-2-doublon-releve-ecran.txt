@@ -1,0 +1,60 @@
+﻿          - button "Période suivante" [ref=f2e39] [cursor=pointer]: ▶
+          - button "Aujourd'hui" [ref=f2e40] [cursor=pointer]
+          - link "Réglages du terrain (itinéraire, présaisie)" [ref=f2e41] [cursor=pointer]:
+            - /url: /parametres#terrain
+            - generic [aria-hidden] [ref=f2e42]: ⚙
+        - generic [ref=f2e256]:
+          - generic [ref=f2e257]:
+            - paragraph [ref=f2e258]: Planifié 7:00 h · horaire 8:00 h · saisi 16:00 h
+            - generic [ref=f2e259]:
+              - generic [ref=f2e260]:
+                - paragraph [ref=f2e261]:
+                  - generic [ref=f2e262]: "[B1225B] Encadrement équipe – Maison Martin"
+                  - button "Retirer la ligne" [ref=f2e263] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f2e264]: ✕
+                - paragraph [ref=f2e265]: 🏗 CH-2026-001 Maison Martin – Lyon
+                - generic [ref=f2e266]:
+                  - generic [ref=f2e267]:
+                    - text: Type
+                    - combobox "Type" [ref=f2e269]: Main-d'œuvre
+                  - generic [ref=f2e270]:
+                    - text: Activité
+                    - combobox "Activité" [ref=f2e272]
+                  - generic [ref=f2e273]:
+                    - text: Durée
+                    - textbox "Durée" [ref=f2e274]:
+                      - /placeholder: 7:30
+                      - text: 8:00
+                - generic [ref=f2e275]:
+                  - text: Commentaire
+                  - textbox "Commentaire" [ref=f2e276]: "[B1225B] Livraison en retard, 1 h de plus"
+              - generic [ref=f2e277]:
+                - paragraph [ref=f2e278]:
+                  - generic [ref=f2e279]: "[B1225B] Encadrement équipe – Maison Martin"
+                  - button "Retirer la ligne" [ref=f2e280] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=f2e281]: ✕
+                - paragraph [ref=f2e282]: 🏗 CH-2026-001 Maison Martin – Lyon
+                - generic [ref=f2e283]:
+                  - generic [ref=f2e284]:
+                    - text: Type
+                    - combobox "Type" [ref=f2e286]: Main-d'œuvre
+                  - generic [ref=f2e287]:
+                    - text: Activité
+                    - combobox "Activité" [ref=f2e289]
+                  - generic [ref=f2e290]:
+                    - text: Durée
+                    - textbox "Durée" [ref=f2e291]:
+                      - /placeholder: 7:30
+                      - text: 8:00
+                - generic [ref=f2e292]:
+                  - text: Commentaire
+                  - textbox "Commentaire" [ref=f2e293]: "[B1225B] Livraison en retard, 1 h de plus"
+            - generic [ref=f2e294]:
+              - button "Saisie libre" [ref=f2e295] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f2e296]: 🛠
+                - text: Saisie libre
+              - button "Compléter la journée" [ref=f2e297] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f2e298]: ⇥
+                - text: Compléter la journée
+            - paragraph [ref=f2e299]:
+              - generic [ref=f2e300]: 🍽 Pas de repas au restaurant
