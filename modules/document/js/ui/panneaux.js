@@ -653,7 +653,14 @@ export class PanneauxDocument {
   }
 
   rendreDetail(zone, ligId) {
-    if (zone.contains(document.activeElement)) return;
+    // Saisie en cours dans le panneau : on ne redessine pas sous le curseur, sauf si la ligne courante a changé (clic sur
+    // une autre ligne sans prendre le focus) : la saisie est d'abord validée sur sa ligne, puis le panneau suit la
+    // nouvelle ligne (B1226A-M3 : avant, la saisie suivante partait sur l'ancienne ligne).
+    if (zone.contains(document.activeElement)) {
+      if (String(zone.dataset.ligId ?? '') === String(ligId ?? '')) return;
+      document.activeElement.blur?.();
+    }
+    zone.dataset.ligId = ligId ?? '';
     const editeur = this.editeur;
     const l = editeur.saisie.lignes.find((x) => x.lig_id === ligId);
     const c = editeur.resultat.lignes.find((x) => x.lig_id === ligId);

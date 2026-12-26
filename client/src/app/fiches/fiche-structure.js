@@ -173,6 +173,27 @@ export class FicheStructure extends FicheLogiBTP {
         liste.innerHTML = resultats.map((p) => `<option value="${echapper(`${p.code} – ${p.raison_sociale}`)}"></option>`).join('');
       }, 250);
     });
+    // Texte tapé sans choisir de proposition (Tab, clic ailleurs) : un seul tiers trouvé est retenu, sinon la liste
+    // s'ouvre sur ce texte ; avant, la saisie était perdue à l'enregistrement sans message (B1226A-M16).
+    input.addEventListener('change', async () => {
+      const saisi = input.value.trim();
+      if (!saisi || resultats.some((p) => `${p.code} – ${p.raison_sociale}` === input.value)) return;
+      if (this.tiersNoms.get(Number(this.valeur(champ.code))) === input.value) return;
+      const trouves = await annuaire.rechercherPersonnes({ recherche: saisi, limite: 2 }).catch(() => []);
+      if (trouves.length === 1) {
+        const p = trouves[0];
+        this.tiersNoms.set(p.id, `${p.code} – ${p.raison_sociale}`);
+        this.definirValeur(champ.code, p.id);
+        this.rendre();
+        return;
+      }
+      const p = await choisirTiers({ relations: this.relationsTiers(champ), titre: champ.libelle ?? 'Tiers', recherche: saisi });
+      if (p) {
+        this.tiersNoms.set(p.id, `${p.code ?? ''} – ${p.raison_sociale ?? ''}`);
+        this.definirValeur(champ.code, p.id);
+      } else if (!this.valeur(champ.code)) this.message(texte('fiches_btp.structure.tiers_non_choisi', { saisie: saisi }), 'avertissement');
+      this.rendre();
+    });
     // Prospect (lot 6, A25) : nouveau tiers provisoire de l'annuaire, doublons proposés avant la création.
     if (this.prospectAutorise(champ)) {
       const bouton = document.createElement('button');

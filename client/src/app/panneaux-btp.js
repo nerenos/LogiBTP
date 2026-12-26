@@ -790,7 +790,8 @@ export class PanneauxBtp extends PanneauxDocument {
    * document ($$) dans son métré (F4).
    */
   rendreDetail(zone, ligId) {
-    if (zone.contains(document.activeElement)) return;
+    // Même ligne et saisie en cours : rien ; autre ligne : la classe mère valide la saisie puis suit la ligne (B1226A-M3).
+    if (zone.contains(document.activeElement) && String(zone.dataset.ligId ?? '') === String(ligId ?? '')) return;
     super.rendreDetail(zone, ligId);
     const l = this.editeur.saisie.lignes.find((x) => x.lig_id === ligId);
     if (!l) return;

@@ -6275,6 +6275,7 @@
       },
       "document": "Document {{id}}",
       "tiers": "Tiers {{id}}",
+      "tiers_non_choisi": "« {{saisie}} » n'est pas un tiers choisi : choisissez-le dans la liste (F4), sinon le champ reste vide.",
       "rechercher_tiers": "Rechercher un tiers (code, raison sociale ; F4 : liste)",
       "prospect_aide": "Nouveau prospect : tiers provisoire de l'annuaire (doublons proposés)",
       "prospect": "Nouveau prospect (tiers provisoire)",
