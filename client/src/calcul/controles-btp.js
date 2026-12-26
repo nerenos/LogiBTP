@@ -93,7 +93,8 @@ export function controlesSaisie(lignes, { famille = 'V', modeOuvrage = 'V', type
       if (coef(l.lig_coef_benef).lessThan(1)) ajouter(l, CONTROLE_SAISIE.COEF_BENEF_INFERIEUR, `Coefficient de bénéfice inférieur à 1 (${l.lig_coef_benef})`);
     }
     if (Dz(l.lig_pa).isZero() && Dz(l.lig_pv).isZero()) ajouter(l, CONTROLE_SAISIE.PRIX_NUL, 'Ligne de prix à 0 (PA et PV)');
-    if (qteNulle && Dz(l.lig_qte).isZero()) ajouter(l, CONTROLE_SAISIE.QTE_NULLE, 'Quantité à 0');
+    // Quantité calculée (métré, formule) quand le moteur l'a posée : la saisie reste vide sur une ligne au métré (B1226A-M6).
+    if (qteNulle && Dz(l.lig_qte_vendue ?? l.lig_qte).isZero()) ajouter(l, CONTROLE_SAISIE.QTE_NULLE, 'Quantité à 0');
     if (achat && chantier !== null && chantier !== undefined && l.lig_cha_id !== null && l.lig_cha_id !== undefined && Number(l.lig_cha_id) !== Number(chantier)) {
       ajouter(l, CONTROLE_SAISIE.CHANTIER_LIGNE, 'Ligne d\'un autre chantier que l\'entête (plusieurs chantiers : laisser le chantier de l\'entête vide)');
     }
