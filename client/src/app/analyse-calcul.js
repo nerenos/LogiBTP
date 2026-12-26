@@ -86,20 +86,36 @@ export function montantsFeuille(f, coefFa) {
   return { ds, rev, pv, pvFa, fa: pvFa - pv, client, pvRemise: pv * remise, avantProrata: pvFa * remise };
 }
 
+/**
+ * Feuille vendue sans prix d'achat : revient nul pour un prix non nul, ou élément à PV imposé dont le moteur a posé
+ * PA = PR = PV (coefficients à 1), même règle que la marge du pied (`calcul/marge.js`).
+ */
+function feuilleSansPa(f, m) {
+  if (!m.pv) return false;
+  if (!m.rev) return true;
+  const l = f.ligne;
+  return !f.debourse && l.lig_pv_fixe === true && D(l.lig_pa ?? 0).eq(D(l.lig_pv ?? 0))
+    && D(l.lig_coef_fg ?? 1).eq(1) && D(l.lig_coef_benef ?? 1).eq(1);
+}
+
 /** Agrégat d'un groupe de feuilles : montants, coefficients moyens pondérés et marges. */
 export function agreger(feuilles, coefFa) {
   const s = { nb: feuilles.length, ds: 0, rev: 0, pv: 0, pvFa: 0, fa: 0, client: 0, pvRemise: 0, avantProrata: 0 };
+  let sansPa = 0;
   for (const f of feuilles) {
     const m = montantsFeuille(f, coefFa);
     for (const k of ['ds', 'rev', 'pv', 'pvFa', 'fa', 'client', 'pvRemise', 'avantProrata']) s[k] += m[k];
+    if (feuilleSansPa(f, m)) sansPa += 1;
   }
   const ratio = (a, b) => (b ? a / b : null);
+  // Feuille vendue sans prix d'achat : marges non calculables (null), comme le pied du document (B1225B, M6).
+  const marge = (v) => (sansPa ? null : v);
   return {
-    ...s,
+    ...s, sansPa,
     fg: ratio(s.rev, s.ds), benef: ratio(s.pv, s.rev), coefFa: ratio(s.pvFa, s.pv), prorata: ratio(s.client, s.avantProrata),
     global: ratio(s.client, s.ds),
-    margeBrute: s.client - s.ds, tauxBrute: ratio(s.client - s.ds, s.client),
-    margeNette: s.pvRemise - s.rev, tauxNette: ratio(s.pvRemise - s.rev, s.pvRemise),
+    margeBrute: marge(s.client - s.ds), tauxBrute: marge(ratio(s.client - s.ds, s.client)),
+    margeNette: marge(s.pvRemise - s.rev), tauxNette: marge(ratio(s.pvRemise - s.rev, s.pvRemise)),
   };
 }
 

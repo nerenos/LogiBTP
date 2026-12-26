@@ -534,6 +534,12 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         }
         await RecalculerLiens(id, ct);
         await specialisation.ApresRecalculLiensAsync(db, id, ct);
+        // Quantité transformée au-delà du reste du parent : signalée dès l'enregistrement (B1225B, M18), la règle
+        // (avertissement ou refus) ne s'appliquant qu'à la validation.
+        var avertissements = r.Avertissements;
+        var typeDoc = await Type(r.Document.EntTydId, ct);
+        if (typeDoc.TydAvancement is null && await Regles.Texte("QUANTITE_DEPASSEE", typeDoc, ct) is "AVERTISSEMENT" or "REFUS")
+            avertissements = [.. avertissements, .. await Depassements(id, AvertissementsDocument.QuantiteDepassee, ct)];
         static Dictionary<long, long> Nouveaux(Dictionary<long, long> d) => d.Where(kv => kv.Key != kv.Value).ToDictionary();
         return new ReponseEnregistrement<TComplet>
         {
@@ -541,7 +547,7 @@ public class DocumentService<TDoc, TLigne, TComplet>(
             CorrespondanceLignes = Nouveaux(corr.Lignes),
             Correspondances = corr.Complements.ToDictionary(kv => kv.Key, kv => Nouveaux(kv.Value)),
             Erreurs = r.Erreurs,
-            Avertissements = r.Avertissements,
+            Avertissements = avertissements,
             VersionMoteurServeur = specialisation.VersionMoteur,
         };
     }

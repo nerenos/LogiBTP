@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { chantiersDuClient } from '../src/app/sav/chantiers-client.js';
+import { chantiersDuClient, clientDuChantier } from '../src/app/sav/chantiers-client.js';
 import { heuresSaisies, ajouterPiece, piecesEnvoyees } from '../src/app/terrain/pieces-sav.js';
 
 describe("Bon d'intervention SAV : temps et pièces (T1223d, Q19)", () => {
@@ -28,5 +28,12 @@ describe("Bon d'intervention SAV : temps et pièces (T1223d, Q19)", () => {
     expect(chantiersDuClient(chantiers, 14).map((c) => c.id)).toEqual([1, 2]);
     expect(chantiersDuClient(chantiers, null).map((c) => c.id)).toEqual([1, 2, 4]);
     expect(chantiersDuClient(chantiers, 14, 3).map((c) => c.id)).toEqual([1, 2, 3]);
+  });
+
+  it('client du chantier repris sur un équipement sans client (T1225a, N3)', () => {
+    const chantiers = [{ id: 1, tiers_id: 14, tiers_nom: 'Dupont' }, { id: 2, tiers_id: null }];
+    expect(clientDuChantier(chantiers, '1')).toEqual({ id: 14, nom: 'Dupont' });
+    expect(clientDuChantier(chantiers, 2)).toBeNull();
+    expect(clientDuChantier(chantiers, '')).toBeNull();
   });
 });

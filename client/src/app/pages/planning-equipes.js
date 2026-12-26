@@ -189,6 +189,14 @@ export class PageEquipes extends PageBase {
     this.#rendre();
   }
 
+  /** Champ simple de l'équipe : appliqué, titre et mode redessinés, la fiche reste en place (focus et saisie gardés). */
+  async #modifierChamp(f) {
+    if (!(await this.#entrer())) return;
+    f();
+    this.modifie = true;
+    this.#rendreEntete();
+  }
+
   async #abandonner() {
     if (this.modifie && !await confirmer(texte('planning_btp.equipes.abandonner_confirmer'))) return;
     if (!this.id) { this.modifie = false; this.#rendre(); this.conteneur.querySelector('[data-detail]').innerHTML = `<p class="aide">${texteHtml('planning_btp.equipes.choisir', { ajouter: icone('ajouter') })}</p>`; return; }
@@ -215,7 +223,8 @@ export class PageEquipes extends PageBase {
     const enCours = (p) => courante && courante.du === p.du && courante.membres === p.membres;
     zone.innerHTML = `<div class="titre-actions" data-entete-equipe></div>
       <table class="tableau-compact largeur-contenu"><tbody>
-        <tr><td>${texteHtml('commun.code')}</td><td><input data-code size="10" value="${echapper(e.code)}"></td><td>${texteHtml('commun.libelle')}</td><td><input data-libelle size="32" value="${echapper(e.libelle)}"></td></tr>
+        <tr><td><label for="equipe-code">${texteHtml('commun.code')}</label></td><td><input id="equipe-code" data-code size="10" value="${echapper(e.code)}"></td>
+          <td><label for="equipe-libelle">${texteHtml('commun.libelle')}</label></td><td><input id="equipe-libelle" data-libelle size="32" value="${echapper(e.libelle)}"></td></tr>
         <tr><td>${texteHtml('planning_btp.bulle.service')}</td><td colspan="2" data-service></td><td><label><input type="checkbox" data-actif ${e.actif ? 'checked' : ''}> ${texteHtml('planning_btp.equipes.active')}</label></td></tr>
         <tr><td>${texteHtml('planning_btp.equipes.aide_memoire')}</td><td colspan="3"><textarea data-commentaire rows="2" cols="60" placeholder="${texteHtml('planning_btp.equipes.aide_memoire_aide')}">${echapper(e.commentaire ?? '')}</textarea></td></tr>
       </tbody></table>
@@ -281,7 +290,9 @@ export class PageEquipes extends PageBase {
     const service = creerCombo({ options: (this.ref.services ?? []).filter((s) => !permis || permis.includes(s.id)).map((s) => ({ valeur: s.id, libelle: s.parent_id ? `${icone('sous_niveau')} ${s.libelle}` : s.libelle })), valeur: e.srv_id ?? '', vide: !permis, titre: texte('planning_btp.equipes.service') });
     v('[data-service]').append(service);
     service.addEventListener('change', () => this.#modifier(() => { e.srv_id = service.valeurCombo === '' ? null : Number(service.valeurCombo); }));
-    const champ = (sel, f) => v(sel).addEventListener('change', (ev) => this.#modifier(() => f(ev.target)));
+    // Champs de l'équipe : appliqués sans redessiner la fiche, sinon le champ suivant, déjà cliqué, était remplacé et la
+    // frappe perdue (T1225a, N12 : libellé perdu après le code).
+    const champ = (sel, f) => v(sel).addEventListener('change', (ev) => this.#modifierChamp(() => f(ev.target)));
     champ('[data-code]', (x) => { e.code = x.value.trim().toUpperCase(); });
     champ('[data-libelle]', (x) => { e.libelle = x.value; });
     champ('[data-actif]', (x) => { e.actif = x.checked; });

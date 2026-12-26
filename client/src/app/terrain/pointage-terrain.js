@@ -316,8 +316,23 @@ export class PointageTerrain {
     });
   }
 
-  /** Enregistre la journée ; renvoie vrai si c'est fait. */
-  async enregistrer() {
+  /**
+   * Enregistre la journée ; renvoie vrai si c'est fait. Un second appui pendant l'envoi reprend l'envoi en cours au lieu
+   * d'en lancer un autre (B1225B, B1 : deux envois à `id` nul créaient deux pointages) ; bouton inactif pendant l'envoi.
+   */
+  enregistrer() {
+    if (this.envoi) return this.envoi;
+    const bouton = this.zone.querySelector('[data-enregistrer]');
+    if (bouton) bouton.disabled = true;
+    this.envoi = this.#envoyerJournee().finally(() => {
+      this.envoi = null;
+      const b = this.zone.querySelector('[data-enregistrer]');
+      if (b) b.disabled = false;
+    });
+    return this.envoi;
+  }
+
+  async #envoyerJournee() {
     // Chantier obligatoire, sauf ligne libre portant un numéro d'ordre à résoudre à l'envoi (lot 10).
     const incompletes = this.lignes.filter((l) => !(l.cha_id || (l.numero && !l.id)) || !l.type_mo || !(l.minutes > 0));
     if (incompletes.length) { this.app.message(texte('terrain_btp.pointage.incomplete'), 'avertissement'); return false; }

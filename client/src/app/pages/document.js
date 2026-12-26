@@ -1,6 +1,6 @@
 import { texte, texteHtml, icone, iconeHtml, pluriel, nouveau } from '@logibtp/socle/dictionnaire';
 import { urlDocument, TYPE_FICHE, TYPE_DOCUMENT, TYPES_AVANCEMENT_MARCHE, TYPES_SOUS_TRAITABLES, MODULE_FACULTATIF, SUJET_FENETRE, CHAMPS_ERREUR_DOCUMENT, MODELE_EDITION, AVERTISSEMENT_GESTION, PASTILLES_ETAT_DOCUMENT } from '../codes.js';
-import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat, libelleValidationTiers, montantRetenue, referenceAjout } from '@logibtp/document';
+import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat, libelleValidationTiers, montantRetenue, referenceAjout, MODE_PIED, AVERTISSEMENT_DOCUMENT } from '@logibtp/document';
 import { PageBase } from '@logibtp/navigation';
 import { ExplorateurGed } from '@logibtp/ged/ui';
 import { ArborescenceBtp } from '../ged/arborescence.js';
@@ -433,7 +433,22 @@ export class PageDocument extends PageBase {
       if (this.requete.marche && !TYPES_AVANCEMENT_MARCHE.includes(this.requete.type)) await this.rattacher({ ...this.editeur.saisie.document, ent_marche_id: Number(this.requete.marche) });
     } else if (id === 'import') {
       await ouvrirImport(this, this.requete.jeton);
-    } else await this.chargerDocument(Number(id));
+    } else {
+      try { await this.chargerDocument(Number(id)); } catch (e) {
+        if (e?.statut !== 403) throw e;
+        this.#accesRefuse();
+      }
+    }
+  }
+
+  /** Pièce refusée par les droits (403) : page durable avec retour, au lieu d'un éditeur à moitié monté (B1225B, M26). */
+  #accesRefuse() {
+    this.editeur = null;
+    this.conteneur.classList.remove('page-document');
+    this.conteneur.innerHTML = `<div class="page-parametres"><div class="entete-page"><h1 class="page-titre">${iconeHtml('verrou')} ${texteHtml('document_btp.page.acces_refuse')}</h1></div>
+      <p class="aide">${texteHtml('pages_btp.liste.acces_refuse')}</p>
+      <div class="boutons"><button type="button" class="principal" data-retour>${texteHtml('document_btp.page.acces_refuse_retour')}</button></div></div>`;
+    this.conteneur.querySelector('[data-retour]').addEventListener('click', () => this.app.routeur.retour('/'));
   }
 
   async chargerDocument(id) {
@@ -683,6 +698,8 @@ export class PageDocument extends PageBase {
           messages: () => controlesValidation(lignes(), regles).map((m) => ({ ...m, gravite: 'erreur', message: texte('document_btp.page.notifications.bloquant', { message: m.message }) })),
         },
         { cle: 'metres', libelle: texte('document_btp.page.notifications.metres'), messages: () => messagesMetres(ed.resultat) },
+        // Contrôles du serveur au dernier enregistrement (quantité au-delà du reste du parent : B1225B, M18).
+        { cle: 'serveur', libelle: texte('document_btp.page.notifications.serveur'), messages: () => (this.avertissementsServeur ?? []).map((m) => ({ ...m, gravite: 'avertissement' })) },
       ],
       libelles: { ...LIBELLES_CONTROLE_SAISIE, NATURE_OBLIGATOIRE: texte('document_btp.page.notifications.nature_manquante'), [AVERTISSEMENT_GESTION.CLIENT_CHANTIER]: texte('document_btp.page.notifications.client_different') },
       // Métré : ouvert à la position de l'erreur ; sinon la ligne (tranches dépliées, filtre retiré au besoin).
@@ -1159,6 +1176,8 @@ export class PageDocument extends PageBase {
     }
     this.creee = null;
     this.#appliquerReponse(rep, false);
+    this.avertissementsServeur = (rep.avertissements ?? []).filter((m) => m.code === AVERTISSEMENT_DOCUMENT.QUANTITE_DEPASSEE);
+    if (this.notifications) { this.notifications.cache = null; this.notifications.rendre(); }
     this.dernierEnvoi = { entree: saisieEnvoyee, client: envoi, serveur: rep.document };
     this.marque = ed.magasin.pile.at(-1);
     this.rafraichir();
@@ -1579,7 +1598,10 @@ export class PageDocument extends PageBase {
     // rappelée sur une vente directe.
     const precision = ed.saisie.document.ent_precision_montant ?? 2;
     const avancement = await this.resumeAvancement(precision);
-    const resume = avancement ?? await this.resumeAchat(precision) ?? await this.resumeOrdre();
+    const base = avancement ?? await this.resumeAchat(precision) ?? await this.resumeOrdre() ?? this.resumeVente(precision);
+    // Facture émise en facture électronique : la fenêtre dit si elle part aussitôt vers la plateforme (B1225B, M1).
+    const fe = await this.rappelEmissionFe();
+    const resume = base || fe.length ? [...(base ?? []), ...fe] : null;
     const rappel = { marge: avancement ? null : margeAffichee(ed), precision, resume };
     if (!(await confirmerAvertissements(ed.saisie.document.ent_id, ACTION_DROIT.VALIDER, texte('document_btp.page.actions.valider'), rappel))) return;
     let rep;
@@ -1604,6 +1626,31 @@ export class PageDocument extends PageBase {
     return c ? [c.code, c.libelle].filter(Boolean).join(' · ') : null;
   }
 
+  /** Rappel de la fenêtre de validation d'une autre pièce de vente : client et montant HT (B1225B, G2 ; null : autre famille). */
+  resumeVente(precision) {
+    const { definition, saisie, resultat } = this.editeur;
+    if (definition.type?.tyd_famille !== FAMILLE_DOCUMENT.VENTE) return null;
+    const d = saisie.document;
+    const id = Number(d.ent_tiers_id) || null;
+    const client = id ? (d.ent_intervenants ?? []).find((i) => Number(i.per_id) === id && i.tiers)?.tiers : null;
+    return [
+      texte('document_btp.page.validation_vente.client', { client: client || texte('document_btp.page.validation_vente.sans_client') }),
+      texte('document_btp.page.validation_vente.montant', { montant: formatNombre(resultat.document.ent_total_ht ?? 0, precision) }),
+    ];
+  }
+
+  /**
+   * Pièce d'un type émis en facture électronique (module actif, droit de consulter) : ligne qui dit si la validation
+   * l'envoie aussitôt à la plateforme (option de la société, case « Envoyer plus tard » de la pièce) ; sinon rien.
+   */
+  async rappelEmissionFe() {
+    const { definition, saisie } = this.editeur;
+    if (!this.emissionFe?.types?.[definition.type?.tyd_code]) return [];
+    if (saisie.document.ent_fe_differe) return [texte('document_btp.page.validation_vente.fe_differee')];
+    const option = await api.optionEmissionFe().catch(() => null);
+    return [texte(option?.automatique === false ? 'document_btp.page.validation_vente.fe_manuelle' : 'document_btp.page.validation_vente.fe_automatique')];
+  }
+
   /** Rappel de la fenêtre de validation d'un ordre ou d'une demande d'exécution (T1223d, S11-5 ; null : autre famille). */
   async resumeOrdre() {
     const { definition, saisie } = this.editeur;
@@ -1619,6 +1666,7 @@ export class PageDocument extends PageBase {
     const d = saisie.document;
     return resumeValidationAchat({
       famille, code: definition.type?.tyd_code, precision, chantier: await this.libelleChantier(d), totalHt: resultat.document.ent_total_ht, totalTtc: resultat.document.ent_total_ttc,
+      consommeSurChantier: (this.structure?.chantiers ?? []).find((x) => Number(x.id) === Number(d.ent_chantier_id))?.stock_tenu === false,
       tiers: await nomTiersAchat(d, async (id) => (await this.servicesAnnuaire?.personne(id))?.raison_sociale ?? null),
     });
   }
@@ -1910,7 +1958,10 @@ export class PageDocument extends PageBase {
       ? `<tr><td colspan="2"><small>${texteHtml('document_btp.page.avancement.retenue_situation', { taux: formatNombre(a.retenue_pct, 2) })}</small></td></tr>` : '';
     const brouillons = (a.brouillons ?? []).length
       ? `<p class="avertissement">${texteHtml(`document_btp.page.avancement.${situation ? 'brouillons' : 'brouillons_facture'}`, { pieces: a.brouillons.map((x) => x.numero ?? x.ent_id).join(', ') })}</p>` : '';
-    bloc.innerHTML = `<h4>${titre}</h4>${brouillons}
+    // Avenant du marché en brouillon : hors de l'avancement tant qu'il n'est pas validé (T1225a, N4).
+    const avenants = (a.avenants ?? []).length && !this.editeur.saisie.document.ent_verrouille
+      ? `<p class="avertissement">${texteHtml('document_btp.page.avancement.avenants', { pieces: a.avenants.map((x) => x.numero ?? x.ent_id).join(', ') })}</p>` : '';
+    bloc.innerHTML = `<h4>${titre}</h4>${brouillons}${avenants}
       <table><tbody>
         <tr><th>${texteHtml('document_btp.page.avancement.cumul')}</th><td class="nombre">${f(cumul)}</td></tr>
         ${periode ? `${precedents.map((x) => `<tr><td>${texteHtml('document_btp.page.avancement.a_deduire')} ${rang(x)}${echapper(x.type ?? '')} ${echapper(x.numero ?? '')}</td><td class="nombre">−${f(x.total_ht)}</td></tr>`).join('')}
@@ -1954,12 +2005,21 @@ export class PageDocument extends PageBase {
     return true;
   }
 
+  /**
+   * Taux de retenue de garantie proposé au marché de la commande : pied de retenue en pourcentage de la commande (repris
+   * du devis à la transformation), sinon 0 (B1225B, M8, Q6).
+   */
+  retenueProposee() {
+    const pied = this.editeur.saisie.lignes.find((l) => l.lig_pied_retenue && l.lig_pied_mode === MODE_PIED.POURCENTAGE);
+    return Number(pied?.lig_pied_valeur ?? 0) || 0;
+  }
+
   async choisirMarche() {
     if (!this.servicesStructure || !this.servicesFiche) { this.app.message(texte('document_btp.page.marche.indisponible'), 'avertissement'); return false; }
     this.structure = await this.servicesStructure.referentiels();
     const doc = this.editeur.saisie.document;
     const r = await proposerMarche({
-      refs: this.structure, doc, totalHt: this.editeur.resultat.document?.ent_total_ht ?? null,
+      refs: this.structure, doc, totalHt: this.editeur.resultat.document?.ent_total_ht ?? null, retenue: this.retenueProposee(),
       creerChantier: async (valeurs) => creerFicheCodeLibre(this.servicesFiche, TYPE_FICHE.CHANTIER, { valeurs, proprietes: {} }),
       // Le marché reprend les intervenants du chantier.
       creerMarche: async (valeurs) => creerFicheCodeLibre(this.servicesFiche, TYPE_FICHE.MARCHE, {

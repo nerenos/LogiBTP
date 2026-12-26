@@ -1,4 +1,4 @@
-import { texte, texteHtml, icone, iconeHtml, textesParCode } from '@logibtp/socle/dictionnaire';
+import { texte, texteHtml, icone, iconeHtml, textesParCode, pluriel } from '@logibtp/socle/dictionnaire';
 import { echapper, formatNombre, formatLibre, lireNombre, lirePreferences, ecrirePreferences, ouvrirModale } from '@logibtp/socle/ui';
 import { correspond, filtreActif } from '@logibtp/liste';
 import { ouvrirMenuFiltre, fermerMenuFiltre } from '@logibtp/liste/ui';
@@ -236,7 +236,11 @@ export class AnalyseCoefficients {
 
     const cellule = (g, c, estTotal) => {
       const v = g.agregat[c.cle];
-      if (v === null || v === undefined) return '<td></td>';
+      if (v === null || v === undefined) {
+        const n = g.agregat.sansPa;
+        if (!n || !/^(marge|taux)/.test(c.cle)) return '<td></td>';
+        return `<td class="nombre marge-incalculable" title="${echapper(pluriel('document_btp.panneaux.marge_sans_pa', n, { nombre: n }))}">${texteHtml('analyse_btp.non_calculable')}</td>`;
+      }
       let txt;
       let classe = '';
       if (c.type === 'coef') {

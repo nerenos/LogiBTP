@@ -147,3 +147,24 @@ Gênes, regroupées (à traiter par lots d'écran, après U1 et U2) :
 4. U3 et gênes : par écran, après une nouvelle campagne sur la version corrigée.
 
 Non vérifié : G18 et M25 (formulaires non lus en détail), M26 (à rejouer), ST2026-00051 sans passage par « Envoyé ».
+
+## 7. Réalisé le 26/12/2026 (« lance le dev » : recommandations Q1 à Q10 retenues)
+
+Branche `claude/project-thread-vb02b6`, un commit par groupe :
+
+- **U1** : B1 (bouton désactivé pendant l'envoi, renvoi identique de moins de 2 min ignoré par le serveur), M9 (entête non redessiné
+  sous le pointeur), M12 (flèches haut et bas valident la cellule), M13 (« - » ouvre la saisie d'une cellule numérique ;
+  `AVANCEMENT_NEGATIF` dans les deux moteurs, cas `22_avancement_negatif.json`), M14 + G15 (pièce figée en lecture seule),
+  M10 (remise en % par défaut), M1 + G2 (client, montant et émission FE rappelés à la validation), B2 (`db/1.18` : RGPD au profil RH
+  sur les salariés), M28 (formule calculée sans sa colonne source : vide).
+- **U2 statuts et circuit** : M2 (`db/1.19` : VALIDATION_TIERS faux pour réceptions, retours, factures et avoirs reçus), M3
+  (ancienne demande close à l'enregistrement de la nouvelle ; « Renvoyer pour correction » avec motif), M4 (réponse adressée à
+  l'auteur, objet « Re : »), M5 (widgets triés par création, « Voir les N notes »), M26 (page « Accès refusé » sur un 403).
+- **U2 vente et marge** : M6 (onglet des coefficients : « non calculable »), M7 (projet Obtenu à l'accord d'un devis), M8 (retenue
+  du pied de la commande, sinon 0 ; `MODE_PIED`), M16 (« À facturer sur cette situation HT »).
+- **U2 achats et pointage** : M17 (infobulle des colonnes Reste et Soldé), M18 (dépassements renvoyés à l'enregistrement, panneau
+  des notifications ; `AVERTISSEMENT_DOCUMENT`), M19 (référence externe non reprise sur une facture ou un avoir reçu), M21
+  (réception sur un chantier sans stock), M24 (commentaires du jour dans la synthèse, « Valider la semaine »).
+
+Écarts aux recommandations : statut du devis non renommé « Accepté » (e2e et options de liste attachés à « Envoyé ») ; M17 sans
+statut « Livrée en partie » ; M24 sans écart au prévu ; M6 garde PA = PV (parité des moteurs). Restes : TODO § B1225B.

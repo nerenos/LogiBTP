@@ -18,6 +18,7 @@ public static class ReglesConges
         ["CNG_DEMI"] = "Un congé d'une seule journée ne peut pas commencer l'après-midi et finir à midi",
         ["CNG_CHEVAUCHEMENT"] = "Le salarié a déjà un congé demandé ou validé sur cette période",
         ["CNG_JOUR_POINTE"] = "Des jours de ce congé sont déjà pointés",
+        ["CNG_SEMAINE_VALIDEE"] = "Des jours de ce congé sont dans une semaine déjà validée par le RH : dévalidez-la d'abord",
         ["CNG_ETAT"] = "Ce congé n'est plus à traiter",
         ["CNG_NATURE"] = "La nature de l'absence est obligatoire pour valider",
     };

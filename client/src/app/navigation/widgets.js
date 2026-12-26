@@ -27,12 +27,15 @@ const refusExplique = (charger) => async () => {
 
 /** Notes ouvertes d'une vue du CRM (8 au plus) : en retard en rouge, lien vers la note. */
 async function elementsNotes(vue) {
-  const { notes } = await api.crm.notes({ vue, taille: 8 });
-  return notes.slice(0, 8).map((n) => ({
+  // Dernières reçues d'abord, et le nombre total quand il en reste (B1225B, M5 : les nouvelles demandes n'apparaissaient pas).
+  const { notes, total } = await api.crm.notes({ vue, taille: 8, tri: 'recentes' });
+  const elements = notes.slice(0, 8).map((n) => ({
     niveau: n.echeance && new Date(n.echeance) < new Date() ? 'erreur' : 'info', texte: n.objet,
     detail: [n.service, n.echeance ? texte('navigation_btp.widgets.rappels.echeance_le', { date: formatDateHeure(n.echeance) }) : null, n.element?.libelle].filter(Boolean).join(' · '),
     url: `/crm/note/${n.id}`,
   }));
+  if (total > elements.length) elements.push({ niveau: 'info', texte: texte('navigation_btp.widgets.toutes_notes', { nombre: total }), url: `/crm?vue=${vue}` });
+  return elements;
 }
 
 export function catalogueWidgets(app) {

@@ -373,9 +373,20 @@ Restes du plan 6 (lots 1 à 13 faits le 25/12/2026) :
 
 Retest T1225a ([audit](documentation/audits/usage-2026-12-25-T1225a.md), [corrections et restes](documentation/conception/plans/usage-t1225a.md)) :
 B1, B2, B4 (avertissement, total), N1, N11 et N13 corrigés le 25/12/2026 ; B3 déjà corrigé par le plan 6.
-- [ ] Questions Q1 à Q4 (validation d'avancement dans l'ordre, avoir sans origine, congé sur semaine validée, règlement négatif).
-- [ ] N2 à N10, N12, N14 à N18 : causes et recommandations dans le plan ; N16 (encaissé par taux) à rejouer avant tout envoi.
+- [ ] Q1 à Q3 faits sans test sur base (requêtes) : à vérifier sur la base (validation d'avancement dans l'ordre, avoir sans origine, congé sur semaine validée).
+- [ ] Choisir le chargé d'affaires de AFF-2026-001, AFF-2026-002 et AFF-GEST-2026 (aucun individu rapproché par db/256).
+- [ ] N16 : confirmer sur SI29 / SI30 que ce sont des factures mixtes (part des services affichée), avant tout envoi.
+- [ ] Intervention SAV saisie au bureau : reprendre le chantier et le client de l'équipement choisi.
 - [ ] Rejouer les constats NON REJOUABLE et NON CONCLUANT, le gérant, le métreur, le chef d'équipe et le touche-à-tout.
+
+Campagne B1225B (autre poste, [corrections](documentation/conception/plans/usage-b1225b.md)) : U1 et U2 faits le 26/12/2026.
+- [ ] Après fusion : appliquer `db/1.18` et `db/1.19` (accord écrit), relancer API + client, rejouer la campagne (M26 non reproduit).
+- [ ] U3 : M11 (filtre de la liste passé à « Nouveau »), M15 (historique : état après et champs changés), M20 + Q8 (marché de la
+  demande repris sur la commande fournisseur, tarif du fournisseur choisi), M25 + Q9 (début = prochain jour ouvré), M27 + Q4
+  (chef d'équipe limité à ses équipiers), M23 (consommation sur la fiche chantier), G18 (marché d'un autre chantier proposé).
+- [ ] Restes de U2 : statut « Livrée en partie » des commandes (M17) ; écart au prévu dans la synthèse des pointages (M24) ;
+  recherche des factures d'achat par référence externe (M19) ; libellé « Accepté » du devis (Q2, e2e à revoir).
+- [ ] Gênes G1–G26 et idées I1–I9 de l'analyse : par écran, après la prochaine campagne.
 
 Unité de l'interface (relevé § « Écarts par critère » de l'audit) : gabarit commun des pages « maison », chantier à analyser à part.
 - [ ] R3 Boutons : création nommée d'après la pièce (« Document ▾ », « Ordre ▾ », « + » sans texte) ; un seul « Enregistrer » en haut
