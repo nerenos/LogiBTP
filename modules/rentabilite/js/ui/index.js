@@ -210,7 +210,8 @@ export class TableauListe {
 
   get racine() { return this.#racine; }
 
-  #valeur(v, c) {
+  #valeur(v, c, valeurs = null) {
+    if ((v === null || v === undefined) && c.sansCout && valeurs?.facture && !valeurs.facture.isZero()) return texte('rentabilite.liste.sans_cout');
     if (v === null || v === undefined) return '';
     if (c.pourcent) return texte('rentabilite.liste.pourcent', { valeur: formatNombre(arrondiAffiche(v, 1).toString(), 1) });
     if (c.heures) return v.isZero() ? '' : formatNombre(arrondiAffiche(v, 2).toString(), 2);
@@ -223,7 +224,7 @@ export class TableauListe {
     const detaillable = LIGNES_DETAILLABLES.has(l.type) && !c.pourcent;
     const bulle = [a ? texte(`rentabilite.anomalies.${a}`) : '', detaillable ? texte('rentabilite.liste.ouvrir_faits') : ''].filter(Boolean).join('\n');
     return `<td data-colonne="${c.code}" class="montant rentabilite-bande-${c.teinte}${a ? ' rentabilite-anomalie' : ''}${detaillable ? ' rentabilite-detaillable' : ''}"${
-      bulle ? ` title="${echapper(bulle)}"` : ''}>${echapper(this.#valeur(v, c))}</td>`;
+      bulle ? ` title="${echapper(bulle)}"` : ''}>${echapper(this.#valeur(v, c, l.valeurs))}</td>`;
   }
 
   #etat(l) {

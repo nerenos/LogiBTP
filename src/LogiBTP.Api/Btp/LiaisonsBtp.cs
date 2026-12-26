@@ -236,7 +236,7 @@ public static class LiaisonsBtp
                 """, new NpgsqlParameter("m", id)).FirstAsync(ct);
             var taches = await db.Database.SqlQueryRaw<TacheAvancement>($"""
                 {AvancementMarche.SqlTachesChantier}
-                SELECT tac_id AS id, tac_libelle AS libelle, heures, pourcent, le, marche FROM t ORDER BY tac_id
+                SELECT tac_id AS id, tac_libelle AS libelle, heures, pourcent, le, marche, planning FROM t ORDER BY tac_id
                 """, new NpgsqlParameter("m", id)).ToListAsync(ct);
             return AvancementMarche.Calculer(taches, id, marches);
         });

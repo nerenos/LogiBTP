@@ -6110,6 +6110,7 @@
         "prestations": "Prestations",
         "tache": "Tâche",
         "heures": "Heures",
+        "planning": "Planning",
         "reel": "Réel",
         "releve": "Relevé",
         "commande": "Commande",
@@ -6325,7 +6326,8 @@
         "situe_html": "situé : <b>{{situe}}</b>",
         "aide": "Réel = moyenne des tâches pondérée par leurs heures, une tâche sans relevé comptant pour 0.",
         "aide_plusieurs": "Chantier à plusieurs marchés : seules les tâches de ce marché, par leur ordre ou leur ligne d'origine, sont comptées.",
-        "exclues": "{{nombre}} tâche(s) de niveau chantier, sans marché d'origine, exclue(s) de la moyenne : {{liste}}."
+        "exclues": "{{nombre}} tâche(s) de niveau chantier, sans marché d'origine, exclue(s) de la moyenne : {{liste}}.",
+        "planning_aide": "Le pourcentage du planning est théorique : seul un relevé d'avancement (détail de la tâche du planning ou terrain) fait avancer le marché."
       },
       "gestion": {
         "nouvelle": "Enregistrez la fiche pour gérer le marché.",

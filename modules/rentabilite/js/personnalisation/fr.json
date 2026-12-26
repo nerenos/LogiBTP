@@ -267,6 +267,7 @@
         "sans_ordre": "Ordre",
         "total": "Total"
       },
+      "sans_cout": "Aucun coût saisi",
       "pourcent": "{{valeur}} %",
       "previsions_echues_un": "{{nombre}} saisie prévisionnelle échue : ouvrir le Détail",
       "previsions_echues_autre": "{{nombre}} saisies prévisionnelles échues : ouvrir le Détail"

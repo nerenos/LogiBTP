@@ -20,7 +20,8 @@ export const COLONNES_LISTE = Object.freeze([
   Object.freeze({ code: 'pct_facture', calcul: (v) => pourcent(v.facture, v.budget_pv), pourcent: true, faits: [INDICATEUR.FACTURE], sens: SENS.LIBRE, teinte: 'facture' }),
   // Marge à ce jour (T1223d, Q7) : postes de pied compris des deux côtés, contrairement au réalisé.
   Object.freeze({ code: 'marge', calcul: (v) => v.facture.minus(v.debourse), faits: [INDICATEUR.FACTURE, INDICATEUR.DEBOURSE], sens: SENS.POSITIF, teinte: 'facture' }),
-  Object.freeze({ code: 'pct_marge', calcul: (v) => pourcent(v.facture.minus(v.debourse), v.facture), pourcent: true, faits: [INDICATEUR.FACTURE, INDICATEUR.DEBOURSE], sens: SENS.POSITIF, teinte: 'facture' }),
+  // Sans aucun coût saisi, pas de taux (B1226A-M58 : « 100 % » se lisait comme une marge réelle) : la cellule le dit.
+  Object.freeze({ code: 'pct_marge', calcul: (v) => (v.debourse.isZero() ? null : pourcent(v.facture.minus(v.debourse), v.facture)), pourcent: true, sansCout: true, faits: [INDICATEUR.FACTURE, INDICATEUR.DEBOURSE], sens: SENS.POSITIF, teinte: 'facture' }),
   Object.freeze({ code: 'heures', indicateurs: [INDICATEUR.DEBOURSE], champ: 'heures', periode: true, heures: true, faits: [INDICATEUR.DEBOURSE], sens: SENS.POSITIF, teinte: 'debourse' }),
   Object.freeze({ code: 'acompte_paye', indicateurs: [INDICATEUR.ACOMPTE_PAYE], champ: 'pv', faits: [INDICATEUR.ACOMPTE_PAYE], sens: SENS.POSITIF, teinte: 'acompte' }),
   Object.freeze({ code: 'acompte_utilise', indicateurs: [INDICATEUR.ACOMPTE_UTILISE], champ: 'pv', faits: [INDICATEUR.ACOMPTE_UTILISE], sens: SENS.POSITIF, teinte: 'acompte' }),
