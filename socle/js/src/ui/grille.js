@@ -668,6 +668,7 @@ export class GrilleArbre {
       }
     }
     if (suite === 'dessous') this.#celluleDessous();
+    else if (suite === 'dessus') this.#celluleDessus();
     else if (suite === 'suivante') this.#celluleSuivante();
     else if (suite === 'precedente') this.#cellulePrecedente();
     else this.rendre();
@@ -710,6 +711,19 @@ export class GrilleArbre {
     else this.rendre();
   }
 
+  /** Ligne affichée du dessus : en édition dans la même colonne si elle y est modifiable, sinon sélectionnée. */
+  #celluleDessus() {
+    const lignes = this.lignesAffichees;
+    const i = lignes.findIndex((r) => r.item[this.o.cle] === this.courant);
+    const precedente = i <= 0 ? null : lignes[i - 1];
+    if (!precedente) { this.rendre(); return; }
+    const colonne = this.colonne;
+    this.selectionner(precedente.item[this.o.cle]);
+    this.colonne = colonne;
+    if (this.colonnesEditables(precedente.item).includes(colonne)) this.editer(colonne);
+    else this.rendre();
+  }
+
   #cellulePrecedente() {
     const r = this.ligneCourante();
     const precedente = this.colonnesEditables(r.item).reverse().find((i) => i < this.colonne);
@@ -731,6 +745,11 @@ export class GrilleArbre {
     }
     if (this.liste?.clavier(e)) { e.preventDefault(); e.stopPropagation(); return; }
     if (e.key === 'Enter' && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); this.#valider(champ, 'dessous'); }
+    // Flèches haut et bas pendant la saisie (liste fermée) : valider et changer de ligne, comme un tableur ; la flèche
+    // restait dans le champ et la frappe suivante s'ajoutait à la valeur (B1225B, M12).
+    else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
+      e.preventDefault(); e.stopPropagation(); this.#valider(champ, e.key === 'ArrowDown' ? 'dessous' : 'dessus');
+    }
     else if (e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); this.#valider(champ, e.shiftKey ? 'precedente' : 'suivante'); }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.#fermerListe(); this.edition = null; this.rendre(); this.focus(); }
     else if (e.key === 'F4') { e.preventDefault(); e.stopPropagation(); this.#valider(champ, null); this.o.actions.ouvrirMetre?.(this.courant); }
@@ -827,6 +846,12 @@ export class GrilleArbre {
 
   #clavier(e) {
     if (this.edition) return;
+    // « - » sur une cellule numérique modifiable : début d'un nombre négatif, pas le raccourci « replier » (B1225B, M13).
+    if (e.key === '-' && !e.ctrlKey && !e.altKey && !e.metaKey && this.#numeriqueModifiable()) {
+      e.preventDefault();
+      this.editer(this.colonne, e.key);
+      return;
+    }
     const f = this.#fonction(actionDe(e));
     if (f) { e.preventDefault(); f(); return; }
     if (e.ctrlKey || e.altKey || e.metaKey) return;
@@ -844,6 +869,11 @@ export class GrilleArbre {
         // Frappe directe : démarre l'édition de la cellule avec le caractère saisi, comme un tableur.
         if (e.key.length === 1) executer(() => this.editer(this.colonne, e.key));
     }
+  }
+
+  #numeriqueModifiable() {
+    const r = this.ligneCourante();
+    return Boolean(r) && this.o.colonnes[this.colonne]?.editeur === 'nombre' && this.colonnesEditables(r.item).includes(this.colonne);
   }
 
   /** Insertion demandée hors clavier (bouton) : la ligne créée est courante et sa saisie ouverte. */
