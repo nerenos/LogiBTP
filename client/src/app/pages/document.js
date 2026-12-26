@@ -1587,7 +1587,12 @@ export class PageDocument extends PageBase {
     if (ed.definition.type?.tyd_code === TYPE_DOCUMENT.V_COMMANDE && !d.ent_marche_id && !d.ent_intermediaire && !(await this.choisirMarche())) return;
     // Commande de sous-traitance : marché de sous-traitance du sous-traitant obligatoire (ST2, ST4) ; une commande issue
     // d'une commande client garde son marché de vente, proposé comme marché lié.
-    if (ed.definition.type?.tyd_code === TYPE_DOCUMENT.T_COMMANDE && !(await this.marcheSousTraitanceValable(d)) && !(await this.choisirMarcheSousTraitance())) return;
+    // Le marché choisi n'est créé et rattaché qu'après la dernière confirmation (B1226A-M33 : « Annuler » laissait un marché).
+    let finirMarcheSt = null;
+    if (ed.definition.type?.tyd_code === TYPE_DOCUMENT.T_COMMANDE && !(await this.marcheSousTraitanceValable(d))) {
+      finirMarcheSt = await this.choisirMarcheSousTraitance({ differer: true });
+      if (!finirMarcheSt) return;
+    }
     // Frais annexes : à la validation, la ventilation est figée en clés de ligne ; les clés orphelines sont supprimées.
     const orphelines = messagesFrais(ed.resultat).filter((m) => m.code === 'FA_CLE_ORPHELINE' || m.code === 'FA_CLE_BLOQUEE');
     if (orphelines.length && !await confirmer(texte('document_btp.page.valider_cles', { nombre: orphelines.length, liste: orphelines.map((m) => `${icone('document_puce')} ${m.message}`).join('\n') }))) return;
@@ -1604,6 +1609,11 @@ export class PageDocument extends PageBase {
     const resume = base || fe.length ? [...(base ?? []), ...fe] : null;
     const rappel = { marge: avancement ? null : margeAffichee(ed), precision, resume };
     if (!(await confirmerAvertissements(ed.saisie.document.ent_id, ACTION_DROIT.VALIDER, texte('document_btp.page.actions.valider'), rappel))) return;
+    if (finirMarcheSt) {
+      await finirMarcheSt();
+      if (this.modifiee) await this.enregistrer();
+      if (this.attente?.etat === ETAT_ATTENTE.CONFLIT) return;
+    }
     let rep;
     try {
       rep = await api.valider(ed.saisie.document.ent_id, ed.saisie.document.ent_version);
@@ -1987,21 +1997,33 @@ export class PageDocument extends PageBase {
     return !m || (m.sens === 'ST' && m.tiers_id === doc.ent_tiers_id);
   }
 
-  async choisirMarcheSousTraitance() {
-    if (!this.servicesStructure || !this.servicesFiche) { this.app.message(texte('document_btp.page.marche.indisponible'), 'avertissement'); return false; }
+  /**
+   * Marché de sous-traitance de la commande, choisi ou créé. Avec `differer`, rien n'est créé ni rattaché : la fonction
+   * rendue le fait, appelée après la dernière confirmation de la validation (null : choix abandonné).
+   */
+  async choisirMarcheSousTraitance({ differer = false } = {}) {
+    if (!this.servicesStructure || !this.servicesFiche) { this.app.message(texte('document_btp.page.marche.indisponible'), 'avertissement'); return differer ? null : false; }
     this.structure = await this.servicesStructure.referentiels();
     const doc = this.editeur.saisie.document;
+    const creer = async (valeurs) => creerFicheCodeLibre(this.servicesFiche, TYPE_FICHE.MARCHE, { valeurs: { ...valeurs, intervenants: [] }, proprietes: {} });
+    let aCreer = null;
     const r = await proposerMarcheSousTraitance({
       refs: this.structure, doc, totalHt: this.editeur.resultat.document?.ent_total_ht ?? null,
       nomTiers: (doc.ent_intervenants ?? []).find((i) => i.per_id === doc.ent_tiers_id)?.tiers ?? '',
-      creerMarche: async (valeurs) => creerFicheCodeLibre(this.servicesFiche, TYPE_FICHE.MARCHE, { valeurs: { ...valeurs, intervenants: [] }, proprietes: {} }),
+      retenue: this.retenueProposee(),
+      creerMarche: differer ? async (valeurs) => { aCreer = valeurs; return { id: 0 }; } : creer,
       codePrevisionnel: (type, valeurs) => codePrevisionnel(this.servicesFiche, type, valeurs),
     });
-    if (!r) return false;
-    this.structure = await this.servicesStructure.referentiels();
-    this.panneaux.structure = this.structure;
-    await this.rattacher({ ...doc, ent_marche_id: r.ent_marche_id });
-    this.app.message(r.cree ? texte('document_btp.page.marche.st_cree') : texte('document_btp.page.marche.st_avenant'), 'succes');
+    if (!r) return differer ? null : false;
+    const finir = async () => {
+      const id = aCreer ? Number((await creer(aCreer)).id) : r.ent_marche_id;
+      this.structure = await this.servicesStructure.referentiels();
+      this.panneaux.structure = this.structure;
+      await this.rattacher({ ...this.editeur.saisie.document, ent_marche_id: id });
+      this.app.message(r.cree ? texte('document_btp.page.marche.st_cree') : texte('document_btp.page.marche.st_avenant'), 'succes');
+    };
+    if (differer) return finir;
+    await finir();
     return true;
   }
 

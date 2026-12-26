@@ -20,7 +20,10 @@ const GARANTIES = {
  * entête de la commande (sous-traitant et chantier obligatoires) ; creerMarche(valeurs) → { id } ;
  * codePrevisionnel(type, valeurs) → code prévisionnel (texte indicatif ; code vide = calculé par le chrono).
  */
-export async function proposerMarcheSousTraitance({ refs, doc, totalHt, nomTiers = '', creerMarche, codePrevisionnel = async () => '' }) {
+export async function proposerMarcheSousTraitance({ refs, doc, totalHt, nomTiers = '', retenue = 0, creerMarche, codePrevisionnel = async () => '' }) {
+  // Une seule source (B1226A-M37, Q4) : le marché reprend la retenue et le paiement direct de la commande ; la facture
+  // ne prendra que ceux du marché.
+  const paiementDirect = (doc.ent_intervenants ?? []).some((i) => Number(i.per_id) === Number(doc.ent_tiers_id) && i.paiement_direct);
   const chantier = (refs.chantiers ?? []).find((c) => c.id === doc.ent_chantier_id);
   if (!chantier || !doc.ent_tiers_id) {
     await alerter(texte('sous_traitance_btp.marche.incomplete'));
@@ -51,6 +54,7 @@ export async function proposerMarcheSousTraitance({ refs, doc, totalHt, nomTiers
         <label>${texteHtml('sous_traitance_btp.marche.nature')} <input data-nature readonly></label>
         <label>${texteHtml('sous_traitance_btp.marche.garantie')} <span data-garantie></span></label>
         <label>${texteHtml('sous_traitance_btp.marche.agree')} <input data-agree inputmode="decimal" size="12"></label>
+        <label>${texteHtml('sous_traitance_btp.marche.retenue')} <input data-retenue inputmode="decimal" size="6" value="${echapper(formatNombre(retenue ?? 0, 2))}"></label>
         <label><input type="checkbox" data-auto checked> ${texteHtml('sous_traitance_btp.marche.autoliquidation')}</label>
       </div>
     </fieldset>
@@ -64,7 +68,9 @@ export async function proposerMarcheSousTraitance({ refs, doc, totalHt, nomTiers
   const majNature = () => {
     const n = nature();
     $('[data-nature]').value = n === 'U' ? texte('sous_traitance_btp.marche.public') : texte('sous_traitance_btp.marche.prive');
-    const g = creerCombo({ vide: false, valeur: GARANTIES[n][0].valeur, options: GARANTIES[n] });
+    // Paiement direct demandé sur la commande : paiement direct (public) ou délégation de paiement (privé).
+    const defaut = paiementDirect ? (n === 'U' ? 'PAIEMENT_DIRECT' : 'DELEGATION') : GARANTIES[n][0].valeur;
+    const g = creerCombo({ vide: false, valeur: defaut, options: GARANTIES[n] });
     if (comboGarantie) comboGarantie.replaceWith(g); else $('[data-garantie]').append(g);
     comboGarantie = g;
   };
@@ -82,10 +88,12 @@ export async function proposerMarcheSousTraitance({ refs, doc, totalHt, nomTiers
       try {
         if (choix === 'avenant') { dlg.close(); resoudre({ ent_marche_id: Number(comboAxe.valeurCombo), cree: false }); return; }
         const agree = $('[data-agree]').value.trim();
+        const taux = $('[data-retenue]').value.trim();
         const m = await creerMarche({
           sens: 'ST', code: $('[data-code]').value.trim() || null, libelle: $('[data-libelle]').value.trim(), cha_id: chantier.id, tiers_id: doc.ent_tiers_id,
           marche_vente_id: comboVente.valeurCombo ? Number(comboVente.valeurCombo) : null, nature: nature(), garantie: comboGarantie.valeurCombo,
           montant_agree: agree ? Number(agree.replace(/\s/g, '').replace(',', '.')) : null, autoliquidation: $('[data-auto]').checked,
+          retenue_pct: taux ? Number(taux.replace(/\s/g, '').replace(',', '.')) : 0,
           date: aujourdhui(), statut: 'EN_COURS', depassement_autorise: false,
         });
         dlg.close();

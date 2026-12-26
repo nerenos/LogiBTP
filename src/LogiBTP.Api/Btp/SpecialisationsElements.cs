@@ -79,6 +79,19 @@ public sealed class SpecialisationFicheBtp(AccesPortee scopes) : SpecialisationF
                 }
             }
         }
+        // Garantie du sous-traitant selon la nature du marché (B1226A-M38) : paiement direct en marché public, délégation ou
+        // caution en marché privé ; avant, « Paiement direct (public) » s'enregistrait sur un marché privé.
+        if (type == TypesFiche.Marche && Convert.ToString(valeurs.GetValueOrDefault("sens"), CultureInfo.InvariantCulture) == "ST"
+            && Convert.ToString(valeurs.GetValueOrDefault("garantie"), CultureInfo.InvariantCulture) is { Length: > 0 } garantie)
+        {
+            var nature = Convert.ToString(valeurs.GetValueOrDefault("nature"), CultureInfo.InvariantCulture);
+            if ((nature == "P" && garantie == "PAIEMENT_DIRECT") || (nature == "U" && garantie is "DELEGATION" or "CAUTION"))
+            {
+                throw ExceptionMetier.Invalide("GARANTIE_NATURE", nature == "P"
+                    ? "Marché privé : le paiement direct est réservé aux marchés publics (choisir délégation de paiement ou caution)"
+                    : "Marché public : la garantie du sous-traitant est le paiement direct");
+            }
+        }
         if (type == TypesFiche.Personne)
         {
             // Identifiants enregistrés sans espaces ; pays en majuscules (comme FichePersonne.enregistrer).

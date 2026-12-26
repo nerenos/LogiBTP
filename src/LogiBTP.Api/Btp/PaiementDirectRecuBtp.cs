@@ -29,7 +29,7 @@ public sealed class PaiementDirectRecuBtp(IServiceProvider services, ILogger jou
     /// <summary>Compte inscrit sur la demande enregistrée depuis un statut reçu.</summary>
     public const string Auteur = "facture_electronique";
 
-    private sealed record FactureSt(decimal Ht, decimal Ttc, bool Valide, bool Annule, int? Marche, string? Garantie, bool Autoliquidation);
+    private sealed record FactureSt(decimal Ht, decimal Ttc, bool Valide, bool Annule, int? Marche, string? Garantie, bool Autoliquidation, decimal Retenue);
 
     /// <summary>Statut 224 reçu sur le flux d'une pièce : demande enregistrée ou en attente ; message de la notification. Null : autre statut.</summary>
     public async Task<SuitePaiementDirect?> StatutRecuAsync(StatutSignaleFe s, CancellationToken ct)
@@ -63,7 +63,8 @@ public sealed class PaiementDirectRecuBtp(IServiceProvider services, ILogger jou
     {
         var f = (await db.Database.SqlQueryRaw<FactureSt>($"""
             SELECT coalesce(d.ent_st_recu_ht, d.ent_total_ht, 0) AS ht, coalesce(d.ent_st_recu_ttc, d.ent_total_ttc, 0) AS ttc, d.ent_verrouille AS valide,
-                   s.std_code = '{StatutsDocument.Annule}' AS annule, m.mar_id AS marche, m.mar_garantie AS garantie, coalesce(m.mar_autoliquidation, FALSE) AS autoliquidation
+                   s.std_code = '{StatutsDocument.Annule}' AS annule, m.mar_id AS marche, m.mar_garantie AS garantie, coalesce(m.mar_autoliquidation, FALSE) AS autoliquidation,
+                   coalesce((SELECT -sum(r.lig_montant_ht) FROM document_ligne r WHERE r.lig_ent_id = d.ent_id AND r.lig_pied_retenue), 0) AS retenue
             FROM document d JOIN type_document t ON t.tyd_id = d.ent_tyd_id JOIN statut_document s ON s.std_id = d.ent_std_id
             LEFT JOIN marche m ON m.mar_id = d.ent_marche_id AND m.mar_sens = 'ST'
             WHERE d.ent_id = @e AND t.tyd_code = @type
@@ -74,7 +75,7 @@ public sealed class PaiementDirectRecuBtp(IServiceProvider services, ILogger jou
         if (mode is null) return new(null, false, "Le marché de sous-traitance n'est ni en paiement direct ni en délégation de paiement");
         if (f.Annule) return new(null, false, "Facture du sous-traitant annulée");
         if (!f.Valide) return new(null, true, "Demande enregistrée à la validation de la facture du sous-traitant");
-        var montant = ReglesPaiementDirect.Montant(f.Ht, f.Ttc, f.Autoliquidation);
+        var montant = ReglesPaiementDirect.Montant(f.Ht, f.Ttc, f.Autoliquidation, f.Retenue);
         if (montant <= 0) return new(null, false, "Montant de la demande nul");
         var id = (await db.Database.SqlQueryRaw<long>("""
             INSERT INTO stt_paiement_direct (spd_facture_id, spd_marche_id, spd_mode, spd_montant_demande, spd_recue_le, spd_maj_par)

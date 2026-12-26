@@ -3812,6 +3812,7 @@
       "nature": "Nature",
       "garantie": "Garantie de paiement",
       "agree": "Montant agréé (DC4)",
+      "retenue": "Retenue de garantie (%)",
       "autoliquidation": "Autoliquidation de la TVA",
       "valider": "Valider la commande",
       "public": "Marché public",

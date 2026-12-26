@@ -2,7 +2,8 @@
   "description": "Paiement direct (paiement-direct.js ↔ ReglesPaiementDirect.cs) : montant payé par le maître d'ouvrage (TTC, HT en autoliquidation), délai d'acceptation de 15 jours (alerte à J-3), acceptation d'une demande (cumul accepté plafonné par le montant agréé, montant ≤ demande, refus total ou partiel motivé, état).",
   "montants": [
     { "ht": "1000", "ttc": "1200", "autoliquidation": false, "attendu": "1200" },
-    { "ht": "1000", "ttc": "1000", "autoliquidation": true, "attendu": "1000" }
+    { "ht": "1000", "ttc": "1000", "autoliquidation": true, "attendu": "1000" },
+    { "ht": "1000", "ttc": "1200", "autoliquidation": false, "retenue": "60", "attendu": "1140" }
   ],
   "delais": [
     { "recue_le": "2026-10-10", "aujourdhui": "2026-10-24", "attendu": { "echeance": "2026-10-25", "depasse": false, "alerte": true } },

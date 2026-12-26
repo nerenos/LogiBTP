@@ -592,11 +592,14 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     private static async Task AvertirTvaAutoliqueeAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentCompletBtp document, TypeDocument type,
         List<MessageCalcul> avertissements, CancellationToken ct)
     {
-        if (document.Document.EntTiersId is not long tiers || type.TydFamille != FamillesDocument.Achat) return;
-        var intracom = (await db.Database.SqlQuery<bool>($"SELECT coalesce(per_fou_tva_intracom, FALSE) AS \"Value\" FROM personne WHERE per_id = {tiers}").ToListAsync(ct)).FirstOrDefault();
-        if (!intracom) return;
-        var categories = await db.Database.SqlQuery<TauxCategorie>($"SELECT ttv_id AS id, ttv_categorie AS categorie FROM taux_tva").ToListAsync(ct);
-        TvaAchatBtp.Avertir(type.TydFamille, intracom, true, document.Lignes, categories.ToDictionary(c => c.Id, c => c.Categorie), avertissements);
+        if (document.Document.EntTiersId is not long tiers || type.TydFamille is not (FamillesDocument.Achat or FamillesDocument.SousTraitance)) return;
+        var soumis = type.TydFamille == FamillesDocument.Achat
+            ? (await db.Database.SqlQuery<bool>($"SELECT coalesce(per_fou_tva_intracom, FALSE) AS \"Value\" FROM personne WHERE per_id = {tiers}").ToListAsync(ct)).FirstOrDefault()
+            : (await db.Database.SqlQuery<bool>($"SELECT coalesce(per_st_autoliquidation, FALSE) AS \"Value\" FROM personne WHERE per_id = {tiers}").ToListAsync(ct)).FirstOrDefault();
+        if (!soumis) return;
+        var categories = (await db.Database.SqlQuery<TauxCategorie>($"SELECT ttv_id AS id, ttv_categorie AS categorie FROM taux_tva").ToListAsync(ct)).ToDictionary(c => c.Id, c => c.Categorie);
+        TvaAchatBtp.Avertir(type.TydFamille, soumis, true, document.Lignes, categories, avertissements);
+        TvaAchatBtp.AvertirSousTraitant(type.TydFamille, soumis, document.Lignes, categories, avertissements);
     }
 
     private sealed record TauxCategorie(int Id, string Categorie);
