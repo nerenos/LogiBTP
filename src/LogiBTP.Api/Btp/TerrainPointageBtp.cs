@@ -244,6 +244,32 @@ public static partial class TerrainBtp
     private static string Signature(DateOnly d, int cha, long? ent, int type, string? st, int min, string? motif) => $"{d}|{cha}|{ent}|{type}|{st}|{min}|{motif}";
 
     /// <summary>Remplace les pointages saisis de la journée de la personne par les lignes (les autres jours sont inchangés).</summary>
+    /// <summary>
+    /// Renvoi de la même journée (double appui, réseau lent, B1225B B1) : une ligne nouvelle identique à un pointage du
+    /// jour que l'appareil ne connaissait pas encore, saisi par le même compte depuis moins de deux minutes, est déjà
+    /// enregistrée ; elle est retirée de l'envoi (le pointage existant est gardé, comme tout pointage inconnu de l'appareil).
+    /// </summary>
+    public static JourneeTerrain SansRenvois(JourneeTerrain j, IEnumerable<PointageEntite> jour, string compte, DateTimeOffset maintenant)
+    {
+        if (j.Connus is null) return j;
+        var recents = jour.Where(p => !j.Connus.Contains(p.PoiId) && p.PoiSaisiPar == compte && maintenant - p.PoiSaisiLe < DelaiRenvoi).ToList();
+        if (recents.Count == 0) return j;
+        var pris = new HashSet<long>();
+        var lignes = j.Lignes.Where(l =>
+        {
+            if (l.Id is not null) return true;
+            var deja = recents.FirstOrDefault(p => !pris.Contains(p.PoiId) && p.PoiChaId == l.ChaId && p.PoiEntId == l.EntId && p.PoiTypeMo == l.TypeMo
+                && p.PoiSousType == l.SousType && p.PoiMinutes == l.Minutes && (l.TacId is null || p.PoiTacId == l.TacId));
+            if (deja is null) return true;
+            pris.Add(deja.PoiId);
+            return false;
+        }).ToList();
+        return lignes.Count == j.Lignes.Count ? j : j with { Lignes = lignes };
+    }
+
+    /// <summary>Délai sous lequel une ligne identique renvoyée est tenue pour un renvoi.</summary>
+    public static readonly TimeSpan DelaiRenvoi = TimeSpan.FromMinutes(2);
+
     private static async Task EnregistrerAsync(LogiBtpContext db, IServiceProvider services, Utilisateur u, int s, JourneeTerrain j, CancellationToken ct)
     {
         var pointage = services.GetRequiredService<ServicePointage>();
@@ -255,6 +281,7 @@ public static partial class TerrainBtp
         var semaine = await pdb.Pointages.AsNoTracking().Where(x => x.PoiSalId == s && x.PoiCouche == Couches.Saisie && x.PoiDate >= lundi && x.PoiDate <= lundi.AddDays(6)).ToListAsync(ct);
         var avant = semaine.Where(x => x.PoiDate == j.Date).ToDictionary(x => x.PoiId);
         if (j.Lignes.Any(l => l.Id is long id && !avant.ContainsKey(id))) throw ExceptionMetier.Conflit("POI_MODIFIE", "Pointage introuvable dans la journée : relire la journée");
+        j = SansRenvois(j, avant.Values, u.Code, DateTimeOffset.UtcNow);
 
         // Droits : tâche du jour de la personne ; saisie libre selon la portée ; membres de l'équipe de la tâche dont elle est le chef ou ses équipiers.
         var libre = await PorteeLibreAsync(services, u, ct);
