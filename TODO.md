@@ -379,6 +379,15 @@ B1, B2, B4 (avertissement, total), N1, N11 et N13 corrigés le 25/12/2026 ; B3 d
 - [ ] Intervention SAV saisie au bureau : reprendre le chantier et le client de l'équipement choisi.
 - [ ] Rejouer les constats NON REJOUABLE et NON CONCLUANT, le gérant, le métreur, le chef d'équipe et le touche-à-tout.
 
+Campagne B1225B (autre poste, [corrections](documentation/conception/plans/usage-b1225b.md)) : U1 et U2 faits le 26/12/2026.
+- [ ] Après fusion : appliquer `db/1.18` et `db/1.19` (accord écrit), relancer API + client, rejouer la campagne (M26 non reproduit).
+- [ ] U3 : M11 (filtre de la liste passé à « Nouveau »), M15 (historique : état après et champs changés), M20 + Q8 (marché de la
+  demande repris sur la commande fournisseur, tarif du fournisseur choisi), M25 + Q9 (début = prochain jour ouvré), M27 + Q4
+  (chef d'équipe limité à ses équipiers), M23 (consommation sur la fiche chantier), G18 (marché d'un autre chantier proposé).
+- [ ] Restes de U2 : statut « Livrée en partie » des commandes (M17) ; écart au prévu dans la synthèse des pointages (M24) ;
+  recherche des factures d'achat par référence externe (M19) ; libellé « Accepté » du devis (Q2, e2e à revoir).
+- [ ] Gênes G1–G26 et idées I1–I9 de l'analyse : par écran, après la prochaine campagne.
+
 Unité de l'interface (relevé § « Écarts par critère » de l'audit) : gabarit commun des pages « maison », chantier à analyser à part.
 - [ ] R3 Boutons : création nommée d'après la pièce (« Document ▾ », « Ordre ▾ », « + » sans texte) ; un seul « Enregistrer » en haut
   à droite des pages de paramétrage (9 formes aujourd'hui).

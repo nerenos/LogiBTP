@@ -54,11 +54,19 @@ describe('widgets de l\'accueil', () => {
     api.crm.notes.mockResolvedValue({ notes: Array.from({ length: 10 }, (_, i) => ({ id: i + 1, objet: `Note ${i + 1}`, service: 'Administration', echeance: null, element: { libelle: 'Chantier' } })) });
     const w = widget(application(), 'crm-a-prendre');
     const elements = await w.charger();
-    expect(api.crm.notes).toHaveBeenCalledWith({ vue: 'a_prendre', taille: 8 });
+    expect(api.crm.notes).toHaveBeenCalledWith({ vue: 'a_prendre', taille: 8, tri: 'recentes' });
     expect(w.url).toBe('/crm?vue=a_prendre');
     expect(elements).toHaveLength(8);
     expect(elements[0]).toEqual({ niveau: 'info', texte: 'Note 1', detail: 'Administration · Chantier', url: '/crm/note/1' });
     expect(WIDGETS_DEFAUT.map((d) => d.code)).toContain('crm-a-prendre');
+  });
+
+  it('notes au-delà des 8 montrées : dernier élément « Voir les N notes » vers la vue (B1225B, M5)', async () => {
+    api.crm.notes.mockResolvedValue({ total: 12, notes: Array.from({ length: 8 }, (_, i) => ({ id: i + 1, objet: `Note ${i + 1}`, service: null, echeance: null, element: null })) });
+    const elements = await widget(application(), 'crm-a-prendre').charger();
+    expect(elements).toHaveLength(9);
+    expect(elements.at(-1)).toMatchObject({ url: '/crm?vue=a_prendre' });
+    expect(elements.at(-1).texte).toContain('12');
   });
 
   it('À prendre : absent si le CRM est inactif ou sans le droit « crm »', () => {
@@ -70,7 +78,7 @@ describe('widgets de l\'accueil', () => {
     api.crm.notes.mockResolvedValue({ notes: [{ id: 7, objet: 'Chiffrer', service: null, echeance: '2000-01-01T00:00:00Z', element: null }] });
     const w = widget(application(), 'crm-mes');
     const [e] = await w.charger();
-    expect(api.crm.notes).toHaveBeenCalledWith({ vue: 'mes', taille: 8 });
+    expect(api.crm.notes).toHaveBeenCalledWith({ vue: 'mes', taille: 8, tri: 'recentes' });
     expect(w.url).toBe('/crm?vue=mes');
     expect(e).toMatchObject({ niveau: 'erreur', texte: 'Chiffrer', url: '/crm/note/7' });
     expect(WIDGETS_DEFAUT.map((d) => d.code)).toContain('crm-mes');
