@@ -30,4 +30,26 @@ Version testée sans les PR #93 et #94 : M13, M14, M48, G21 et G7 sont à rejoue
 
 ## Réalisé
 
-(Rempli au fil des lots.)
+Lots 1 à 9 faits le 26/12/2026 (un commit par lot) ; restes et reports au [TODO](../../../TODO.md) § B1226A.
+
+- **Lot 1** : quantité vendue imprimée (B2, M6), période des situations (B3), pas de net à payer sur une situation, mentions de TVA,
+  demande de prix sans prix, reçu d'acompte.
+- **Lot 2** : écart de prix composante / bibliothèque signalé dans la composition, reprise au clic seulement (B1, Q1) ; ouvrage
+  actualisé avec ses composantes ; PV fixe ; vente à perte ; coefficients effectifs avant enregistrement.
+- **Lot 3** : détail de la ligne cliquée (M3), Ctrl+S pendant la saisie d'une cellule, tiers tapé sans choix, version remplacée
+  non transformable (`SOURCE_REMPLACEE`).
+- **Lot 4** : retenue de garantie unique (B4, `PostesMarche`), garantie compatible avec le paiement direct, net proposé déduit de
+  la retenue (`ReglesPaiementDirect` ↔ `paiement-direct.js`, jeu 03), choix du marché après les avertissements (M33),
+  autoliquidation des sous-traitants (M30), heures en minutes (M36).
+- **Lot 5** : destinataires des courriels d'achat (M20), intervenants (M32), dernier PA (M27, Q8 : demande si moins cher),
+  retour en cours (`RETOUR_EN_COURS`, M26), délai des offres (M21), ventilation des achats (M23, `db/1.20`).
+- **Lot 6** : somme de l'échéancier contrôlée (M41), référence de règlement en double (M49), échéance des reçus d'acompte
+  (`ECHEANCIER`, `db/1.21`, M50), tiers sans échéance au règlement (M51), ligne d'écart TTC de la facture qui solde
+  (`SoldeMarche`, Q6), nature de l'acompte trésorerie / chiffre d'affaires (Q10, déduction à trancher).
+- **Lot 7** : avoir d'annulation émis en FE quand la facture l'est (B5), état FE relu après validation (M11), refus des paramètres (M54).
+- **Lot 8** : note longue (M19), PA de référence lus par lot (M18), brouillon supprimable par son auteur (M17), relances du
+  comptable (`db/1.22`, M59), fenêtre de validation d'achat avec net et lignes sans prix (M12).
+- **Lot 9** : taux de marge vide sans coût (M58), tiers sans compte auxiliaire (`TIERS_SANS_COMPTE`, M42), avancement du
+  planning à côté du relevé (M34).
+
+SQL à appliquer : `db/1.20`, `db/1.21`, `db/1.22` ; rejouer `db/176` et `db/191`. Installation complète vérifiée sur base neuve.
