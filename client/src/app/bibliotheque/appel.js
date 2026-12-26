@@ -450,6 +450,14 @@ export class AppelBibliotheque {
    */
   async actualiser(ids) {
     const ed = this.editeur();
+    // Ouvrage : ses composantes liées à la bibliothèque sont actualisées avec lui (B1226A-G2 : avant, seuls mode et
+    // coefficients changeaient, le prix restait celui des anciennes composantes).
+    const demandes = new Set(ids);
+    for (let n = -1; n !== demandes.size;) {
+      n = demandes.size;
+      for (const l of ed.saisie.lignes) if (l.lig_parent_id !== null && l.lig_parent_id !== undefined && demandes.has(l.lig_parent_id)) demandes.add(l.lig_id);
+    }
+    ids = [...demandes];
     const lignes = ed.saisie.lignes.filter((l) => ids.includes(l.lig_id) && l.lig_art_id
       && (l.lig_tyl_id === TL.ELEMENT || (l.lig_tyl_id === TL.OUVRAGE && estVente(familleDe(ed)))));
     if (!lignes.length) { this.message(texte('bibliotheque_btp.appel.sans_article'), 'avertissement'); return; }

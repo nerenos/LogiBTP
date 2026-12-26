@@ -706,6 +706,8 @@
       "ecart_pa": {
         "plus_cher": "PA plus cher que la bibliothèque : {{pa}} / {{unite}} dans la bibliothèque ({{source}}), écart {{ecart}}. Cliquer pour mettre à jour la bibliothèque.",
         "moins_cher": "PA moins cher que la bibliothèque : {{pa}} / {{unite}} dans la bibliothèque ({{source}}), écart {{ecart}}. Cliquer pour mettre à jour la bibliothèque.",
+        "plus_cher_reprendre": "PA plus cher que la bibliothèque : {{pa}} / {{unite}} dans la bibliothèque ({{source}}), écart {{ecart}}. Cliquer pour reprendre le prix de la bibliothèque.",
+        "moins_cher_reprendre": "PA moins cher que la bibliothèque : {{pa}} / {{unite}} dans la bibliothèque ({{source}}), écart {{ecart}}. Cliquer pour reprendre le prix de la bibliothèque.",
         "ouvrage": "Une composante de cet ouvrage a un PA différent de la bibliothèque",
         "source_TARIF_FOURNISSEUR": "tarif du fournisseur de la pièce",
         "source_PA_EFFECTIF": "PA de l'élément",

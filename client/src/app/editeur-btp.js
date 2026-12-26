@@ -210,12 +210,14 @@ export class EditeurDevisBtp extends EditeurDocument {
     // options.appelerCode / options.rechercher : appel de la bibliothèque (colonne Code, F3), fournis par l'hôte.
     super(conteneur, options);
     this.ouvrirMetreExterne = ouvrirMetre;
-    // Icône d'écart de PA de la cellule PA : clic = mise à jour de la bibliothèque de la ligne.
+    // Icône d'écart de PA de la cellule PA : clic = mise à jour de la bibliothèque de la ligne (document), ou reprise du
+    // prix de la bibliothèque sur la ligne quand l'hôte fournit surEcartPa (composition d'un ouvrage, B1226A-B1, Q1).
     this.grille.tbody.addEventListener('click', (e) => {
       const b = e.target.closest?.('[data-ecart-pa]');
       if (!b) return;
       e.stopPropagation();
-      this.mettreAJourBibliotheque([Number(b.dataset.ecartPa)]).catch((x) => this.surMessage?.(x.message));
+      const ids = [Number(b.dataset.ecartPa)];
+      Promise.resolve(this.surEcartPa ? this.surEcartPa(ids) : this.mettreAJourBibliotheque(ids)).catch((x) => this.surMessage?.(x.message));
     });
   }
 
@@ -556,7 +558,8 @@ export class EditeurDevisBtp extends EditeurDocument {
     if (r.virtuelle) return '';
     const ecart = this.ecartLigne(r.item);
     if (ecart) {
-      return texte(ecart.sens === SENS_ECART_PA.PLUS_CHER ? 'document_btp.editeur.ecart_pa.plus_cher' : 'document_btp.editeur.ecart_pa.moins_cher', {
+      const suffixe = this.surEcartPa ? '_reprendre' : '';
+      return texte(`document_btp.editeur.ecart_pa.${ecart.sens === SENS_ECART_PA.PLUS_CHER ? 'plus_cher' : 'moins_cher'}${suffixe}`, {
         pa: formatNombre(ecart.pa_bibliotheque, 4), unite: r.item.lig_unt_code, ecart: formatNombre(ecart.ecart, 4),
         source: texte(`document_btp.editeur.ecart_pa.source_${ecart.reference.source}`),
       });
