@@ -889,23 +889,7 @@ export class PageDocument extends PageBase {
       zone: this.$('.document-completude-fe'), moduleActif: this.app.moduleActif(MODULE_FACULTATIF.FACTURE_ELECTRONIQUE),
       peutConsulter: this.app.peut(NOEUD_FE, ACTION_DROIT.CONSULTER), types: this.emissionFe?.types, controler: (id) => api.controleFeDocument(id),
     });
-    // Lot 24 : pastille de l'émission de la pièce validée et bouton « Émettre ».
-    rendreEnvoiFe(this, {
-      zone: this.$('.document-envoi-fe'), moduleActif: this.app.moduleActif(MODULE_FACULTATIF.FACTURE_ELECTRONIQUE),
-      peutConsulter: this.app.peut(NOEUD_FE, ACTION_DROIT.CONSULTER), peutModifier: this.app.peut(NOEUD_FE, ACTION_DROIT.MODIFIER),
-      types: this.emissionFe?.types, lire: (id) => api.envoiFeDocument(id), emettre: (id) => api.emettreFeDocument(id), confirmer,
-      controler: (id) => api.controleFeDocument(id),
-      // « Voir le détail » d'un échec pour écarts bloquants : bandeau de complétude déplié (T1223c, lot 18).
-      voirControle: () => {
-        const d = this.$('.document-completude-fe details');
-        if (d) { d.open = true; d.scrollIntoView?.({ block: 'nearest' }); }
-      },
-      erreur: (x) => this.app.erreur(x),
-      // Lot 25 : avoir interne d'une facture rejetée ou refusée (fenêtre du socle), pièces liées ouvertes dans une fenêtre.
-      annuler: (id, transmission) => api.annulerFeDocument(id, transmission), dialogue: ouvrirDialogue,
-      ouvrir: (id) => this.app.naviguer(urlDocument(id), { nouvelleFenetre: true }),
-      apresAnnulation: (r) => this.#apresAvoirInterne(r),
-    });
+    this.rendreEnvoiFe();
     rendreCopieDe(this, {
       zone: this.$('.document-copie'), lire: (id) => api.document(id),
       ouvrir: (id, e) => this.app.naviguer(urlDocument(id), { nouvelleFenetre: Boolean(e?.ctrlKey || e?.shiftKey || e?.metaKey) }),
@@ -1633,8 +1617,31 @@ export class PageDocument extends PageBase {
     }
     await this.chargerDocument(rep.document.document.ent_id);
     this.app.publier(SUJET_FENETRE.ENREGISTRE, { ids: [rep.document.document.ent_id] });
+    // L'émission automatique part après la réponse de la validation : état relu peu après (B1226A-M11, resté « À émettre »).
+    if (this.emissionFe?.types?.[ed.definition.type?.tyd_code]) setTimeout(() => this.rendreEnvoiFe({ relire: true }), 3000);
     const statut = this.editeur.definition.statuts?.find((s) => s.std_id === rep.document.document.ent_std_id)?.std_libelle ?? '';
     this.app.message(texte('document_btp.page.valide', { numero: rep.document.document.ent_numero, statut }), 'succes');
+  }
+
+  /** Lot 24 : pastille de l'émission de la pièce validée et bouton « Émettre » ; `relire` force une nouvelle lecture. */
+  rendreEnvoiFe({ relire = false } = {}) {
+    if (relire) this.envoiFeCle = null;
+    return rendreEnvoiFe(this, {
+      zone: this.$('.document-envoi-fe'), moduleActif: this.app.moduleActif(MODULE_FACULTATIF.FACTURE_ELECTRONIQUE),
+      peutConsulter: this.app.peut(NOEUD_FE, ACTION_DROIT.CONSULTER), peutModifier: this.app.peut(NOEUD_FE, ACTION_DROIT.MODIFIER),
+      types: this.emissionFe?.types, lire: (id) => api.envoiFeDocument(id), emettre: (id) => api.emettreFeDocument(id), confirmer,
+      controler: (id) => api.controleFeDocument(id),
+      // « Voir le détail » d'un échec pour écarts bloquants : bandeau de complétude déplié (T1223c, lot 18).
+      voirControle: () => {
+        const d = this.$('.document-completude-fe details');
+        if (d) { d.open = true; d.scrollIntoView?.({ block: 'nearest' }); }
+      },
+      erreur: (x) => this.app.erreur(x),
+      // Lot 25 : avoir interne d'une facture rejetée ou refusée (fenêtre du socle), pièces liées ouvertes dans une fenêtre.
+      annuler: (id, transmission) => api.annulerFeDocument(id, transmission), dialogue: ouvrirDialogue,
+      ouvrir: (id) => this.app.naviguer(urlDocument(id), { nouvelleFenetre: true }),
+      apresAnnulation: (r) => this.#apresAvoirInterne(r),
+    });
   }
 
   /** Code et libellé du chantier du document (null : sans chantier, ou référentiel hors d'atteinte). */

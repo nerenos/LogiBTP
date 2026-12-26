@@ -392,6 +392,9 @@ Campagne B1226A (autre poste, [corrections](documentation/conception/plans/usage
 - [ ] M22 + Q5 : « Retenir » une offre non validée crée la commande en brouillon avec le lien ; reporté : le module Document ne
   transforme que des pièces validées (SOURCE_NON_VALIDEE), une source en brouillon modifiable fausserait les restes des liens.
 - [ ] M24 : ligne de commande soldée qui garde son montant engagé (engagé = reçu, « Abandonné » affiché, Rentabilité à vérifier).
+- [ ] B5 + Q3 (reste) : statut « Validé » de l'avoir d'annulation ; gardé « Annulé » car les sommes `NOT annule` (v_document_valable)
+  compensent la facture et son avoir ensemble ; il part maintenant en FE quand la facture y est partie.
+- [ ] M46 : « Remplacée par… » / « Remplace… » entre une facture annulée et sa nouvelle facture (liste, traçabilité).
 - [ ] M25 : réception facturable deux fois (facture de plusieurs réceptions, QUANTITE_DEPASSEE sur le cumul facturé de la commande).
 
 Unité de l'interface (relevé § « Écarts par critère » de l'audit) : gabarit commun des pages « maison », chantier à analyser à part.
