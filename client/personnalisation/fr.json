@@ -1803,6 +1803,12 @@
       "prendre_titre": "J'en deviens responsable",
       "rendre_titre": "La note redevient à prendre par les membres du service",
       "repondre_titre": "Répondre dans le fil de la note",
+      "objet_reponse": "Re : {{objet}}",
+      "renvoyer": "Renvoyer pour correction",
+      "renvoyer_titre": "Rendre la pièce à son auteur avec un motif : il est prévenu, la demande est close",
+      "renvoyer_motif": "Motif du renvoi (ce qu'il faut corriger)",
+      "objet_renvoi": "À corriger : {{objet}}",
+      "renvoyee": "Demande renvoyée pour correction à son auteur",
       "reveler_titre": "Lever le masquage (droit {{droit}}) : la consultation est journalisée et visible de l'auteur",
       "reveler": "Afficher le contenu",
       "supprimer_titre": "Supprimer la note (sinon : état Annulée)",
@@ -1849,7 +1855,8 @@
         "responsable_et": "Cette demande sera confiée à {{responsable}}, qui ne peut pas la traiter, et adressée à ceux qui le peuvent : {{noms}}.",
         "valideurs": "Aucun responsable de service désigné : cette demande sera adressée à ceux qui peuvent la traiter ({{noms}}). La première réponse la termine.",
         "personne": "Personne ne peut traiter cette demande : choisissez un responsable.",
-        "en_cours": "Une demande est déjà ouverte pour cette pièce :"
+        "en_cours": "Une demande est déjà ouverte pour cette pièce ; elle sera close à l'enregistrement de celle-ci :",
+        "precedente_ouverte": "L'ancienne demande de validation n'a pas pu être close : fermez-la depuis la note"
       }
     },
     "plan": {
@@ -5733,6 +5740,7 @@
         "titre": "Mes tâches",
         "description": "Notes et tâches du suivi (CRM) dont vous êtes responsable, encore ouvertes"
       },
+      "toutes_notes": "Voir les {{nombre}} notes",
       "a_prendre": {
         "titre": "À prendre",
         "description": "Notes et tâches du suivi (CRM) adressées à vos services et sans responsable"
