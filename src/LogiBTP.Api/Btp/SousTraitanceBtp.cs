@@ -23,14 +23,15 @@ namespace LogiBTP.Api.Btp;
 public class SpecialisationSousTraitanceBtp : SpecialisationSousTraitance
 {
     private sealed record LigneMarche(int Id, long? TiersId, bool Public, string? Garantie, decimal MontantHt, string? Libelle, decimal? MontantAgree, bool Autoliquidation);
-    private sealed record LigneFacture(long Id, int MarcheId, string? Numero, string? Reference, DateOnly? Date, decimal Ht, decimal Ttc, bool Valide, bool Annule);
+    private sealed record LigneFacture(long Id, int MarcheId, string? Numero, string? Reference, DateOnly? Date, decimal Ht, decimal Ttc, bool Valide, bool Annule, decimal Retenue);
     private sealed record LigneFactureClient(long Id, string? Numero, DateOnly? Date, decimal Ttc, bool Valide);
 
     // Facture reçue : montants saisis du sous-traitant, sinon totaux calculés de la pièce.
     private const string SqlFactures = $"""
         SELECT d.ent_id AS id, d.ent_marche_id AS marche_id, d.ent_numero AS numero, d.ent_reference_externe AS reference, d.ent_date AS date,
                coalesce(d.ent_st_recu_ht, d.ent_total_ht, 0) AS ht, coalesce(d.ent_st_recu_ttc, d.ent_total_ttc, 0) AS ttc, d.ent_verrouille AS valide,
-               s.std_code = '{StatutsDocument.Annule}' AS annule
+               s.std_code = '{StatutsDocument.Annule}' AS annule,
+               coalesce((SELECT -sum(r.lig_montant_ht) FROM document_ligne r WHERE r.lig_ent_id = d.ent_id AND r.lig_pied_retenue), 0) AS retenue
         FROM document d JOIN type_document t ON t.tyd_id = d.ent_tyd_id JOIN statut_document s ON s.std_id = d.ent_std_id
         JOIN marche m ON m.mar_id = d.ent_marche_id AND m.mar_sens = 'ST'
         WHERE t.tyd_code = 'T_FACTURE_AVT' AND d.ent_nature_avoir IS NULL
@@ -66,7 +67,7 @@ public class SpecialisationSousTraitanceBtp : SpecialisationSousTraitance
         if (n == 0) throw ExceptionMetier.Introuvable($"Pièce {piece}");
     }
 
-    private static FactureSousTraitance Facture(LigneFacture f) => new(f.Id, f.MarcheId, f.Numero, f.Reference, f.Date, f.Ht, f.Ttc, f.Valide, f.Annule);
+    private static FactureSousTraitance Facture(LigneFacture f) => new(f.Id, f.MarcheId, f.Numero, f.Reference, f.Date, f.Ht, f.Ttc, f.Valide, f.Annule, f.Retenue);
 
     public override async Task<FactureSousTraitance?> FactureAsync(SousTraitanceDbContext db, long id, CancellationToken ct) =>
         (await db.Database.SqlQueryRaw<LigneFacture>(SqlFactures + " AND d.ent_id = @id", new NpgsqlParameter("id", id)).ToListAsync(ct)).Select(Facture).FirstOrDefault();

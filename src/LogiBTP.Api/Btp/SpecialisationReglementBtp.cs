@@ -37,7 +37,15 @@ public sealed class SpecialisationReglementBtp : SpecialisationReglement
         SELECT coalesce(json_agg(json_build_object('id', x.per_id, 'nom', x.nom, 'sens', x.sens) ORDER BY x.nom), '[]') AS "Value"
         FROM (SELECT DISTINCT p.per_id, coalesce(p.per_raison_sociale, '#' || p.per_id) AS nom, CASE WHEN f_famille_achat(t.tyd_famille) THEN 'D' ELSE 'E' END AS sens
               FROM document_echeance e JOIN document d ON d.ent_id = e.ech_ent_id JOIN type_document t ON t.tyd_id = d.ent_tyd_id
-              JOIN personne p ON p.per_id = d.ent_tiers_id) x
+              JOIN personne p ON p.per_id = d.ent_tiers_id
+              -- Tiers actifs de casquette client, fournisseur ou sous-traitant, même sans échéance (B1226A-M51 : avance reçue
+              -- d'un client sans pièce, acompte à pointer plus tard).
+              UNION
+              SELECT p.per_id, coalesce(p.per_raison_sociale, '#' || p.per_id), s.sens
+              FROM personne p JOIN casquette c ON p.per_casquettes @> jsonb_build_array(c.cas_code)
+              CROSS JOIN LATERAL (VALUES (CASE WHEN c.cas_groupes @> '["client"]'::jsonb THEN 'E' END),
+                                         (CASE WHEN c.cas_groupes @> '["fournisseur"]'::jsonb OR c.cas_groupes @> '["sous_traitant"]'::jsonb THEN 'D' END)) s(sens)
+              WHERE p.per_actif AND s.sens IS NOT NULL) x
         """;
 
     public override async Task<List<EcheanceSource>> EcheancesAsync(ReglementDbContext db, FiltreEcheances f, CancellationToken ct)

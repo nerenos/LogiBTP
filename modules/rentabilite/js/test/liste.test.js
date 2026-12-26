@@ -59,6 +59,11 @@ describe('Liste multi-origine', () => {
     expect(valeursColonnes(faits.slice(2), COUT.PR, { colonnes: COLONNES_LISTE }).pct_marge).toBeNull();
   });
 
+  it('taux de marge vide sans aucun coût saisi (B1226A-M58)', () => {
+    const v = valeursColonnes([A(2, INDICATEUR.FACTURE, 0, 0, 400)], COUT.PR, { colonnes: COLONNES_LISTE });
+    expect([v.marge.toString(), v.pct_marge]).toEqual(['400', null]);
+  });
+
   it('période : flux sur la période, engagé et restes au cumul', () => {
     const v = valeursColonnes(AGREGATS.filter((a) => a.cha_id === 2), COUT.PR, { periode: true, colonnes: COLONNES_LISTE });
     expect(v.budget_pv.toString()).toBe('1000');

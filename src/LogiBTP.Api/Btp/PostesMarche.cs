@@ -132,6 +132,18 @@ public static class PostesMarche
         voulus.AddRange(postes.Select(p => (p.Id!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), p, false)));
 
         var change = false;
+        // Retenue déjà posée sans marqueur (pied de la commande repris à la transformation) : elle devient la ligne « R » du
+        // marché au lieu d'une seconde retenue (B1226A-B4 : 187,05 + 177,70 sur la même facture, la ligne supprimée revenait).
+        if (retenuePct is > 0 && d.Lignes.All(l => Cle(l) != CleRetenue))
+        {
+            var copiees = d.Lignes.Where(l => l.LigParentId is null && TL.EstPied(l) && l.LigPiedRetenue && Cle(l) is null).OrderBy(l => l.LigOrdre).ToList();
+            if (copiees.Count > 0)
+            {
+                Marquer(copiees[0], CleRetenue);
+                foreach (var l in copiees.Skip(1)) d.Lignes.Remove(l);
+                change = true;
+            }
+        }
         // Lignes des postes seulement (« R » ou identifiant) : les déductions d'acompte (« A… ») sont gérées par Acomptes.
         var systeme = d.Lignes.Where(l => l.LigParentId is null && Cle(l) is string c && (c == CleRetenue || c.All(char.IsDigit))).ToList();
         foreach (var l in systeme.Where(l => voulus.All(v => v.Cle != Cle(l))))
@@ -177,6 +189,16 @@ public static class PostesMarche
     /// <summary>Libellé du poste de retenue, avec sa base : « Retenue de garantie 5 % du TTC ».</summary>
     public static string LibelleRetenue(decimal pct) =>
         $"Retenue de garantie {pct.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))} % du TTC";
+
+    /// <summary>Marqueur de poste du marché posé sur une ligne, ses autres propriétés gardées.</summary>
+    private static void Marquer(DocumentLigneBtp l, string cle)
+    {
+        var p = l.LigProprietes is { } x && x.RootElement.ValueKind == JsonValueKind.Object
+            ? JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(x.RootElement.GetRawText()) ?? []
+            : [];
+        p[Marqueur] = JsonSerializer.SerializeToElement(cle);
+        l.LigProprietes = JsonSerializer.SerializeToDocument(p);
+    }
 
     private static string? Cle(DocumentLigneBtp l) =>
         l.LigProprietes is { } p && p.RootElement.ValueKind == JsonValueKind.Object && p.RootElement.TryGetProperty(Marqueur, out var v) && v.ValueKind == JsonValueKind.String

@@ -193,6 +193,15 @@ public class TransformationService<TDoc, TLigne, TComplet>(
         {
             throw ExceptionMetier.Invalide("SOURCE_NON_VALIDEE", "Seul un document validé peut être transformé");
         }
+        // Version remplacée (nouvel indice, révision d'une situation) : plus transformable, l'indice de référence l'est
+        // (B1226A-M8, M45 : l'ancien indice se transformait encore, à côté de son remplaçant).
+        var statutSource = await db.StatutsDocument.AsNoTracking().Where(s => s.StdId == source.Document.EntStdId).Select(s => s.StdCode).FirstOrDefaultAsync(ct);
+        if (statutSource is StatutsDocument.Remplace or StatutsDocument.Annule
+            || (TypesAvancement.EstSituation(typeSource.TydAvancement) && !source.Document.EntIsReference && source.Document.EntGroupeId is long groupe
+                && await db.Documents.AnyAsync(d => d.EntGroupeId == groupe && d.EntId != sourceId && d.EntIsReference, ct)))
+        {
+            throw ExceptionMetier.Invalide("SOURCE_REMPLACEE", "Cette version a été remplacée par un nouvel indice : transformez l'indice de référence");
+        }
         specialisation.ControlerTransformation(source, typeSource, typeCible, depuisPlusieurs);
 
         var suivi = await Suivi(source, ct);

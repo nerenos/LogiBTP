@@ -757,6 +757,9 @@ export class GrilleArbre {
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.#fermerListe(); this.edition = null; this.rendre(); this.focus(); }
     else if (e.key === 'F4') { e.preventDefault(); e.stopPropagation(); this.#valider(champ, null); this.o.actions.ouvrirMetre?.(this.courant); }
     else if (e.key === 'F3') { e.preventDefault(); e.stopPropagation(); this.#valider(champ, null); this.o.actions.rechercher?.(this.courant); }
+    // Raccourci de l'application (Ctrl+S…) pendant la saisie : la cellule est validée, puis le raccourci remonte à
+    // l'application (B1226A-M15 : il était arrêté ici, Ctrl+S ne faisait rien).
+    else if ((e.ctrlKey || e.altKey || e.metaKey) && actionDe(e, 'application')) this.#valider(champ, null);
     else e.stopPropagation();
   }
 

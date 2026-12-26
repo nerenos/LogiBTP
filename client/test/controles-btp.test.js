@@ -35,6 +35,11 @@ describe('Contrôles de saisie BTP', () => {
     expect(controlesSaisie(lignes).every((e) => e.gravite === 'avertissement')).toBe(true);
   });
 
+  it('ne signale pas une ligne au métré dont la quantité calculée est posée (B1226A-M6)', () => {
+    const lignes = [ligne(1, { lig_qte: null, lig_qte_vendue: '185.32' }), ligne(2, { lig_qte: null, lig_qte_vendue: '0' })];
+    expect(codes(controlesSaisie(lignes))).toEqual([[2, CONTROLE_SAISIE.QTE_NULLE]]);
+  });
+
   it('écarte les lignes hors prix, pour mémoire, frais annexes et écart d\'arrondi', () => {
     const lignes = [
       { lig_id: 1, lig_tyl_id: TL.TITRE }, { lig_id: 2, lig_tyl_id: TL.TEXTE },

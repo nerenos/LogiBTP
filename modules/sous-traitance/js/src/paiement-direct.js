@@ -13,8 +13,11 @@ export const ETATS_PAIEMENT_DIRECT = Object.freeze(Object.fromEntries(['RECUE', 
 export const MESSAGES_PAIEMENT_DIRECT = textesParCode('sous_traitance.paiement_direct.erreurs', ['PD_PLAFOND', 'PD_DEMANDE', 'PD_MOTIF', 'PD_NEGATIF']);
 export const DELAI_ACCEPTATION_JOURS = 15;
 
-/** Montant que le maître d'ouvrage paie au sous-traitant : TTC de sa facture, HT en autoliquidation (la TVA reste due par nous). */
-export const montantPaiementDirect = ({ ht, ttc, autoliquidation }) => S(autoliquidation ? Dz(ht) : Dz(ttc));
+/**
+ * Montant que le maître d'ouvrage paie au sous-traitant : TTC de sa facture, HT en autoliquidation (la TVA reste due par
+ * nous), retenue de garantie de la facture déduite (B1226A-M39 : avant, le brut était proposé).
+ */
+export const montantPaiementDirect = ({ ht, ttc, autoliquidation, retenue }) => S((autoliquidation ? Dz(ht) : Dz(ttc)).minus(Dz(retenue)));
 
 /** Fin du délai d'acceptation d'une demande reçue, et demande en retard à une date. */
 export function delaiAcceptation(recueLe, aujourdhui) {

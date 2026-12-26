@@ -337,9 +337,14 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
             WHERE m.mar_cha_id = {chantier} AND mac.mac_mode = 'TRESORERIE' AND NOT f_module_actif('reglement')
             UNION ALL
             SELECT {Indicateur.AcompteUtilise}, {Regles.AcompteUtilise}, d.ent_date, d.ent_id, t.tyd_code, mac.mac_mar_id,
-                   {SourceFait.Document}, acd.acd_id, acd.acd_montant, mac.mac_libelle
+                   {SourceFait.Document}, acd.acd_id,
+                   -- Reçu soumis à la TVA (B1226A, Q10) : déduit en HT, ramené au TTC du reçu comme l'acompte payé.
+                   CASE WHEN coalesce(p.ent_total_ht, 0) <> 0 AND p.ent_total_ttc <> p.ent_total_ht
+                        THEN round(acd.acd_montant * p.ent_total_ttc / p.ent_total_ht, 2) ELSE acd.acd_montant END,
+                   mac.mac_libelle
             FROM acompte_deduction acd
             JOIN marche_acompte mac ON mac.mac_id = acd.acd_mac_id
+            LEFT JOIN document p ON p.ent_id = mac.mac_piece_ent_id
             JOIN marche m ON m.mar_id = mac.mac_mar_id
             JOIN document d ON d.ent_id = acd.acd_ent_id
             JOIN v_document_valable v ON v.ent_id = d.ent_id AND NOT v.annule

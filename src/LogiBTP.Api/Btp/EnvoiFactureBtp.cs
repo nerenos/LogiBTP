@@ -194,13 +194,25 @@ public static class EnvoiFactureBtp
         var applicable = p.TypeFacture is not null;
         // Avoir interne (lot 25) : annulé d'office avec sa facture, il reste émettable pour l'archivage seul.
         var annulation = applicable ? await RejetFactureBtp.AnnulationAsync(db, id, e?.Statut, p.Verrouille && p.Valable, ct) : null;
-        var valable = p.Verrouille && (annulation is { EstAvoir: true } ? p.ValableAnnulee : p.Valable);
+        var valable = p.Verrouille && (annulation is { EstAvoir: true } || await AvoirAnnulationEmiseAsync(db, id, ct) ? p.ValableAnnulee : p.Valable);
         return new EtatEnvoiFe(applicable, e?.Etat, e?.Motif, e?.Syntaxe, e?.FluxId, e?.EtatFlux, e?.Statut, Pastille(e?.Etat, e?.EtatFlux, e?.Statut),
             e?.Erreur, Emettable(applicable, valable, e?.Etat, e?.EtatFlux) && !(annulation is { EstAvoir: true } && annulation.Transmission == TransmissionsAvoirInterneFe.Aucune))
         {
             Annulation = annulation,
         };
     }
+
+    /// <summary>
+    /// Avoir d'annulation (« Annuler par avoir ») d'une facture déjà partie en facture électronique : annulé avec sa facture
+    /// dans LogiBTP, il part comme un avoir ordinaire (B1226A-B5, Q3 : la plateforme a reçu la facture, elle doit recevoir
+    /// l'avoir).
+    /// </summary>
+    private static async Task<bool> AvoirAnnulationEmiseAsync(DbContext db, long id, CancellationToken ct) =>
+        (await db.Database.SqlQueryRaw<bool>($"""
+            SELECT EXISTS (SELECT 1 FROM document a JOIN document_lien l ON l.lie_cible_ent_id = a.ent_id AND l.lie_type = 'ANNULATION'
+                           JOIN document_fe_emission e ON e.dfe_ent_id = l.lie_source_ent_id AND e.dfe_flux_id IS NOT NULL
+                           WHERE a.ent_id = @id AND a.ent_nature_avoir = '{NaturesAvoir.Annulation}') AS "Value"
+            """, new NpgsqlParameter("id", id)).ToListAsync(ct)).FirstOrDefault();
 
     // ---------------------------------------------------------------- validation (points d'accroche de SpecialisationBtp)
 
@@ -301,7 +313,7 @@ public static class EnvoiFactureBtp
         var avant = await EtatAsync(db, id, ct);
         // Avoir interne d'une facture rejetée ou refusée (lot 25) : annulé, déposé pour archivage seul.
         var archivage = avant.Annulation is { EstAvoir: true, Transmission: TransmissionsAvoirInterneFe.ArchivageSeul };
-        if (!avant.Applicable || !p.Verrouille || !(archivage ? p.ValableAnnulee : p.Valable))
+        if (!avant.Applicable || !p.Verrouille || !(archivage || await AvoirAnnulationEmiseAsync(db, id, ct) ? p.ValableAnnulee : p.Valable))
             throw ExceptionMetier.Invalide(ErreursEmissionFe.NonEmettable, "Seule une pièce de vente validée d'un type émis peut partir en facture électronique");
         if (!avant.Emettable)
             throw ExceptionMetier.Conflit(ErreursEmissionFe.DejaEmise, "Facture électronique déjà émise : suivez-la dans l'onglet Chronologie");

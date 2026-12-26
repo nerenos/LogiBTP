@@ -59,7 +59,10 @@ export class ParametresFe {
       this.#serveur = parametresPourEdition(await this.#o.api.parametres());
       this.#p = { ...this.#serveur };
     } catch (e) {
+      // Lecture refusée (403…) : le refus seul, pas un formulaire aux valeurs par défaut (B1226A-M54).
       this.#o.erreur(e);
+      this.#zone.innerHTML = `<p class="erreur">${echapper(e?.message ?? '')}</p>`;
+      return;
     }
     this.#rendre();
   }

@@ -95,7 +95,8 @@ const BLOCS = [
         { cle: 'apct', titre: '% cumulé', largeur: '15mm', valeur: '{{ligne.avt_pct}}', alignement: 'droite', format: 'simple:2', style: 'montant', zero_vide: true, condition: 'Parametre("avancement")' },
         { cle: 'acumul', titre: 'Cumul HT', largeur: '22mm', valeur: '{{ligne.avt_montant_cumul}}', alignement: 'droite', format: 'montant', style: 'montant', zero_vide: true, condition: 'Parametre("avancement")', cumul: '=Si(ligne.compte_total; ligne.avt_montant_cumul; Nul)' },
         { cle: 'aprec', titre: 'Précédent HT', largeur: '22mm', valeur: '{{ligne.avt_montant_precedent}}', alignement: 'droite', format: 'montant', style: 'montant', zero_vide: true, condition: 'Parametre("avancement")', cumul: '=Si(ligne.compte_total; ligne.avt_montant_precedent; Nul)' },
-        { cle: 'aperiode', titre: 'Période HT', largeur: '22mm', valeur: '{{ligne.montant}}', alignement: 'droite', format: 'montant', style: 'montant', zero_vide: true, condition: 'Parametre("avancement")', cumul: '=Si(ligne.compte_total; ligne.montant; Nul)' },
+        // Période : montant de la ligne sur une facture d'avancement, cumul − précédent sur une situation (B1226A-B3).
+        { cle: 'aperiode', titre: 'Période HT', largeur: '22mm', valeur: '{{ligne.avt_montant_periode}}', alignement: 'droite', format: 'montant', style: 'montant', zero_vide: true, condition: 'Parametre("avancement")', cumul: '=Si(ligne.compte_total; ligne.avt_montant_periode; Nul)' },
       ],
       gabarits: [
         { condition: 'ligne.composante ET NON Parametre("composantes")', masquer: true },
@@ -138,7 +139,11 @@ const BLOCS = [
         {
           type: 'pile', largeur: '*', espacement: 2, enfants: [
             champ('{{textes.fin}}', { html: true }),
-            champ('=Si(document.condition; "Conditions de paiement : " & document.condition.libelle; Nul)', { style: 'petit' }),
+            champ('=Si(document.condition ET document.type.code <> "V_RECU_ACOMPTE"; "Conditions de paiement : " & document.condition.libelle; Nul)', { style: 'petit' }),
+            // Mentions des taux de TVA (autoliquidation art. 283-2 nonies, taux réduits…) : obligatoires sur la pièce (B1226A-M29).
+            { type: 'repete', collection: 'tva', contenu: champ('{{element.mention}}', { style: 'petit', condition: 'element.mention' }) },
+            // Reçu d'acompte (B1226A-M53) : constat de l'encaissement, pas une demande de paiement.
+            champ('="Reçu la somme de " & Monnaie(totaux.ttc) & " le " & Date(document.date) & "."', { style: 'petit', condition: 'document.type.code = "V_RECU_ACOMPTE"' }),
             {
               type: 'pile', condition: 'Compte(echeances) > 0', enfants: [
                 champ('Échéancier', { style: 'gras' }),
@@ -154,7 +159,8 @@ const BLOCS = [
               type: 'pile', cadre: 'normal', marges: 2, enfants: [
                 {
                   type: 'repete', collection: 'pied', contenu: {
-                    type: 'rangee', fond: '=Si(element.cle = "NET"; "fond_total"; Nul)', enfants: [
+                    // Situation (pas une facture) : pas de net à payer (B1226A-B3, Q9) ; cumul, précédent et période au pied d'avancement.
+                    type: 'rangee', condition: 'NON (document.situation ET element.cle = "NET")', fond: '=Si(element.cle = "NET"; "fond_total"; Nul)', enfants: [
                       champ('=Si(element.genre = "total"; Gras(element.libelle); element.libelle & Si(element.taux ET element.genre <> "tva" ET NON Contient(element.libelle; Simple(element.taux)); " " & Pourcent(element.taux); "") & Si(element.base; " sur " & Montant(element.base); ""))', { largeur: '*', style: '=Si(element.genre = "total"; "gras"; "petit")' }),
                       champ('{{element.montant}}', { largeur: '28mm', format: 'montant', alignement: 'droite', style: 'montant' }),
                     ],
@@ -162,14 +168,15 @@ const BLOCS = [
                 },
                 { type: 'trait', trait: 'fin' },
                 {
-                  type: 'rangee', fond: 'fond_total', marges: { haut: 0.5, bas: 0.5 }, enfants: [
-                    champ('Net à payer', { style: 'gras', largeur: '*' }),
+                  type: 'rangee', condition: 'NON document.situation', fond: 'fond_total', marges: { haut: 0.5, bas: 0.5 }, enfants: [
+                    champ('=Si(document.type.code = "V_RECU_ACOMPTE"; "Montant reçu"; "Net à payer")', { style: 'gras', largeur: '*' }),
                     champ('{{totaux.net}}', { format: 'monnaie', style: 'total', alignement: 'droite', largeur: '35mm' }),
                   ],
                 },
                 {
                   // Situation (présentation C) : le total reste le cumul ; précédent et période en information.
                   type: 'pile', condition: 'document.situation', marges: { haut: 1 }, enfants: [
+                    { type: 'rangee', enfants: [champ('Cumul TTC', { style: 'gras', largeur: '*' }), champ('{{totaux.ttc}}', { format: 'monnaie', style: 'total', alignement: 'droite', largeur: '35mm' })] },
                     { type: 'rangee', enfants: [champ('Précédent', { style: 'petit', largeur: '*' }), champ('{{document.situation.precedent}}', { format: 'montant', style: 'montant', alignement: 'droite', largeur: '28mm' })] },
                     { type: 'rangee', enfants: [champ('Montant de la période', { style: 'petit', largeur: '*' }), champ('{{document.situation.periode}}', { format: 'montant', style: 'montant', alignement: 'droite', largeur: '28mm' })] },
                   ],
@@ -351,7 +358,7 @@ function piece({ code, libelle, types, titre = '', accord = false, lettres = fal
         { type: 'RESUME', nom: 'totaux', options: { bas_de_page: true, garder_ensemble: true }, contenu: { type: 'pile', enfants: [
           ...(marche ? [bloc('TOTAUX_AVANCEMENT')] : []),
           bloc('TOTAUX_DOCUMENT', { accord, lettres }),
-          ...(paiement ? [bloc('MENTIONS_PAIEMENT')] : []),
+          ...(paiement ? [{ type: 'pile', condition: 'document.type.code <> "V_RECU_ACOMPTE"', enfants: [bloc('MENTIONS_PAIEMENT')] }] : []),
           ...(particulier ? [bloc('MENTIONS_PARTICULIER')] : []),
         ] } },
       ],
@@ -372,6 +379,12 @@ const RAPPORTS = [
   piece({
     code: 'COMMANDE_FOURNISSEUR', libelle: 'Commande et demande de prix fournisseur', types: ['A_COMMANDE', 'A_DEVIS', 'A_RECEPTION', 'A_RETOUR', 'T_AO', 'T_COMMANDE'],
     libelleAdresse: 'Adresse de livraison', ordre: 70,
+    // Demande de prix et appel d'offres : quantitatif sans nos prix par défaut, le fournisseur les remplit (B1226A-M28).
+    presentations: [
+      PRESENTATIONS_STANDARD[0],
+      { ...PRESENTATIONS_STANDARD[2], defaut_si: 'document.type.code = "A_DEVIS" OU document.type.code = "T_AO"' },
+      PRESENTATIONS_STANDARD[1],
+    ],
   }),
   // Sous-traitance (ST7) : situation établie pour le sous-traitant, à signer par lui (« bon pour accord ») ; elle ne vaut
   // facture que sous mandat d'autofacturation (pièce du marché).

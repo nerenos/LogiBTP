@@ -1,6 +1,6 @@
 import { texte, texteHtml, pluriel, textesParCode, pairesParCode, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { urlFiche, TYPE_FICHE, urlDocument, MODULE_FACULTATIF } from '../codes.js';
-import { GESTION_ELEMENT, elementVendu } from '@logibtp/bibliotheque';
+import { GESTION_ELEMENT, elementVendu, coefficientsEffectifs } from '@logibtp/bibliotheque';
 import { ajouterJours, aujourdhui } from '@logibtp/socle';
 import { MODES } from '@logibtp/fiche';
 import { echapper, confirmer, formatNombre, creerCombo, formatDate, formatJour } from '@logibtp/socle/ui';
@@ -348,6 +348,11 @@ export class FicheElement extends FicheLogiBTP {
     // Natures (colonne et détail) et coefficients par défaut, comme la page document.
     // Composante : fiche de son élément depuis le bouton de la cellule Code.
     editeur.surOuvrirElement = (id, e) => this.ouvrirUrl(urlFiche(TYPE_FICHE.ELEMENT, id), e);
+    // Écart de prix d'une composante avec la bibliothèque (B1226A-B1, Q1) : signalé par la cellule PA, jamais repris
+    // d'office ; un clic sur l'icône reprend le prix de la bibliothèque sur la composante.
+    editeur.chargerElement = (id) => this.bibliotheque.element(id);
+    editeur.chargerPaReferences = (ids) => api.paReferences(ids, null);
+    editeur.surEcartPa = (ids) => (modifiable ? appel.actualiser(ids) : this.message(texte('fiches_btp.element.lecture_seule'), 'avertissement'));
     editeur.natures = this.referentiels.natures;
     editeur.coefsDefaut = { fg: this.referentiels.parametres?.coef_fg_defaut ?? 1, benef: this.referentiels.parametres?.coef_benef_defaut ?? 1 };
     panneaux = new PanneauxBtp(editeur, { bibliotheques: this.referentiels.bibliotheques });
@@ -361,7 +366,10 @@ export class FicheElement extends FicheLogiBTP {
     const totaux = () => {
       const c = { mode: mode(), lignes: editeur.saisie.lignes, metres: editeur.saisie.metres, variables: editeur.saisie.variables };
       let r;
-      try { r = calculerOuvrage(c, { coef_fg: this.valeur('coef_fg'), coef_benef: this.valeur('coef_benef'), coef_remise: this.valeur('coef_remise') }); } catch (e) { r = { erreur: e.message }; }
+      // Coefficients effectifs (imposés, sinon nature ou global en vigueur), ceux que le serveur applique à
+      // l'enregistrement : avant, les défauts de la bibliothèque, d'où un prix différent avant et après (B1226A-M2).
+      const eff = coefficientsEffectifs(this.valeurs(), this.referentiels.periodes ?? [], aujourdhui(), this.referentiels.parametres ?? {});
+      try { r = calculerOuvrage(c, { coef_fg: eff.coef_fg, coef_benef: eff.coef_benef, coef_remise: this.valeur('coef_remise') }); } catch (e) { r = { erreur: e.message }; }
       corps.querySelector('.element-composition-totaux').innerHTML = r.erreur ? `<span class="erreur">${echapper(r.erreur)}</span>`
         : `${texteHtml('fiches_btp.element.totaux_html', { pa: prix(r.pa), pr: prix(r.pr), pv: prix(r.pv), net: prix(r.pv_net) })} ${this.ensemble ? texteHtml('fiches_btp.element.lignes_vendues') : `/ ${echapper(this.valeur('unite_stock') ?? '')}`}`;
       return c;

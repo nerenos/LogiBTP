@@ -153,6 +153,8 @@ public sealed class SpecialisationMailBtp(LogiBtpContext db, IServiceProvider se
             var nom = contact.TryGetProperty("contact", out var ct2) && ct2.ValueKind == JsonValueKind.Object ? LectureJson.TexteNonVide(ct2, "nom") : null;
             if (LectureJson.TexteNonVide(contact, "email") is { } email) destinataires.Add(new DestinatairePropose(email, nom ?? tiers, FamillesDocument.EstAchat(d.TydFamille) ? "Fournisseur" : "Client", true));
         }
+        // Coché d'office : le seul tiers de la pièce selon son sens (B1226A-M20 : une commande fournisseur partait au client).
+        var achat = FamillesDocument.EstAchat(d.TydFamille);
         foreach (var i in JsonDocument.Parse(d.Intervenants ?? "[]").RootElement.EnumerateArray())
         {
             if (!i.TryGetProperty("per_id", out var per) || per.ValueKind != JsonValueKind.Number) continue;
@@ -162,7 +164,7 @@ public sealed class SpecialisationMailBtp(LogiBtpContext db, IServiceProvider se
             var fonction = LectureJson.TexteNonVide(i, "fonction");
             tiers ??= LectureJson.TexteNonVide(i, "tiers");
             destinataires.Add(new DestinatairePropose(email, LectureJson.TexteNonVide(i, "contact") ?? LectureJson.TexteNonVide(i, "tiers"), fonction?.ToLowerInvariant(),
-                destinataires.Count == 0 && fonction is "CLIENT" or "FOURNISSEUR", per.GetInt64(), ind));
+                destinataires.Count == 0 && (achat ? fonction is "FOURNISSEUR" or "SOUS_TRAITANT" : fonction is "CLIENT"), per.GetInt64(), ind));
         }
         var element = (d.EntGroupeId ?? d.EntId).ToString();
         var pieces = await db.Database.SqlQueryRaw<PieceGed>("""

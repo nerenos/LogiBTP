@@ -46,6 +46,24 @@ public class PostesMarcheTests
     }
 
     [Fact]
+    public void Retenue_reprise_de_la_commande_n_est_pas_doublee()
+    {
+        // B1226A-B4 : commande à 5 % de retenue (pied copié sans marqueur) et marché à 5 % : une seule retenue, adoptée
+        // comme ligne du marché, et elle ne revient pas en double au second passage.
+        var copiee = new DocumentLigneBtp
+        {
+            LigId = 3, LigOrdre = 3, LigTylId = TL.PiedTtc, LigLibelleHtml = "Retenue de garantie 5 %", LigPiedMode = "P", LigPiedBase = "CUMUL",
+            LigPiedSens = -1, LigPiedValeur = 5m, LigPiedRetenue = true, LigTypePrix = "V",
+        };
+        var d = Facture(Tva(2), copiee);
+        PostesMarche.Appliquer(d, [], 5m);
+        Assert.Single(d.Lignes, l => l.LigPiedRetenue);
+        Assert.Equal(-398.98m, Retenue(Calculer(d)));
+        Assert.False(PostesMarche.Appliquer(d, [], 5m));
+        Assert.Single(d.Lignes, l => l.LigPiedRetenue);
+    }
+
+    [Fact]
     public void Avec_ligne_tva_rien_n_est_ajoute()
     {
         var d = Facture(Tva(2));

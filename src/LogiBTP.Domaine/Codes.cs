@@ -154,6 +154,10 @@ public static class AvertissementsGestion
     public const string StockDisponible = "STK_DISPONIBLE";
     /// <summary>Avoir fournisseur sans origine alors qu'un retour du même fournisseur n'est pas passé en avoir (T1225a, Q2).</summary>
     public const string AvoirSansOrigine = "AVOIR_SANS_ORIGINE";
+    /// <summary>Facture fournisseur validée alors qu'un retour du même fournisseur attend son avoir (B1226A-M26).</summary>
+    public const string RetourEnCours = "RETOUR_EN_COURS";
+    /// <summary>Pièce comptable d'un tiers sans compte auxiliaire : l'export comptable l'écartera (B1226A-M42).</summary>
+    public const string TiersSansCompte = "TIERS_SANS_COMPTE";
 }
 
 /// <summary>Modules facultatifs d'une société (module_societe) : <c>EstActifAsync</c>, <c>ExigeModule</c>.</summary>

@@ -18,9 +18,10 @@ public sealed class AcompteBrouillonBaseTests
         [.. d["lignes"]!.AsArray().Where(l => l!["lig_proprietes"]?["poste_marche"]?.GetValue<string>().StartsWith('A') == true).Select(l => l!)];
 
     [Theory]
-    [InlineData("TRESORERIE", 3760.00)] // 4 800 TTC, retenue 240, acompte 40 % de 2 000 = 800 déduit du TTC
-    [InlineData("CA", 3648.00)] // déduit du HT : 3 200 HT, 3 840 TTC, retenue 192
-    public async Task Net_du_brouillon_egal_au_net_valide(string mode, double attendu)
+    [InlineData("TRESORERIE", 3760.00, true)] // ancien reçu exonéré : 4 800 TTC, retenue 240, acompte 40 % de 2 000 = 800 déduit du TTC
+    [InlineData("TRESORERIE", 3648.00, false)] // reçu soumis à la TVA (B1226A, Q10) : déduit du HT comme une facture d'acompte
+    [InlineData("CA", 3648.00, false)] // déduit du HT : 3 200 HT, 3 840 TTC, retenue 192
+    public async Task Net_du_brouillon_egal_au_net_valide(string mode, double attendu, bool exonere)
     {
         await using var s = await ServeurDocumentsEssai.DemarrerAsync();
         if (s is null) return;
@@ -35,6 +36,7 @@ public sealed class AcompteBrouillonBaseTests
             var tiers = await ServeurDocumentsEssai.ScalaireAsync<long>("SELECT mar_tiers_id::bigint FROM marche WHERE mar_id = @m", ("m", marche));
             var piece = await s.CreerAsync(mode == "CA" ? TypesDocument.VFacture : TypesDocument.VDevis, tiers, 1m, 2000m);
             await s.ValiderAsync(piece);
+            if (exonere) await ExecuterAsync("UPDATE document SET ent_total_ttc = ent_total_ht WHERE ent_id = @p", ("p", piece));
             await ExecuterAsync("""
                 INSERT INTO marche_acompte (mac_mar_id, mac_rang, mac_libelle, mac_mode, mac_saisie, mac_valeur, mac_montant, mac_deduction, mac_piece_ent_id)
                 VALUES (@m, 1, 'Acompte', @o, 'P', 20, 2000, 'LINEAIRE', @p)

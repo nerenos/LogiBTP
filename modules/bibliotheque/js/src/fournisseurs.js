@@ -65,6 +65,8 @@ export class FournisseurBibliothequeApi {
   supprimerTarif(eleId, id) { return this.appel('DELETE', `/elements/${eleId}/tarifs/${id}`); }
   historique(eleId) { return this.appel('GET', `/elements/${eleId}/historique`); }
   element(id) { return this.appel('GET', `/elements/${id}`); }
+  /** Éléments lus en une fois (introuvables absents) : ouverture d'un document à nombreuses lignes (B1226A-M18). */
+  elements(ids) { return this.appel('POST', '/elements/lot', { elements: ids }); }
   appelCode(code, bibCode = null) { return this.appel('GET', `/appel?code=${encodeURIComponent(code)}${bibCode ? `&bib=${encodeURIComponent(bibCode)}` : ''}`); }
   rechercher({ recherche = '', bib = null, type = null, decalage = null } = {}) {
     const q = new URLSearchParams(Object.entries({ recherche, bib, type, decalage }).filter(([, v]) => v !== null && v !== '').map(([k, v]) => [k, String(v)]));

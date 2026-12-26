@@ -173,6 +173,27 @@ export class FicheStructure extends FicheLogiBTP {
         liste.innerHTML = resultats.map((p) => `<option value="${echapper(`${p.code} – ${p.raison_sociale}`)}"></option>`).join('');
       }, 250);
     });
+    // Texte tapé sans choisir de proposition (Tab, clic ailleurs) : un seul tiers trouvé est retenu, sinon la liste
+    // s'ouvre sur ce texte ; avant, la saisie était perdue à l'enregistrement sans message (B1226A-M16).
+    input.addEventListener('change', async () => {
+      const saisi = input.value.trim();
+      if (!saisi || resultats.some((p) => `${p.code} – ${p.raison_sociale}` === input.value)) return;
+      if (this.tiersNoms.get(Number(this.valeur(champ.code))) === input.value) return;
+      const trouves = await annuaire.rechercherPersonnes({ recherche: saisi, limite: 2 }).catch(() => []);
+      if (trouves.length === 1) {
+        const p = trouves[0];
+        this.tiersNoms.set(p.id, `${p.code} – ${p.raison_sociale}`);
+        this.definirValeur(champ.code, p.id);
+        this.rendre();
+        return;
+      }
+      const p = await choisirTiers({ relations: this.relationsTiers(champ), titre: champ.libelle ?? 'Tiers', recherche: saisi });
+      if (p) {
+        this.tiersNoms.set(p.id, `${p.code ?? ''} – ${p.raison_sociale ?? ''}`);
+        this.definirValeur(champ.code, p.id);
+      } else if (!this.valeur(champ.code)) this.message(texte('fiches_btp.structure.tiers_non_choisi', { saisie: saisi }), 'avertissement');
+      this.rendre();
+    });
     // Prospect (lot 6, A25) : nouveau tiers provisoire de l'annuaire, doublons proposés avant la création.
     if (this.prospectAutorise(champ)) {
       const bouton = document.createElement('button');
@@ -524,8 +545,9 @@ export class FicheMarche extends FicheStructure {
       <p>${texteHtml(a.plusieurs ? 'fiches_btp.structure.avancement.reel_marche_html' : 'fiches_btp.structure.avancement.reel_html', { reel: n(a.reel) })}${a.dernier ? ` ${texteHtml('fiches_btp.structure.avancement.dernier', { date: formatDate(a.dernier) })}` : ''} · ${texteHtml('fiches_btp.structure.avancement.situe_html', { situe: situe || '–' })}
         <span class="aide">${texteHtml('fiches_btp.structure.avancement.aide')}${a.plusieurs ? ` ${texteHtml('fiches_btp.structure.avancement.aide_plusieurs')}` : ''}</span></p>
       ${exclues.length ? `<p class="aide">${texteHtml('fiches_btp.structure.avancement.exclues', { nombre: exclues.length, liste: exclues.map((t) => t.libelle).join(', ') })}</p>` : ''}
-      <table class="tableau-gestion"><thead><tr><th>${texteHtml('fiches_btp.structure.colonnes.tache')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.heures')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.reel')}</th><th>${texteHtml('fiches_btp.structure.colonnes.releve')}</th></tr></thead>
-      <tbody>${a.taches.map((t) => `<tr><td>${echapper(t.libelle)}</td><td class="nombre">${formatNombre(t.heures, 1)}</td><td class="nombre">${n(t.pourcent)}</td><td>${t.le ? formatDate(t.le) : ''}</td></tr>`).join('')}</tbody></table>`;
+      <table class="tableau-gestion"><thead><tr><th>${texteHtml('fiches_btp.structure.colonnes.tache')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.heures')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.planning')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.reel')}</th><th>${texteHtml('fiches_btp.structure.colonnes.releve')}</th></tr></thead>
+      <tbody>${a.taches.map((t) => `<tr><td>${echapper(t.libelle)}</td><td class="nombre">${formatNombre(t.heures / 60, 1)}</td><td class="nombre">${n(t.planning)}</td><td class="nombre">${n(t.pourcent)}</td><td>${t.le ? formatDate(t.le) : ''}</td></tr>`).join('')}</tbody></table>
+      ${a.taches.some((t) => Number(t.planning ?? 0) !== Number(t.pourcent ?? 0)) ? `<p class="aide">${texteHtml('fiches_btp.structure.avancement.planning_aide')}</p>` : ''}`;
     corps.querySelector('[data-groupe="recapitulatif"]')?.after(bloc);
   }
 
@@ -685,21 +707,25 @@ export class FicheMarche extends FicheStructure {
     const lien = (x) => (x ? `<a href="${urlDocument(Number(x.ent_id))}">${echapper(x.numero ?? `#${x.ent_id}`)}</a> <small>${echapper(x.statut ?? '')}</small>` : '');
     zone.innerHTML = `<p class="aide">${texteHtml(ca ? 'fiches_btp.acomptes.mode_ca' : 'fiches_btp.acomptes.mode_tresorerie')}</p>
       ${acomptes.length ? `<table class="tableau-gestion"><thead><tr><th>${texteHtml('fiches_btp.structure.colonnes.numero')}</th><th>${texteHtml('fiches_btp.structure.colonnes.libelle')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.montant')}</th><th>${texteHtml('fiches_btp.structure.colonnes.deduction')}</th>
-        <th>${texteHtml('fiches_btp.structure.colonnes.demande')}</th><th>${texteHtml(ca ? 'fiches_btp.colonnes.facture' : 'fiches_btp.colonnes.recu')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.deduit')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.reste_a_deduire')}</th><th></th></tr></thead>
+        <th>${texteHtml('fiches_btp.structure.colonnes.demande')}</th><th>${texteHtml('fiches_btp.acomptes.piece')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.deduit')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.reste_a_deduire')}</th><th></th></tr></thead>
         <tbody>${acomptes.map((a) => `<tr><td>${a.rang}</td><td>${echapper(a.libelle)}</td><td class="nombre">${f(a.montant)}</td>
           <td>${echapper(DEDUCTIONS.find(([c]) => c === a.deduction)?.[1] ?? a.deduction)}</td><td>${lien(a.demande)}</td><td>${lien(a.piece)}</td>
           <td class="nombre">${f(a.deduit)}</td><td class="nombre">${f(Dz(a.montant).minus(Dz(a.deduit)).toString())}</td>
-          <td>${!a.piece || a.piece.annule ? `<button type="button" data-emettre="${a.id}" title="${texteHtml('fiches_btp.structure.acomptes.emettre_aide')}">${texteHtml(ca ? 'fiches_btp.acomptes.facturer' : 'fiches_btp.acomptes.recu')}</button>` : ''}</td></tr>`).join('')}</tbody></table>`
+          <td>${!a.piece || a.piece.annule ? `<button type="button" data-emettre="${a.id}" data-mode="${echapper(a.mode)}" title="${texteHtml('fiches_btp.structure.acomptes.emettre_aide')}">${texteHtml(a.mode === 'CA' ? 'fiches_btp.acomptes.facturer' : 'fiches_btp.acomptes.recu')}</button>` : ''}</td></tr>`).join('')}</tbody></table>`
         : `<p class="aide">${texteHtml('fiches_btp.structure.acomptes.aucun')}</p>`}
       <div class="formulaire acompte-nouveau">
         <label>${texteHtml('fiches_btp.structure.acomptes.acompte')} <input data-a="valeur" size="10" inputmode="decimal" placeholder="10"></label>
         <label>${texteHtml('fiches_btp.structure.acomptes.en')} <span data-a="saisie"></span></label>
         <label>${texteHtml('fiches_btp.structure.acomptes.deduction')} <span data-a="deduction"></span></label>
+        <label>${texteHtml('fiches_btp.acomptes.nature')} <span data-a="mode"></span></label>
         <label class="large">${texteHtml('fiches_btp.structure.acomptes.libelle')} <input data-a="libelle" maxlength="150" placeholder="${texteHtml('fiches_btp.structure.acomptes.libelle_defaut', { rang: acomptes.length + 1 })}"></label>
         <button type="button" data-demander>${iconeHtml('ajouter')} ${texteHtml('fiches_btp.structure.acomptes.demander')}</button>
       </div>`;
-    const saisie = creerCombo({ options: [{ valeur: 'P', libelle: texte('fiches_btp.structure.acomptes.pourcentage') }, { valeur: 'M', libelle: texte(ca ? 'fiches_btp.acomptes.montant_ht' : 'fiches_btp.acomptes.montant_ttc') }], valeur: 'P', vide: false });
+    const saisie = creerCombo({ options: [{ valeur: 'P', libelle: texte('fiches_btp.structure.acomptes.pourcentage') }, { valeur: 'M', libelle: texte('fiches_btp.acomptes.montant_mode') }], valeur: 'P', vide: false });
     const deduction = creerCombo({ options: DEDUCTIONS.map(([valeur, libelle]) => ({ valeur, libelle })), valeur: 'LINEAIRE', vide: false });
+    // Nature choisie par acompte (B1226A, Q10) : avance de trésorerie (reçu) ou facture d'acompte ; défaut : celui de la société.
+    const modeAcompte = creerCombo({ options: [{ valeur: 'TRESORERIE', libelle: texte('fiches_btp.acomptes.nature_tresorerie') }, { valeur: 'CA', libelle: texte('fiches_btp.acomptes.nature_ca') }], valeur: ca ? 'CA' : 'TRESORERIE', vide: false });
+    zone.querySelector('[data-a="mode"]').replaceWith(modeAcompte);
     zone.querySelector('[data-a="saisie"]').replaceWith(saisie);
     zone.querySelector('[data-a="deduction"]').replaceWith(deduction);
     zone.querySelector('[data-demander]').addEventListener('click', async (e) => {
@@ -707,7 +733,7 @@ export class FicheMarche extends FicheStructure {
       if (valeur === null || valeur === undefined || Dz(valeur).lte(0)) { this.message(texte('fiches_btp.structure.acomptes.valeur_positive'), 'avertissement'); return; }
       try {
         const r = await this.services.structure.demanderAcompte(Number(this.id), {
-          libelle: zone.querySelector('[data-a="libelle"]').value.trim() || null, saisie: saisie.valeurCombo, valeur, deduction: deduction.valeurCombo,
+          libelle: zone.querySelector('[data-a="libelle"]').value.trim() || null, saisie: saisie.valeurCombo, valeur, deduction: deduction.valeurCombo, mode: modeAcompte.valeurCombo,
         });
         this.message(texte('fiches_btp.structure.acomptes.demande_creee', { numero: r.document.ent_numero ?? '' }), 'succes');
         this.ouvrirUrl(urlDocument(r.document.ent_id), e);
@@ -717,7 +743,7 @@ export class FicheMarche extends FicheStructure {
     zone.querySelectorAll('[data-emettre]').forEach((b) => b.addEventListener('click', async (e) => {
       try {
         const r = await this.services.structure.emettreAcompte(Number(b.dataset.emettre));
-        this.message(texte(ca ? 'fiches_btp.acomptes.facture_creee' : 'fiches_btp.acomptes.recu_cree'), 'succes');
+        this.message(texte(b.dataset.mode === 'CA' ? 'fiches_btp.acomptes.facture_creee' : 'fiches_btp.acomptes.recu_cree'), 'succes');
         this.ouvrirUrl(urlDocument(r.document.ent_id), e);
         this.rendreGestion(corps);
       } catch (x) { this.message(x.message, 'erreur'); }

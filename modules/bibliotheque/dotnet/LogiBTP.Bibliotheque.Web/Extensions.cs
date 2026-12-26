@@ -61,6 +61,7 @@ public static class Extensions
         g.MapPost("/elements/{id:long}/validation", (long id, DemandeValidationElement d, HttpContext http, ServiceBibliotheque s, CancellationToken ct) => s.ValiderProvisoire(id, d, Utilisateur.Depuis(http), ct));
         g.MapPost("/elements/{id:long}/fusion", (long id, DemandeFusionElement d, HttpContext http, ServiceBibliotheque s, CancellationToken ct) => s.FusionnerProvisoire(id, d, Utilisateur.Depuis(http), ct));
         g.MapGet("/elements/{id:long}", (long id, ServiceBibliotheque s, CancellationToken ct) => s.Element(id, ct));
+        g.MapPost("/elements/lot", (DemandePaReference d, ServiceBibliotheque s, CancellationToken ct) => s.Elements(d.Elements, ct));
         g.MapGet("/appel", (string code, string? bib, ServiceBibliotheque s, CancellationToken ct) => s.Appel(code, bib, ct));
         g.MapGet("/elements/{id:long}/tarifs", (long id, ServiceBibliotheque s, CancellationToken ct) => s.Tarifs(id, ct));
         g.MapPost("/elements/{id:long}/tarifs", (long id, TarifDto t, HttpContext http, ServiceBibliotheque s, CancellationToken ct) => s.EnregistrerTarif(id, t, Utilisateur.Depuis(http), ct));

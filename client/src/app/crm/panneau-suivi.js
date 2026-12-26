@@ -4,6 +4,10 @@ import { echapper, formatDateHeure, nomCompte } from '@logibtp/socle/ui';
 import { api } from '../api.js';
 import { contexteCrm, nouvelleSaisie, iconeNature, pastilleEtat, echeanceNote, estCourriel, noteDepuisCourriel, estClose } from './crm.js';
 
+/** Objet d'une note (not_objet VARCHAR(200)) ; la saisie rapide accepte un texte plus long, versé dans le corps. */
+const LONGUEUR_OBJET = 200;
+const LONGUEUR_NOTE_RAPIDE = 4000;
+
 /** Éléments de la structure des affaires : plans et bordereaux proposés depuis leur suivi. */
 const STRUCTURE = ['projet', 'affaire', 'chantier', 'marche'];
 
@@ -29,7 +33,7 @@ export class PanneauSuivi {
     const c = this.conteneur;
     c.classList.add('crm-suivi');
     c.innerHTML = `<div class="crm-suivi-barre">
-        <input class="crm-saisie-rapide" placeholder="${texteHtml('crm_btp.suivi.saisie_rapide')}" maxlength="200">
+        <input class="crm-saisie-rapide" placeholder="${texteHtml('crm_btp.suivi.saisie_rapide')}" maxlength="${LONGUEUR_NOTE_RAPIDE}">
         <button type="button" data-complete title="${texteHtml('crm_btp.suivi.note_complete_titre')}">${iconeHtml('ajouter')} ${texteHtml('crm_btp.suivi.note_complete')}</button>
         ${this.fenetre ? `<button type="button" data-fenetre title="${texteHtml('crm_btp.suivi.fenetre')}">${iconeHtml('crm_btp_fenetre')}</button>` : ''}
         <a href="/crm/fil?type=${this.element.type}&id=${encodeURIComponent(this.element.id)}" title="${texteHtml('crm_btp.suivi.fil_titre')}">${iconeHtml('crm_btp_fil')} ${texteHtml('crm_btp.suivi.fil')}</a>
@@ -86,7 +90,11 @@ export class PanneauSuivi {
   async noteRapide(objet, tache) {
     try {
       const s = nouvelleSaisie({ nature: tache ? NATURE_NOTE.TACHE : NATURE_NOTE.ACTION, etat: tache ? ETAT_NOTE.A_FAIRE : ETAT_NOTE.MEMO, element: this.element });
-      s.objet = objet;
+      // Note longue (B1226A-M19 : coupée à 200 caractères) : début en objet, texte entier dans le corps.
+      if (objet.length > LONGUEUR_OBJET) {
+        s.objet = `${objet.slice(0, LONGUEUR_OBJET - 1)}…`;
+        s.message_html = `<p>${echapper(objet)}</p>`;
+      } else s.objet = objet;
       if (tache) {
         const ctx = await contexteCrm(this.app);
         const demain = new Date();

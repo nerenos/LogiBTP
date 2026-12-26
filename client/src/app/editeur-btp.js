@@ -210,12 +210,14 @@ export class EditeurDevisBtp extends EditeurDocument {
     // options.appelerCode / options.rechercher : appel de la bibliothèque (colonne Code, F3), fournis par l'hôte.
     super(conteneur, options);
     this.ouvrirMetreExterne = ouvrirMetre;
-    // Icône d'écart de PA de la cellule PA : clic = mise à jour de la bibliothèque de la ligne.
+    // Icône d'écart de PA de la cellule PA : clic = mise à jour de la bibliothèque de la ligne (document), ou reprise du
+    // prix de la bibliothèque sur la ligne quand l'hôte fournit surEcartPa (composition d'un ouvrage, B1226A-B1, Q1).
     this.grille.tbody.addEventListener('click', (e) => {
       const b = e.target.closest?.('[data-ecart-pa]');
       if (!b) return;
       e.stopPropagation();
-      this.mettreAJourBibliotheque([Number(b.dataset.ecartPa)]).catch((x) => this.surMessage?.(x.message));
+      const ids = [Number(b.dataset.ecartPa)];
+      Promise.resolve(this.surEcartPa ? this.surEcartPa(ids) : this.mettreAJourBibliotheque(ids)).catch((x) => this.surMessage?.(x.message));
     });
   }
 
@@ -530,9 +532,16 @@ export class EditeurDevisBtp extends EditeurDocument {
     refs.minuterie = null;
     try {
       this.elements ??= new Map();
-      await Promise.all(ids.map(async (id) => {
-        if (!this.elements.get(id)) this.elements.set(id, (await Promise.resolve(this.chargerElement?.(id)).catch(() => null)) ?? null);
-      }));
+      const manquants = ids.filter((id) => !this.elements.get(id));
+      // Lecture groupée si la page la fournit (un seul appel), sinon élément par élément.
+      if (this.chargerElements && manquants.length) {
+        const lus = new Map(((await this.chargerElements(manquants).catch(() => [])) ?? []).map((e) => [Number(e.id), e]));
+        for (const id of manquants) this.elements.set(id, lus.get(id) ?? null);
+      } else {
+        await Promise.all(manquants.map(async (id) => {
+          this.elements.set(id, (await Promise.resolve(this.chargerElement?.(id)).catch(() => null)) ?? null);
+        }));
+      }
       for (const x of await this.chargerPaReferences(ids, refs.tiers)) refs.refs.set(x.ele_id, x);
     } catch { /* PA de référence indisponibles : pas d'indicateur */ }
     if (refs === this.refsPa) this.grille?.rendre();
@@ -556,7 +565,8 @@ export class EditeurDevisBtp extends EditeurDocument {
     if (r.virtuelle) return '';
     const ecart = this.ecartLigne(r.item);
     if (ecart) {
-      return texte(ecart.sens === SENS_ECART_PA.PLUS_CHER ? 'document_btp.editeur.ecart_pa.plus_cher' : 'document_btp.editeur.ecart_pa.moins_cher', {
+      const suffixe = this.surEcartPa ? '_reprendre' : '';
+      return texte(`document_btp.editeur.ecart_pa.${ecart.sens === SENS_ECART_PA.PLUS_CHER ? 'plus_cher' : 'moins_cher'}${suffixe}`, {
         pa: formatNombre(ecart.pa_bibliotheque, 4), unite: r.item.lig_unt_code, ecart: formatNombre(ecart.ecart, 4),
         source: texte(`document_btp.editeur.ecart_pa.source_${ecart.reference.source}`),
       });
@@ -620,7 +630,24 @@ export class EditeurDevisBtp extends EditeurDocument {
    * du serveur par simulation, fenêtre listant les éléments (PA fixe, tarif du fournisseur, nouveau tarif ou motif
    * d'absence), puis écriture et relecture des PA de référence. Retourne le nombre d'éléments mis à jour.
    */
-  async mettreAJourBibliotheque(ligIds) {
+  /**
+   * Lignes à écart de PA avec la bibliothèque, partagées par sens (B1226A-M27, Q8) : { plusCher, moinsCher } (lig_id).
+   * Références non encore lues : lignes ignorées.
+   */
+  lignesEcartPa() {
+    const r = { plusCher: [], moinsCher: [] };
+    for (const l of this.saisie?.lignes ?? []) {
+      const e = this.ecartLigne(l);
+      if (e) (e.sens === SENS_ECART_PA.PLUS_CHER ? r.plusCher : r.moinsCher).push(l.lig_id);
+    }
+    return r;
+  }
+
+  /**
+   * Mise à jour du PA de la bibliothèque depuis les lignes. `demander` faux (facture plus chère que la bibliothèque, Q8) :
+   * sans fenêtre, ni message s'il n'y a rien à faire.
+   */
+  async mettreAJourBibliotheque(ligIds, { demander = true, titre = texte('document_btp.editeur.ecart_pa.titre') } = {}) {
     const dans = new Set(ligIds);
     const vus = new Set();
     const items = [];
@@ -631,7 +658,7 @@ export class EditeurDevisBtp extends EditeurDocument {
       vus.add(id);
       items.push({ l, id, ecart });
     }
-    if (!items.length) { await alerter(texte('document_btp.editeur.ecart_pa.aucun')); return 0; }
+    if (!items.length) { if (demander) await alerter(texte('document_btp.editeur.ecart_pa.aucun')); return 0; }
     const tiers = this.tiersPa();
     const fournisseur = tiers ? this.nomTiersPa() : null;
     const demandes = items.map((x) => ({ ele_id: x.id, pa: Number(x.ecart.pa_stock), tiers_id: tiers, fournisseur, empreinte: x.ecart.reference.empreinte ?? null }));
@@ -646,8 +673,8 @@ export class EditeurDevisBtp extends EditeurDocument {
     }).join('');
     const tableau = `<table class="tableau-compact ecart-pa-liste"><thead><tr><th>${texteHtml('document_btp.editeur.ecart_pa.col_element')}</th>
       <th>${texteHtml('document_btp.editeur.ecart_pa.col_pa')}</th><th>${texteHtml('document_btp.editeur.ecart_pa.col_maj')}</th></tr></thead><tbody>${lignes}</tbody></table>`;
-    if (!aMettre.length) { await alerter('', { titre: texte('document_btp.editeur.ecart_pa.titre'), html: tableau }); return 0; }
-    if (!await confirmer('', { titre: texte('document_btp.editeur.ecart_pa.titre'), html: tableau, ok: texte('document_btp.editeur.ecart_pa.ok') })) return 0;
+    if (!aMettre.length) { if (demander) await alerter('', { titre: texte('document_btp.editeur.ecart_pa.titre'), html: tableau }); return 0; }
+    if (demander && !await confirmer('', { titre, html: tableau, ok: texte('document_btp.editeur.ecart_pa.ok') })) return 0;
     const faits = await this.mettreAJourPa(demandes.filter((d) => aMettre.some((x) => x.id === d.ele_id)), false);
     this.oublierPaReferences(items.map((x) => x.id));
     const ecrits = faits.filter((x) => x.ecrit).length;

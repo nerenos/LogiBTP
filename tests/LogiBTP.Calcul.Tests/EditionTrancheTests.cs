@@ -1,5 +1,6 @@
 using System.Text.Json;
 using LogiBTP.Api.Btp;
+using LogiBTP.Documents;
 using LogiBTP.Domaine;
 using LogiBTP.Socle;
 using LogiBTP.Socle.Testing;
@@ -45,6 +46,35 @@ public class EditionTrancheTests
             Assert.Null(t["pu"]);
             Assert.Null(t["qte_tranche"]);
         });
+    }
+
+    [Fact]
+    public void Ligne_au_metre_imprime_la_quantite_calculee()
+    {
+        // B1226A-B2 : la quantité imprimée est la quantité vendue (métré), jamais la saisie (1 ou vide).
+        var r = Calculer("26_metre_document.json");
+        var lignes = SourceDocumentEdition.LignesImprimees(r, r.Lignes.ToDictionary(l => l.LigId));
+        foreach (var l in r.Lignes.Where(l => l.LigTylId == TL.Element && l.LigQteVendue is not null))
+        {
+            var o = lignes.SingleOrDefault(x => x!["lig_id"]!.GetValue<long>() == l.LigId);
+            if (o is not null) Assert.Equal(l.LigQteVendue, o["qte"]!.GetValue<decimal>());
+        }
+    }
+
+    [Fact]
+    public void Situation_imprime_la_periode_et_non_le_cumul()
+    {
+        // B1226A-B3 : sur une situation (présentation C), la ligne est au cumul ; la période = cumul − précédent.
+        var r = new ResultatCalcul { Document = new DocumentBtp { EntAvtPresentation = "C" } };
+        r.Lignes.Add(new DocumentLigneBtp
+        {
+            LigId = 1, LigTylId = TL.Element, LigTypePrix = "V", LigMontantHt = 1957.50m, LigAvtMontantCumul = 1957.50m, LigAvtMontantPrecedent = 1305m,
+        });
+        var o = SourceDocumentEdition.LignesImprimees(r, r.Lignes.ToDictionary(l => l.LigId)).Single()!;
+        Assert.Equal(652.50m, o["avt_montant_periode"]!.GetValue<decimal>());
+        r.Document.EntAvtPresentation = "P";
+        r.Lignes[0].LigMontantHt = 652.50m;
+        Assert.Equal(652.50m, SourceDocumentEdition.LignesImprimees(r, r.Lignes.ToDictionary(l => l.LigId)).Single()!["avt_montant_periode"]!.GetValue<decimal>());
     }
 
     [Fact]

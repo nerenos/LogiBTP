@@ -697,6 +697,18 @@ public class ServiceBibliotheque(BibliothequeDbContext db, SpecialisationBibliot
     }
 
     /// <summary>
+    /// Éléments lus en une fois (B1226A-M18 : un appel par ligne à l'ouverture d'un gros devis déclenchait la limite de
+    /// débit) ; les introuvables sont absents ; 500 au plus.
+    /// </summary>
+    public virtual async Task<List<ElementDetailDto>> Elements(IReadOnlyCollection<long> ids, CancellationToken ct)
+    {
+        var liste = ids.Distinct().Take(500).ToList();
+        var x = await (from e in db.Elements.AsNoTracking() join b in db.Bibliotheques.AsNoTracking() on e.EleBibId equals b.BibId
+                       where liste.Contains(e.EleId) select new { e, b.BibCode }).ToListAsync(ct);
+        return x.Select(y => VersDetail(y.e, y.BibCode)).ToList();
+    }
+
+    /// <summary>
     /// Appel par code : « CODE » dans la bibliothèque du document (ou la bibliothèque par défaut), « BIB:CODE » dans une
     /// autre bibliothèque ; sinon le code-barres saisi (lecteur), dans la bibliothèque du document d'abord. Élément actif
     /// uniquement.

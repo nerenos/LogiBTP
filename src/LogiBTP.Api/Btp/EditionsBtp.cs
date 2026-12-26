@@ -783,7 +783,8 @@ public static class SourceDocumentEdition
                         ["lig_id"] = l.LigId, ["type"] = type, ["niveau"] = niveau, ["numero"] = l.LigNumerotation, ["code"] = l.LigCode,
                         ["libelle_html"] = l.LigLibelleAffiche ?? l.LigLibelleHtml, ["libelle"] = l.LigLibelleBrut,
                         ["libelle_style_html"] = l.LigLibelleAffiche ?? l.LigLibelleHtml,
-                        ["qte"] = l.LigTylId == TL.Titre ? qteTranche : l.LigQte, ["unite"] = l.LigUntCode,
+                        // Quantité vendue (calculée : métré, formule, perte) et non la saisie, à 1 ou vide sur une ligne au métré (B1226A-B2).
+                        ["qte"] = l.LigTylId == TL.Titre ? qteTranche : l.LigQteVendue ?? l.LigQte, ["unite"] = l.LigUntCode,
                         ["pu"] = l.LigTylId == TL.Titre ? (qteTranche is null ? null : l.LigPv) : l.LigPvRemise ?? l.LigPv,
                         ["pu_brut"] = l.LigTylId == TL.Titre ? (qteTranche is null ? null : l.LigPv) : l.LigPv,
                         ["qte_tranche"] = qteTranche,
@@ -794,6 +795,10 @@ public static class SourceDocumentEdition
                         ["compte_total"] = !composante && TL.EstChiffree(l) && typePrix == "V",
                         ["avt_pct"] = l.LigAvtPct, ["avt_qte_cumul"] = l.LigAvtQteCumul, ["avt_montant_cumul"] = l.LigAvtMontantCumul,
                         ["avt_montant_precedent"] = l.LigAvtMontantPrecedent, ["avt_pct_precedent"] = l.LigAvtPctPrecedent,
+                        // Montant de la période (B1226A-B3) : celui de la ligne sur une facture d'avancement (présentation P),
+                        // cumul − précédent sur une situation (présentation C, ligne au cumul).
+                        ["avt_montant_periode"] = r.Document.EntAvtPresentation == "P" ? l.LigMontantHt
+                            : l.LigAvtMontantCumul is decimal cu ? cu - (l.LigAvtMontantPrecedent ?? 0) : l.LigMontantHt,
                         ["avt_qte_marche"] = l.LigAvtQteMarche, ["avt_montant_marche"] = l.LigAvtMontantMarche,
                         ["description_html"] = l.LigArtId is long art && descriptions?.GetValueOrDefault(art) is { } desc ? desc : null,
                         ["lots"] = lots?.GetValueOrDefault(l.LigId)?.DeepClone(),
@@ -1091,6 +1096,7 @@ public static class SourceDocumentEdition
             ("lignes[].qte_tranche", "Quantité de la tranche quand elle n'est pas 1 (qte et pu : quantité et prix pour une unité de la tranche)", "nombre"), ("lignes[].compte_total", "Comptée dans le total (pour les cumuls)", "booleen"),
             ("lignes[].avt_pct", "Avancement cumulé (%)", "nombre"), ("lignes[].avt_qte_cumul", "Quantité cumulée", "nombre"),
             ("lignes[].avt_montant_cumul", "Montant HT cumulé", "montant"), ("lignes[].avt_montant_precedent", "Montant HT précédent", "montant"),
+            ("lignes[].avt_montant_periode", "Montant HT de la période (cumul − précédent sur une situation)", "montant"),
             ("lignes[].avt_pct_precedent", "Avancement précédent (%)", "nombre"), ("lignes[].avt_qte_marche", "Quantité du marché", "nombre"),
             ("lignes[].avt_montant_marche", "Montant HT du marché", "montant"),
             ("lignes[].style", "Style résolu de la ligne (vide sans style) : couleur et fond en #rrggbb, gras, italique, souligne, barre, taille (PETITE, NORMALE, GRANDE)", "objet"),

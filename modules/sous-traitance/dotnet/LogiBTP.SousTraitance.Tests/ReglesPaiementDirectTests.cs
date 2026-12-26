@@ -18,7 +18,7 @@ public class ReglesPaiementDirectTests
         var j = CasPartages.Lire(CasPartages.Chemin("modules", "sous-traitance", "tests", "cas", "03_plafonds.json"));
         foreach (var c in j["montants"]!.AsArray())
         {
-            Assert.Equal(M(c!["attendu"]), ReglesPaiementDirect.Montant(M(c["ht"]), M(c["ttc"]), c["autoliquidation"]!.GetValue<bool>()));
+            Assert.Equal(M(c!["attendu"]), ReglesPaiementDirect.Montant(M(c["ht"]), M(c["ttc"]), c["autoliquidation"]!.GetValue<bool>(), c["retenue"] is null ? 0 : M(c["retenue"])));
         }
         foreach (var c in j["delais"]!.AsArray())
         {

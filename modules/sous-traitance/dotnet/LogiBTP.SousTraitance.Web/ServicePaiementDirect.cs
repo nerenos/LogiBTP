@@ -23,7 +23,7 @@ public class PaiementDirectEntite
 }
 
 /// <summary>Facture de sous-traitance vue par le module : marché, numéros, montants, validée, annulée.</summary>
-public sealed record FactureSousTraitance(long Id, int MarcheId, string? Numero, string? Reference, DateOnly? Date, decimal Ht, decimal Ttc, bool Valide, bool Annule);
+public sealed record FactureSousTraitance(long Id, int MarcheId, string? Numero, string? Reference, DateOnly? Date, decimal Ht, decimal Ttc, bool Valide, bool Annule, decimal Retenue = 0);
 /// <summary>Facture au client sur laquelle porter la déduction (marché de vente lié ou chantier).</summary>
 public sealed record FactureClient(long Id, string? Numero, DateOnly? Date, decimal Ttc, bool Valide);
 
@@ -66,7 +66,7 @@ public sealed class ServicePaiementDirect(SousTraitanceDbContext db, Specialisat
         var cumul = demandes.Where(d => Acceptees.Contains(d.SpdEtat)).Sum(d => d.SpdMontantAccepte ?? 0);
         var paye = demandes.Where(d => d.SpdEtat == "PAYEE").Sum(d => d.SpdMontantAccepte ?? 0);
         return new(Mode(m), m.MontantAgree, cumul, m.MontantAgree is decimal a ? Math.Max(0, a - cumul) : null, paye,
-            factures.Select(f => new LigneFacturePaiement(f, ReglesPaiementDirect.Montant(f.Ht, f.Ttc, m.Autoliquidation),
+            factures.Select(f => new LigneFacturePaiement(f, ReglesPaiementDirect.Montant(f.Ht, f.Ttc, m.Autoliquidation, f.Retenue),
                 demandes.FirstOrDefault(d => d.SpdFactureId == f.Id) is { } d ? Dto(d) : null)).ToList(),
             Mode(m) == "DIRECT" ? await specialisation.FacturesClientsAsync(db, marche, ct) : []);
     }
@@ -79,7 +79,7 @@ public sealed class ServicePaiementDirect(SousTraitanceDbContext db, Specialisat
         var mode = Mode(m) ?? throw ExceptionMetier.Invalide("PD_GARANTIE", "Le marché n'est ni en paiement direct ni en délégation de paiement");
         if (!f.Valide || f.Annule) throw ExceptionMetier.Invalide("PD_FACTURE", "Seule une facture validée du sous-traitant fait l'objet d'une demande de paiement");
         if (await db.PaiementsDirects.AnyAsync(x => x.SpdFactureId == facture, ct)) throw ExceptionMetier.Conflit("PD_EXISTE", "Une demande existe déjà pour cette facture");
-        var montant = s.Montant ?? ReglesPaiementDirect.Montant(f.Ht, f.Ttc, m.Autoliquidation);
+        var montant = s.Montant ?? ReglesPaiementDirect.Montant(f.Ht, f.Ttc, m.Autoliquidation, f.Retenue);
         if (montant <= 0) throw ExceptionMetier.Invalide("PD_NEGATIF", "Montant de la demande positif");
         var e = new PaiementDirectEntite
         {

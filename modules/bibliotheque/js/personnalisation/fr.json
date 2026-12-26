@@ -107,6 +107,7 @@
         "REFERENCE_INVALIDE": "La formule d'une correspondance d'unité cite une donnée inconnue"
       },
       "impose": "imposé",
+      "vente_a_perte": "PV net inférieur au prix de revient : vente à perte",
       "achat": "Prix d'achat",
       "ouvrage_aide": "Ouvrage : le prix d'achat est la somme des composantes (onglet Composition).",
       "scenario": "Scénario",

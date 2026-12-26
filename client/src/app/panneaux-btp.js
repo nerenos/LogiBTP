@@ -46,6 +46,8 @@ function lieuxStock(spec) {
 
 /** Date prévue des pièces sans mouvement (module Stock, lot 3) : colonne et libellé ; les autres portent la date du mouvement. */
 const DATE_PREVUE_STOCK = { S_RESERVATION: 'ent_date_besoin', A_COMMANDE: 'ent_date_livraison' };
+/** Fonctions d'un tiers commercial (client, fournisseur, sous-traitant) : une pièce d'achat ne garde que le sien. */
+const TIERS_COMMERCIAUX = ['CLIENT', 'FOURNISSEUR', 'SOUS_TRAITANT'];
 /** Types qui reçoivent un accusé de réception de commande (↔ Structure.TypesArc). */
 
 /** Repli : individus actifs rattachés à la seule société de base (annuaire) ; une lecture en échec est rejetée. */
@@ -361,6 +363,7 @@ export class PanneauxBtp extends PanneauxDocument {
     const fonctions = this.structure?.fonctions ?? [];
     const liste = this.intervenantsDocument();
     let ajoutes = 0;
+    const achat = this.fonctionTiers() !== 'CLIENT';
     // Pièce de vente sans client : celui du chantier (T1225a, N3).
     const client = this.fonctionTiers() === 'CLIENT' && !liste.some((y) => y.fonction === 'CLIENT')
       ? (this.structure?.chantiers ?? []).find((c) => c.id === Number(d.ent_chantier_id))?.tiers_id : null;
@@ -369,6 +372,9 @@ export class PanneauxBtp extends PanneauxDocument {
       for (const x of await this.intervenantsStructure(type, id).catch(() => [])) {
         const f = fonctions.find((y) => y.code === x.fonction);
         if (!f || f.portee === 'S') continue;
+        // Pièce d'achat ou de sous-traitance : ni le client ni les autres fournisseurs ou sous-traitants du chantier, le
+        // tiers de la pièce seul (B1226A-M32 ; cause du courriel de commande adressé au client, M20).
+        if (achat && TIERS_COMMERCIAUX.includes(x.fonction) && Number(x.per_id) !== Number(d.ent_tiers_id)) continue;
         if (liste.some((y) => y.fonction === x.fonction && (f.unique || (y.per_id === x.per_id && y.ind_id === x.ind_id)))) continue;
         liste.push({ ...x });
         ajoutes++;
@@ -790,7 +796,8 @@ export class PanneauxBtp extends PanneauxDocument {
    * document ($$) dans son métré (F4).
    */
   rendreDetail(zone, ligId) {
-    if (zone.contains(document.activeElement)) return;
+    // Même ligne et saisie en cours : rien ; autre ligne : la classe mère valide la saisie puis suit la ligne (B1226A-M3).
+    if (zone.contains(document.activeElement) && String(zone.dataset.ligId ?? '') === String(ligId ?? '')) return;
     super.rendreDetail(zone, ligId);
     const l = this.editeur.saisie.lignes.find((x) => x.lig_id === ligId);
     if (!l) return;

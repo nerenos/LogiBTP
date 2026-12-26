@@ -1,5 +1,5 @@
 import { texte, texteHtml, textesParCode, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
-import { aujourdhui } from '@logibtp/socle';
+import { aujourdhui, D } from '@logibtp/socle';
 import { echapper, formatNombre, formatLibre, confirmer, formatDateHeure, formatJour, nomCompte } from '@logibtp/socle/ui';
 import { calculerElement, coefficientsEffectifs, prixNetTarif, SCENARIOS_PA } from '../src/calcul.js';
 import { entreeDepuisLigne, DONNEES_TECHNIQUES } from '../src/fournisseurs.js';
@@ -16,6 +16,13 @@ export const formatPrix = (v, d = 2) => (v === null || v === undefined || v === 
 const prix = formatPrix;
 const json = (v, defaut) => (typeof v === 'string' ? (() => { try { return JSON.parse(v); } catch { return defaut; } })() : v ?? defaut);
 const nombreSaisi = (s) => { const t = String(s ?? '').trim().replace(/\s/g, '').replace(',', '.'); return t === '' ? null : t; };
+/** PV net sous le prix de revient (B1226A-M1) : vente à perte signalée. */
+function venteAPerte(r) {
+  const pv = D(r.pv_net ?? r.pv);
+  const pr = D(r.pr);
+  return pv !== null && pr !== null && pv.lessThan(pr);
+}
+
 const MESSAGES_ALERTES = textesParCode('bibliotheque.prix.alertes', ['PA_INDISPONIBLE', 'UNITE', 'DONNEE', 'RATIO',
   'FORMULE_VIDE', 'SYNTAXE', 'DIVISION_ZERO', 'REFERENCE_INVALIDE']);
 
@@ -92,6 +99,14 @@ export class OngletPrix {
     </div>`;
     this.corps.querySelectorAll('[data-v]').forEach((el) => el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', () => {
       const code = el.dataset.v;
+      // PV fixe coché : le PV du moment (PA et coefficients saisis), pas le PV enregistré auparavant (B1226A-M1).
+      if (code === 'pv_fixe' && el.checked && !this.ouvrage) {
+        const l = this.ctx.valeurs();
+        try {
+          const r = calculerElement(entreeDepuisLigne({ ...l, pv_fixe: false, coef_benef: this.effectifs().coef_benef }, this.tarifs));
+          if (r.pv !== null && r.pv !== undefined) this.ctx.definir('pv', String(r.pv));
+        } catch { /* calcul impossible : PV enregistré gardé */ }
+      }
       this.ctx.definir(code, el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' || code === 'commentaire_prix' ? el.value : nombreSaisi(el.value));
       this.majResultat();
     }));
@@ -132,7 +147,8 @@ export class OngletPrix {
         <td class="nombre">${p.ratio === null ? `<span class="erreur">${echapper(MESSAGES_ALERTES[p.erreur] ?? p.erreur ?? '')}</span>` : formatLibre(p.ratio)}</td><td class="nombre">${prix(p.pa)}</td><td class="nombre">${prix(p.pr)}</td><td class="nombre"><b>${prix(p.pv_net)}</b></td></tr>`).join('')}
       </tbody></table>
       <p class="bib-synthese">${texteHtml('bibliotheque.prix.synthese_html', { pa: prix(r.pa), fg: formatLibre(l.coef_fg ?? 1), pr: prix(r.pr), benef: formatLibre(r.coef_benef), pv: prix(r.pv), remise: formatLibre((1 - Number(l.coef_remise ?? 1)) * 100, 4), fleche: icone('bibliotheque_resultat'), pv_net: prix(r.pv_net) })}</p>
-      ${r.alertes.map((a) => `<p class="alerte">${iconeHtml('avertissement')} ${echapper(MESSAGES_ALERTES[a] ?? a)}</p>`).join('')}`;
+      ${r.alertes.map((a) => `<p class="alerte">${iconeHtml('avertissement')} ${echapper(MESSAGES_ALERTES[a] ?? a)}</p>`).join('')}
+      ${venteAPerte(r) ? `<p class="alerte">${iconeHtml('avertissement')} ${texteHtml('bibliotheque.prix.vente_a_perte')}</p>` : ''}`;
   }
 
   async chargerHistorique() {

@@ -27,7 +27,7 @@ import { proposerMarche } from '../structure/marche-commande.js';
 import { transformerDocument } from '../documents/transformation.js';
 import { resumeReceptions } from '../documents/receptions.js';
 import { actionsSolde, soldable, solderCommande } from '../documents/solde-commande.js';
-import { confirmerAvertissements, resumeValidationAchat, resumeValidationOrdre, nomTiersAchat, resumeValidationAvancement, acompteDeduit } from '../documents/avertissements.js';
+import { confirmerAvertissements, lignesSansPrix, resumeValidationAchat, resumeValidationOrdre, nomTiersAchat, resumeValidationAvancement, acompteDeduit } from '../documents/avertissements.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
 import { etatNouvelIndice, etatValidation, peutValider, proposerDemandeApresRefus, refuserBrouillon, urlDemandeValidation } from '../documents/demande-validation.js';
 import { proposerMarcheSousTraitance } from '../structure/marche-sous-traitance.js';
@@ -618,6 +618,7 @@ export class PageDocument extends PageBase {
     this.editeur.surDepotExterne = (donnees, cibleId, position) => this.appel.deposer(donnees, cibleId, position);
     // Éléments liés aux lignes (unités de l'article, conversion du prix : D2, D3), lus à la demande.
     this.editeur.chargerElement = (id) => this.appel.fournisseur.element(id);
+    if (typeof this.appel.fournisseur.elements === 'function') this.editeur.chargerElements = (ids) => this.appel.fournisseur.elements(ids);
     // Fiche de l'élément de la ligne (bouton de la cellule Code, menu contextuel, raccourci) : préférence « nouvelle
     // fenêtre », inversée par Ctrl / Maj.
     this.editeur.surOuvrirElement = (id, e) => this.app.ouvrirElement({ type: TYPE_FICHE.ELEMENT, id }, { nouvelleFenetre: Boolean(e?.ctrlKey || e?.shiftKey || e?.metaKey) });
@@ -889,23 +890,7 @@ export class PageDocument extends PageBase {
       zone: this.$('.document-completude-fe'), moduleActif: this.app.moduleActif(MODULE_FACULTATIF.FACTURE_ELECTRONIQUE),
       peutConsulter: this.app.peut(NOEUD_FE, ACTION_DROIT.CONSULTER), types: this.emissionFe?.types, controler: (id) => api.controleFeDocument(id),
     });
-    // Lot 24 : pastille de l'émission de la pièce validée et bouton « Émettre ».
-    rendreEnvoiFe(this, {
-      zone: this.$('.document-envoi-fe'), moduleActif: this.app.moduleActif(MODULE_FACULTATIF.FACTURE_ELECTRONIQUE),
-      peutConsulter: this.app.peut(NOEUD_FE, ACTION_DROIT.CONSULTER), peutModifier: this.app.peut(NOEUD_FE, ACTION_DROIT.MODIFIER),
-      types: this.emissionFe?.types, lire: (id) => api.envoiFeDocument(id), emettre: (id) => api.emettreFeDocument(id), confirmer,
-      controler: (id) => api.controleFeDocument(id),
-      // « Voir le détail » d'un échec pour écarts bloquants : bandeau de complétude déplié (T1223c, lot 18).
-      voirControle: () => {
-        const d = this.$('.document-completude-fe details');
-        if (d) { d.open = true; d.scrollIntoView?.({ block: 'nearest' }); }
-      },
-      erreur: (x) => this.app.erreur(x),
-      // Lot 25 : avoir interne d'une facture rejetée ou refusée (fenêtre du socle), pièces liées ouvertes dans une fenêtre.
-      annuler: (id, transmission) => api.annulerFeDocument(id, transmission), dialogue: ouvrirDialogue,
-      ouvrir: (id) => this.app.naviguer(urlDocument(id), { nouvelleFenetre: true }),
-      apresAnnulation: (r) => this.#apresAvoirInterne(r),
-    });
+    this.rendreEnvoiFe();
     rendreCopieDe(this, {
       zone: this.$('.document-copie'), lire: (id) => api.document(id),
       ouvrir: (id, e) => this.app.naviguer(urlDocument(id), { nouvelleFenetre: Boolean(e?.ctrlKey || e?.shiftKey || e?.metaKey) }),
@@ -1587,7 +1572,12 @@ export class PageDocument extends PageBase {
     if (ed.definition.type?.tyd_code === TYPE_DOCUMENT.V_COMMANDE && !d.ent_marche_id && !d.ent_intermediaire && !(await this.choisirMarche())) return;
     // Commande de sous-traitance : marché de sous-traitance du sous-traitant obligatoire (ST2, ST4) ; une commande issue
     // d'une commande client garde son marché de vente, proposé comme marché lié.
-    if (ed.definition.type?.tyd_code === TYPE_DOCUMENT.T_COMMANDE && !(await this.marcheSousTraitanceValable(d)) && !(await this.choisirMarcheSousTraitance())) return;
+    // Le marché choisi n'est créé et rattaché qu'après la dernière confirmation (B1226A-M33 : « Annuler » laissait un marché).
+    let finirMarcheSt = null;
+    if (ed.definition.type?.tyd_code === TYPE_DOCUMENT.T_COMMANDE && !(await this.marcheSousTraitanceValable(d))) {
+      finirMarcheSt = await this.choisirMarcheSousTraitance({ differer: true });
+      if (!finirMarcheSt) return;
+    }
     // Frais annexes : à la validation, la ventilation est figée en clés de ligne ; les clés orphelines sont supprimées.
     const orphelines = messagesFrais(ed.resultat).filter((m) => m.code === 'FA_CLE_ORPHELINE' || m.code === 'FA_CLE_BLOQUEE');
     if (orphelines.length && !await confirmer(texte('document_btp.page.valider_cles', { nombre: orphelines.length, liste: orphelines.map((m) => `${icone('document_puce')} ${m.message}`).join('\n') }))) return;
@@ -1604,6 +1594,14 @@ export class PageDocument extends PageBase {
     const resume = base || fe.length ? [...(base ?? []), ...fe] : null;
     const rappel = { marge: avancement ? null : margeAffichee(ed), precision, resume };
     if (!(await confirmerAvertissements(ed.saisie.document.ent_id, ACTION_DROIT.VALIDER, texte('document_btp.page.actions.valider'), rappel))) return;
+    if (finirMarcheSt) {
+      await finirMarcheSt();
+      if (this.modifiee) await this.enregistrer();
+      if (this.attente?.etat === ETAT_ATTENTE.CONFLIT) return;
+    }
+    // Facture d'achat : son prix devient le dernier PA de la bibliothèque, quel que soit le lieu de livraison ; un prix
+    // plus bas (remise ponctuelle ?) est d'abord demandé à l'utilisateur (B1226A-M27, Q8).
+    const ecartsPa = ed.definition.type?.tyd_code === TYPE_DOCUMENT.A_FACTURE && ed.mettreAJourPa ? ed.lignesEcartPa() : null;
     let rep;
     try {
       rep = await api.valider(ed.saisie.document.ent_id, ed.saisie.document.ent_version);
@@ -1612,10 +1610,39 @@ export class PageDocument extends PageBase {
       if (await proposerDemandeApresRefus(this.app, e, piece)) return;
       throw e;
     }
+    if (ecartsPa) {
+      try {
+        if (ecartsPa.plusCher.length) await ed.mettreAJourBibliotheque(ecartsPa.plusCher, { demander: false });
+        if (ecartsPa.moinsCher.length) await ed.mettreAJourBibliotheque(ecartsPa.moinsCher, { titre: texte('document_btp.editeur.ecart_pa.titre_moins_cher') });
+      } catch (x) { this.app.message(x.message, 'erreur'); }
+    }
     await this.chargerDocument(rep.document.document.ent_id);
     this.app.publier(SUJET_FENETRE.ENREGISTRE, { ids: [rep.document.document.ent_id] });
+    // L'émission automatique part après la réponse de la validation : état relu peu après (B1226A-M11, resté « À émettre »).
+    if (this.emissionFe?.types?.[ed.definition.type?.tyd_code]) setTimeout(() => this.rendreEnvoiFe({ relire: true }), 3000);
     const statut = this.editeur.definition.statuts?.find((s) => s.std_id === rep.document.document.ent_std_id)?.std_libelle ?? '';
     this.app.message(texte('document_btp.page.valide', { numero: rep.document.document.ent_numero, statut }), 'succes');
+  }
+
+  /** Lot 24 : pastille de l'émission de la pièce validée et bouton « Émettre » ; `relire` force une nouvelle lecture. */
+  rendreEnvoiFe({ relire = false } = {}) {
+    if (relire) this.envoiFeCle = null;
+    return rendreEnvoiFe(this, {
+      zone: this.$('.document-envoi-fe'), moduleActif: this.app.moduleActif(MODULE_FACULTATIF.FACTURE_ELECTRONIQUE),
+      peutConsulter: this.app.peut(NOEUD_FE, ACTION_DROIT.CONSULTER), peutModifier: this.app.peut(NOEUD_FE, ACTION_DROIT.MODIFIER),
+      types: this.emissionFe?.types, lire: (id) => api.envoiFeDocument(id), emettre: (id) => api.emettreFeDocument(id), confirmer,
+      controler: (id) => api.controleFeDocument(id),
+      // « Voir le détail » d'un échec pour écarts bloquants : bandeau de complétude déplié (T1223c, lot 18).
+      voirControle: () => {
+        const d = this.$('.document-completude-fe details');
+        if (d) { d.open = true; d.scrollIntoView?.({ block: 'nearest' }); }
+      },
+      erreur: (x) => this.app.erreur(x),
+      // Lot 25 : avoir interne d'une facture rejetée ou refusée (fenêtre du socle), pièces liées ouvertes dans une fenêtre.
+      annuler: (id, transmission) => api.annulerFeDocument(id, transmission), dialogue: ouvrirDialogue,
+      ouvrir: (id) => this.app.naviguer(urlDocument(id), { nouvelleFenetre: true }),
+      apresAnnulation: (r) => this.#apresAvoirInterne(r),
+    });
   }
 
   /** Code et libellé du chantier du document (null : sans chantier, ou référentiel hors d'atteinte). */
@@ -1666,6 +1693,8 @@ export class PageDocument extends PageBase {
     const d = saisie.document;
     return resumeValidationAchat({
       famille, code: definition.type?.tyd_code, precision, chantier: await this.libelleChantier(d), totalHt: resultat.document.ent_total_ht, totalTtc: resultat.document.ent_total_ttc,
+      netAPayer: resultat.document.ent_net_a_payer,
+      sansPrix: lignesSansPrix(resultat.lignes),
       consommeSurChantier: (this.structure?.chantiers ?? []).find((x) => Number(x.id) === Number(d.ent_chantier_id))?.stock_tenu === false,
       tiers: await nomTiersAchat(d, async (id) => (await this.servicesAnnuaire?.personne(id))?.raison_sociale ?? null),
     });
@@ -1844,10 +1873,16 @@ export class PageDocument extends PageBase {
     this.app.message(texte('document_btp.page.vide_retiree', { piece: `${ed.definition.type?.tyd_libelle ?? ''} ${ed.saisie.document.ent_numero ?? ''}`.trim() }));
   }
 
-  /** Brouillon enregistré et modifiable, droit SUPPRIMER sur le type. */
+  /**
+   * Brouillon enregistré et modifiable, droit SUPPRIMER sur le type ; brouillon jamais numéroté de son auteur : le droit
+   * CREER suffit (B1226A-M17, Q5, même règle que DocumentService.EstBrouillonDeAuteur).
+   */
   peutSupprimer() {
     const { definition, saisie } = this.editeur;
-    return Boolean(this.pieceModifiable) && saisie.document.ent_id > 0 && (definition.droits ?? []).includes(ACTION_DROIT.SUPPRIMER);
+    const d = saisie.document;
+    const droits = definition.droits ?? [];
+    const auteur = !d.ent_verrouille && !d.ent_numero && !!d.ent_cree_par && d.ent_cree_par === this.app.utilisateur();
+    return Boolean(this.pieceModifiable) && d.ent_id > 0 && (droits.includes(ACTION_DROIT.SUPPRIMER) || (auteur && droits.includes(ACTION_DROIT.CREER)));
   }
 
   /**
@@ -1987,21 +2022,33 @@ export class PageDocument extends PageBase {
     return !m || (m.sens === 'ST' && m.tiers_id === doc.ent_tiers_id);
   }
 
-  async choisirMarcheSousTraitance() {
-    if (!this.servicesStructure || !this.servicesFiche) { this.app.message(texte('document_btp.page.marche.indisponible'), 'avertissement'); return false; }
+  /**
+   * Marché de sous-traitance de la commande, choisi ou créé. Avec `differer`, rien n'est créé ni rattaché : la fonction
+   * rendue le fait, appelée après la dernière confirmation de la validation (null : choix abandonné).
+   */
+  async choisirMarcheSousTraitance({ differer = false } = {}) {
+    if (!this.servicesStructure || !this.servicesFiche) { this.app.message(texte('document_btp.page.marche.indisponible'), 'avertissement'); return differer ? null : false; }
     this.structure = await this.servicesStructure.referentiels();
     const doc = this.editeur.saisie.document;
+    const creer = async (valeurs) => creerFicheCodeLibre(this.servicesFiche, TYPE_FICHE.MARCHE, { valeurs: { ...valeurs, intervenants: [] }, proprietes: {} });
+    let aCreer = null;
     const r = await proposerMarcheSousTraitance({
       refs: this.structure, doc, totalHt: this.editeur.resultat.document?.ent_total_ht ?? null,
       nomTiers: (doc.ent_intervenants ?? []).find((i) => i.per_id === doc.ent_tiers_id)?.tiers ?? '',
-      creerMarche: async (valeurs) => creerFicheCodeLibre(this.servicesFiche, TYPE_FICHE.MARCHE, { valeurs: { ...valeurs, intervenants: [] }, proprietes: {} }),
+      retenue: this.retenueProposee(),
+      creerMarche: differer ? async (valeurs) => { aCreer = valeurs; return { id: 0 }; } : creer,
       codePrevisionnel: (type, valeurs) => codePrevisionnel(this.servicesFiche, type, valeurs),
     });
-    if (!r) return false;
-    this.structure = await this.servicesStructure.referentiels();
-    this.panneaux.structure = this.structure;
-    await this.rattacher({ ...doc, ent_marche_id: r.ent_marche_id });
-    this.app.message(r.cree ? texte('document_btp.page.marche.st_cree') : texte('document_btp.page.marche.st_avenant'), 'succes');
+    if (!r) return differer ? null : false;
+    const finir = async () => {
+      const id = aCreer ? Number((await creer(aCreer)).id) : r.ent_marche_id;
+      this.structure = await this.servicesStructure.referentiels();
+      this.panneaux.structure = this.structure;
+      await this.rattacher({ ...this.editeur.saisie.document, ent_marche_id: id });
+      this.app.message(r.cree ? texte('document_btp.page.marche.st_cree') : texte('document_btp.page.marche.st_avenant'), 'succes');
+    };
+    if (differer) return finir;
+    await finir();
     return true;
   }
 

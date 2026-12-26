@@ -22,7 +22,8 @@ public static class ReglesPaiementDirect
         _ => code,
     };
 
-    public static decimal Montant(decimal ht, decimal ttc, bool autoliquidation) => autoliquidation ? ht : ttc;
+    /// <summary>Montant payé : TTC (HT en autoliquidation), retenue de garantie de la facture déduite (B1226A-M39).</summary>
+    public static decimal Montant(decimal ht, decimal ttc, bool autoliquidation, decimal retenue = 0) => (autoliquidation ? ht : ttc) - retenue;
 
     public static DelaiAcceptation Delai(DateOnly recueLe, DateOnly aujourdhui)
     {

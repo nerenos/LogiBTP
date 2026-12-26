@@ -1,7 +1,8 @@
 namespace LogiBTP.Api.Btp;
 
 /// <summary>Tâche du chantier d'un marché : heures, dernier avancement réel, marché de son origine (null : niveau chantier).</summary>
-public sealed record TacheAvancement(long Id, string Libelle, decimal Heures, decimal? Pourcent, DateOnly? Le, int? Marche);
+/// <summary>Tâche du planning : relevé réel (<c>Pourcent</c>) et pourcentage du planning (<c>Planning</c>, théorique, B1226A-M34).</summary>
+public sealed record TacheAvancement(long Id, string Libelle, decimal Heures, decimal? Pourcent, DateOnly? Le, int? Marche, decimal Planning = 0);
 
 /// <summary>
 /// Avancement réel d'un marché (terrain T12 ; plan terrain-suites, lot 21, TS20 a), affiché dans l'onglet Gestion du
@@ -17,6 +18,7 @@ public static class AvancementMarche
     public const string SqlTachesChantier = """
         WITH t AS (
           SELECT ta.tac_id, ta.tac_libelle, coalesce(ta.tac_heures, 0)::numeric AS heures, a.pav_pourcent::numeric AS pourcent, a.pav_le AS le,
+                 ta.tac_avancement::numeric AS planning,
                  coalesce(d.ent_marche_id, md.mdo_mar_id, ml.mdo_mar_id) AS marche
           FROM marche m JOIN pla_tache ta ON ta.tac_type_element = 'chantier' AND ta.tac_id_element = m.mar_cha_id::text
           LEFT JOIN LATERAL (SELECT x.pav_pourcent, x.pav_le FROM pla_avancement x WHERE x.pav_tac_id = ta.tac_id ORDER BY x.pav_le DESC, x.pav_id DESC LIMIT 1) a ON TRUE
@@ -48,7 +50,7 @@ public static class AvancementMarche
     public static object Calculer(IReadOnlyCollection<TacheAvancement> taches, int marche, int marchesDuChantier)
     {
         var (retenues, exclues) = Repartir(taches, marche, marchesDuChantier);
-        static object Vue(TacheAvancement t) => new { id = t.Id, libelle = t.Libelle, heures = t.Heures, pourcent = t.Pourcent, le = t.Le };
+        static object Vue(TacheAvancement t) => new { id = t.Id, libelle = t.Libelle, heures = t.Heures, pourcent = t.Pourcent, le = t.Le, planning = t.Planning };
         return new
         {
             reel = Reel(retenues),

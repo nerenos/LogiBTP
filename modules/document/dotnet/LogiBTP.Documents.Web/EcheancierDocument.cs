@@ -143,8 +143,9 @@ public sealed class EcheancierDocument<TDoc, TLigne, TComplet>(DocumentDbContext
 
     /// <summary>
     /// Échéancier modifié à la main (pièce validée) : ajout, suppression, découpage, dates, modes ; une échéance gardée
-    /// (même identifiant) conserve ses pointages. La somme peut différer du net à payer ou de la retenue : l'interface
-    /// l'affiche en avertissement (décision du 31/10/2026), « Rafraîchir » revient à la proposition calculée.
+    /// (même identifiant) conserve ses pointages. Dates et répartition sont libres, la somme ne l'est pas : elle reste celle
+    /// de l'échéancier de la pièce (B1226A-M41 ; avant, simple avertissement de l'interface, décision du 31/10/2026) ;
+    /// « Rafraîchir » revient à la proposition calculée.
     /// </summary>
     public async Task<List<DocumentEcheance>> Modifier(long entId, List<EcheanceSaisie> saisie, CancellationToken ct)
     {
@@ -157,6 +158,9 @@ public sealed class EcheancierDocument<TDoc, TLigne, TComplet>(DocumentDbContext
         if (saisie.Any(x => x.Montant == 0)) erreurs.Add("Montant non nul");
         if (saisie.Any(x => x.Id is long id && actuelles.All(a => a.EchId != id))) erreurs.Add("Échéance d'une autre pièce");
         if (saisie.Where(x => x.Id is not null).GroupBy(x => x.Id).Any(g => g.Count() > 1)) erreurs.Add("Échéance en double");
+        var attendu = actuelles.Sum(a => a.EchMontant);
+        if (saisie.Sum(x => x.Montant) != attendu)
+            erreurs.Add($"Total des échéances égal à celui de la pièce ({attendu.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)})");
         if (erreurs.Count > 0) throw ExceptionMetier.Invalide("ECHEANCIER", string.Join(" ; ", erreurs));
         await using var tx = await db.Unite().CommencerAsync(ct);
         try

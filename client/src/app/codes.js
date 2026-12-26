@@ -162,6 +162,8 @@ export const AVERTISSEMENT_GESTION = Object.freeze({
   SOUS_TRAITANT_NON_CONFORME: 'ST_NON_CONFORME',
   STOCK_DISPONIBLE: 'STK_DISPONIBLE',
   AVOIR_SANS_ORIGINE: 'AVOIR_SANS_ORIGINE',
+  RETOUR_EN_COURS: 'RETOUR_EN_COURS',
+  TIERS_SANS_COMPTE: 'TIERS_SANS_COMPTE',
 });
 
 /** Modèles d'édition connus du code (editions/modeles.js) ; FRAIS_ANNEXES (interne) n'est jamais le dernier imprimé du document. */
