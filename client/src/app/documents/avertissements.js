@@ -1,5 +1,5 @@
 import { texte, texteHtml, pluriel } from '@logibtp/socle/dictionnaire';
-import { D } from '@logibtp/socle';
+import { D, Dz } from '@logibtp/socle';
 import { api } from '../api.js';
 import { confirmer, echapper, formatDate, formatNombre } from '@logibtp/socle/ui';
 import { estFamilleAchat, TL } from '@logibtp/document';
@@ -65,7 +65,7 @@ export async function nomTiersAchat(document, lire = async () => null) {
  * en a un), montants HT et TTC, et effet de la validation (commande : transmise au fournisseur) ; sans la marge. Autre
  * famille : null. consommeSurChantier : pièce rattachée à un chantier qui ne tient pas de stock.
  */
-export function resumeValidationAchat({ famille, code, tiers, chantier = null, totalHt, totalTtc = null, precision = 2, consommeSurChantier = false }) {
+export function resumeValidationAchat({ famille, code, tiers, chantier = null, totalHt, totalTtc = null, netAPayer = null, sansPrix = 0, precision = 2, consommeSurChantier = false }) {
   if (!estFamilleAchat(famille)) return null;
   // Réception livrée sur un chantier qui ne tient pas de stock : consommée sur place (B1225B, M21).
   const effet = consommeSurChantier && code === TYPE_DOCUMENT.A_RECEPTION ? 'effet_A_RECEPTION_chantier'
@@ -75,8 +75,17 @@ export function resumeValidationAchat({ famille, code, tiers, chantier = null, t
     ...(chantier ? [texte('documents_btp.avertissements.achat.chantier', { chantier })] : []),
     texte('documents_btp.avertissements.achat.montant', { montant: formatNombre(totalHt ?? 0, precision) }),
     ...(totalTtc === null || totalTtc === undefined ? [] : [texte('documents_btp.avertissements.achat.montant_ttc', { montant: formatNombre(totalTtc, precision) })]),
+    // Retenue, acomptes… : net différent du TTC rappelé ; lignes sans prix signalées (B1226A-M12).
+    ...(netAPayer === null || netAPayer === undefined || totalTtc === null || totalTtc === undefined || Dz(netAPayer).equals(Dz(totalTtc)) ? []
+      : [texte('documents_btp.avertissements.achat.net', { montant: formatNombre(netAPayer, precision) })]),
+    ...(sansPrix ? [pluriel('documents_btp.avertissements.achat.sans_prix', sansPrix, { nombre: sansPrix })] : []),
     texte(`documents_btp.avertissements.achat.${effet}`),
   ];
+}
+
+/** Lignes de prix de premier niveau (élément, ouvrage) à montant nul : rappelées à la validation d'un achat. */
+export function lignesSansPrix(lignes = []) {
+  return lignes.filter((l) => (l.lig_tyl_id === TL.ELEMENT || l.lig_tyl_id === TL.OUVRAGE) && !l.lig_parent_id && Dz(l.lig_montant_ht).isZero()).length;
 }
 
 /** Types d'ordre dont la validation a un effet propre décrit (demandes d'achat et d'approvisionnement). */

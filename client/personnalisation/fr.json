@@ -6645,6 +6645,9 @@
         "effet_A_RECEPTION": "Reçu : les quantités entrent en stock (articles gérés en stock).",
         "effet_A_FACTURE": "Approuvée : la facture est prête pour la comptabilité et le règlement.",
         "chantier": "Chantier : {{chantier}}",
+        "net": "Net à payer (retenue, acomptes déduits) : {{montant}}",
+        "sans_prix_un": "{{nombre}} ligne sans prix",
+        "sans_prix_autre": "{{nombre}} lignes sans prix",
         "montant_ttc": "Montant TTC : {{montant}}",
         "effet_A_RECEPTION_chantier": "Reçu sur le chantier : consommé sur place, sans entrée en stock (le chantier ne tient pas de stock)."
       },

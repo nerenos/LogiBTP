@@ -532,9 +532,16 @@ export class EditeurDevisBtp extends EditeurDocument {
     refs.minuterie = null;
     try {
       this.elements ??= new Map();
-      await Promise.all(ids.map(async (id) => {
-        if (!this.elements.get(id)) this.elements.set(id, (await Promise.resolve(this.chargerElement?.(id)).catch(() => null)) ?? null);
-      }));
+      const manquants = ids.filter((id) => !this.elements.get(id));
+      // Lecture groupée si la page la fournit (un seul appel), sinon élément par élément.
+      if (this.chargerElements && manquants.length) {
+        const lus = new Map(((await this.chargerElements(manquants).catch(() => [])) ?? []).map((e) => [Number(e.id), e]));
+        for (const id of manquants) this.elements.set(id, lus.get(id) ?? null);
+      } else {
+        await Promise.all(manquants.map(async (id) => {
+          this.elements.set(id, (await Promise.resolve(this.chargerElement?.(id)).catch(() => null)) ?? null);
+        }));
+      }
       for (const x of await this.chargerPaReferences(ids, refs.tiers)) refs.refs.set(x.ele_id, x);
     } catch { /* PA de référence indisponibles : pas d'indicateur */ }
     if (refs === this.refsPa) this.grille?.rendre();

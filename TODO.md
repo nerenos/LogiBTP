@@ -395,6 +395,11 @@ Campagne B1226A (autre poste, [corrections](documentation/conception/plans/usage
 - [ ] B5 + Q3 (reste) : statut « Validé » de l'avoir d'annulation ; gardé « Annulé » car les sommes `NOT annule` (v_document_valable)
   compensent la facture et son avoir ensemble ; il part maintenant en FE quand la facture y est partie.
 - [ ] M46 : « Remplacée par… » / « Remplace… » entre une facture annulée et sa nouvelle facture (liste, traçabilité).
+- [ ] M10 + Q7 : « Envoyé » posé par un envoi réel (courriel, impression, FE), « Validé » avant : cycle P17 du module Document
+  (la validation pose `ent_envoye_le`) et statuts des types à revoir ensemble.
+- [ ] M7 + Q5 : demande de nouvel indice, dire à l'écran qui la traitera (service et personnes de `DemandesValidationBtp`).
+- [ ] M9 : indices « Remplace / remplacé par », motif et lignes changées ; M4 : métré « absent » après Ctrl+S (à reproduire).
+- [ ] M12 (reste) : marché rejoint par l'avenant dans la fenêtre de validation.
 - [ ] M25 : réception facturable deux fois (facture de plusieurs réceptions, QUANTITE_DEPASSEE sur le cumul facturé de la commande).
 
 Unité de l'interface (relevé § « Écarts par critère » de l'audit) : gabarit commun des pages « maison », chantier à analyser à part.

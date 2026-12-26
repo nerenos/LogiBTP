@@ -224,6 +224,8 @@ public sealed class SpecialisationDroitsBtp : SpecialisationDroits
         new("/api/bibliotheque/elements/provisoire", ModeRoute.Action, "bibliotheque", ActionsDroits.Creer),
         new("/api/bibliotheque/elements/{id}/validation", ModeRoute.Action, "bibliotheque", ActionsDroits.Modifier),
         new("/api/bibliotheque/elements/{id}/fusion", ModeRoute.Action, "bibliotheque", ActionsDroits.Modifier),
+        // Lecture groupée des éléments d'un document (POST pour la liste des identifiants).
+        new("/api/bibliotheque/elements/lot", ModeRoute.Action, "bibliotheque", ActionsDroits.Consulter),
         new("/api/ged", ModeRoute.Module, "ged"),
         new("/api/editions", ModeRoute.Module, "editions"),
         new("/api/editions-btp", ModeRoute.Module, "editions"),

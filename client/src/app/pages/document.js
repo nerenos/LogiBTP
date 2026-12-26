@@ -27,7 +27,7 @@ import { proposerMarche } from '../structure/marche-commande.js';
 import { transformerDocument } from '../documents/transformation.js';
 import { resumeReceptions } from '../documents/receptions.js';
 import { actionsSolde, soldable, solderCommande } from '../documents/solde-commande.js';
-import { confirmerAvertissements, resumeValidationAchat, resumeValidationOrdre, nomTiersAchat, resumeValidationAvancement, acompteDeduit } from '../documents/avertissements.js';
+import { confirmerAvertissements, lignesSansPrix, resumeValidationAchat, resumeValidationOrdre, nomTiersAchat, resumeValidationAvancement, acompteDeduit } from '../documents/avertissements.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
 import { etatNouvelIndice, etatValidation, peutValider, proposerDemandeApresRefus, refuserBrouillon, urlDemandeValidation } from '../documents/demande-validation.js';
 import { proposerMarcheSousTraitance } from '../structure/marche-sous-traitance.js';
@@ -618,6 +618,7 @@ export class PageDocument extends PageBase {
     this.editeur.surDepotExterne = (donnees, cibleId, position) => this.appel.deposer(donnees, cibleId, position);
     // Éléments liés aux lignes (unités de l'article, conversion du prix : D2, D3), lus à la demande.
     this.editeur.chargerElement = (id) => this.appel.fournisseur.element(id);
+    if (typeof this.appel.fournisseur.elements === 'function') this.editeur.chargerElements = (ids) => this.appel.fournisseur.elements(ids);
     // Fiche de l'élément de la ligne (bouton de la cellule Code, menu contextuel, raccourci) : préférence « nouvelle
     // fenêtre », inversée par Ctrl / Maj.
     this.editeur.surOuvrirElement = (id, e) => this.app.ouvrirElement({ type: TYPE_FICHE.ELEMENT, id }, { nouvelleFenetre: Boolean(e?.ctrlKey || e?.shiftKey || e?.metaKey) });
@@ -1692,6 +1693,8 @@ export class PageDocument extends PageBase {
     const d = saisie.document;
     return resumeValidationAchat({
       famille, code: definition.type?.tyd_code, precision, chantier: await this.libelleChantier(d), totalHt: resultat.document.ent_total_ht, totalTtc: resultat.document.ent_total_ttc,
+      netAPayer: resultat.document.ent_net_a_payer,
+      sansPrix: lignesSansPrix(resultat.lignes),
       consommeSurChantier: (this.structure?.chantiers ?? []).find((x) => Number(x.id) === Number(d.ent_chantier_id))?.stock_tenu === false,
       tiers: await nomTiersAchat(d, async (id) => (await this.servicesAnnuaire?.personne(id))?.raison_sociale ?? null),
     });
@@ -1870,10 +1873,16 @@ export class PageDocument extends PageBase {
     this.app.message(texte('document_btp.page.vide_retiree', { piece: `${ed.definition.type?.tyd_libelle ?? ''} ${ed.saisie.document.ent_numero ?? ''}`.trim() }));
   }
 
-  /** Brouillon enregistré et modifiable, droit SUPPRIMER sur le type. */
+  /**
+   * Brouillon enregistré et modifiable, droit SUPPRIMER sur le type ; brouillon jamais numéroté de son auteur : le droit
+   * CREER suffit (B1226A-M17, Q5, même règle que DocumentService.EstBrouillonDeAuteur).
+   */
   peutSupprimer() {
     const { definition, saisie } = this.editeur;
-    return Boolean(this.pieceModifiable) && saisie.document.ent_id > 0 && (definition.droits ?? []).includes(ACTION_DROIT.SUPPRIMER);
+    const d = saisie.document;
+    const droits = definition.droits ?? [];
+    const auteur = !d.ent_verrouille && !d.ent_numero && !!d.ent_cree_par && d.ent_cree_par === this.app.utilisateur();
+    return Boolean(this.pieceModifiable) && d.ent_id > 0 && (droits.includes(ACTION_DROIT.SUPPRIMER) || (auteur && droits.includes(ACTION_DROIT.CREER)));
   }
 
   /**

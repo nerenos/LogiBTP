@@ -1146,6 +1146,10 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         return await Echeancier.Recalculer(id, ct);
     }
 
+    /// <summary>Brouillon jamais validé ni numéroté, créé par l'utilisateur (humain).</summary>
+    public static bool EstBrouillonDeAuteur(TDoc doc, Utilisateur u) =>
+        !doc.EntVerrouille && doc.EntNumero is null && u.Agent is null && string.Equals(doc.EntCreePar, u.Code, StringComparison.Ordinal);
+
     public async Task Supprimer(long id, Utilisateur u, CancellationToken ct, bool vide = false)
     {
         var doc = await db.Documents.FirstOrDefaultAsync(d => d.EntId == id, ct) ?? throw ExceptionMetier.Introuvable($"Document {id}");
@@ -1155,6 +1159,8 @@ public class DocumentService<TDoc, TLigne, TComplet>(
             if (!await EstViergeAsync(doc, u, ct)) throw ExceptionMetier.Conflit("DOCUMENT_NON_VIDE", "Le document a déjà servi : il se supprime depuis son menu");
             await VerifierDroit(u, doc.EntTydId, ActionsDroits.Creer, ct);
         }
+        // Brouillon jamais validé (ni numéroté) : son auteur le supprime avec le droit de créer (B1226A-M17, Q5).
+        else if (EstBrouillonDeAuteur(doc, u)) await VerifierDroit(u, doc.EntTydId, ActionsDroits.Creer, ct);
         else await VerifierDroit(u, doc.EntTydId, ActionsDroits.Supprimer, ct);
         await specialisation.AvantSuppressionAsync(db, doc, u, ct);
         await VerifierModifiable(doc, ct);
