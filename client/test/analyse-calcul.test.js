@@ -74,6 +74,15 @@ describe('Analyse des coefficients : montants forcés', () => {
     expect(a.tauxNette).toBeCloseTo((1320 * 0.95 - 1100) / (1320 * 0.95), 9);
   });
 
+  it('élément à PV imposé sans PA (PA = PR = PV posés par le moteur) : marges non calculables (B1225B, M6)', () => {
+    const ligne = { lig_id: 1, lig_tyl_id: 3, lig_qte_totale: '38', lig_pa: '62', lig_pr: '62', lig_pv: '62', lig_pv_fixe: true, lig_coef_fg: 1, lig_coef_benef: 1 };
+    const autre = { lig_id: 2, lig_tyl_id: 3, lig_qte_totale: '1', lig_pa: '100', lig_pr: '110', lig_pv: '132' };
+    const a = agreger([ligne, autre].map((l) => ({ ligne: l, saisie: l, prix: l, chaine: [l], hors: false, nature: 2, tranches: [] })), 1);
+    expect(a.sansPa).toBe(1);
+    expect([a.margeBrute, a.tauxBrute, a.margeNette, a.tauxNette]).toEqual([null, null, null, null]);
+    expect(a.client).toBeCloseTo(38 * 62 + 132, 6);
+  });
+
   it('montant impossible : erreur sans modification', () => {
     const r = calculer(saisieDemo());
     const res = forcerMontant(feuillesAnalyse(r, saisieDemo()).filter((f) => f.nature === 1), 'rev', -10);

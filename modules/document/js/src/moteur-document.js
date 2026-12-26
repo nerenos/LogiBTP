@@ -333,6 +333,8 @@ export class MoteurDocument {
     if (depasse && !this.doc.ent_avt_depassement) {
       this.erreur(l.lig_id, 'LIGNE_DEPASSEE', 'Avancement au-delà du montant du marché pour cette ligne', false);
     }
+    // Cumul de signe contraire au marché (-10 % saisi) : aucun cas légitime, refusé (B1225B, M13).
+    if (pct.isNegative() && !pct.isZero()) this.erreur(l.lig_id, 'AVANCEMENT_NEGATIF', 'Avancement cumulé négatif pour cette ligne', false);
     l.lig_avt_montant_cumul = S(m);
     l.lig_avt_pct = S(pct);
     l.lig_avt_qte_cumul = S(q);

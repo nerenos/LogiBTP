@@ -83,6 +83,9 @@ public sealed class ServiceSynthese(PointageDbContext db, SpecialisationPointage
             lignes.Add(new
             {
                 salarie = s, jours = Enumerable.Range(0, 7).Select(i => l.Where(p => p.PoiDate == lundi.AddDays(i)).Sum(p => p.PoiMinutes)).ToList(),
+                // Commentaires saisis par jour (B1225B, M24 : la raison d'une heure de plus doit se lire sans ouvrir le détail).
+                commentaires = Enumerable.Range(0, 7).Select(i => l.Where(p => p.PoiDate == lundi.AddDays(i) && !string.IsNullOrWhiteSpace(p.PoiCommentaire))
+                    .Select(p => p.PoiCommentaire!.Trim()).Distinct().ToList()).ToList(),
                 etats = etats[s.Id], exceptions, jours_vides = ReglesValidation.JoursVides(attendus, pointes), corrigee, chef = roles.Chef.Contains(s.Id),
                 absences = Enumerable.Range(0, 7).Select(i => abs.Where(a => a.Date == lundi.AddDays(i))
                     .Select(a => new { conge = a.Conge, etat = a.Etat, nature = a.Nature, part = a.Part }).ToList()).ToList(),

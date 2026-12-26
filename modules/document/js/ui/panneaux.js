@@ -97,7 +97,7 @@ export class PanneauxDocument {
   lierEntete(_zone) {}
 
   rendreEntete(zone) {
-    if (zone.contains(document.activeElement)) return;
+    if (zone.contains(document.activeElement) || this.#pointeurDans(zone)) return;
     const editeur = this.editeur;
     const d = editeur.saisie.document;
     const def = editeur.definition;
@@ -146,6 +146,38 @@ export class PanneauxDocument {
     }));
     this.lierZones(zone);
     this.lierEntete(zone);
+    // Lecture seule (pièce figée ou tenue par un autre) : champs de l'entête non modifiables (B1225B, M14 et G15).
+    if (editeur.fige || m?.lectureSeule) {
+      zone.querySelectorAll('.formulaire input, .formulaire textarea, .formulaire select').forEach((el) => {
+        if (el.type === 'checkbox' || el.tagName === 'SELECT') el.disabled = true;
+        else el.readOnly = true;
+      });
+    }
+  }
+
+  /**
+   * Clic en cours dans l'entête : le champ quitté envoie sa modification au `blur`, quand le focus n'est encore nulle
+   * part ; redessiner l'entête à ce moment remplacerait le champ cliqué et perdrait la frappe suivante (B1225B, M9). Le
+   * rendu attend la fin du clic, puis ne se fait que si le focus n'est pas resté dans l'entête.
+   */
+  #pointeurDans(zone) {
+    if (!zone.dataset.suiviPointeur) {
+      zone.dataset.suiviPointeur = '1';
+      zone.addEventListener('pointerdown', () => {
+        this.pointeurEntete = true;
+        const fin = () => {
+          this.pointeurEntete = false;
+          if (!this.enteteEnAttente) return;
+          this.enteteEnAttente = false;
+          setTimeout(() => this.rendreEntete(zone));
+        };
+        document.addEventListener('pointerup', fin, { capture: true, once: true });
+        document.addEventListener('pointercancel', fin, { capture: true, once: true });
+      });
+    }
+    if (!this.pointeurEntete) return false;
+    this.enteteEnAttente = true;
+    return true;
   }
 
   // ------------------------------------------------------------------ zones supplémentaires d'entête

@@ -180,7 +180,8 @@ export class EditeurDocument {
     this.libellesUneLigne = (this.transforme ? preferences.libellesTransformes ?? 'ligne' : preferences.libelles) === 'ligne';
     conteneur.classList.toggle('libelles-une-ligne', this.libellesUneLigne);
     conteneur.classList.toggle('document-transforme', this.transforme);
-    this.remisesPct = preferences.remises === MODES_REMISE.POURCENTAGE;
+    // Remise en % par défaut (B1225B, M10 : « 5 » tapé comme coefficient multipliait le prix par 5) ; coefficient sur choix.
+    this.remisesPct = preferences.remises !== MODES_REMISE.COEFFICIENT;
     this.magasin = new Magasin(saisie, {
       recalculer: (s) => this.figerResultat(this.calculer(this.entree(s)), s),
       identifiants: (s, r) => this.identifiants(s, r),
@@ -1382,7 +1383,7 @@ export class EditeurDocument {
         titreCellule: (r) => (this.soldeLigne(r) ? texte('document.editeur.aide_pct_cumul') : ''),
       },
       {
-        cle: 'reste', titre: texte('document.colonnes.reste'), classe: 'col-nombre col-reste', editable: () => false,
+        cle: 'reste', titre: texte('document.colonnes.reste'), aide: () => texte('document.colonnes.aide_reste_origine'), classe: 'col-nombre col-reste', editable: () => false,
         // Transformé au-delà du parent : « Excédent n » plutôt qu'un reste négatif (T1223a, lot 2).
         valeur: (r) => {
           const s = this.soldeLigne(r);
@@ -1401,7 +1402,7 @@ export class EditeurDocument {
         },
       },
       {
-        cle: 'solde', titre: texte('document.colonnes.solde'), classe: 'col-solde', editeur: 'select',
+        cle: 'solde', titre: texte('document.colonnes.solde'), aide: () => texte('document.colonnes.aide_reste_origine'), classe: 'col-solde', editeur: 'select',
         editable: (l) => saisissable(l) && this.restes.parLigne.has(l.lig_id),
         champ: () => 'lig_solde', lire: (l) => (l.lig_solde ? '1' : ''),
         options: () => [{ valeur: '', libelle: '—' }, { valeur: '1', libelle: texte('document.editeur.soldee') }],

@@ -255,3 +255,35 @@ describe('grille : saisie en cellule (T1223c, lot 1)', () => {
     expect(lignes[0].libelle).toBe('Titre');
   });
 });
+
+describe('grille : flèches et signe moins (B1225B, M12 et M13)', () => {
+  it('flèche bas pendant la saisie : valeur validée, saisie ouverte sur la ligne du dessous', () => {
+    const { grille, lignes } = monter();
+    lignes[0].type = 'element';
+    grille.editer(0);
+    champ(grille).value = 'Gros œuvre';
+    touche(champ(grille), 'ArrowDown');
+    expect(lignes[0].libelle).toBe('Gros œuvre');
+    expect(grille.edition.id).toBe(-2);
+  });
+
+  it('flèche haut pendant la saisie : ligne du dessus', () => {
+    const { grille, lignes } = monter();
+    grille.selectionner(-2);
+    grille.editer(1);
+    champ(grille).value = '3';
+    touche(champ(grille), 'ArrowUp');
+    expect(lignes[1].qte).toBe('3');
+    expect(grille.courant).toBe(-1);
+  });
+
+  it('« - » sur une cellule numérique : saisie ouverte avec le signe, pas le raccourci', () => {
+    const { grille, conteneur } = monter();
+    grille.o.colonnes[1].editeur = 'nombre';
+    grille.selectionner(-2);
+    grille.colonne = 1;
+    touche(conteneur, '-');
+    expect(grille.edition?.texteInitial).toBe('-');
+    expect(champ(grille).value).toBe('-');
+  });
+});
