@@ -49,6 +49,14 @@ public static class NaturesAvoir
     public const string Avancement = "AVANCEMENT";
 }
 
+/// <summary>Modes de calcul d'un pied (lig_pied_mode) : M montant, P pourcentage de la base, C pourcentage du cumul.</summary>
+public static class ModesPied
+{
+    public const string Montant = "M";
+    public const string Pourcentage = "P";
+    public const string Cumul = "C";
+}
+
 /// <summary>Statuts de documents connus du code (les autres statuts d'un type sont du paramétrage).</summary>
 public static class StatutsDocument
 {

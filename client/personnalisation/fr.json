@@ -1458,7 +1458,9 @@
         "confirmer": "Reprendre l'avancement saisi de : {{source}} ?\nLes saisies de ce brouillon sont remplacées ligne par ligne (Ctrl+Z pour annuler).",
         "fait_un": "{{nombre}} ligne reprise : vérifiez puis enregistrez",
         "fait_autre": "{{nombre}} lignes reprises : vérifiez puis enregistrez"
-      }
+      },
+      "acces_refuse": "Accès refusé à cette pièce",
+      "acces_refuse_retour": "Revenir à la page précédente"
     },
     "fonctions": {
       "conditionnements": {
@@ -6639,7 +6641,7 @@
         "numero_provisoire": "Situation n° provisoire (attribué à la validation)",
         "cumul": "Cumul HT : {{montant}}",
         "deja_facture": "Déjà facturé HT : {{montant}}",
-        "reste": "Reste à facturer HT : {{montant}}",
+        "reste": "À facturer sur cette situation HT : {{montant}}",
         "retenue_situation": "Retenue de garantie {{taux}} % du TTC : appliquée à la facture d'avancement",
         "periode": "Montant HT de la période : {{montant}}",
         "tva": "TVA : {{montant}}",
@@ -8546,7 +8548,8 @@
     "ecart": {
       "nature": "Écart d'arrondi (analyse – {{nature}})",
       "libelle": "Écart d'arrondi (analyse)"
-    }
+    },
+    "non_calculable": "non calculable"
   },
   "frais_annexes_btp": {
     "lignes": {

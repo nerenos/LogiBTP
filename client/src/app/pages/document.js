@@ -1,6 +1,6 @@
 import { texte, texteHtml, icone, iconeHtml, pluriel, nouveau } from '@logibtp/socle/dictionnaire';
 import { urlDocument, TYPE_FICHE, TYPE_DOCUMENT, TYPES_AVANCEMENT_MARCHE, TYPES_SOUS_TRAITABLES, MODULE_FACULTATIF, SUJET_FENETRE, CHAMPS_ERREUR_DOCUMENT, MODELE_EDITION, AVERTISSEMENT_GESTION, PASTILLES_ETAT_DOCUMENT } from '../codes.js';
-import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat, libelleValidationTiers, montantRetenue, referenceAjout } from '@logibtp/document';
+import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat, libelleValidationTiers, montantRetenue, referenceAjout, MODE_PIED } from '@logibtp/document';
 import { PageBase } from '@logibtp/navigation';
 import { ExplorateurGed } from '@logibtp/ged/ui';
 import { ArborescenceBtp } from '../ged/arborescence.js';
@@ -433,7 +433,22 @@ export class PageDocument extends PageBase {
       if (this.requete.marche && !TYPES_AVANCEMENT_MARCHE.includes(this.requete.type)) await this.rattacher({ ...this.editeur.saisie.document, ent_marche_id: Number(this.requete.marche) });
     } else if (id === 'import') {
       await ouvrirImport(this, this.requete.jeton);
-    } else await this.chargerDocument(Number(id));
+    } else {
+      try { await this.chargerDocument(Number(id)); } catch (e) {
+        if (e?.statut !== 403) throw e;
+        this.#accesRefuse();
+      }
+    }
+  }
+
+  /** Pièce refusée par les droits (403) : page durable avec retour, au lieu d'un éditeur à moitié monté (B1225B, M26). */
+  #accesRefuse() {
+    this.editeur = null;
+    this.conteneur.classList.remove('page-document');
+    this.conteneur.innerHTML = `<div class="page-parametres"><div class="entete-page"><h1 class="page-titre">${iconeHtml('verrou')} ${texteHtml('document_btp.page.acces_refuse')}</h1></div>
+      <p class="aide">${texteHtml('pages_btp.liste.acces_refuse')}</p>
+      <div class="boutons"><button type="button" class="principal" data-retour>${texteHtml('document_btp.page.acces_refuse_retour')}</button></div></div>`;
+    this.conteneur.querySelector('[data-retour]').addEventListener('click', () => this.app.routeur.retour('/'));
   }
 
   async chargerDocument(id) {
@@ -1985,12 +2000,21 @@ export class PageDocument extends PageBase {
     return true;
   }
 
+  /**
+   * Taux de retenue de garantie proposé au marché de la commande : pied de retenue en pourcentage de la commande (repris
+   * du devis à la transformation), sinon 0 (B1225B, M8, Q6).
+   */
+  retenueProposee() {
+    const pied = this.editeur.saisie.lignes.find((l) => l.lig_pied_retenue && l.lig_pied_mode === MODE_PIED.POURCENTAGE);
+    return Number(pied?.lig_pied_valeur ?? 0) || 0;
+  }
+
   async choisirMarche() {
     if (!this.servicesStructure || !this.servicesFiche) { this.app.message(texte('document_btp.page.marche.indisponible'), 'avertissement'); return false; }
     this.structure = await this.servicesStructure.referentiels();
     const doc = this.editeur.saisie.document;
     const r = await proposerMarche({
-      refs: this.structure, doc, totalHt: this.editeur.resultat.document?.ent_total_ht ?? null,
+      refs: this.structure, doc, totalHt: this.editeur.resultat.document?.ent_total_ht ?? null, retenue: this.retenueProposee(),
       creerChantier: async (valeurs) => creerFicheCodeLibre(this.servicesFiche, TYPE_FICHE.CHANTIER, { valeurs, proprietes: {} }),
       // Le marché reprend les intervenants du chantier.
       creerMarche: async (valeurs) => creerFicheCodeLibre(this.servicesFiche, TYPE_FICHE.MARCHE, {

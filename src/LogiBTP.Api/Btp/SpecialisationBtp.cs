@@ -704,7 +704,22 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
                 WHERE c.ent_id = {entId} AND c.ent_srv_id IS NULL AND l.lie_cible_ent_id = c.ent_id AND l.lie_type = 'TRANSFORMATION' AND s.ent_srv_id IS NOT NULL
                 """, ct);
         if (Http?.HttpContext?.RequestServices is { } services) await DemandesValidationBtp.ApresTransformationAsync(db, services, entId, type, u, ct);
+        await ProjetObtenuAsync(db, entId, ct);
     }
+
+    /// <summary>
+    /// Devis accepté par le client (validation du tiers, ou source envoyée transformée, acceptée d'office) : son projet
+    /// encore en chiffrage ou remis passe à « Obtenu », date de décision du jour si elle est vide (B1225B, M7, Q5).
+    /// <paramref name="entId"/> : le devis lui-même, ou la pièce créée depuis lui.
+    /// </summary>
+    public static Task<int> ProjetObtenuAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, CancellationToken ct) =>
+        db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE projet p SET prj_statut = 'OBTENU', prj_date_decision = coalesce(p.prj_date_decision, current_date)
+            WHERE p.prj_statut IN ('EN_COURS', 'REMIS') AND p.prj_id IN (
+              SELECT d.ent_projet_id FROM document d JOIN type_document t ON t.tyd_id = d.ent_tyd_id AND t.tyd_code = {TypesDocument.VDevis}
+              WHERE d.ent_valide_tiers_le IS NOT NULL AND d.ent_projet_id IS NOT NULL
+                AND (d.ent_id = {entId} OR d.ent_id IN (SELECT l.lie_source_ent_id FROM document_lien l WHERE l.lie_cible_ent_id = {entId})))
+            """, ct);
 
     public override async Task ApresSuppressionAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp document, Utilisateur u, CancellationToken ct)
     {
@@ -721,6 +736,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     /// </summary>
     public override async Task ApresHistoriqueAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentHistorique historique, Utilisateur u, CancellationToken ct)
     {
+        if (historique.HisAction == "VALIDATION_TIERS") await ProjetObtenuAsync(db, historique.HisEntId, ct);
         if (u.Agent is not { } agent) return;
         var origine = OrigineEcriture.Agent;
         var delegation = Tronquer(agent.Delegation);

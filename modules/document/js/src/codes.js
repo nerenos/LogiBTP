@@ -29,6 +29,13 @@ export const NATURE_AVOIR = Object.freeze({
   AVANCEMENT: 'AVANCEMENT',
 });
 
+/** Modes de calcul d'un pied (lig_pied_mode) : M montant, P pourcentage de la base, C pourcentage du cumul. */
+export const MODE_PIED = Object.freeze({
+  MONTANT: 'M',
+  POURCENTAGE: 'P',
+  CUMUL: 'C',
+});
+
 /** Statuts de documents connus du code (les autres statuts d'un type sont du paramétrage). */
 export const STATUT_DOCUMENT = Object.freeze({
   BROUILLON: 'BROUILLON',
