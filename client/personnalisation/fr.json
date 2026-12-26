@@ -1295,6 +1295,14 @@
       },
       "valider_cles": "La validation fige la ventilation des frais annexes et supprime {{nombre}} clé(s) inutilisée(s) :\n\n{{liste}}\n\nValider ?",
       "valide": "Document validé : {{numero}} · {{statut}}",
+      "validation_vente": {
+        "client": "Client : {{client}}",
+        "sans_client": "aucun client",
+        "montant": "Montant HT : {{montant}}",
+        "fe_automatique": "Facture électronique : la pièce partira aussitôt vers la plateforme (cochez « Envoyer plus tard » dans l'entête pour la retenir).",
+        "fe_manuelle": "Facture électronique : la pièce ne partira qu'avec le bouton « Émettre » de la pièce validée.",
+        "fe_differee": "Facture électronique : « Envoyer plus tard » est coché, la pièce ne partira qu'avec le bouton « Émettre »."
+      },
       "numero": {
         "enregistrer_avant": "Enregistrez le document avant de changer son numéro",
         "nouveau": "Nouveau numéro (format {{exemple}}) :",

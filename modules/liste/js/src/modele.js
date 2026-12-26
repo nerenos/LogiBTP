@@ -124,6 +124,9 @@ export class ModeleVue {
     }
     const f = this.formules.get(code);
     if (!f) return '#ERREUR';
+    // Colonne citée absente de la ligne lue : masquée par le serveur (confidentielle, RGPD) ; le calcul l'est aussi,
+    // au lieu d'un résultat faux (coût annuel à 0 sans le salaire, B1225B, M28).
+    if ([...f.references].some((r) => !this.parCode.get(r)?.calcul && !(r in ligne))) { cache.set(code, null); return null; }
     cache.set(code, EN_COURS);
     let v;
     try {

@@ -1579,7 +1579,10 @@ export class PageDocument extends PageBase {
     // rappelée sur une vente directe.
     const precision = ed.saisie.document.ent_precision_montant ?? 2;
     const avancement = await this.resumeAvancement(precision);
-    const resume = avancement ?? await this.resumeAchat(precision) ?? await this.resumeOrdre();
+    const base = avancement ?? await this.resumeAchat(precision) ?? await this.resumeOrdre() ?? this.resumeVente(precision);
+    // Facture émise en facture électronique : la fenêtre dit si elle part aussitôt vers la plateforme (B1225B, M1).
+    const fe = await this.rappelEmissionFe();
+    const resume = base || fe.length ? [...(base ?? []), ...fe] : null;
     const rappel = { marge: avancement ? null : margeAffichee(ed), precision, resume };
     if (!(await confirmerAvertissements(ed.saisie.document.ent_id, ACTION_DROIT.VALIDER, texte('document_btp.page.actions.valider'), rappel))) return;
     let rep;
@@ -1602,6 +1605,31 @@ export class PageDocument extends PageBase {
     this.structure ??= await this.servicesStructure.referentiels().catch(() => null);
     const c = (this.structure?.chantiers ?? []).find((x) => Number(x.id) === Number(d.ent_chantier_id));
     return c ? [c.code, c.libelle].filter(Boolean).join(' · ') : null;
+  }
+
+  /** Rappel de la fenêtre de validation d'une autre pièce de vente : client et montant HT (B1225B, G2 ; null : autre famille). */
+  resumeVente(precision) {
+    const { definition, saisie, resultat } = this.editeur;
+    if (definition.type?.tyd_famille !== FAMILLE_DOCUMENT.VENTE) return null;
+    const d = saisie.document;
+    const id = Number(d.ent_tiers_id) || null;
+    const client = id ? (d.ent_intervenants ?? []).find((i) => Number(i.per_id) === id && i.tiers)?.tiers : null;
+    return [
+      texte('document_btp.page.validation_vente.client', { client: client || texte('document_btp.page.validation_vente.sans_client') }),
+      texte('document_btp.page.validation_vente.montant', { montant: formatNombre(resultat.document.ent_total_ht ?? 0, precision) }),
+    ];
+  }
+
+  /**
+   * Pièce d'un type émis en facture électronique (module actif, droit de consulter) : ligne qui dit si la validation
+   * l'envoie aussitôt à la plateforme (option de la société, case « Envoyer plus tard » de la pièce) ; sinon rien.
+   */
+  async rappelEmissionFe() {
+    const { definition, saisie } = this.editeur;
+    if (!this.emissionFe?.types?.[definition.type?.tyd_code]) return [];
+    if (saisie.document.ent_fe_differe) return [texte('document_btp.page.validation_vente.fe_differee')];
+    const option = await api.optionEmissionFe().catch(() => null);
+    return [texte(option?.automatique === false ? 'document_btp.page.validation_vente.fe_manuelle' : 'document_btp.page.validation_vente.fe_automatique')];
   }
 
   /** Rappel de la fenêtre de validation d'un ordre ou d'une demande d'exécution (T1223d, S11-5 ; null : autre famille). */

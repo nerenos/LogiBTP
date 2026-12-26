@@ -154,6 +154,12 @@ describe('modèle de vue', () => {
     expect(modele.style(l2, 'reste').fond).toBeNull();
   });
 
+  it('colonne citée masquée par le serveur (absente de la ligne) : calcul masqué, pas 0 (B1225B, M28)', () => {
+    const m = new ModeleVue({ colonnes: [{ code: 'salaire_brut', titre: 'Salaire brut' }, { code: 'cout', calcul: true, formule: '[Salaire brut] * 12' }] });
+    expect(m.valeur({ id: 1 }, 'cout')).toBeNull();
+    expect(String(m.valeur({ id: 1, salaire_brut: 2000 }, 'cout'))).toBe('24000');
+  });
+
   it('référence circulaire signalée sans boucler', () => {
     expect(modele.valeur(l1, 'boucle')).toBe('#ERREUR');
   });
