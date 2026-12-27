@@ -58,7 +58,7 @@ export function construireGrapheStructure(refs, docs, depart, { profondeur = 3, 
       const parent = [['M', d.marche_id], ['C', d.chantier_id], ['A', d.affaire_id], ['P', d.projet_id]].map(([p, id]) => (id ? `${p}${id}` : null)).find((k) => k && tous.has(k));
       if (!parent) continue;
       const k = noeud('document', { id: d.id, code: d.numero ?? `#${d.id}`, libelle: d.type_libelle, statut: null },
-        { statut_document: d.statut, type_document: d.type, objet: d.objet, total_ht: d.total_ht, famille: d.famille });
+        { statut_document: d.statut, type_document: d.type, objet: d.objet, total_ht: d.total_ht, solde_ht: d.solde_ht, famille: d.famille });
       arete(parent, k, 'document');
     }
     if (liens) {
@@ -140,7 +140,8 @@ export class VueGrapheStructure extends VueGraphe {
 
   infosNoeud(n) {
     const details = n.type === 'document'
-      ? [n.sous_titre, n.statut_document, n.total_ht !== null && n.total_ht !== undefined ? texte('structure_btp.graphe.montant_ht', { montant: formatNombre(n.total_ht, 2) }) : null, n.objet]
+      ? [n.sous_titre, n.statut_document, n.total_ht !== null && n.total_ht !== undefined ? texte('structure_btp.graphe.montant_ht', { montant: formatNombre(n.total_ht, 2) }) : null,
+        Number(n.solde_ht) ? texte('structure_btp.graphe.solde_ht', { montant: formatNombre(n.solde_ht, 2), reste: formatNombre(n.total_ht - n.solde_ht, 2) }) : null, n.objet]
       : [LIBELLES[n.type], n.sous_titre, n.montant_ht ? texte('structure_btp.graphe.montant_ht', { montant: formatNombre(n.montant_ht, 2) }) : null];
     return `<p class="aide">${details.filter(Boolean).map(echapper).join(' · ')} · ${n.distance === 0 ? texteHtml('structure_btp.graphe.depart') : pluriel('structure_btp.graphe.sauts', n.distance)}</p>`;
   }

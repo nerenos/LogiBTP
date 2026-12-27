@@ -563,14 +563,15 @@ public static class Structure
     private const string ColonnesDocument = """
           SELECT d.ent_id, d.ent_numero, t.tyd_code, t.tyd_libelle, t.tyd_famille, s.std_libelle, d.ent_objet, d.ent_total_ht * f_signe_reglement(d.ent_id) AS ent_total_ht,
                  d.ent_projet_id, d.ent_affaire_id, d.ent_chantier_id, d.ent_marche_id, coalesce(d.ent_groupe_id, d.ent_id) AS groupe_id,
-                 d.ent_is_reference, d.ent_date
+                 d.ent_is_reference, d.ent_date,
+                 CASE WHEN t.tyd_code IN ('A_COMMANDE', 'V_COMMANDE', 'T_COMMANDE') THEN f_document_solde_ht(d.ent_id) ELSE 0 END AS solde_ht
           FROM document d JOIN type_document t ON t.tyd_id = d.ent_tyd_id JOIN statut_document s ON s.std_id = d.ent_std_id
         """;
 
     private const string ResultatDocuments = """
         SELECT json_build_object(
           'documents', (SELECT coalesce(json_agg(json_build_object('id', ent_id, 'numero', ent_numero, 'type', tyd_code, 'type_libelle', tyd_libelle,
-                          'famille', tyd_famille, 'statut', std_libelle, 'objet', ent_objet, 'total_ht', ent_total_ht, 'projet_id', ent_projet_id,
+                          'famille', tyd_famille, 'statut', std_libelle, 'objet', ent_objet, 'total_ht', ent_total_ht, 'solde_ht', solde_ht, 'projet_id', ent_projet_id,
                           'affaire_id', ent_affaire_id, 'chantier_id', ent_chantier_id, 'marche_id', ent_marche_id, 'groupe_id', groupe_id,
                           'reference', ent_is_reference, 'date', ent_date) ORDER BY ent_id), '[]') FROM docs),
           'liens', (SELECT coalesce(json_agg(json_build_object('source', l.lie_source_ent_id, 'cible', l.lie_cible_ent_id, 'type', l.lie_type)), '[]')

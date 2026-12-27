@@ -6571,6 +6571,7 @@
       },
       "introuvable": "Élément introuvable",
       "montant_ht": "{{montant}} € HT",
+      "solde_ht": "dont {{montant}} € abandonnés (soldé), reste {{reste}} € HT",
       "depart": "fiche de départ",
       "sauts_un": "à {{nombre}} saut",
       "sauts_autre": "à {{nombre}} sauts",

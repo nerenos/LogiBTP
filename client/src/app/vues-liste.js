@@ -27,6 +27,8 @@ export const SOURCES_LISTE = {
       ['lot', 'text'], ['reste_du', 'numeric'], ['reference_externe', 'text'],
       // db/300 : prochaine échéance non réglée, jours de retard, montant échu (B1227A-M6).
       ['echeance', 'date'], ['retard_jours', 'integer'], ['echu', 'numeric'],
+      // db/300 : commandes, total sans les quantités soldées (B1226B).
+      ['total_solde', 'numeric'],
     ],
   },
   // Ordres du module Exécution (db/197 : v_liste_ordres = documents de la famille E + exécution ; db/1.8 : v_liste_ordres_zones
@@ -453,6 +455,9 @@ const COLONNE_DERNIERE_RELANCE = col('derniere_relance', 'Dernière\nrelance', {
 // Factures (ventes, achats, sous-traitance) : reste à régler, après le net à payer (T1223d, S10-4).
 const COLONNE_RESTE_DU = col('reste_du', 'Reste\ndû', { ...nombre(), ...fixe(100), recherche: false, total: 'somme',
   bulle: 'Reste à régler, retenue de garantie comprise (négatif : avoir à imputer) ; vide sans échéancier' });
+// Commandes : total sans les quantités soldées, abandonnées (B1226B), après le total HT.
+const COLONNE_TOTAL_SOLDE = col('total_solde', 'HT hors\nabandonné', { ...nombre(), ...fixe(100), recherche: false, total: 'somme', total_filtres: [{ colonne: 'etat', op: '<>', valeur: 'REMPLACE' }],
+  bulle: 'Total HT sans les quantités soldées, qui ne seront ni livrées ni facturées' });
 // Échu (B1227A-M6) : prochaine échéance à régler et jours de retard, après le reste dû.
 const COLONNES_ECHEANCE = [
   col('echeance', 'Échéance', { format: 'date', ...fixe(96), recherche: false, bulle: 'Plus ancienne échéance encore à régler' }),
@@ -486,6 +491,10 @@ const vueDocuments = (vli_id, vli_nom, theme, indicateurs = []) => {
   if (theme === 'factures') {
     const i = definition.colonnes.findIndex((c) => c.code === 'derniere_relance');
     definition.colonnes.splice(i + 1, 0, structuredClone(COLONNE_STATUT_FE));
+  }
+  if (['commandes', 'achats_commandes', 'st_commandes'].includes(theme)) {
+    const i = definition.colonnes.findIndex((c) => c.code === 'total_ht');
+    definition.colonnes.splice(i + 1, 0, structuredClone(COLONNE_TOTAL_SOLDE));
   }
   if (['factures', 'achats_factures', 'st_factures'].includes(theme)) {
     const i = definition.colonnes.findIndex((c) => c.code === 'net_a_payer');

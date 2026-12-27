@@ -71,7 +71,7 @@ public class ReglementsB1227aTests
     public async Task Situation_validee_sans_facture_reste_a_facturer()
     {
         await using var s = await ServeurDocumentsEssai.DemarrerAsync(api =>
-            api.MapGet("/marches-essai/a-facturer", (DateOnly mois, LogiBtpContext db, CancellationToken ct) => MarchesAFacturer.ListeAsync(db, mois, ct)));
+            api.MapGet("/structure/essai-a-facturer", (DateOnly mois, LogiBtpContext db, CancellationToken ct) => MarchesAFacturer.ListeAsync(db, mois, ct)));
         if (s is null) return;
         var marche = await ServeurDocumentsEssai.ScalaireAsync<int>("""
             SELECT coalesce((SELECT m.mar_id FROM marche m WHERE m.mar_sens = 'V' AND m.mar_statut = 'EN_COURS'
@@ -82,12 +82,12 @@ public class ReglementsB1227aTests
         if (marche == 0) return;
         var id = await s.CreerAsync(TypesDocument.VSituation, await TiersAsync());
         await ServeurDocumentsEssai.ExecuterAsync("UPDATE document SET ent_marche_id = @m, ent_verrouille = TRUE, ent_is_reference = TRUE, ent_date = '2031-03-10' WHERE ent_id = @e", ("m", marche), ("e", id));
-        var ligne = (await s.ReussirAsync(HttpMethod.Get, "/api/marches-essai/a-facturer?mois=2031-03-01")).AsArray().Single(x => x!["mar_id"]!.GetValue<int>() == marche)!;
+        var ligne = (await s.ReussirAsync(HttpMethod.Get, "/api/structure/essai-a-facturer?mois=2031-03-01")).AsArray().Single(x => x!["mar_id"]!.GetValue<int>() == marche)!;
         Assert.Equal(id, ligne["situation"]!["ent_id"]!.GetValue<long>());
         Assert.True(ligne["avancee"]!.GetValue<bool>());
         // Facture d'avancement plus récente : la situation est prise en compte, le mois est fait.
         await ServeurDocumentsEssai.ExecuterAsync("UPDATE document SET ent_tyd_id = @t WHERE ent_id = @e", ("t", await ServeurDocumentsEssai.TypeAsync(TypesDocument.VFactureAvt)), ("e", id));
-        Assert.DoesNotContain((await s.ReussirAsync(HttpMethod.Get, "/api/marches-essai/a-facturer?mois=2031-03-01")).AsArray(), x => x!["mar_id"]!.GetValue<int>() == marche);
+        Assert.DoesNotContain((await s.ReussirAsync(HttpMethod.Get, "/api/structure/essai-a-facturer?mois=2031-03-01")).AsArray(), x => x!["mar_id"]!.GetValue<int>() == marche);
         await ServeurDocumentsEssai.ExecuterAsync("UPDATE document SET ent_marche_id = NULL, ent_verrouille = FALSE WHERE ent_id = @e", ("e", id));
     }
 }

@@ -511,7 +511,7 @@ export const ETAT_RESERVE = Object.freeze({ OUVERTE: 'OUVERTE', LEVEE: 'LEVEE' }
 export const ERREUR_TERRAIN = Object.freeze({ ORDRE_INCONNU: 'ORDRE_INCONNU' });
 
 /** États affichés d'un document dans les listes, calculés par v_liste_documents (db/253, Q3 : jamais de statut posé). */
-export const ETAT_LISTE_DOCUMENT = Object.freeze({ EXPIRE: 'EXPIRE', REFUSE: 'REFUSE', AVOIR_ANNULATION: 'AVOIR_ANNULATION', PAYE_RETENUE: 'PAYE_RETENUE' });
+export const ETAT_LISTE_DOCUMENT = Object.freeze({ EXPIRE: 'EXPIRE', REFUSE: 'REFUSE', AVOIR_ANNULATION: 'AVOIR_ANNULATION', PAYE_RETENUE: 'PAYE_RETENUE', LIVREE_PARTIEL: 'LIVREE_PARTIEL' });
 
 /**
  * Erreurs de validation d'un document qui désignent un champ hors des lignes (I2) : émises par le module Document
@@ -554,6 +554,7 @@ export const PASTILLES_ETAT_DOCUMENT = Object.freeze([
   { valeur: 'ACCEPTE', libelle: 'Accepté', teinte: 'succes' },
   { valeur: STATUT_DOCUMENT_BTP.FACTURATION, libelle: 'En facturation', teinte: 'termine' },
   { valeur: STATUT_DOCUMENT_BTP.FACTURE, libelle: 'Facturé', teinte: 'termine' },
+  { valeur: ETAT_LISTE_DOCUMENT.LIVREE_PARTIEL, libelle: 'Livrée en partie', teinte: 'attention' },
   { valeur: 'SOLDE', libelle: 'Soldé', teinte: 'termine' },
   { valeur: 'PAYE_PARTIEL', libelle: 'Payé partiellement', teinte: 'succes' },
   { valeur: 'PAYE', libelle: 'Payé', teinte: 'succes' },

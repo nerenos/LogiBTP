@@ -27,7 +27,7 @@ public static class SynthesesFiches
     private sealed record MaterielSql(string Mode, string? Affecte, int Heures, int? Kilometres, string Compteurs, decimal? CoutMois,
         int Affectations, int Evenements, int Etats, int Pieces, int Pointages30);
     private sealed record MarcheSql(decimal? Montant, decimal? Facture, decimal? Reste, int Avenants, int Pieces, decimal Acomptes, decimal AcomptesReste, decimal? Realise);
-    private sealed record ChantierSql(decimal? Montant, decimal? Facture, int Marches, int Pieces, decimal? Realise, int Recus, int ARecevoir, DateOnly? RecuLe, int Reserves);
+    private sealed record ChantierSql(decimal? Montant, decimal? Facture, int Marches, int Pieces, decimal? Realise, int Recus, int ARecevoir, DateOnly? RecuLe, int Reserves, decimal? Consomme);
 
     /// <summary>
     /// Réalisé (B1226B-M57) : cumul de la dernière situation de production valable de chaque marché de vente, à part du
@@ -202,7 +202,8 @@ public static class SynthesesFiches
                    (SELECT count(*)::int FROM marche m WHERE m.mar_cha_id = v.id AND m.mar_sens <> 'ST') AS a_recevoir,
                    (SELECT max(m.mar_date_reception) FROM marche m WHERE m.mar_cha_id = v.id AND m.mar_sens <> 'ST') AS recu_le,
                    (SELECT count(*)::int FROM reception_reserve r LEFT JOIN document d ON d.ent_id = r.rre_ent_id LEFT JOIN marche m ON m.mar_id = r.rre_mar_id
-                    WHERE r.rre_etat = 'OUVERTE' AND (m.mar_cha_id = v.id OR d.ent_chantier_id = v.id)) AS reserves
+                    WHERE r.rre_etat = 'OUVERTE' AND (m.mar_cha_id = v.id OR d.ent_chantier_id = v.id)) AS reserves,
+                   (SELECT sum(k.montant) FROM v_cout_chantier k WHERE k.chantier_id = v.id AND k.nature = 'STOCK') AS consomme
             FROM v_liste_chantiers v WHERE v.id = @i
             """, new NpgsqlParameter("i", id), new NpgsqlParameter("t", TypesFiche.Chantier)).ToListAsync(ct)).FirstOrDefault();
         if (c is null) return null;
@@ -225,6 +226,8 @@ public static class SynthesesFiches
             new("facture", "Facturé HT", Euros(c.Facture)),
             new("reste", "Reste à facturer", Euros(c.Montant is null ? null : c.Montant - (c.Facture ?? 0))),
             .. sans.Nombre > 0 ? new IndicateurFiche[] { new("sans_commande", "Dont marchés sans commande", $"{Euros(sans.Montant)} ({sans.Nombre})", "attention") } : [],
+            // Sorties de stock vers le chantier, retours déduits, au coût des mouvements (B1225B-M23) : coût, mêmes droits que la marge.
+            .. voirMarges && c.Consomme is { } sorti && sorti != 0 ? new IndicateurFiche[] { new("consomme", "Consommé du stock", Euros(sorti)) } : [],
             .. marges is { } m ? new IndicateurFiche[]
             {
                 new("marge", "Marge à ce jour", Euros(m.ACeJour), m.ACeJour < 0 ? "attention" : null, $"/rentabilite/chantier/{id}"),

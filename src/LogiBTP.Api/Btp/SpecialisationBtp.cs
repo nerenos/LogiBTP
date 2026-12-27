@@ -124,18 +124,21 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         return res;
     }
 
+    /// <summary>Pièces d'achat et de vente que le magasinier valide : bons de réception, retours (campagne B1226B, Q4).</summary>
+    internal static readonly string[] PiecesMagasinier = [TypesDocument.AReception, TypesDocument.ARetour, TypesDocument.VRetour];
+
     /// <summary>Actions du magasinier sur les pièces de stock.</summary>
     private static readonly string[] MagasinierStock = [ActionsDroits.Consulter, ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Valider];
 
     /// <summary>
     /// Magasinier, membre d'un service LOGISTIQUE (campagne T1223c, lot 6, Q1 a et Q2 a) : quel que soit son profil,
     /// consulte, crée, modifie et valide les pièces de stock et valide les bons de réception (sans dépassement de la
-    /// commande, <see cref="RefuserReceptionDepasseeAsync"/>).
+    /// commande, <see cref="RefuserReceptionDepasseeAsync"/>) et les retours.
     /// </summary>
     public override async Task<IReadOnlyCollection<string>> ActionsAccordeesAsync(Utilisateur u, TypeDocument type, CancellationToken ct)
     {
         string[] actions = type.TydFamille == FamillesDocument.Stock ? MagasinierStock
-            : type.TydCode == TypesDocument.AReception ? [ActionsDroits.Valider] : [];
+            : PiecesMagasinier.Contains(type.TydCode) ? [ActionsDroits.Valider] : [];
         if (actions.Length == 0 || Http?.HttpContext?.RequestServices.GetService<LogiBtpContext>() is not { } db) return [];
         return await SpecialisationStockBtp.MagasinierAsync(db.Database, u.Code, ct) ? actions : [];
     }
@@ -1351,9 +1354,13 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
             cible.EntDebutPrevu = null;
             cible.EntFinPrevue = null;
         }
+        // Achat : le marché de vente n'est qu'une imputation ; facture d'avancement reçue sans lui, elle déduirait les
+        // acomptes du client.
+        if (typeCible.TydFamille == FamillesDocument.Achat && typeCible.TydAvancement is not null) cible.EntMarcheId = null;
         if (RoleTiers(typeSource.TydFamille) == RoleTiers(typeCible.TydFamille)) return;
         cible.EntTiersId = null;
-        cible.EntMarcheId = null;
+        // Demande (ordre du chantier) commandée : le marché de la demande suit la commande fournisseur (B1225B-M20, Q8).
+        if (!(typeSource.TydFamille == FamillesDocument.Execution && typeCible.TydFamille == FamillesDocument.Achat)) cible.EntMarcheId = null;
         cible.EntContactClient = null;
         cible.EntContactPayeur = null;
         cible.EntIntervenants = null;

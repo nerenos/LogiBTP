@@ -310,7 +310,7 @@ public sealed class SpecialisationDroitsBtp : SpecialisationDroits
         "POST /api/documents", "POST /api/calcul", "POST /api/stock/magasin/sorties", "POST /api/stock/magasin/retours",
     ];
 
-    /// <summary>Écritures du magasinier sur une pièce de stock ou un bon de réception.</summary>
+    /// <summary>Écritures du magasinier sur une pièce de stock, un bon de réception ou un retour.</summary>
     private static readonly HashSet<string> EcrituresPieceMagasinier =
     [
         // Suppression : le service la limite à la pièce vide que l'on quitte (SUPPRIMER n'est jamais accordé hors profil).
@@ -332,7 +332,7 @@ public sealed class SpecialisationDroitsBtp : SpecialisationDroits
         if (!await SpecialisationStockBtp.MagasinierAsync(db.Database, u.Code, ct)) return false;
         return !surPiece || await db.Database.SqlQuery<bool>($"""
             SELECT EXISTS (SELECT 1 FROM document d JOIN type_document t ON t.tyd_id = d.ent_tyd_id
-                           WHERE d.ent_id = {id} AND (t.tyd_famille = {FamillesDocument.Stock} OR t.tyd_code = {TypesDocument.AReception})) AS "Value"
+                           WHERE d.ent_id = {id} AND (t.tyd_famille = {FamillesDocument.Stock} OR t.tyd_code = ANY({SpecialisationBtp.PiecesMagasinier}))) AS "Value"
             """).FirstAsync(ct);
     }
 

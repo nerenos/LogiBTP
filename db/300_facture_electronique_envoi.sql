@@ -66,6 +66,24 @@ LANGUAGE sql STABLE AS $$
     FROM e CROSS JOIN d GROUP BY d.direct;
 $$;
 
+-- Quantités abandonnées d'une commande (lignes soldées à la main), au prix net de la commande : ce qui ne sera ni livré ni
+-- facturé (B1226B). Une quantité soldée sur deux étapes n'est comptée qu'une fois ; un solde retiré la rend.
+CREATE OR REPLACE FUNCTION f_document_solde_ht(p_ent BIGINT) RETURNS NUMERIC
+LANGUAGE sql STABLE AS $$
+    WITH l AS (
+        SELECT l.lig_id, l.lig_montant_ht AS ht, l.lig_qte_vendue AS qte
+        FROM document_ligne l LEFT JOIN document_ligne p ON p.lig_id = l.lig_parent_id
+        WHERE l.lig_ent_id = p_ent AND l.lig_tyl_id IN (2, 3) AND coalesce(l.lig_type_prix, 'V') = 'V' AND (p.lig_id IS NULL OR p.lig_tyl_id <> 2)),
+    s AS (
+        SELECT x.lig_id, max(x.qte) AS qte
+        FROM (SELECT lso_lig_id AS lig_id, sum(lso_qte) AS qte FROM document_ligne_solde
+              WHERE lso_lig_id IN (SELECT lig_id FROM l) AND lso_etape IN ('RECEPTION', 'FACTURATION') GROUP BY lso_lig_id, lso_etape) x
+        GROUP BY x.lig_id)
+    SELECT coalesce(round(sum(l.ht * least(s.qte / l.qte, 1)) FILTER (WHERE l.qte <> 0)
+                          * (SELECT CASE WHEN coalesce(sum(t.ht), 0) = 0 THEN 1 ELSE d.ent_total_ht / sum(t.ht) END FROM l t, document d WHERE d.ent_id = p_ent GROUP BY d.ent_total_ht), 2), 0)
+    FROM l JOIN s ON s.lig_id = l.lig_id;
+$$;
+
 CREATE OR REPLACE VIEW v_liste_documents AS
 SELECT d.ent_id                                   AS id,
        t.tyd_code                                 AS type_element,
@@ -129,6 +147,12 @@ SELECT d.ent_id                                   AS id,
          WHEN s.std_code = 'PAYE' AND EXISTS (SELECT 1 FROM document_echeance e WHERE e.ech_ent_id = d.ent_id AND e.ech_nature = 'RETENUE'
               AND abs(e.ech_montant * sg.signe - coalesce((SELECT sum(p.poi_montant) FROM pointage p WHERE p.poi_echeance_id = e.ech_id AND p.poi_cau_id IS NULL), 0)) >= 0.005)
               THEN 'PAYE_RETENUE'
+         -- Commande dont une partie est livrée (B1225B-M17) : avant, elle restait « Validé » jusqu'à la dernière livraison.
+         WHEN s.std_code IN ('ENVOYE', 'VALIDE') AND t.tyd_code IN ('A_COMMANDE', 'V_COMMANDE', 'T_COMMANDE') AND EXISTS (
+              SELECT 1 FROM document_ligne y JOIN document_ligne_lien k ON k.lil_source_lig_id = y.lig_id AND k.lil_etape = 'RECEPTION'
+                JOIN document_ligne z ON z.lig_id = k.lil_cible_lig_id
+               WHERE y.lig_ent_id = d.ent_id AND f_document_valable(z.lig_ent_id, FALSE)
+              HAVING sum(k.lil_qte) > 0) THEN 'LIVREE_PARTIEL'
          ELSE s.std_code
        END::text                                  AS etat,
        -- Indicateurs des listes (L4) : âge du document en jours ; jours depuis l'envoi d'un document envoyé sans réponse,
@@ -167,7 +191,9 @@ SELECT d.ent_id                                   AS id,
        -- Échu (B1227A-M6) : pièces valables, non annulées.
        CASE WHEN f_document_valable(d.ent_id, FALSE) THEN (SELECT x.echeance FROM f_document_echu(d.ent_id, sg.signe) x) END AS echeance,
        CASE WHEN f_document_valable(d.ent_id, FALSE) THEN (SELECT greatest(current_date - x.echeance, 0) FROM f_document_echu(d.ent_id, sg.signe) x) END AS retard_jours,
-       CASE WHEN f_document_valable(d.ent_id, FALSE) THEN (SELECT x.echu FROM f_document_echu(d.ent_id, sg.signe) x) END AS echu
+       CASE WHEN f_document_valable(d.ent_id, FALSE) THEN (SELECT x.echu FROM f_document_echu(d.ent_id, sg.signe) x) END AS echu,
+       -- Commandes : total sans les quantités soldées, abandonnées (B1226B) ; NULL pour les autres pièces.
+       CASE WHEN t.tyd_code IN ('A_COMMANDE', 'V_COMMANDE', 'T_COMMANDE') THEN (d.ent_total_ht - f_document_solde_ht(d.ent_id))::numeric(18,6) END AS total_solde
 FROM document d
 JOIN type_document t ON t.tyd_id = d.ent_tyd_id
 JOIN statut_document s0 ON s0.std_id = d.ent_std_id
