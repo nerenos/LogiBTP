@@ -1076,6 +1076,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     public override void CopierEnteteSaisie(DocumentBtp cible, DocumentBtp saisie, TypeDocument type)
     {
         CopierEnteteSaisie(cible, saisie);
+        Acomptes.CopierPrevu(cible, saisie, type.TydCode);
         // Payeur vidé dans la saisie (identique au client, ou retiré) : la copie « ?? » ne l'efface pas.
         if (saisie.EntContactPayeur is null && type.TydFamille == "V") cible.EntContactPayeur = null;
         AdressesDocument.ViderIdentiques(cible, type.TydFamille);
@@ -1354,6 +1355,8 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
             cible.EntDebutPrevu = null;
             cible.EntFinPrevue = null;
         }
+        // Acompte prévu : du devis à la commande seulement (B1226B, Q5).
+        if (!Acomptes.TypesPrevu.Contains(typeCible.TydCode)) (cible.EntAcompteSaisie, cible.EntAcompteValeur) = (null, null);
         // Achat : le marché de vente n'est qu'une imputation ; facture d'avancement reçue sans lui, elle déduirait les
         // acomptes du client.
         if (typeCible.TydFamille == FamillesDocument.Achat && typeCible.TydAvancement is not null) cible.EntMarcheId = null;

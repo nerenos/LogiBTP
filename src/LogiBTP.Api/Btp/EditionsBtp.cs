@@ -547,6 +547,10 @@ public static class SourceDocumentEdition
                 ["type"] = type.DeepClone(), ["statut"] = c["statut"]?.DeepClone(), ["verrouille"] = d.EntVerrouille, ["indice"] = d.EntIndice,
                 ["devise"] = d.EntDevise, ["nature_avoir"] = d.EntNatureAvoir, ["mode_reglement"] = d.EntModeReglement,
                 ["condition"] = c["condition"]?.DeepClone(),
+                ["acompte_prevu"] = Acomptes.MontantPrevu(d.EntAcompteSaisie, d.EntAcompteValeur, d.EntTotalHt) is not decimal acompte ? null : new JsonObject
+                {
+                    ["pourcentage"] = d.EntAcompteSaisie == Acomptes.Pourcentage ? d.EntAcompteValeur : null, ["montant"] = acompte,
+                },
                 ["avancement"] = d.EntAvtPresentation is null ? null : new JsonObject
                 {
                     ["presentation"] = d.EntAvtPresentation, ["rang"] = d.EntRangAvancement,
@@ -1069,6 +1073,7 @@ public static class SourceDocumentEdition
             ("document.notre_reference", "Notre référence", "texte"), ("document.reference_externe", "Référence externe", "texte"), ("document.date_externe", "Date externe", "date"),
             ("document.validite_jours", "Validité (jours)", "nombre"), ("document.date_validite", "Fin de validité", "date"),
             ("document.condition.code", "Code de la condition de paiement", "texte"), ("document.condition.libelle", "Condition de paiement", "texte"),
+            ("document.acompte_prevu.pourcentage", "Acompte prévu (devis, commande) : % du HT", "nombre"), ("document.acompte_prevu.montant", "Acompte prévu : montant HT", "nombre"),
             ("document.mode_reglement", "Mode de règlement", "texte"), ("document.nature_avoir", "Nature de l'avoir (ANNULATION, AVANCEMENT…)", "texte"),
             ("document.entete", "Entête complet (colonnes ent_* du document : document.entete.ent_…)", "objet"));
         G("Avancement (situations, factures d'avancement)",

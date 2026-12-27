@@ -43,6 +43,9 @@ public class DocumentBtp : Document
     public int? EntStkDestinationId { get; set; }
     // Révision des prix (db/250) : mois des travaux d'une facture d'avancement (vide : mois de la date de la pièce).
     public DateOnly? EntMoisRevision { get; set; }
+    // Acompte prévu d'un devis ou d'une commande client (db/1.27) : P, % du total HT ; M, montant HT ; vide : aucun.
+    public string? EntAcompteSaisie { get; set; }
+    public decimal? EntAcompteValeur { get; set; }
     // Facturation électronique (db/299) : nature de la pièce imposée (B, S, M ; NaturesFe), vide : calculée sur les lignes vendues.
     public string? EntFeNature { get; set; }
     // Facturation électronique (db/300) : envoyer plus tard (pièce validée sans être émise, bouton « Émettre »).

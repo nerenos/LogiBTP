@@ -35,6 +35,16 @@ describe('Édition des pièces de vente', () => {
     expect(textes(donnees(), { parametres: { decimales_pu: 4 } }).liste).toEqual(expect.arrayContaining(['3,5022', '29,47']));
   });
 
+  it('acompte prévu du devis : pourcentage et montant HT, rien sans acompte ni sur une édition sans prix (B1226B, Q5)', () => {
+    const d = donnees();
+    expect(textes(d).tout).not.toContain('Acompte à la commande');
+    d.document.acompte_prevu = { pourcentage: '30.000000', montant: '11219.36' };
+    expect(textes(d).tout).toContain('Acompte à la commande : 30,00 %, soit 11 219,36 € HT');
+    expect(textes(d, { parametres: { prix: false } }).tout).not.toContain('Acompte à la commande');
+    d.document.acompte_prevu = { pourcentage: null, montant: '500' };
+    expect(textes(d).tout).toContain('Acompte à la commande : 500,00 € HT');
+  });
+
   it('quantité en un seul morceau, composante sans prix', () => {
     const t = textes(donnees(), { presentation: 'DETAILLEE' });
     expect(t.liste).toEqual(expect.arrayContaining(['1 250,00', '1 312,50']));

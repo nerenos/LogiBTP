@@ -11,6 +11,7 @@ import { D, S, arrondir } from '@logibtp/socle';
 import { TL, estChiffree, estTranche, natureObligatoire, controlesValidation } from '../calcul/index.js';
 import { naturePiece } from '../calcul/emission-fe.js';
 import { pvRecalcule } from './documents/aides-lignes.js';
+import { TYPES_ACOMPTE_PREVU, SAISIE_ACOMPTE, acomptePrevuSaisi, montantAcomptePrevu } from './documents/acompte-prevu.js';
 import { margeAffichee, margeHtml } from './documents/marge-affichee.js';
 import { sectionVariablesTranche, lierVariablesTranche } from './variables-tranche.js';
 import { TableIntervenants } from './structure/intervenants.js';
@@ -404,8 +405,41 @@ export class PanneauxBtp extends PanneauxDocument {
       rang.push(`<label title="${texteHtml('document_btp.panneaux.mois_revision_aide')}">${texteHtml('document_btp.panneaux.mois_revision')}
       <input type="month" data-mois-revision value="${echapper(String(d.ent_mois_revision ?? '').slice(0, 7))}"></label>`);
     }
-    return [...rang,...(this.annuaire ? [`<label title="${texteHtml('document_btp.panneaux.redacteur_aide')}">${texteHtml('document_btp.panneaux.redacteur')}
+    // Devis et commande client : acompte prévu, repris sur la commande puis proposé sur le marché (B1226B, Q5).
+    const acompte = TYPES_ACOMPTE_PREVU.includes(this.editeur.definition.type?.tyd_code) ? [`<label title="${texteHtml('document_btp.panneaux.acompte_aide')}">${texteHtml('document_btp.panneaux.acompte')}
+      <span class="ligne"><input data-acompte-valeur inputmode="decimal" size="7" value="${echapper(formatLibre(d.ent_acompte_valeur))}"> <span data-acompte-saisie></span></span>
+      <small class="aide" data-acompte-montant role="status"></small></label>`] : [];
+    return [...rang, ...acompte, ...(this.annuaire ? [`<label title="${texteHtml('document_btp.panneaux.redacteur_aide')}">${texteHtml('document_btp.panneaux.redacteur')}
       <input data-redacteur autocomplete="off" value="${echapper(this.libelleRedacteur(d.ent_redacteur_id))}"></label>`] : [])];
+  }
+
+  /** Acompte prévu : % ou montant HT, avec le montant qu'il représente ; une valeur hors bornes est signalée et annulée. */
+  lierAcomptePrevu(zone, champ) {
+    const m = this.editeur.magasin;
+    const d = this.editeur.saisie.document;
+    const combo = creerCombo({
+      options: [{ valeur: SAISIE_ACOMPTE.POURCENTAGE, libelle: texte('document_btp.panneaux.acompte_pourcentage') }, { valeur: SAISIE_ACOMPTE.MONTANT, libelle: texte('document_btp.panneaux.acompte_montant') }],
+      valeur: d.ent_acompte_saisie ?? SAISIE_ACOMPTE.POURCENTAGE, vide: false, titre: texte('document_btp.panneaux.acompte_unite'),
+    });
+    combo.readOnly = champ.readOnly = !!m.lectureSeule;
+    zone.querySelector('[data-acompte-saisie]').replaceWith(combo);
+    const montant = montantAcomptePrevu({ ...d, ent_total_ht: this.editeur.resultat?.document?.ent_total_ht ?? d.ent_total_ht });
+    zone.querySelector('[data-acompte-montant]').textContent = montant === null ? '' : texte('document_btp.panneaux.acompte_soit', { montant: formatNombre(montant, 2) });
+    const enregistrer = () => {
+      const lu = champ.value.trim() === '' ? '' : lireNombre(champ.value);
+      const saisi = lu === null || lu === undefined ? null : acomptePrevuSaisi(combo.valeurCombo, lu);
+      if (!saisi) {
+        zone.querySelector('[data-acompte-montant]').textContent = texte('document_btp.panneaux.acompte_invalide');
+        champ.classList.add('invalide');
+        return;
+      }
+      champ.classList.remove('invalide');
+      const actuel = this.editeur.saisie.document;
+      if (saisi.ent_acompte_valeur === (actuel.ent_acompte_valeur ?? null) && saisi.ent_acompte_saisie === (actuel.ent_acompte_saisie ?? null)) return;
+      m.modifier((b) => { Object.assign(b.document, saisi); }, texte('document_btp.panneaux.acompte'));
+    };
+    champ.addEventListener('change', enregistrer);
+    combo.addEventListener('change', enregistrer);
   }
 
   /** Onglet Options (D8) : calcul des ouvrages et bibliothèque du document. */
@@ -701,6 +735,8 @@ export class PanneauxBtp extends PanneauxDocument {
         if (v !== (this.editeur.saisie.document.ent_mois_revision ?? null)) m.modifier((b) => { b.document.ent_mois_revision = v; }, texte('document_btp.panneaux.mois_revision'));
       });
     }
+    const acompte = zone.querySelector('[data-acompte-valeur]');
+    if (acompte) this.lierAcomptePrevu(zone, acompte);
     zone.querySelectorAll('[data-contact]').forEach((bloc) => this.rendreContact(bloc, bloc.dataset.contact));
     zone.querySelectorAll('[data-adresse]').forEach((bloc) => this.rendreAdresse(bloc));
     const conteneur = zone.querySelector('[data-intervenants]');

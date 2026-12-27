@@ -837,6 +837,7 @@ export const api = {
   supprimerCaution: (id) => appel('DELETE', `/reglements/cautions/${id}`),
   enregistrerModeAcomptes: (mode) => appel('PUT', '/structure/acomptes/mode', { mode }),
   acomptesMarche: (marche) => appel('GET', `/structure/marches/${marche}/acomptes`),
+  acomptePrevuMarche: async (marche) => (await appel('GET', `/structure/marches/${marche}/acompte-prevu`)).prevu,
   demanderAcompte: (marche, demande) => appel('POST', `/structure/marches/${marche}/acomptes`, demande),
   emettreAcompte: (id) => appel('POST', `/structure/acomptes/${id}/emettre`),
   enregistrerPostesMarche: (marche, postes) => appel('PUT', `/structure/marches/${marche}/postes`, postes),

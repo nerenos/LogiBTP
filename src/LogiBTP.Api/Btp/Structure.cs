@@ -235,6 +235,7 @@ public static class Structure
         g.MapGet("/acomptes/mode", (LogiBtpContext db, CancellationToken ct) => Acomptes.Mode(db, ct));
         g.MapPut("/acomptes/mode", (ModeAcomptes m, HttpContext http, LogiBtpContext db, CancellationToken ct) => Acomptes.EnregistrerMode(db, m, Utilisateur.Depuis(http), ct));
         g.MapGet("/marches/{id:int}/acomptes", (int id, LogiBtpContext db, CancellationToken ct) => Acomptes.Lire(db, id, ct));
+        g.MapGet("/marches/{id:int}/acompte-prevu", async (int id, LogiBtpContext db, CancellationToken ct) => new { prevu = await Acomptes.PrevuMarche(db, id, ct) });
         g.MapPost("/marches/{id:int}/acomptes", async (int id, DemandeAcompte d, HttpContext http, LogiBtpContext db,
             DocumentService<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp> documents, CancellationToken ct) =>
             // Création et enregistrement de la demande ont chacun leur transaction (pas de transaction englobante).

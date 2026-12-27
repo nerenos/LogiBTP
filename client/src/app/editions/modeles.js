@@ -142,6 +142,8 @@ const BLOCS = [
           type: 'pile', largeur: '*', espacement: 2, enfants: [
             champ('{{textes.fin}}', { html: true }),
             champ('=Si(document.condition ET document.type.code <> "V_RECU_ACOMPTE" ET Parametre("prix"); "Conditions de paiement : " & document.condition.libelle; Nul)', { style: 'petit' }),
+            // Acompte prévu du devis ou de la commande (B1226B, Q5) : montant HT, la TVA du marché s'y ajoute à la demande.
+            champ('=Si(document.acompte_prevu ET Parametre("prix"); Concat("Acompte à la commande : "; Si(document.acompte_prevu.pourcentage; Concat(Nombre(document.acompte_prevu.pourcentage; 2); " %, soit "); ""); Montant(document.acompte_prevu.montant); " € HT"); Nul)', { style: 'petit' }),
             // Mentions des taux de TVA (autoliquidation art. 283-2 nonies, taux réduits…) : obligatoires sur la pièce (B1226A-M29).
             { type: 'repete', collection: 'tva', contenu: champ('{{element.mention}}', { style: 'petit', condition: 'element.mention' }) },
             // Reçu d'acompte (B1226A-M53) : constat de l'encaissement, pas une demande de paiement ; date et montant des

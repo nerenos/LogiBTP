@@ -341,6 +341,7 @@ db/1.23_vues_ventilation_achats_quantite.sql
 db/1.24_reserves_marche.sql
 db/1.25_rentabilite_marche.sql
 db/1.26_comptabilite_encaissements.sql
+db/1.27_acompte_prevu.sql
 modules/reglement/db/1.1_reglement_force.sql
 modules/rentabilite/db/1.1_rentabilite_fait_facture.sql
 modules/sav/db/1.1_sav_article_facultatif.sql

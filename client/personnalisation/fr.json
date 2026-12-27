@@ -1025,7 +1025,14 @@
         "B": "Biens",
         "S": "Services",
         "M": "Mixte"
-      }
+      },
+      "acompte": "Acompte prévu",
+      "acompte_aide": "Acompte demandé à la commande, en % du total HT ou en montant HT : repris du devis sur la commande, puis proposé dans la gestion du marché",
+      "acompte_unite": "Unité de l'acompte",
+      "acompte_pourcentage": "% du HT",
+      "acompte_montant": "€ HT",
+      "acompte_soit": "soit {{montant}} € HT",
+      "acompte_invalide": "Acompte prévu : pourcentage (100 au plus) ou montant positif"
     },
     "page": {
       "tiers_pieces": "Pièces du sous-traitant à régulariser : {{pieces}}",
@@ -6287,7 +6294,9 @@
         "demander": "Demande d'acompte",
         "pourcentage": "% du marché HT",
         "valeur_positive": "Acompte : valeur positive",
-        "demande_creee": "Demande d'acompte créée : {{numero}}"
+        "demande_creee": "Demande d'acompte créée : {{numero}}",
+        "prevu_pourcentage": "Acompte prévu sur la commande {{numero}} : {{valeur}} % du HT.",
+        "prevu_montant": "Acompte prévu sur la commande {{numero}} : {{valeur}} € HT."
       },
       "postes": {
         "types": {
@@ -10260,6 +10269,7 @@
   },
   "erreurs": {
     "ACOMPTE_EMIS": "La facture ou le reçu de cet acompte existe déjà",
+    "ACOMPTE_PREVU": "Acompte prévu : pourcentage (100 au plus) ou montant positif",
     "AFF_BOUCLE": "Matériels porteurs en boucle : le porteur choisi est lui-même porté par ce matériel",
     "AFF_PHOTO": "Photo d'affectation : le document n'est pas une pièce de la GED de ce matériel",
     "ARC_NUMERO": "Numéro d'accusé de réception : 50 caractères au plus",

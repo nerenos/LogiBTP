@@ -12,6 +12,8 @@ export const COLONNES_DOCUMENT_BTP = new Set(['ent_mode_calcul_ouvrage', 'ent_co
   'ent_date_besoin', 'ent_date_livraison', 'ent_arc_numero', 'ent_arc_date', 'ent_arc_livraison',
   // Révision des prix (db/250) : mois des travaux d'une facture d'avancement.
   'ent_mois_revision',
+  // Acompte prévu du devis ou de la commande (db/1.27) : % (P) ou montant HT (M).
+  'ent_acompte_saisie', 'ent_acompte_valeur',
   // Facturation électronique (db/299) : nature de la pièce imposée (B, S, M), vide : calculée.
   'ent_fe_nature',
   // Facturation électronique (db/300) : envoyer plus tard (pièce validée sans être émise).
@@ -32,7 +34,7 @@ export const COLONNES_LIGNE_BTP = new Set([
 ]);
 
 export const COLONNES_DECIMALES_BTP = new Set([
-  'ent_coef_fa', 'lig_qte_base', 'lig_coef_perte', 'lig_pa', 'lig_coef_fg', 'lig_pr', 'lig_coef_benef',
+  'ent_coef_fa', 'ent_acompte_valeur', 'lig_qte_base', 'lig_coef_perte', 'lig_pa', 'lig_coef_fg', 'lig_pr', 'lig_coef_benef',
   'lig_coef_fa', 'lig_coef_prorata', 'lig_pv_affiche', 'lig_montant_pa', 'lig_montant_pr',
   'lig_poids', 'lig_surface', 'lig_volume', 'lig_hauteur', 'lig_largeur', 'lig_epaisseur', 'lig_longueur', 'lig_heures_realisees',
 ]);
