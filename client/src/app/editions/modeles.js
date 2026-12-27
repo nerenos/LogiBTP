@@ -87,9 +87,10 @@ const BLOCS = [
       colonnes: [
         { cle: 'num', titre: 'N°', largeur: '13mm', valeur: '{{ligne.numero}}', style: 'petit' },
         { cle: 'lib', titre: 'Désignation', largeur: '*', valeur: '{{ligne.libelle_style_html}}', html: true },
-        { cle: 'qte', titre: 'Qté', largeur: '15mm', valeur: '{{ligne.qte}}', alignement: 'droite', format: 'nombre:2', style: 'montant', zero_vide: true, condition: 'NON Parametre("avancement")' },
+        { cle: 'qte', titre: 'Qté', largeur: '18mm', valeur: '{{ligne.qte}}', alignement: 'droite', format: 'nombre:2', style: 'montant', zero_vide: true, condition: 'NON Parametre("avancement")' },
         { cle: 'u', titre: 'U', largeur: '8mm', valeur: '{{ligne.unite}}', alignement: 'centre', condition: 'NON Parametre("avancement")' },
-        { cle: 'pu', titre: 'PU HT', largeur: '19mm', valeur: '{{ligne.pu}}', alignement: 'droite', format: 'montant', style: 'montant', zero_vide: true, condition: 'Parametre("prix") ET NON Parametre("avancement")' },
+        // Deux décimales, ou plus selon le réglage « decimales_pu » du modèle (B1226B, Q3).
+        { cle: 'pu', titre: 'PU HT', largeur: '20mm', valeur: '=Si(ligne.pu; Prix(ligne.pu; Parametre("decimales_pu")); Nul)', alignement: 'droite', style: 'montant', multiligne: 'une', reduction_min: 5, condition: 'Parametre("prix") ET NON Parametre("avancement")' },
         { cle: 'mt', titre: 'Montant HT', largeur: '23mm', valeur: '{{ligne.montant}}', alignement: 'droite', format: 'montant', style: 'montant', zero_vide: true, condition: 'Parametre("prix") ET NON Parametre("avancement")', cumul: '=Si(ligne.compte_total; ligne.montant; Nul)' },
         { cle: 'amarche', titre: 'Marché HT', largeur: '22mm', valeur: '{{ligne.avt_montant_marche}}', alignement: 'droite', format: 'montant', style: 'montant', zero_vide: true, condition: 'Parametre("avancement")' },
         { cle: 'apct', titre: '% cumulé', largeur: '15mm', valeur: '{{ligne.avt_pct}}', alignement: 'droite', format: 'simple:2', style: 'montant', zero_vide: true, condition: 'Parametre("avancement")' },
@@ -117,7 +118,8 @@ const BLOCS = [
           cellules: [{ de: 'num', a: 'pu', valeur: '=Si(ligne.libelle_style_html; ligne.libelle_style_html; ligne.libelle_html)', html: true, alignement: 'droite' },
             { de: 'mt', a: 'aperiode', valeur: '=Si(Parametre("prix"); ligne.montant; Nul)', alignement: 'droite', format: 'montant', zero_vide: true }],
         },
-        { condition: 'ligne.composante', style: 'composante', fond: '=ligne.style.fond', lie_au_precedent: true, surcharges: { lib: { retrait: '=ligne.niveau * 2' } } },
+        // Composante : désignation et quantité, sans prix (ils ne s'additionnent pas au centime de l'ouvrage : B1226B, Q4).
+        { condition: 'ligne.composante', style: 'composante', fond: '=ligne.style.fond', lie_au_precedent: true, surcharges: { lib: { retrait: '=ligne.niveau * 2' }, pu: { valeur: '' }, mt: { valeur: '' } } },
         {
           condition: 'ligne.option OU ligne.pour_memoire', style: { base: 'normal', italique: true }, fond: '=ligne.style.fond',
           surcharges: {
@@ -139,28 +141,35 @@ const BLOCS = [
         {
           type: 'pile', largeur: '*', espacement: 2, enfants: [
             champ('{{textes.fin}}', { html: true }),
-            champ('=Si(document.condition ET document.type.code <> "V_RECU_ACOMPTE"; "Conditions de paiement : " & document.condition.libelle; Nul)', { style: 'petit' }),
+            champ('=Si(document.condition ET document.type.code <> "V_RECU_ACOMPTE" ET Parametre("prix"); "Conditions de paiement : " & document.condition.libelle; Nul)', { style: 'petit' }),
             // Mentions des taux de TVA (autoliquidation art. 283-2 nonies, taux réduits…) : obligatoires sur la pièce (B1226A-M29).
             { type: 'repete', collection: 'tva', contenu: champ('{{element.mention}}', { style: 'petit', condition: 'element.mention' }) },
-            // Reçu d'acompte (B1226A-M53) : constat de l'encaissement, pas une demande de paiement.
-            champ('="Reçu la somme de " & Monnaie(totaux.ttc) & " le " & Date(document.date) & "."', { style: 'petit', condition: 'document.type.code = "V_RECU_ACOMPTE"' }),
+            // Reçu d'acompte (B1226A-M53) : constat de l'encaissement, pas une demande de paiement ; date et montant des
+            // règlements pointés (B1226B-M53), sinon encaissement à enregistrer.
             {
-              type: 'pile', condition: 'Compte(echeances) > 0', enfants: [
+              type: 'pile', condition: 'document.type.code = "V_RECU_ACOMPTE"', enfants: [
+                { type: 'repete', collection: 'encaissements', contenu: champ('="Reçu la somme de " & Monnaie(element.montant) & " le " & Date(element.date) & "."', { style: 'petit' }) },
+                champ('="Encaissement de " & Monnaie(totaux.ttc) & " non enregistré à ce jour."', { style: 'petit', condition: 'Compte(encaissements) = 0' }),
+              ],
+            },
+            {
+              type: 'pile', condition: 'Compte(echeances) > 0 ET Parametre("prix") ET document.type.code <> "V_RECU_ACOMPTE"', enfants: [
                 champ('Échéancier', { style: 'gras' }),
                 { type: 'repete', collection: 'echeances', contenu: champ('=Si(element.nature = "RETENUE"; "Retenue de garantie"; Si(element.date; "Échéance du " & Date(element.date); "À la réception")) & " : " & Monnaie(element.montant)', { style: 'petit' }) },
               ],
             },
-            champ('="Arrêté à la somme de " & EnLettres(totaux.net) & "."', { style: 'petit', condition: 'bloc.lettres' }),
+            champ('="Arrêté à la somme de " & EnLettres(totaux.net) & "."', { style: 'petit', condition: 'bloc.lettres ET Parametre("prix")' }),
           ],
         },
         {
           type: 'pile', largeur: '75mm', espacement: 0, enfants: [
             {
-              type: 'pile', cadre: 'normal', marges: 2, enfants: [
+              // Quantitatif sans prix : aucun total (B1226A-M28).
+              type: 'pile', cadre: 'normal', marges: 2, condition: 'Parametre("prix")', enfants: [
                 {
                   type: 'repete', collection: 'pied', contenu: {
                     // Situation (pas une facture) : pas de net à payer (B1226A-B3, Q9) ; cumul, précédent et période au pied d'avancement.
-                    type: 'rangee', condition: 'NON (document.situation ET element.cle = "NET")', fond: '=Si(element.cle = "NET"; "fond_total"; Nul)', enfants: [
+                    type: 'rangee', condition: 'NON (element.cle = "NET" ET (document.situation OU document.type.code = "V_RECU_ACOMPTE"))', fond: '=Si(element.cle = "NET"; "fond_total"; Nul)', enfants: [
                       champ('=Si(element.genre = "total"; Gras(element.libelle); element.libelle & Si(element.taux ET element.genre <> "tva" ET NON Contient(element.libelle; Simple(element.taux)); " " & Pourcent(element.taux); "") & Si(element.base; " sur " & Montant(element.base); ""))', { largeur: '*', style: '=Si(element.genre = "total"; "gras"; "petit")' }),
                       champ('{{element.montant}}', { largeur: '28mm', format: 'montant', alignement: 'droite', style: 'montant' }),
                     ],
@@ -336,10 +345,11 @@ function piece({ code, libelle, types, titre = '', accord = false, lettres = fal
       page: { format: 'A4', orientation: 'portrait', flexible: ['A4', 'A3'], marges: { haut: 10, bas: 10, gauche: 12, droite: 12 } },
       presentations,
       // Sous-rapports des pièces de marché : sources annexes lues par le serveur dans le même appel (§ 15.2).
-      ...(marche ? {
-        sources_annexes: ['marche_documents', 'avancements_precedents'],
-        parametres: [{ nom: 'facturation_marche', libelle: 'Facturé du marché', type: 'booleen', defaut: facturationMarche }],
-      } : {}),
+      ...(marche ? { sources_annexes: ['marche_documents', 'avancements_precedents'] } : {}),
+      parametres: [
+        ...(marche ? [{ nom: 'facturation_marche', libelle: 'Facturé du marché', type: 'booleen', defaut: facturationMarche }] : []),
+        { nom: 'decimales_pu', libelle: 'Décimales du prix unitaire (au plus)', type: 'nombre', defaut: 2 },
+      ],
       bandes: [
         { type: 'FOND_PAGE', nom: 'filigrane', contenu: bloc('FILIGRANE_STATUT') },
         { type: 'ENTETE_PAGE', pages: 'SUIVANTES', contenu: bloc('RAPPEL_PAGES_SUIVANTES') },

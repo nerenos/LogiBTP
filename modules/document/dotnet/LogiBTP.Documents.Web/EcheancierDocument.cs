@@ -106,6 +106,18 @@ public sealed class EcheancierDocument<TDoc, TLigne, TComplet>(DocumentDbContext
         doc.EntModeReglement ??= tiers?.Mode;
     }
 
+    /// <summary>
+    /// Échéances d'une pièce sans échéancier (demande d'acompte) : condition du document, sinon du tiers, sinon par défaut ;
+    /// rien n'est enregistré.
+    /// </summary>
+    public async Task<IReadOnlyList<EcheanceCalculee>> Proposer(TDoc doc, TypeDocument type, CancellationToken ct)
+    {
+        var tiers = doc.EntCpaCode is null || doc.EntModeReglement is null ? await specialisation.ReglementTiersAsync(db, doc, ct) : null;
+        var code = doc.EntCpaCode ?? tiers?.Condition ?? await Defaut(type.TydFamille, ct);
+        var condition = code is null ? null : await db.ConditionsPaiement.AsNoTracking().FirstOrDefaultAsync(c => c.CpaCode == code && c.CpaActif, ct);
+        return Echeances.Calculer(doc.EntDate, doc.EntNetAPayer, condition is null ? [] : Lignes(condition), 0, doc.EntModeReglement ?? tiers?.Mode, doc.EntPrecisionMontant);
+    }
+
     /// <summary>Échéancier recalculé depuis la pièce enregistrée (net à payer, retenues, condition figée).</summary>
     public async Task Ecrire(long entId, CancellationToken ct)
     {

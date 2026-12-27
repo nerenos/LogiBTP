@@ -597,6 +597,20 @@ public static class SourceDocumentEdition
             var impute = imputations.Sum(x => x!["montant"]!.GetValue<decimal>());
             ((JsonObject)resultat["totaux"]!)["reste_imputation"] = imputations.Count == 0 ? null : JsonValue.Create(d.EntNetAPayer - impute);
         }
+        // Reçu d'acompte : règlements pointés, un reçu constate l'encaissement à sa date (B1226B-M53).
+        resultat["encaissements"] = typeDoc.TydCode == TypesDocument.VRecuAcompte && await db.Database.SqlQueryRaw<bool>("SELECT to_regclass('pointage') IS NOT NULL AS \"Value\"").FirstAsync(ct)
+            ? JsonNode.Parse(await db.Database.SqlQueryRaw<string>("""
+                SELECT coalesce(json_agg(json_build_object('date', r.reg_date, 'mode', r.reg_mode, 'montant', p.poi_montant) ORDER BY r.reg_date, p.poi_id), '[]')::text AS "Value"
+                FROM document_echeance e JOIN pointage p ON p.poi_echeance_id = e.ech_id JOIN reglement r ON r.reg_id = p.poi_reg_id WHERE e.ech_ent_id = @id
+                """, new NpgsqlParameter("id", d.EntId)).FirstAsync(ct))
+            : new JsonArray();
+        // Demande d'acompte : échéance proposée selon la condition de paiement, sans échéancier à régler (la pièce de
+        // l'acompte porte le sien) (B1226B-M50).
+        if (typeDoc.TydCode == TypesDocument.VDemandeAcompte && resultat["echeances"]!.AsArray().Count == 0)
+        {
+            resultat["echeances"] = new JsonArray((await services.GetRequiredService<EcheancierDocument<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp>>().Proposer(d, typeDoc, ct))
+                .Select(e => (JsonNode?)new JsonObject { ["rang"] = e.Rang, ["date"] = e.Date?.ToString("yyyy-MM-dd"), ["montant"] = e.Montant, ["mode"] = e.Mode, ["nature"] = e.Nature }).ToArray());
+        }
         // Rapport de ventilation des frais annexes (modèle interne FRAIS_ANNEXES) : vide sans tranche de frais.
         resultat["frais_annexes"] = r is ResultatCalcul rc && rc.FraisAnnexes.Count > 0 ? await FraisAnnexesAsync(db, rc, lignes, ct) : null;
         // Révision des prix du marché (lots G1, G3) : détail figé à la validation ; vide sans révision.
@@ -1121,6 +1135,8 @@ public static class SourceDocumentEdition
             ("tva", "TVA par taux", "collection"), ("tva[].code", "Code TVA", "texte"), ("tva[].taux", "Taux", "nombre"), ("tva[].base", "Base HT", "montant"),
             ("tva[].montant", "Montant de TVA", "montant"), ("tva[].mention", "Mention", "texte"),
             ("totaux.ht", "Total HT net", "montant"), ("totaux.tva", "Total TVA", "montant"), ("totaux.ttc", "Total TTC", "montant"), ("totaux.net", "Net à payer", "montant"),
+            ("encaissements", "Reçu d'acompte : règlements pointés", "collection"), ("encaissements[].date", "Date d'encaissement", "date"),
+            ("encaissements[].montant", "Montant encaissé", "montant"), ("encaissements[].mode", "Mode de règlement", "texte"),
             ("echeances", "Échéancier", "collection"), ("echeances[].rang", "Rang", "nombre"), ("echeances[].date", "Date (vide : à réception)", "date"),
             ("echeances[].montant", "Montant", "montant"), ("echeances[].mode", "Mode de règlement", "texte"), ("echeances[].nature", "Nature (RETENUE : retenue de garantie)", "texte"),
             ("imputations", "Imputations d'avoirs (module Règlements) : avoirs imputés sur une facture, factures d'un avoir", "collection"),

@@ -102,6 +102,7 @@
         "monnaie": "Montant suivi du symbole (€ par défaut).",
         "pourcent": "Pourcentage sous sa forme la plus simple (2 décimales au plus) : 30 %, 85,26 %.",
         "simple": "Nombre sous sa forme la plus simple, zéros inutiles retirés : 30, 85,5.",
+        "prix": "Prix unitaire : deux décimales au moins, davantage quand elles comptent, dans la limite indiquée : 3,50, 3,5022.",
         "arrondi": "Arrondi commercial (0 décimale par défaut).",
         "arrondisup": "Arrondi vers le haut.",
         "arrondiinf": "Arrondi vers le bas.",

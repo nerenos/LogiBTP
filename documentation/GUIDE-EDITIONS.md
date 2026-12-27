@@ -500,6 +500,7 @@ Arguments séparés par `;`. Les noms s'écrivent sans accent ni casse.
 | `Arrondi(v; n)`, `ArrondiSup(v; n)`, `ArrondiInf(v; n)` | Arrondi commercial, supérieur, inférieur. | `=Arrondi(totaux.ttc; 0)` |
 | `Abs(v)` | Valeur absolue. | `=Abs(element.montant)` |
 | `Min(v1; …)`, `Max(v1; …)` | Plus petite / grande valeur. | `=Max(0; totaux.net)` |
+| `Prix(v; décimales max)` | Prix unitaire : 2 décimales au moins, plus si elles comptent (3,50, 3,5022). | `=Prix(ligne.pu; 4)` |
 | `EnLettres(montant; unité; sous-unité)` | Montant en lettres (euro, centime). | `=EnLettres(totaux.net)` |
 | `EntierEnLettres(n)` | Entier en lettres. | `=EntierEnLettres(document.validite_jours)` |
 
