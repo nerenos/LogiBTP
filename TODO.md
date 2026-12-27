@@ -393,9 +393,7 @@ Campagne B1226A (autre poste, [corrections](documentation/conception/plans/usage
   compensent la facture et son avoir ensemble ; il part maintenant en FE quand la facture y est partie.
 - [ ] M10 + Q7 : « Envoyé » posé par un envoi réel (courriel, impression, FE), « Validé » avant : cycle P17 du module Document
   (la validation pose `ent_envoye_le`) et statuts des types à revoir ensemble.
-- [ ] M35 : constat de sous-traitance préparé depuis la commande (quantité, précédent, période, montant, alerte au dépassement).
-- [ ] M31 : décennale expirée signalée dès le choix du tiers (consultation, commande), une seule source « expirée / manquante ».
-- [ ] M40 (reste) : recherche des factures par n° du fournisseur, lien « Factures » du marché ; M44 (reste) : période par ligne et en TTC.
+- [ ] M44 (reste) : période par ligne et en TTC.
 
 Campagne B1226B (retest de B1226A, [corrections](documentation/conception/plans/usage-b1226b.md)) : lots 1 à 9 faits le 27/12/2026, restes ci-dessous.
 - [ ] Après fusion : appliquer `db/1.23` et `db/1.24`, rejouer `db/255`, `176`, `191`, `300`, `121` (accord écrit), relancer API + client,
