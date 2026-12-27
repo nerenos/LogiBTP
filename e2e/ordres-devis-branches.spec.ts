@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seConnecter, TAG_API, identifiantCompte } from './outils/connexion';
-import { suffixe, patienterSurLimiteDebit, attendreStatut, attendreTotalHt, enregistrer, valider, onglet, saisirCellule, ligneGrille } from './outils/documents';
+import { suffixe, patienterSurLimiteDebit, fermerAlertesSousTraitant, attendreStatut, attendreTotalHt, enregistrer, valider, onglet, saisirCellule, ligneGrille } from './outils/documents';
 import { validerCommandeDansMarche, SOUS_TRAITANCE } from './outils/sous-traitance';
 import { depotE2e, quantiteDepot, motifQuantite, pieceStockValidee, quantiteEnStock, choisirLieu, STOCK, type Lieu } from './outils/stock';
 import {
@@ -44,6 +44,7 @@ test.describe.serial('Ordres : devis, ordre d’exécution et ses branches', { t
   test.beforeAll(async ({ browser }) => {
     page = await browser.newPage();
     await patienterSurLimiteDebit(page);
+    await fermerAlertesSousTraitant(page);
     await seConnecter(page, 'admin');
   });
 
@@ -104,10 +105,10 @@ test.describe.serial('Ordres : devis, ordre d’exécution et ses branches', { t
 
     const cf = await transformerVers(page, /Commande fournisseur/);
     expect(cf.numero).toMatch(/^CF\d{4}-\d+$/);
-    // Ni le client de l'ordre ni son marché de vente : fournisseur à choisir, chantier gardé
+    // Chantier et marché de vente de la demande gardés (B1225B-M20), sans le client de l'ordre : fournisseur à choisir
     const ratt = page.getByRole('group', { name: 'Rattachement' });
     await expect(ratt.getByRole('textbox', { name: 'Chantier', exact: true })).toHaveValue(vente.chantier.code);
-    await expect(ratt.getByRole('textbox', { name: 'Marché', exact: true })).toHaveValue('');
+    await expect(ratt.getByRole('textbox', { name: 'Marché', exact: true })).toHaveValue(vente.marche.code);
     await expect(page.getByRole('group', { name: 'Annuaire du document' })).not.toContainText('SCI Les Érables');
     await choisirTiers(page, ACHATS.FOURNISSEUR);
     // Prix d'achat négocié par l'acheteur (l'ordre ne porte que le prix de vente)

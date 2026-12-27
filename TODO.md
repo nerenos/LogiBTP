@@ -301,6 +301,9 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
   réception en excédent ; widget « Mes tâches » ; entête « Copie de », liste sans droit, erreur technique.
 
 Scénarios e2e (rejoués le 23/12/2026 : commercial, achats, stock, ordres, sous-traitance, terrain et `crm-notes`, 102 sur 103) :
+- [ ] Rejoués le 27/12/2026 sur une base neuve (vente, achats, sous-traitance, stock, ordres). Deux à revoir, montants attendus d'avant :
+  `commercial-chantier-complet` (l'acompte se déduit maintenant en HT par taux) et la fin de `sous-traitance-paiement-direct`
+  (retenue de 5 % attendue, marché créé sans retenue).
 - [x] `ordres-demandes`, « Nacelle » : fenêtre « Document modifié entre-temps » par-dessus la validation, vue une fois
   sur quatre passages (à reproduire) (fait, plan 6 lot 13 : non reproduit sur deux passages).
 - [ ] Non joué : nettoyage des anciens dépôts (`E2E_NETTOYER_DEPOTS=1 npx playwright test e2e/nettoyage-depots.spec.ts`).
@@ -344,7 +347,6 @@ Reports :
 
 - [x] Comparatif des offres : ni unité ni délai de livraison par fournisseur (fait, plan 6 lot 6).
 - [ ] Objet d'une pièce copiée ou transformée : repris tel quel, à distinguer de l'original.
-- [ ] Statuts « Envoyé » et « Validé » employés pour la même étape selon les écrans.
 - [ ] Imputation d'un règlement : le point décimal n'est pas accepté comme la virgule.
 - [x] Dernier prix négocié avec le fournisseur absent de la saisie d'une commande (fait, plan 6 lot 6).
 - [ ] S8-7 : écart de prix facture / commande signalé à la validation seulement ; date abrégée « 24/12 » perdue avec Tab.
@@ -383,14 +385,14 @@ Campagne B1225B (autre poste, [corrections](documentation/conception/plans/usage
 - [ ] Après fusion : appliquer `db/1.18` et `db/1.19` (accord écrit), relancer API + client, rejouer la campagne (M26 non reproduit).
 - [ ] U3 : M11 (filtre de la liste passé à « Nouveau »), M15 (historique : état après et champs changés), Q8 (tarif du fournisseur
   choisi), M25 + Q9 (début = prochain jour ouvré), G18 (marché d'un autre chantier proposé). M17, M20, M23, M24 et M27 faits le 27/12/2026.
-- [ ] Restes de U2 : libellé « Accepté » du devis (Q2, e2e à revoir).
 - [ ] Gênes G1–G26 et idées I1–I9 de l'analyse : par écran, après la prochaine campagne.
+
+« Validé » et « Envoyé » distincts (B1227A, Q3) : fait le 27/12/2026, [détail](documentation/conception/plans/usage-b1227a.md).
+- [ ] Après fusion : appliquer `db/1.28` puis rejouer `db/300` et `db/121` (accord écrit), avant de relancer l'API.
 
 Campagne B1226A (autre poste, [corrections](documentation/conception/plans/usage-b1226a.md)) : lots 1 à 9 faits le 26/12/2026, restes ci-dessous.
 - [ ] B5 + Q3 (reste) : statut « Validé » de l'avoir d'annulation ; gardé « Annulé » car les sommes `NOT annule` (v_document_valable)
   compensent la facture et son avoir ensemble ; il part maintenant en FE quand la facture y est partie.
-- [ ] M10 + Q7 : « Envoyé » posé par un envoi réel (courriel, impression, FE), « Validé » avant : cycle P17 du module Document
-  (la validation pose `ent_envoye_le`) et statuts des types à revoir ensemble.
 - [ ] M44 (reste) : période par ligne et en TTC.
 
 Campagne B1226B (retest de B1226A, [corrections](documentation/conception/plans/usage-b1226b.md)) : lots 1 à 9 faits le 27/12/2026, restes ci-dessous.

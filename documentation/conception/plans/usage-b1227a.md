@@ -41,3 +41,17 @@ d'acompte sans TVA est refusé (`ACOMPTE_SANS_TVA`), à annuler et refaire.
 
 SQL à appliquer : `db/1.23` à `db/1.27`, `modules/crm/db/1.1` et `1.2`, `modules/comptabilite/db/1.1` ; rejouer `db/255`, `176`, `191` ; `db/300` et `db/121` rejoués une seule fois.
 Une vue de liste modifiée par un utilisateur garde ses colonnes et ses totaux : la rétablir pour voir ces changements.
+
+## « Validé » et « Envoyé » distincts (Q3, PR à part)
+
+| Étape | Statut affiché | Code |
+| --- | --- | --- |
+| validation de la pièce | Validé | `APPROUVE` (état des listes `VALIDE`) |
+| courriel parti, facture transmise à la plateforme, ou « Marquer envoyé » | Envoyé | `ENVOYE` |
+| accord du client ou du fournisseur, ou pièce transformée | Accepté | `VALIDE` (état des listes `ACCEPTE`) |
+
+- Règle `ENVOI_DISTINCT` (familles V, A, T, `db/1.28`), sans effet pour les pièces reçues, le stock et les ordres.
+- L'impression ne marque pas « Envoyé » : imprimer n'est pas envoyer. Les devis se relancent seulement une fois « Envoyé ».
+- Les pièces déjà validées gardent leur statut ; celles que le tiers avait validées s'affichent « Accepté ».
+- Corrigé au passage : une pièce copiée ou créée depuis une autre reprenait les dates d'envoi et d'acceptation de sa source.
+- Vue de liste personnelle filtrée sur l'état « Validé » : la refaire sur « Accepté ».

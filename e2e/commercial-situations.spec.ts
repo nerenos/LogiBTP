@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { seConnecter, TAG_API } from './outils/connexion';
 import {
   TIERS, suffixe, patienterSurLimiteDebit, attendreMessage, confirmer, dialogue, attendreDocument, idDocument, numeroDocument,
-  attendreStatut, attendreTotalHt, onglet, enregistrer, actionDocument, valider, transformer, ligneGrille, saisirCellule,
+  attendreStatut, attendreTotalHt, onglet, enregistrer, actionDocument, valider, confirmerValidation, transformer, ligneGrille, saisirCellule,
   creerDevisValide,
   creerDevis,
 } from './outils/documents';
@@ -105,7 +105,7 @@ test.describe.serial('Cycle commercial : commande, situations et factures d’av
     await d.getByRole('group', { name: 'Nouveau chantier' }).getByRole('textbox', { name: 'Libellé', exact: true }).fill(libelleChantier);
     await expect(d.getByRole('radio', { name: /Nouveau marché/ })).toBeChecked();
     await d.getByRole('button', { name: 'Valider la commande', exact: true }).click();
-    await attendreMessage(page, /Document validé : CC\d{4}-\d+/);
+    await confirmerValidation(page);
     await attendreStatut(page, 'Validé');
 
     // Chantier et marché rattachés à la commande
@@ -174,7 +174,7 @@ test.describe.serial('Cycle commercial : commande, situations et factures d’av
     await page.goto(`/liste/factures?marche=${marche.code}`);
     const avoir = page.locator('table tbody tr').filter({ hasText: /AV\d{4}-\d+/ });
     await expect(avoir).toHaveCount(1);
-    await expect(avoir).toContainText('Annulé');
+    await expect(avoir).toContainText('Avoir d\'annulation');
     await expect(avoir).toContainText('120,00');
     await expect(page.locator('table tbody tr').filter({ hasText: facture2.numero }).filter({ hasText: 'Annulé' })).toHaveCount(1);
     await expect(page.locator('table tbody tr').filter({ hasText: facture3.numero }).filter({ hasText: 'Validé' })).toHaveCount(1);
@@ -273,7 +273,7 @@ test.describe.serial('Cycle commercial : remise de pied, retenue de garantie et 
     const d = dialogue(page);
     await d.getByRole('group', { name: 'Nouveau chantier' }).getByRole('textbox', { name: 'Libellé', exact: true }).fill(`Chantier dallage e2e ${s}`);
     await d.getByRole('button', { name: 'Valider la commande', exact: true }).click();
-    await attendreMessage(page, /Document validé : CC\d{4}-\d+/);
+    await confirmerValidation(page);
     await attendreStatut(page, 'Validé');
     const lien = page.getByRole('group', { name: 'Rattachement' }).locator('a[href^="/fiche/marche/"]');
     marche = Number((await lien.getAttribute('href'))!.split('/').pop());

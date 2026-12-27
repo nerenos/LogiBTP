@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import {
   attendreDocument, attendreStatut, attendreMessage, actionDocument, dialogue, idDocument, numeroDocument, onglet, enregistrer,
-  ajouterIntervenant, ajouterLigne, rattacher, saisirObjet, valider, choisirDansListe, saisirCellule, saisirCelluleVerifiee, cellule, ligneGrille, statutDocument, TIERS, ouvrirEditeur, LIBELLE_VIDE, type LignePrix,
+  ajouterIntervenant, ajouterLigne, rattacher, saisirObjet, valider, confirmerValidation, choisirDansListe, saisirCellule, saisirCelluleVerifiee, cellule, ligneGrille, statutDocument, TIERS, ouvrirEditeur, LIBELLE_VIDE, type LignePrix,
 } from './documents';
 import { ajouterArticle, type LigneArticle } from './stock';
 import { choisirOption } from './sous-traitance';
@@ -54,7 +54,7 @@ export async function vendre(page: Page, { objet, chantier, lignes, articles = [
   await expect(d.getByRole('heading', { name: /Marché de la commande/ })).toBeVisible();
   await d.getByRole('group', { name: 'Nouveau chantier' }).getByRole('textbox', { name: 'Libellé', exact: true }).fill(chantier);
   await d.getByRole('button', { name: 'Valider la commande', exact: true }).click();
-  await attendreMessage(page, /Document validé : CC\d{4}-\d+/);
+  await confirmerValidation(page);
   await attendreStatut(page, 'Validé');
   const commande = await pieceOuverte(page);
   const ratt = page.getByRole('group', { name: 'Rattachement' });

@@ -79,9 +79,11 @@ public class TransformationService<TDoc, TLigne, TComplet>(
         var p = await Preparer(sourceId, typeCible, dem, u, depuisPlusieurs: false, ct)
             ?? throw ExceptionMetier.Invalide("RIEN_A_TRANSFORMER", "Aucune quantité à transformer");
         var numero = typeCible.TydNumerotationContinue ? null : await documents.AttribuerNumero(typeCible, DateOnly.FromDateTime(DateTime.Today), ct);
+        var pris = await PriseEnChargeAsync(p.Source.Document, typeCible, ct);
         var cible = await documents.Dupliquer(p.Source, d =>
         {
             PreparerEntete(d, typeCible, numero, intermediaire);
+            d.EntValideTiersLe = pris;
             specialisation.PreparerEnteteTransformee(d, p.TypeSource, typeCible);
             specialisation.PreparerEnteteLignes(d, [.. p.Source.Lignes.Where(l => p.Retenues.GetValueOrDefault(l.LigId) != 0)], typeCible);
         }, u, ct,
@@ -89,6 +91,13 @@ public class TransformationService<TDoc, TLigne, TComplet>(
         await EcrireLiens(p, cible.Document.Document.EntId, cible.Document.Lignes, ct);
         return cible.Document.Document.EntId;
     }
+
+    /// <summary>
+    /// Pièce interne ou reçue créée depuis une pièce validée (ordre, stock, facture de sous-traitance) : prise en charge dès sa
+    /// propre validation. Pièce adressée à un tiers (ENVOI_DISTINCT) : ni l'envoi ni l'acceptation de la source ne valent pour elle.
+    /// </summary>
+    private async Task<DateTimeOffset?> PriseEnChargeAsync(TDoc source, TypeDocument typeCible, CancellationToken ct) =>
+        source.EntVerrouille && !await documents.EnvoiDistinct(typeCible, ct) ? DateTimeOffset.UtcNow : null;
 
     private static void PreparerEntete(TDoc d, TypeDocument typeCible, string? numero, bool intermediaire)
     {
@@ -430,9 +439,11 @@ public class TransformationService<TDoc, TLigne, TComplet>(
         var ids = new Compteur();
         var contenus = await ContenusRegroupes(preparations, preparations.Count > 1, ids, ct);
         var numero = typeCible.TydNumerotationContinue ? null : await documents.AttribuerNumero(typeCible, DateOnly.FromDateTime(DateTime.Today), ct);
+        var pris = await PriseEnChargeAsync(preparations[0].Source.Document, typeCible, ct);
         var cible = await documents.Dupliquer(preparations[0].Source, d =>
         {
             PreparerEntete(d, typeCible, numero, intermediaire: false);
+            d.EntValideTiersLe = pris;
             specialisation.PreparerEnteteTransformee(d, preparations[0].TypeSource, typeCible);
             specialisation.PreparerEntetePlusieurs(d, preparations.Select(p => p.Source.Document).ToList());
         }, u, ct, _ => Fusionner(contenus));

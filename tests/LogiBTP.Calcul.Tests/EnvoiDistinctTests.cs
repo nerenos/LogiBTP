@@ -59,6 +59,20 @@ public sealed class EnvoiDistinctTests
         Assert.Equal("APPROUVE/Validé/VALIDE", await Etat(seconde));
     }
 
+    /// <summary>Ordre créé depuis une commande validée : pris en charge dès sa validation, sans attendre le service.</summary>
+    [Fact]
+    public async Task Ordre_issu_d_une_piece_validee_pris_en_charge()
+    {
+        await using var s = await ServeurDocumentsEssai.DemarrerAsync();
+        if (s is null) return;
+        var commande = await s.CreerAsync(TypesDocument.VCommande, await Tiers());
+        await ServeurDocumentsEssai.ExecuterAsync("UPDATE document SET ent_marche_id = (SELECT min(mar_id) FROM marche), ent_chantier_id = (SELECT mar_cha_id FROM marche ORDER BY mar_id LIMIT 1) WHERE ent_id = @e", ("e", commande));
+        await s.ValiderAsync(commande);
+        var ordre = s.Suivre(await s.ReussirAsync(HttpMethod.Post, $"/api/documents/{commande}/transformer", new { cible_tyd_id = await ServeurDocumentsEssai.TypeAsync("E_OE") }));
+        await s.ValiderAsync(ordre);
+        Assert.StartsWith("VALIDE/Pris en charge/", await Etat(ordre));
+    }
+
     /// <summary>Pièce reçue : validée aussitôt, sans étape d'envoi.</summary>
     [Fact]
     public async Task Piece_recue_inchangee()

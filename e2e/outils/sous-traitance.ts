@@ -45,8 +45,8 @@ export type MarcheSousTraitance = { venteLiee?: string; venteAttendue?: string; 
  */
 export async function validerCommandeDansMarche(page: Page, { venteLiee, venteAttendue, garantie, agree, autoliquidation = true }: MarcheSousTraitance = {}) {
   await actionDocument(page, 'Valider');
+  const titre = page.getByRole('heading', { name: /Marché de sous-traitance de la commande/ });
   const d = dialogue(page);
-  const titre = d.getByRole('heading', { name: /Marché de sous-traitance de la commande/ });
   // Saisie recalculée après l'enregistrement (prix modifié) : confirmation « Enregistrer puis valider ? » acceptée
   const enregistrerAvant = d.getByText(/doit d'abord être enregistré/);
   await expect(titre.or(enregistrerAvant)).toBeVisible();
@@ -116,7 +116,8 @@ export async function attendreTotalTtc(page: Page, montant: string) {
 
 /** Fenêtre de validation : le sous-traitant de démonstration n'a aucune pièce, l'avertissement le dit (T1223d, plan 3 lot 2). */
 async function confirmerNonConforme(page: Page) {
-  const confirmation = page.getByRole('dialog', { name: '1 point à vérifier' });
+  const confirmation = page.getByRole('dialog', { name: /points? à vérifier/ });
+  // Une facture ajoute le compte auxiliaire absent quand le tiers n'en a pas
   await expect(confirmation).toContainText('Sous-traitant non conforme');
   await confirmation.getByRole('button', { name: 'Valider', exact: true }).click();
 }

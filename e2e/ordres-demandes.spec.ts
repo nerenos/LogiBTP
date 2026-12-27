@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seConnecter, TAG_API, identifiantCompte } from './outils/connexion';
-import { suffixe, patienterSurLimiteDebit, attendreStatut, attendreTotalHt, enregistrer, valider } from './outils/documents';
+import { suffixe, patienterSurLimiteDebit, fermerAlertesSousTraitant, attendreStatut, attendreTotalHt, enregistrer, valider } from './outils/documents';
 import { ACHATS } from './outils/achats';
 import { validerCommandeDansMarche, SOUS_TRAITANCE } from './outils/sous-traitance';
 import { depotE2e, quantiteDepot, motifQuantite, pieceStockValidee, quantiteEnStock, choisirLieu, STOCK, type Lieu } from './outils/stock';
@@ -38,6 +38,7 @@ test.describe.serial('Ordres : demandes sans devis', { tag: TAG_API }, () => {
   test.beforeAll(async ({ browser }) => {
     page = await browser.newPage();
     await patienterSurLimiteDebit(page);
+    await fermerAlertesSousTraitant(page);
     await seConnecter(page, 'admin');
   });
 
