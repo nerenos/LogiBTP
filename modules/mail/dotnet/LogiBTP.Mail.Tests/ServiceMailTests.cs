@@ -218,6 +218,32 @@ public sealed class ServiceMailTests : IAsyncLifetime
         return Eml(m);
     }
 
+    /// <summary>B1226B-M59 : une facture de vente ne part pas de l'alias réservé aux achats, même premier ou principal.</summary>
+    [Fact]
+    public async Task Expediteur_propose_hors_des_alias_d_un_autre_usage()
+    {
+        if (Connexion is null) return;
+        await using var db = Db();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await db.Usages.ExecuteDeleteAsync();
+        await db.Comptes.ExecuteUpdateAsync(x => x.SetProperty(c => c.McoActif, false));
+        var (comptes, envoi) = Services(db);
+        async Task<long> Compte(string suffixe, string nom)
+        {
+            var c = await comptes.CreerAsync(Admin, new SaisieCompte(_code + suffixe, $"{_code}{suffixe}@exemple.fr".ToLowerInvariant(), null, true, false, "MOT_DE_PASSE", null,
+                new ServeurMail("smtp.exemple.fr", 465, "SSL", null, "secret"), null, null, null, "AUTRE", null, false, null, true, nom), default);
+            return (await comptes.AliasAsync(default)).First(a => a.CompteId == c.Id).Id;
+        }
+        var achats = await Compte("A", "Achats");
+        var ventes = await Compte("B", "Ventes");
+        db.Usages.Add(new UsageEntite { MusUsage = "DOCUMENT_ACHAT", MusMalId = achats });
+        await db.SaveChangesAsync();
+        Assert.Equal(ventes, (await envoi.PreparerAsync(Admin, null, null, "DOCUMENT_VENTE", default)).AliasId);
+        Assert.Equal(achats, (await envoi.PreparerAsync(Admin, null, null, "DOCUMENT_ACHAT", default)).AliasId);
+        Assert.Equal("Ventes", await envoi.ExpediteurAsync("DOCUMENT_VENTE", null, default));
+        await tx.RollbackAsync();
+    }
+
     [Fact]
     public async Task Parcours_de_reception()
     {

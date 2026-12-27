@@ -13,7 +13,7 @@ namespace LogiBTP.Reglements.Web;
 /// </summary>
 public sealed record EcheanceDto(long Id, long PieceId, string? Piece, string Type, long TiersId, string? Tiers, string Sens,
     DateOnly? Date, decimal Montant, string Nature, long? ObjetId, decimal Pointe, decimal Reste, bool Reglee,
-    DateOnly? DatePiece = null, decimal Cautionne = 0, decimal ExigibleCaution = 0);
+    DateOnly? DatePiece = null, decimal Cautionne = 0, decimal ExigibleCaution = 0, decimal PriseEnCharge = 0);
 
 /// <summary>Pointage saisi : échéance et montant (du signe de l'échéance).</summary>
 public sealed record PointageSaisi(long EcheanceId, decimal Montant);
@@ -22,8 +22,8 @@ public sealed record PointageSaisi(long EcheanceId, decimal Montant);
 public sealed record ReglementSaisi(long TiersId, string Sens, DateOnly Date, string Mode, decimal Montant, string? Reference, string? Commentaire,
     List<PointageSaisi> Pointages, string? MotifForcage = null);
 
-/// <summary>Blocage du paiement d'un tiers : motifs (vide : aucun), et si l'utilisateur peut le forcer.</summary>
-public sealed record BlocageDto(IReadOnlyList<string> Motifs, bool Forcable);
+/// <summary>Blocage du paiement d'un tiers : motifs (vide : aucun), si l'utilisateur peut le forcer, points à vérifier (non bloquants).</summary>
+public sealed record BlocageDto(IReadOnlyList<string> Motifs, bool Forcable, IReadOnlyList<string> Avertissements);
 
 /// <summary>
 /// Caution saisie (objet : marché, sinon toutes les retenues du tiers). Elle ne pointe plus d'échéance : sa consommation
@@ -84,10 +84,10 @@ public class ServiceReglement(ReglementDbContext db, SpecialisationReglement spe
         return sources.Select(e =>
         {
             var pointe = pointes.GetValueOrDefault(e.Id);
-            var etat = ResteAPayer.Echeance(e.Montant, pointe, specialisation.Seuil);
+            var etat = ResteAPayer.Echeance(e.Montant, pointe + e.PriseEnCharge, specialisation.Seuil);
             var c = cautionne.GetValueOrDefault(e.Id);
             return new EcheanceDto(e.Id, e.PieceId, e.Piece, e.Type, e.TiersId, e.Tiers, e.Sens, e.Date, e.Montant, e.Nature, e.ObjetId, pointe, etat.Reste, etat.Reglee,
-                e.DatePiece, c, ResteAPayer.ExigibleCaution(c, pointe, etat.Reste));
+                e.DatePiece, c, ResteAPayer.ExigibleCaution(c, pointe, etat.Reste), e.PriseEnCharge);
         }).Where(e => !ouvertes || !e.Reglee).ToList();
     }
 
@@ -112,7 +112,7 @@ public class ServiceReglement(ReglementDbContext db, SpecialisationReglement spe
         (await Echeances(new FiltreEcheances(Pieces: pieces), false, ct)).GroupBy(e => e.PieceId)
         .Select(g =>
         {
-            var p = ResteAPayer.Piece(g.Select(e => (e.Montant, e.Pointe)), specialisation.Seuil);
+            var p = ResteAPayer.Piece(g.Select(e => (e.Montant, e.Pointe + e.PriseEnCharge)), specialisation.Seuil);
             return new EtatPieceDto(g.Key, p.Montant, p.Pointe, p.Reste, p.Statut);
         }).ToList();
 
@@ -136,7 +136,7 @@ public class ServiceReglement(ReglementDbContext db, SpecialisationReglement spe
 
     /// <summary>Blocage du paiement du tiers, lu avant la saisie d'un règlement émis.</summary>
     public async Task<BlocageDto> BlocageAsync(long tiers, Utilisateur u, CancellationToken ct) =>
-        new(await specialisation.PaiementBloqueAsync(db, tiers, ct), await PeutForcerAsync(u, ct));
+        new(await specialisation.PaiementBloqueAsync(db, tiers, ct), await PeutForcerAsync(u, ct), await specialisation.AvertissementsPaiementAsync(db, tiers, ct));
 
     /// <summary>Droit FORCER sur les règlements (module Droits ; sans lui, administrateur).</summary>
     private async Task<bool> PeutForcerAsync(Utilisateur u, CancellationToken ct) =>
@@ -391,7 +391,8 @@ public class ServiceReglement(ReglementDbContext db, SpecialisationReglement spe
             if (e.TiersId != tiers || (sens is not null && e.Sens != sens)) erreurs.Add($"{e.Piece} : échéance d'un autre tiers ou de l'autre sens");
             if (nature is not null && e.Nature != nature) erreurs.Add($"{e.Piece} : une caution ne pointe que des retenues de garantie");
             if (Math.Sign(p.Montant) != Math.Sign(e.Montant)) erreurs.Add($"{e.Piece} : pointage du signe de l'échéance");
-            if (Math.Abs(autres.GetValueOrDefault(e.Id) + p.Montant) > Math.Abs(e.Montant)) erreurs.Add($"{e.Piece} : pointé au-delà du montant de l'échéance");
+            if (Math.Abs(autres.GetValueOrDefault(e.Id) + p.Montant) > Math.Abs(e.Montant - e.PriseEnCharge))
+                erreurs.Add(e.PriseEnCharge == 0 ? $"{e.Piece} : pointé au-delà du montant de l'échéance" : $"{e.Piece} : pointé au-delà du reste à payer, une part est payée par le client");
         }
         var nonPointe = ResteAPayer.NonPointe(disponible, pointages.Select(p => p.Montant));
         if (nonPointe * Math.Sign(disponible) < 0) erreurs.Add("Les pointages dépassent le montant du règlement");

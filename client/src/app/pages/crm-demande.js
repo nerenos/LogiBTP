@@ -82,7 +82,7 @@ export class PageDemandeCrm extends PageBase {
             <label data-zone-motif ${s.etat === 'SANS_SUITE' ? '' : 'hidden'}>${texteHtml('crm_btp.demande.motif')} <span data-motif></span></label>
             <label>${texteHtml('crm_btp.liste.service')} <span data-srv></span></label>
             <label>${texteHtml('crm_btp.liste.responsable')} <span data-responsable></span></label>
-            <label>${texteHtml('crm_btp.demandes.reponse')} <input type="date" data-c="echeance" value="${s.echeance ?? ''}" ${lecture ? 'disabled' : ''}></label>
+            <label>${texteHtml('crm_btp.demandes.reponse')} <input type="date" data-avenir data-c="echeance" value="${s.echeance ?? ''}" ${lecture ? 'disabled' : ''}></label>
             <label>${texteHtml('crm_btp.demande.montant_ht')} <input data-c="montant_estime" inputmode="decimal" value="${s.montant_estime ?? ''}" ${lecture ? 'disabled' : ''}></label>
           </div>
           <div data-description></div>

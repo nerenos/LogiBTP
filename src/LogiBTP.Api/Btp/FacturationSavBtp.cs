@@ -225,6 +225,9 @@ public static class FacturationSavBtp
                 ?? throw ExceptionMetier.Invalide("SAV_ARTICLE", "Aucun article « Main-d'œuvre SAV » désigné dans les paramètres de l'Exécution");
             ExigerSansBrouillon(Brouillon(await FacturesAsync(db, id, ct)));
             if (o.TiersId is not long tiers) throw ExceptionMetier.Invalide("SAV_CLIENT", "Client de l'intervention inconnu (chantier sans client)");
+            // Intervention facturée : validée si elle ne l'est pas encore (B1227A, elle restait « Brouillon »).
+            if (await db.Documents.AsNoTracking().Where(d => d.EntId == id && !d.EntVerrouille).Select(d => (int?)d.EntVersion).FirstOrDefaultAsync(ct) is { } version)
+                await documents.Valider(id, new DemandeVersion { EntVersion = version }, u, ct);
             var bon = await BonAsync(db, id, ct);
             var pieces = new List<(ArticleFactureSav Article, decimal Quantite)>();
             foreach (var p in bon.Pieces)

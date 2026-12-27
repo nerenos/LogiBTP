@@ -3,7 +3,8 @@ namespace LogiBTP.Crm;
 /// <summary>Note à contrôler : champs lus par <see cref="ReglesNote.Controler"/>.</summary>
 public sealed record NoteAControler(string? Nature, string? Etat, string? Objet, long? ResponsableId = null, int? SrvId = null,
     DateTimeOffset? Echeance = null, IReadOnlyCollection<long>? Destinataires = null, long? ParentId = null,
-    bool Prive = false, bool Rgpd = false, bool DansFil = false);
+    bool Prive = false, bool Rgpd = false, bool DansFil = false,
+    DateTimeOffset? Fin = null);
 
 /// <summary>
 /// Notes du CRM (notes.js côté client, jeu modules/crm/tests/cas/01_note.json) : une tâche a un responsable ou un
@@ -32,6 +33,8 @@ public static class ReglesNote
         if (n.Nature == NatureNote.Message && n.ParentId is null && (n.Destinataires?.Count ?? 0) == 0) erreurs.Add("NOTE_DESTINATAIRE");
         if (n.DansFil && n.Prive) erreurs.Add("NOTE_PRIVEE_FIL");
         if (n.DansFil && n.Rgpd) erreurs.Add("NOTE_RGPD_FIL");
+        // Rendez-vous : la fin suit le début, porté par l'échéance (B1227A, M10).
+        if (n.Fin is not null && (n.Echeance is null || n.Fin <= n.Echeance)) erreurs.Add("NOTE_FIN");
         return erreurs;
     }
 
@@ -45,5 +48,6 @@ public static class ReglesNote
         ["NOTE_DESTINATAIRE"] = "Un message a au moins un destinataire",
         ["NOTE_PRIVEE_FIL"] = "Une note privée ne paraît pas dans le fil d'actualité",
         ["NOTE_RGPD_FIL"] = "Une note de données personnelles ne paraît pas dans le fil d'actualité",
+        ["NOTE_FIN"] = "La fin d'un rendez-vous suit son début",
     };
 }

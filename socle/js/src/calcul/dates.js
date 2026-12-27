@@ -42,8 +42,10 @@ export function ajouterMois(d, n) {
  *   sans séparateur : « 1505 » (JJMM), « 150523 » (JJMMAA), « 15052023 » (JJMMAAAA) ;
  *   année < 100 (« 23 », « 0023 ») → 20xx, sauf au-delà de l'année en cours + 10 → 19xx (« 65 » → 1965) ;
  *   « +3 » / « -2 » : jours à partir d'aujourd'hui ; « t » ou « a » : aujourd'hui ; « JJ/MM/AAAA » ou « AAAA-MM-JJ » complets.
+ * `avenir` (échéances, rappels) : sans année, une date déjà passée est la prochaine à venir (le 27/12, « 15/01 » → le
+ * 15 janvier suivant ; « 15 » → le 15 du mois suivant) ; avec l'année, la date saisie est gardée telle quelle.
  */
-export function completerDate(saisie, reference = aujourdhui()) {
+export function completerDate(saisie, reference = aujourdhui(), avenir = false) {
   const s = String(saisie ?? '').trim().toLowerCase();
   if (s === '') return '';
   const [ra, rm] = String(reference).slice(0, 10).split('-').map(Number);
@@ -73,8 +75,11 @@ export function completerDate(saisie, reference = aujourdhui()) {
   }
   if (parts.length > 1 && String(parts[1]).length > 2) return null;
   if (String(parts[0]).length > 2) return null;
-  if (m < 1 || m > 12 || j < 1 || j > joursDuMois(a, m)) return null;
-  return `${pad(a, 4)}-${pad(m)}-${pad(j)}`;
+  if (m < 1 || m > 12 || j < 1) return null;
+  const dateDe = (an, mois) => (j <= joursDuMois(an, mois) ? `${pad(an, 4)}-${pad(mois)}-${pad(j)}` : null);
+  const date = dateDe(a, m);
+  if (!avenir || parts.length > 2 || (date && date >= String(reference).slice(0, 10))) return date;
+  return parts.length === 2 ? dateDe(a + 1, m) : m === 12 ? dateDe(a + 1, 1) : dateDe(a, m + 1);
 }
 
 /** « AAAA-MM-JJ » → « JJ/MM/AAAA » (texte d'un champ de date) ; autre valeur → ''. */
@@ -100,12 +105,12 @@ export function completerHeure(saisie) {
  * `completerDate` ; l'heure, en dernier et marquée par « : » ou « h » (« 15/05 8h30 », « t 14h », « +1 9:00 »), suit
  * `completerHeure` ; sans heure : `heure` (minuit par défaut). « AAAA-MM-JJTHH:MM » et « JJ/MM/AAAA HH:MM » complets.
  */
-export function completerDateHeure(saisie, reference = aujourdhui(), heure = '00:00') {
+export function completerDateHeure(saisie, reference = aujourdhui(), heure = '00:00', avenir = false) {
   const s = String(saisie ?? '').trim();
   if (s === '') return '';
   const iso = /^(\d{4}-\d{2}-\d{2})[T\s](\d{1,2}:\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(s);
   const r = iso ? [null, iso[1], iso[2]] : /^(.*?)(?:\s+(\d{1,2}[:h]\d{0,2}))?$/i.exec(s);
-  const date = completerDate(r[1], reference);
+  const date = completerDate(r[1], reference, avenir);
   const h = r[2] ? completerHeure(r[2]) : heure;
   if (!date || h === null || completerHeure(h) === null) return null;
   return `${date}T${completerHeure(h)}`;

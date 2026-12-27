@@ -604,6 +604,17 @@ export class GrilleArbre {
     this.toucheChoix = null;
     champ.addEventListener('keydown', (e) => this.#clavierEdition(e, champ));
     champ.addEventListener('blur', () => { if (!this.enRendu && this.edition?.champ === champ) this.#valider(champ, null); });
+    // Saisie ouverte texte sélectionné (Entrée, Tab) : le premier clic garde la sélection, sinon le chiffre retapé s'insère
+    // dans l'ancienne valeur (2 → 21) ; le second clic place le curseur.
+    let premierClic = texteInitial === null;
+    champ.addEventListener('mousedown', (e) => {
+      const garder = premierClic && e.button === 0 && !e.shiftKey && champ.value === affiche;
+      premierClic = false;
+      if (!garder) return;
+      e.preventDefault();
+      champ.focus();
+      champ.select();
+    });
     this.edition.champ = champ;
     this.edition.affiche = affiche;
   }

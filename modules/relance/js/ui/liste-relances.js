@@ -1,10 +1,10 @@
 // Module Relances, liste de travail (plans/relances.md, lot 3) : relances dues regroupées par tiers puis chargé, lot préparé
 // (relances proposées cochées par défaut, mode modifiable, commentaire, validation après confirmation) et recommandés en
 // attente de numéro. Composant sans métier : l'application fournit les appels, l'ouverture d'une pièce et les libellés.
-import { texte, texteHtml, iconeHtml, messageErreur } from '@logibtp/socle/dictionnaire';
+import { texte, texteHtml, iconeHtml, messageErreur, couleurTheme } from '@logibtp/socle/dictionnaire';
 import { aujourdhui } from '@logibtp/socle';
 import { formatNombre, formatDate, echapper, creerCombo, champDate, confirmer, alerter, saisir, ouvrirDialogue, declarerRaccourcis, actionDe } from '@logibtp/socle/ui';
-import { modesAdmis, regrouperParTiers, proposees, selectionLot, basculerRelance, basculerGroupe, corpsValidation, nonRetenues, lotOuvert, attentesNumero, somme } from './modeles.js';
+import { modesAdmis, regrouperParTiers, proposees, selectionLot, basculerRelance, basculerGroupe, corpsValidation, choixGroupe, nonRetenues, lotOuvert, attentesNumero, somme } from './modeles.js';
 
 export const GROUPE_RACCOURCIS = 'relances';
 declarerRaccourcis(GROUPE_RACCOURCIS, {
@@ -18,12 +18,27 @@ declarerRaccourcis(GROUPE_RACCOURCIS, {
 
 const montant = (v) => formatNombre(v?.toString?.() ?? v, 2);
 
+/** Aperçu d'un envoi ({ mode, expediteur, destinataire, objet, corps_html, pieces, remarque }) ; corps dans un cadre isolé. */
+export function htmlApercu(a) {
+  const ligne = (cle, valeur) => `<tr><th>${texteHtml(`relance.apercu.${cle}`)}</th><td>${valeur ? echapper(valeur) : `<span class="erreur">${texteHtml('relance.apercu.absent')}</span>`}</td></tr>`;
+  const courriel = Boolean(a.corps_html);
+  const style = courriel ? `body{font-family:sans-serif;margin:.6rem;color:${couleurTheme('--mail-corps-texte')};background:${couleurTheme('--mail-corps-fond', 'transparent')}}` : '';
+  return `${a.remarque ? `<p class="avertissement">${echapper(a.remarque)}</p>` : ''}
+    <table class="relance-table relance-apercu"><tbody><tr><th>${texteHtml('relance.lot.mode')}</th><td>${echapper(texte(`relance.modes.${a.mode}`))}</td></tr>
+      ${courriel ? ligne('expediteur', a.expediteur) + ligne('destinataire', a.destinataire) + ligne('objet', a.objet) : ''}
+      ${a.pieces?.length ? ligne('pieces', a.pieces.join(', ')) : ''}</tbody></table>
+    ${courriel ? `<iframe class="relance-corps" sandbox="" title="${texteHtml('relance.apercu.corps')}" srcdoc="${echapper(`<!doctype html><meta charset="utf-8"><style>${style}</style>${a.corps_html}`)}"></iframe>` : ''}`;
+}
+
 /**
  * Liste de travail des relances. options : { peut: { creer, valider }, api: { dues(date), preparer(date), lots(), lot(id),
- * valider(id, corps), annuler(id, corps), numero(relanceId, numero), noter(corps) } (promesses ; preparer rend le lot ou null
- * s'il n'y a rien), libelleTiers(id), libellePiece(id), ouvrirPiece(id, nouvelleFenetre), suspendre(pieceId) (facultatif),
+ * valider(id, corps), apercu(id, choix) (facultatif), annuler(id, corps), numero(relanceId, numero), noter(corps) } (promesses ;
+ * preparer(date, pieces) rend le lot ou null s'il n'y a rien ; pieces : ces pièces seulement), libelleTiers(id), libellePiece(id), ouvrirPiece(id, nouvelleFenetre), suspendre(pieceId) (facultatif),
  * apresEcriture(), erreur(e) }.
  */
+/** Somme reçue du tiers sans être rattachée à une pièce : à pointer avant de relancer. */
+const htmlEncaisse = (v) => (Number(v) > 0 ? `<p class="avertissement">${texteHtml('relance.encaisse', { montant: montant(v) })}</p>` : '');
+
 export class ListeRelances {
   #zone;
   #o;
@@ -97,14 +112,16 @@ export class ListeRelances {
       return `<section class="relance-groupe" data-groupe-bloc="${g.groupe}"><h3><label><input type="checkbox" data-groupe-coche="${g.groupe}" ${s.coche ? 'checked' : ''}>
           ${echapper(this.#o.libelleTiers(g.tiers_id))} <span class="relance-nature">${echapper(texte(`relance.natures.${g.nature}`))}</span>
           <span class="relance-niveau">${echapper(texte('relance.niveau_n', { niveau: g.niveau }))}</span></label></h3>
+        ${htmlEncaisse(g.encaisse)}
         <p class="relance-champs"><label>${texteHtml('relance.lot.mode')} <span data-combo-mode="${g.groupe}"></span></label>
-          <label>${texteHtml('relance.lot.commentaire')} <input type="text" data-commentaire="${g.groupe}" value="${echapper(s.commentaire)}"></label></p>
+          <label>${texteHtml('relance.lot.commentaire')} <input type="text" data-commentaire="${g.groupe}" value="${echapper(s.commentaire)}"></label>
+          ${this.#o.api.apercu ? `<button type="button" data-apercu="${g.groupe}" ${s.retenues.size ? '' : 'disabled'} title="${echapper(texte('relance.apercu.bouton_titre'))}">${iconeHtml('relance_apercu')} ${texteHtml('relance.apercu.bouton')}</button>` : ''}</p>
         <table class="relance-table"><tbody>${lignes}</tbody></table></section>`;
     }).join('');
     const nb = [...this.#sel.values()].reduce((t, s) => t + s.retenues.size, 0);
     return `<section class="relance-lot"><h3>${echapper(texte('relance.lot.titre', { id: lot.id, date: formatDate(lot.date), etat: texte(`relance.etats_lot.${lot.etat}`) }))}</h3>
       ${choix}${groupes}
-      <p class="relance-actions">${this.#o.peut.valider ? `<button type="button" class="principal" data-valider ${nb ? '' : 'disabled'}>${iconeHtml('relance_valider')} ${echapper(texte('relance.lot.valider', { nombre: nb }))}</button>` : ''}
+      <p class="relance-actions">${this.#o.peut.valider ? `<button type="button" class="principal" data-valider ${nb ? '' : 'disabled'}>${iconeHtml('relance_valider')} ${echapper(texte('relance.lot.valider', { nombre: nb }))}</button>` : `<span class="aide">${texteHtml('relance.lot.valider_sans_droit')}</span>`}
         <button type="button" data-annuler-lot ${this.#o.peut.creer ? '' : 'hidden'}>${iconeHtml('relance_annuler')} ${texteHtml('relance.lot.annuler')}</button></p></section>`;
   }
 
@@ -114,11 +131,12 @@ export class ListeRelances {
     const piece = (p) => `<tr><td>${echapper(p.numero ?? this.#o.libellePiece(p.id))}</td><td class="relance-niveau">${echapper(texte('relance.niveau_n', { niveau: p.niveau }))}</td>
       <td class="montant">${echapper(texte('relance.jours', { jours: p.jours }))}</td><td class="montant">${montant(p.montant)}</td>
       <td class="relance-boutons"><button type="button" data-ouvrir-piece="${p.id}" title="${echapper(texte('relance.liste.ouvrir_piece'))}">${iconeHtml('relance_ouvrir')}</button>
+        ${this.#o.peut.creer ? `<button type="button" data-preparer-piece="${p.id}" title="${echapper(texte('relance.liste.preparer_piece_titre'))}">${iconeHtml('relance_preparer')}</button>` : ''}
         ${this.#o.peut.creer ? `<button type="button" data-noter="${p.id}" data-nature="${echapper(this.#naturePiece(p.id))}" title="${echapper(texte('relance.liste.noter_titre'))}">${iconeHtml('relance_noter')}</button>` : ''}
         ${this.#o.suspendre ? `<button type="button" data-suspendre="${p.id}" title="${echapper(texte('relance.liste.suspendre_titre'))}">${iconeHtml('relance_suspendre')}</button>` : ''}</td></tr>`;
     return `<section class="relance-dues"><h3>${echapper(texte('relance.liste.dues', { nombre: this.#dues.reduce((t, g) => t + g.pieces.length, 0) }))}</h3>
       ${tiers.map((t) => `<details open><summary>${echapper(t.tiers ?? this.#o.libelleTiers(t.tiers_id))} <span class="montant">${montant(t.montant)}</span></summary>
-        ${t.groupes.map((g) => `<table class="relance-table"><caption>${echapper(g.charge ?? texte('relance.liste.sans_charge'))} · ${echapper(texte(`relance.natures.${g.nature}`))} ·
+        ${htmlEncaisse(t.encaisse)}${t.groupes.map((g) => `<table class="relance-table"><caption>${echapper(g.charge ?? texte('relance.liste.sans_charge'))} · ${echapper(texte(`relance.natures.${g.nature}`))} ·
           ${echapper(texte(`relance.modes.${g.mode}`))} · ${echapper(texte('relance.niveau_n', { niveau: g.niveau }))}</caption><tbody>${g.pieces.map(piece).join('')}</tbody></table>`).join('')}</details>`).join('')}</section>`;
   }
 
@@ -161,6 +179,8 @@ export class ListeRelances {
     if (!b) return;
     if (b.matches('[data-actualiser]')) this.charger();
     else if (b.matches('[data-preparer]')) this.preparer();
+    else if (b.dataset.preparerPiece) this.preparer([Number(b.dataset.preparerPiece)]);
+    else if (b.dataset.apercu) this.#apercu(Number(b.dataset.apercu));
     else if (b.matches('[data-valider]')) this.valider();
     else if (b.matches('[data-annuler-lot]')) this.annulerNonRetenues();
     else if (b.dataset.ouvrirPiece) this.#o.ouvrirPiece(Number(b.dataset.ouvrirPiece), e.ctrlKey || e.metaKey);
@@ -192,10 +212,17 @@ export class ListeRelances {
     }
   }
 
-  /** Prépare un lot avec les relances dues à la date (rien à préparer : message). */
-  async preparer() {
-    const lot = await this.#ecrire(() => this.#o.api.preparer(this.#date));
+  /** Prépare un lot avec les relances dues à la date, ou celles des pièces données seulement (rien à préparer : message). */
+  async preparer(pieces) {
+    const lot = await this.#ecrire(() => this.#o.api.preparer(this.#date, pieces));
     if (lot === null) await alerter(texte('relance.liste.rien_a_preparer'));
+  }
+
+  /** Aperçu de l'envoi d'un groupe avec les choix affichés : expéditeur, destinataire, objet, texte, pièces (rien ne part). */
+  async #apercu(groupe) {
+    let a;
+    try { a = await this.#o.api.apercu(this.#lot.id, choixGroupe(this.#lot.groupes.find((g) => g.groupe === groupe), this.#sel.get(groupe))); } catch (e) { this.#o.erreur(e); return; }
+    await alerter('', { titre: texte('relance.apercu.titre'), html: htmlApercu(a) });
   }
 
   /** Valide les groupes cochés après confirmation ; les échecs d'envoi restent proposés et sont signalés. */

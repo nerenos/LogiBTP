@@ -28,6 +28,8 @@ public class CrmNote
     public string? NotMessageHtml { get; set; }
     public long? NotResponsableId { get; set; }
     public DateTimeOffset? NotEcheance { get; set; }
+    /// <summary>Fin d'un rendez-vous, dont l'échéance est le début (nul : simple échéance).</summary>
+    public DateTimeOffset? NotFin { get; set; }
     public long? NotParentId { get; set; }
     public bool NotPrive { get; set; }
     public bool NotRgpd { get; set; }

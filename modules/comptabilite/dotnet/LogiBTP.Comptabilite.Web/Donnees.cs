@@ -101,13 +101,14 @@ public class ComptabiliteDbContext(DbContextOptions<ComptabiliteDbContext> optio
         b.Entity<VentilationEntite>().ToTable("ventilation_compte").HasKey(x => x.VcoId);
         b.Entity<ExportEntite>().ToTable("comptabilite_export").HasKey(x => x.CexId);
         b.Entity<ExportEntite>().Property(x => x.CexModele).HasColumnType("jsonb");
-        b.Entity<ExportPieceEntite>().ToTable("comptabilite_export_piece").HasKey(x => new { x.CepCexId, x.CepPieceId });
+        b.Entity<ExportPieceEntite>().ToTable("comptabilite_export_piece").HasKey(x => new { x.CepCexId, x.CepGenre, x.CepPieceId, x.CepDetail });
     }
 }
 
-/// <summary>Paramètres de la comptabilité. Préfixes des comptes de tiers par type de compte (CLIENT, FOURNISSEUR…).</summary>
+/// <summary>Paramètres de la comptabilité. Préfixes des comptes de tiers par type de compte (CLIENT, FOURNISSEUR…) ;
+/// EncaissementsDepuis : date des premiers encaissements écrits (acomptes, TVA), vide : aucun.</summary>
 public sealed record ParametresComptabilite(int? LongueurComptesGeneraux, int? LongueurComptesTiers, bool CompleterZeros,
-    Dictionary<string, string> PrefixesTiers, bool TvaSurDebits);
+    Dictionary<string, string> PrefixesTiers, bool TvaSurDebits, DateOnly? EncaissementsDepuis = null);
 
 /// <summary>Compte du plan comptable ; Classe et Conforme (à la longueur paramétrée) sont calculés à la lecture.</summary>
 public sealed record CompteDto(string Code, string Libelle, string Type, string Sens, string? LibelleCourt, bool Lettrable, bool Actif,

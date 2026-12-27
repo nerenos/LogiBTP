@@ -37,9 +37,9 @@ public sealed record UsageDto(string Usage, string Portee, long AliasId);
 public sealed record UsageConnu(string Code, string Libelle);
 public sealed record ModeleDto(long Id, string Code, string Libelle, string Usage, string Type, string Objet, string CorpsHtml, bool Defaut, bool Actif);
 
-/// <summary>Élément de l'application d'où part un envoi, décrit par la spécialisation.</summary>
+/// <summary>Élément de l'application d'où part un envoi, décrit par la spécialisation ; texte proposé quand aucun modèle ne convient.</summary>
 public sealed record ElementMail(string Type, string Id, string Libelle, string? Url, string Usage, string? TypeModele,
-    Dictionary<string, string?> Variables, List<DestinatairePropose> Destinataires, List<PieceProposee> Pieces);
+    Dictionary<string, string?> Variables, List<DestinatairePropose> Destinataires, List<PieceProposee> Pieces, string? CorpsPropose = null);
 
 public sealed record DestinatairePropose(string Adresse, string? Nom, string? Role, bool ParDefaut, long? PerId = null, long? IndId = null);
 public sealed record PieceProposee(string Reference, string Nom, long Taille, bool Cochee);

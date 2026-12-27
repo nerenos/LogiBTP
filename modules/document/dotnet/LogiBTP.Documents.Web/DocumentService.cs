@@ -734,12 +734,13 @@ public class DocumentService<TDoc, TLigne, TComplet>(
 
     /// <summary>
     /// Lignes transformées au-delà du reste de leur parent (R17) : quantité du parent moins celles des autres documents
-    /// validés non annulés à la même étape et les soldes écrits ailleurs (valeurs absolues : retours et avoirs).
+    /// validés non annulés à la même étape et les soldes écrits ailleurs (valeurs absolues : retours et avoirs). Quantité du
+    /// lien : dans l'unité du parent, et sans la part rattachée à d'autres parents par la spécialisation.
     /// </summary>
     public async Task<List<MessageCalcul>> Depassements(long entId, string code, CancellationToken ct)
     {
         var lignes = await db.Database.SqlQuery<DepassementSql>($"""
-            SELECT DISTINCT ON (l.lig_id) l.lig_id AS lig_id, l.lig_numerotation AS numero, abs(coalesce(l.lig_qte_vendue, 0)) AS qte,
+            SELECT DISTINCT ON (l.lig_id) l.lig_id AS lig_id, l.lig_numerotation AS numero, abs(x.lil_qte) AS qte,
                    abs(coalesce(p.lig_qte_vendue, 0))
                    - coalesce((SELECT abs(sum(x2.lil_qte)) FROM document_ligne_lien x2
                                JOIN document_ligne l2 ON l2.lig_id = x2.lil_cible_lig_id
@@ -1146,9 +1147,21 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         return await Echeancier.Recalculer(id, ct);
     }
 
-    /// <summary>Brouillon jamais validé ni numéroté, créé par l'utilisateur (humain).</summary>
-    public static bool EstBrouillonDeAuteur(TDoc doc, Utilisateur u) =>
-        !doc.EntVerrouille && doc.EntNumero is null && u.Agent is null && string.Equals(doc.EntCreePar, u.Code, StringComparison.Ordinal);
+    /// <summary>
+    /// Brouillon jamais validé, créé par l'utilisateur (humain). Numéroté, il compte aussi, sauf numérotation continue (le
+    /// numéro d'une pièce comptable ne disparaît pas) ; aucune version de son groupe d'indices n'a été validée (B1226B-M17, Q5).
+    /// </summary>
+    private async Task<bool> EstBrouillonDeAuteurAsync(TDoc doc, Utilisateur u, CancellationToken ct)
+    {
+        if (doc.EntVerrouille || u.Agent is not null || !string.Equals(doc.EntCreePar, u.Code, StringComparison.Ordinal)) return false;
+        if (doc.EntNumero is null) return true;
+        if ((await Type(doc.EntTydId, ct)).TydNumerotationContinue) return false;
+        var groupe = doc.EntGroupeId ?? doc.EntId;
+        return !await (from h in db.Historiques
+                       join d in db.Documents on h.HisEntId equals d.EntId
+                       where h.HisAction == "VALIDATION" && (d.EntId == doc.EntId || d.EntId == groupe || d.EntGroupeId == groupe)
+                       select h.HisId).AnyAsync(ct);
+    }
 
     public async Task Supprimer(long id, Utilisateur u, CancellationToken ct, bool vide = false)
     {
@@ -1159,8 +1172,8 @@ public class DocumentService<TDoc, TLigne, TComplet>(
             if (!await EstViergeAsync(doc, u, ct)) throw ExceptionMetier.Conflit("DOCUMENT_NON_VIDE", "Le document a déjà servi : il se supprime depuis son menu");
             await VerifierDroit(u, doc.EntTydId, ActionsDroits.Creer, ct);
         }
-        // Brouillon jamais validé (ni numéroté) : son auteur le supprime avec le droit de créer (B1226A-M17, Q5).
-        else if (EstBrouillonDeAuteur(doc, u)) await VerifierDroit(u, doc.EntTydId, ActionsDroits.Creer, ct);
+        // Brouillon jamais validé : son auteur le supprime avec le droit de créer (B1226A-M17, Q5).
+        else if (await EstBrouillonDeAuteurAsync(doc, u, ct)) await VerifierDroit(u, doc.EntTydId, ActionsDroits.Creer, ct);
         else await VerifierDroit(u, doc.EntTydId, ActionsDroits.Supprimer, ct);
         await specialisation.AvantSuppressionAsync(db, doc, u, ct);
         await VerifierModifiable(doc, ct);

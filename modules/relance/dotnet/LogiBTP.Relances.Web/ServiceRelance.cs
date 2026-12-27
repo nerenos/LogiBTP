@@ -10,9 +10,12 @@ namespace LogiBTP.Relances.Web;
 public sealed record PieceDueDto(long Id, long? GroupeId, string? Numero, int Niveau, int Repetition, int Jours, decimal Montant, DateOnly Depart,
     IReadOnlyList<long> Echues, IReadOnlyList<EcheanceFuture> Futures);
 
-/// <summary>Relance due groupée (tiers, chargé, nature, mode) : niveau le plus élevé et ses modèles, pièces.</summary>
+/// <summary>
+/// Relance due groupée (tiers, chargé, nature, mode) : niveau le plus élevé et ses modèles, pièces ; Encaisse : somme déjà
+/// reçue du tiers sans être rattachée à une pièce (à vérifier avant de relancer).
+/// </summary>
 public sealed record GroupeDuDto(long TiersId, string? Tiers, long? ChargeId, string? Charge, string Nature, string Mode, int Niveau,
-    long? ModeleCourriel, long? ModeleEdition, int Jours, decimal Montant, List<PieceDueDto> Pieces);
+    long? ModeleCourriel, long? ModeleEdition, int Jours, decimal Montant, List<PieceDueDto> Pieces, decimal Encaisse = 0);
 
 /// <summary>Relances à venir : pièces à relancer à la date demandée, première date suivante où une relance sera due (null : aucune prévue).</summary>
 public sealed record ProchaineRelanceDto(int Dues, DateOnly? Date);
@@ -23,7 +26,7 @@ public sealed record RelanceDto(long Id, long? LotId, int Groupe, long PieceId, 
     string? Recommande, string? Commentaire);
 
 /// <summary>Groupe d'un lot : pièces envoyées ensemble.</summary>
-public sealed record GroupeLotDto(int Groupe, long TiersId, long? ChargeId, string Nature, string Mode, int Niveau, List<RelanceDto> Relances);
+public sealed record GroupeLotDto(int Groupe, long TiersId, long? ChargeId, string Nature, string Mode, int Niveau, List<RelanceDto> Relances, decimal Encaisse = 0);
 
 /// <summary>Lot de relances : date du calcul, auteur, nombre de pièces, état, groupes.</summary>
 public sealed record LotDto(long Id, DateOnly Date, string Auteur, int Nombre, string Etat, List<GroupeLotDto> Groupes);
@@ -44,7 +47,7 @@ public sealed record EchecEnvoi(int Groupe, string Code, string Message);
 public sealed record ResultatValidation(LotDto Lot, List<EchecEnvoi> Echecs);
 
 /// <summary>Préparation d'un lot : date du calcul (défaut : aujourd'hui).</summary>
-public sealed record DemandePreparation(DateOnly? Date = null);
+public sealed record DemandePreparation(DateOnly? Date = null, IReadOnlyList<long>? Pieces = null);
 
 /// <summary>Annulation de relances proposées d'un lot (null : toutes).</summary>
 public sealed record DemandeAnnulation(IReadOnlyList<long>? Relances = null);
@@ -159,7 +162,9 @@ public class ServiceRelance(RelanceDbContext db, SpecialisationRelance specialis
         var jour = date ?? Aujourdhui;
         var c = await CalculerAsync(jour, u, new FiltrePieces(), ct);
         var dues = c.Dues.ToDictionary(d => d.Id);
-        return ReglesRelance.Regrouper(c.Dues).Select(g =>
+        var regroupees = ReglesRelance.Regrouper(c.Dues).ToList();
+        var encaisse = await EncaisseAsync(regroupees.Where(g => g.Nature == NatureRelance.Facture).Select(g => g.Tiers), ct);
+        return regroupees.Select(g =>
         {
             var premiere = c.Pieces[g.Pieces[0].Id];
             return new GroupeDuDto(g.Tiers, premiere.Tiers, g.Charge, premiere.Charge, g.Nature, g.Mode, g.Niveau, g.ModeleCourriel, g.ModeleEdition,
@@ -168,9 +173,12 @@ public class ServiceRelance(RelanceDbContext db, SpecialisationRelance specialis
                     var d = dues[p.Id];
                     var piece = c.Pieces[p.Id];
                     return new PieceDueDto(p.Id, piece.GroupeId, piece.Numero, p.Niveau, p.Repetition, p.Jours, p.Montant, d.Depart, d.Echues, d.Futures);
-                }).ToList());
+                }).ToList(), g.Nature == NatureRelance.Facture ? encaisse.GetValueOrDefault(g.Tiers) : 0);
         }).ToList();
     }
+
+    private async Task<Dictionary<long, decimal>> EncaisseAsync(IEnumerable<long> tiers, CancellationToken ct) =>
+        tiers.Distinct().ToList() is { Count: > 0 } l ? await specialisation.EncaisseNonPointeAsync(db, l, ct) : [];
 
     /// <summary>
     /// Prochaine relance (campagne T1223d, S10-4) des pièces d'un tiers, ou de toutes : pièces à relancer à la date (défaut :
@@ -190,7 +198,7 @@ public class ServiceRelance(RelanceDbContext db, SpecialisationRelance specialis
     public async Task<LotDto?> Preparer(DemandePreparation demande, Utilisateur u, CancellationToken ct)
     {
         var date = demande.Date ?? Aujourdhui;
-        var c = await CalculerAsync(date, u, new FiltrePieces(), ct);
+        var c = await CalculerAsync(date, u, new FiltrePieces(Pieces: demande.Pieces is { Count: > 0 } p0 ? p0 : null), ct);
         if (c.Dues.Count == 0) return null;
         var lot = new LotRelance { RloDate = date, RloCreeLe = DateTimeOffset.UtcNow, RloAuteur = u.Code, RloNombre = c.Dues.Count, RloEtat = EtatLotRelance.Prepare };
         db.Lots.Add(lot);
@@ -224,10 +232,12 @@ public class ServiceRelance(RelanceDbContext db, SpecialisationRelance specialis
     {
         var lot = await db.Lots.AsNoTracking().FirstOrDefaultAsync(l => l.RloId == id, ct) ?? throw ExceptionMetier.Introuvable($"Lot de relances {id}");
         var relances = await db.Relances.AsNoTracking().Where(r => r.RelRloId == id).OrderBy(r => r.RelGroupe).ThenBy(r => r.RelId).ToListAsync(ct);
+        var encaisse = await EncaisseAsync(relances.Where(r => r.RelNature == NatureRelance.Facture).Select(r => r.RelTiersId), ct);
         var groupes = relances.GroupBy(r => r.RelGroupe).Select(g =>
         {
             var l = g.ToList();
-            return new GroupeLotDto(g.Key, l[0].RelTiersId, l[0].RelChargeId, l[0].RelNature, l[0].RelMode, l.Max(r => r.RelNiveau), l.Select(Dto).ToList());
+            return new GroupeLotDto(g.Key, l[0].RelTiersId, l[0].RelChargeId, l[0].RelNature, l[0].RelMode, l.Max(r => r.RelNiveau), l.Select(Dto).ToList(),
+                l[0].RelNature == NatureRelance.Facture ? encaisse.GetValueOrDefault(l[0].RelTiersId) : 0);
         }).ToList();
         return new LotDto(lot.RloId, lot.RloDate, lot.RloAuteur, lot.RloNombre, lot.RloEtat, groupes);
     }
@@ -264,13 +274,8 @@ public class ServiceRelance(RelanceDbContext db, SpecialisationRelance specialis
         foreach (var (v, mode, retenues) in choix)
         {
             if (retenues.Count == 0) continue;
-            var premiere = retenues[0];
-            var niveau = retenues.Max(r => r.RelNiveau);
-            var regle = surcharges.GetValueOrDefault(premiere.RelTiersId)?.Regle ?? regles[premiere.RelNature];
-            var modele = regle.Niveaux.FirstOrDefault(n => n.Rang == niveau);
-            var envoi = new EnvoiRelance(lotId, v.Groupe, premiere.RelTiersId, premiere.RelChargeId, premiere.RelNature, mode, niveau,
-                modele?.ModeleCourriel, modele?.ModeleEdition,
-                retenues.Select(r => new PieceEnvoi(r.RelId, r.RelEntId, r.RelNiveau, r.RelJours, r.RelMontant)).ToList(), v.Commentaire, u, date);
+            var regle = surcharges.GetValueOrDefault(retenues[0].RelTiersId)?.Regle ?? regles[retenues[0].RelNature];
+            var envoi = Envoi(lotId, v, mode, retenues, regle, u, date);
             // Un groupe = une transaction : envoi préparé (file, GED, journal) et relances notées ensemble, ou rien.
             try
             {
@@ -303,6 +308,34 @@ public class ServiceRelance(RelanceDbContext db, SpecialisationRelance specialis
         await db.SaveChangesAsync(ct);
         if (faites.Count > 0) await specialisation.ApresEnvoiAsync(db, faites.Select(Dto).ToList(), ct);
         return new ResultatValidation(await Lot(lotId, ct), echecs);
+    }
+
+    /// <summary>Envoi d'un groupe : niveau le plus élevé des relances retenues et modèles de ce niveau dans la règle.</summary>
+    private static EnvoiRelance Envoi(long lotId, GroupeValide v, string mode, List<Relance> retenues, RegleRelance regle, Utilisateur u, DateOnly date)
+    {
+        var premiere = retenues[0];
+        var niveau = retenues.Max(r => r.RelNiveau);
+        var modele = regle.Niveaux.FirstOrDefault(n => n.Rang == niveau);
+        return new EnvoiRelance(lotId, v.Groupe, premiere.RelTiersId, premiere.RelChargeId, premiere.RelNature, mode, niveau,
+            modele?.ModeleCourriel, modele?.ModeleEdition,
+            retenues.Select(r => new PieceEnvoi(r.RelId, r.RelEntId, r.RelNiveau, r.RelJours, r.RelMontant)).ToList(), v.Commentaire, u, date);
+    }
+
+    /// <summary>
+    /// Aperçu de l'envoi d'un groupe proposé (B1226B-M59) avec les choix en cours (mode, commentaire, relances retenues) :
+    /// rien n'est envoyé ni enregistré.
+    /// </summary>
+    public async Task<ApercuRelance> Apercu(long lotId, GroupeValide v, Utilisateur u, CancellationToken ct)
+    {
+        var retenues = (await db.Relances.AsNoTracking().Where(r => r.RelRloId == lotId && r.RelGroupe == v.Groupe && r.RelEtat == EtatRelance.Proposee)
+            .OrderBy(r => r.RelId).ToListAsync(ct)).Where(r => v.Relances is null || v.Relances.Contains(r.RelId)).ToList();
+        if (retenues.Count == 0) throw ExceptionMetier.Invalide(ErreurRelance.GroupeInconnu, $"Aucune relance proposée retenue dans le groupe {v.Groupe}");
+        if (!(await specialisation.PorteeAsync(db, u, ct)).Couvre(retenues[0].RelChargeId)) throw ExceptionMetier.AccesRefuse(ErreurRelance.HorsPortee);
+        var (tiers, nature) = (retenues[0].RelTiersId, retenues[0].RelNature);
+        var mode = v.Mode ?? retenues[0].RelMode;
+        if (!ModeAdmis(mode, nature)) throw ExceptionMetier.Invalide(ErreurRelance.Mode, $"Mode {mode} non admis");
+        var regle = (await specialisation.RegleDuTiersAsync(db, [tiers], ct)).GetValueOrDefault(tiers)?.Regle ?? (await Regles(ct))[nature];
+        return await specialisation.ApercuAsync(db, Envoi(lotId, v, mode, retenues, regle, u, Aujourdhui), ct);
     }
 
     /// <summary>Annule des relances proposées d'un lot (toutes si la liste est absente) ; le lot est clos s'il n'en reste plus.</summary>

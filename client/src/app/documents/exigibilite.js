@@ -1,4 +1,6 @@
 import { Dz } from '@logibtp/socle';
+import { texteHtml } from '@logibtp/socle/dictionnaire';
+import { formatNombre } from '@logibtp/socle/ui';
 
 /**
  * Exigibilité d'une échéance ouverte (module Règlements) : une retenue de garantie n'est due qu'à sa date de libération,
@@ -18,3 +20,7 @@ export const retenueNonExigible = (echeances) => echeances
   .filter((e) => e.nature === NATURE_RETENUE && !e.date)
   .reduce((t, e) => t.plus(Dz(e.reste ?? 0).minus(Dz(e.exigible_caution ?? 0))), Dz(0))
   .toString();
+
+/** Mention « payé par le client » d'une échéance (paiement direct ou délégation acceptés, B1226B-N8), sinon ''. */
+export const mentionPriseEnCharge = (e) => (!e || Dz(e.prise_en_charge ?? 0).isZero() ? ''
+  : `<br><small class="aide">${texteHtml('reglements_btp.paye_par_client', { montant: formatNombre(e.prise_en_charge, 2) })}</small>`);

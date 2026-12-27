@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using LogiBTP.Api.Btp;
@@ -37,7 +38,16 @@ public sealed class ServeurDocumentsEssai : IAsyncDisposable
     private readonly HttpClient _http;
     private readonly List<long> _pieces = [];
 
-    private ServeurDocumentsEssai(WebApplication app, HttpClient http) => (_app, _http) = (app, http);
+    private readonly StrongBox<string> _profil;
+
+    private ServeurDocumentsEssai(WebApplication app, HttpClient http, StrongBox<string> profil) => (_app, _http, _profil) = (app, http, profil);
+
+    /// <summary>Contexte sur la base d'essai, hors des requêtes du serveur.</summary>
+    public static T Contexte<T>() where T : DbContext =>
+        (T)Activator.CreateInstance(typeof(T), new DbContextOptionsBuilder<T>().UseNpgsql(Connexion).UseSnakeCaseNamingConvention().Options)!;
+
+    /// <summary>Profil de l'utilisateur des appels suivants (administrateur par défaut).</summary>
+    public string Profil { get => _profil.Value!; set => _profil.Value = value; }
 
     public static async Task<ServeurDocumentsEssai?> DemarrerAsync(Action<RouteGroupBuilder>? routes = null, Action<IServiceCollection>? services = null)
     {
@@ -62,11 +72,12 @@ public sealed class ServeurDocumentsEssai : IAsyncDisposable
         services?.Invoke(b.Services);
         var app = b.Build();
         SpecialisationBtp.Http = app.Services.GetRequiredService<IHttpContextAccessor>();
+        var profil = new StrongBox<string>(Profils.Admin);
         app.UseErreursMetier();
         app.UseRouting();
         app.Use(async (http, suite) =>
         {
-            Utilisateur.Poser(http, new Utilisateur(Compte, Profils.Admin));
+            Utilisateur.Poser(http, new Utilisateur(Compte, profil.Value!));
             await suite(http);
         });
         app.UseDroits();
@@ -74,7 +85,7 @@ public sealed class ServeurDocumentsEssai : IAsyncDisposable
         api.MapModuleDocument<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp>();
         routes?.Invoke(api);
         await app.StartAsync();
-        return new ServeurDocumentsEssai(app, new HttpClient { BaseAddress = new Uri(app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First()) });
+        return new ServeurDocumentsEssai(app, new HttpClient { BaseAddress = new Uri(app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First()) }, profil);
     }
 
     public async ValueTask DisposeAsync()

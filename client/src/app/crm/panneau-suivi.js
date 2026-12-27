@@ -2,7 +2,7 @@ import { texte, texteHtml, pluriel, iconeHtml } from '@logibtp/socle/dictionnair
 import { NATURE_NOTE, ETAT_NOTE } from '@logibtp/crm';
 import { echapper, formatDateHeure, nomCompte } from '@logibtp/socle/ui';
 import { api } from '../api.js';
-import { contexteCrm, nouvelleSaisie, iconeNature, pastilleEtat, echeanceNote, estCourriel, noteDepuisCourriel, estClose } from './crm.js';
+import { contexteCrm, nouvelleSaisie, iconeNature, pastilleEtat, echeanceNote, estCourriel, noteDepuisCourriel, estClose, marqueProtegee } from './crm.js';
 
 /** Objet d'une note (not_objet VARCHAR(200)) ; la saisie rapide accepte un texte plus long, versé dans le corps. */
 const LONGUEUR_OBJET = 200;
@@ -78,7 +78,7 @@ export class PanneauSuivi {
       const e = echeanceNote(n);
       return `<li class="crm-note${estClose(n) ? ' discret' : ''}${n.non_lue ? ' crm-non-lue' : ''}" data-id="${n.id}">
         <span class="crm-note-icone" title="${echapper(n.type ?? '')}">${n.icone ?? iconeNature(n.nature)}</span>
-        <a href="/crm/note/${n.id}" class="crm-note-objet">${n.masquee ? `${iconeHtml('verrou')} ` : ''}${echapper(n.objet)}</a>
+        <a href="/crm/note/${n.id}" class="crm-note-objet">${marqueProtegee(n)}${echapper(n.objet)}</a>
         ${pastilleEtat(n)}
         <span class="crm-note-qui">${echapper(n.responsable ?? (n.a_prendre ? texte('crm_btp.suivi.a_prendre', { service: n.service ?? '' }) : n.service ?? ''))}</span>
         <span class="crm-note-echeance ${e.classe}">${e.html}</span>

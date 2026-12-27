@@ -41,6 +41,7 @@ export const SOURCE_FAIT = Object.freeze({
   REGLEMENT: 'REGLEMENT',
   POINTAGE_MATERIEL: 'POINTAGE_MATERIEL',
   PREVISION: 'PREVISION',
+  MARCHE: 'MARCHE',
 });
 
 /** État d'un calcul (rca_etat). */

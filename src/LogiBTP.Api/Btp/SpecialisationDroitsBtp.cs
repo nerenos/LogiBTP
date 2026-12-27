@@ -250,6 +250,7 @@ public sealed class SpecialisationDroitsBtp : SpecialisationDroits
         new("/api/facture-electronique/flux/{id}/depot-manuel", ModeRoute.Action, SpecialisationFactureElectroniqueBtp.Noeud, ActionsDroits.Modifier),
         new("/api/facture-electronique/flux/{id}/statut", ModeRoute.Action, SpecialisationFactureElectroniqueBtp.Noeud, ActionsDroits.Modifier),
         new("/api/facture-electronique/documents/{id}/annulation", ModeRoute.Action, SpecialisationFactureElectroniqueBtp.Noeud, ActionsDroits.Modifier),
+        new("/api/facture-electronique/documents/{id}/engagement", ModeRoute.Action, SpecialisationFactureElectroniqueBtp.Noeud, ActionsDroits.Modifier),
         new("/api/facture-electronique/encaissements/validation", ModeRoute.Action, SpecialisationFactureElectroniqueBtp.Noeud, ActionsDroits.Modifier),
         // E-reporting (lot 28) : périodes en lecture ; préparation, envoi, correction et relance d'une période : Modifier.
         new("/api/facture-electronique/ereporting/periodes/preparation", ModeRoute.Action, SpecialisationFactureElectroniqueBtp.Noeud, ActionsDroits.Modifier),
@@ -309,7 +310,7 @@ public sealed class SpecialisationDroitsBtp : SpecialisationDroits
         "POST /api/documents", "POST /api/calcul", "POST /api/stock/magasin/sorties", "POST /api/stock/magasin/retours",
     ];
 
-    /// <summary>Écritures du magasinier sur une pièce de stock ou un bon de réception.</summary>
+    /// <summary>Écritures du magasinier sur une pièce de stock, un bon de réception ou un retour.</summary>
     private static readonly HashSet<string> EcrituresPieceMagasinier =
     [
         // Suppression : le service la limite à la pièce vide que l'on quitte (SUPPRIMER n'est jamais accordé hors profil).
@@ -331,7 +332,7 @@ public sealed class SpecialisationDroitsBtp : SpecialisationDroits
         if (!await SpecialisationStockBtp.MagasinierAsync(db.Database, u.Code, ct)) return false;
         return !surPiece || await db.Database.SqlQuery<bool>($"""
             SELECT EXISTS (SELECT 1 FROM document d JOIN type_document t ON t.tyd_id = d.ent_tyd_id
-                           WHERE d.ent_id = {id} AND (t.tyd_famille = {FamillesDocument.Stock} OR t.tyd_code = {TypesDocument.AReception})) AS "Value"
+                           WHERE d.ent_id = {id} AND (t.tyd_famille = {FamillesDocument.Stock} OR t.tyd_code = ANY({SpecialisationBtp.PiecesMagasinier}))) AS "Value"
             """).FirstAsync(ct);
     }
 

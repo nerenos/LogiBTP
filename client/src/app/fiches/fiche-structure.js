@@ -4,6 +4,7 @@ import { MODES } from '@logibtp/fiche';
 import { echapper, formatDate, formatNombre, formatLibre, lireNombre, creerCombo, lirePreferences, ecrirePreferences, confirmer, actionDe, formatJour } from '@logibtp/socle/ui';
 import { rendrePieces, enDefaut } from '../sous-traitance/pieces.js';
 import { rendrePaiements, rendreRetenue } from '../sous-traitance/paiements.js';
+import { rendreReceptionChantier } from '../structure/reserves.js';
 import { rendreRevision } from '../structure/revision-marche.js';
 import { D, Dz, aujourdhui } from '@logibtp/socle';
 import { FicheLogiBTP } from './fiches.js';
@@ -285,7 +286,9 @@ export class FicheStructure extends FicheLogiBTP {
   /** Liens vers les éléments rattachés et raccourcis vers les listes filtrées par le code de la fiche (en tête de fiche). */
   rendreInformations(v) {
     const liens = this.liens(v).filter((l) => l.elements.length);
-    const raccourcis = this.id !== null && v.code ? [...(RACCOURCIS[this.type] ?? []), ...this.raccourcisModules()] : [];
+    // Marché de sous-traitance : ses pièces sont des commandes et factures de sous-traitants (B1226B-M40).
+    const propres = this.type === TYPE_FICHE.MARCHE && v.sens === 'ST' ? pairesParCode('fiches_btp.structure.listes', ['documents', 'st_commandes', 'st_factures']) : RACCOURCIS[this.type];
+    const raccourcis = this.id !== null && v.code ? [...(propres ?? []), ...this.raccourcisModules()] : [];
     return liens.map((l) => `<div class="fiche-info"><span>${echapper(l.titre)}</span>
       <b>${l.elements.map((x) => `<a href="${urlFiche(l.type, x.id)}">${echapper(x.code)}</a> ${echapper(x.libelle ?? '')}${x.extra ? ` <small>${echapper(x.extra)}</small>` : ''}`).join(' · ')}</b></div>`).join('')
       + (raccourcis.length ? `<div class="fiche-info fiche-raccourcis"><span>${texteHtml('fiches_btp.structure.listes_titre')}</span><b>${raccourcis.map(([theme, libelle]) =>
@@ -395,6 +398,17 @@ export class FicheChantier extends FicheStructure {
     if (prj && !this.valeur('tiers_id')) this.definirValeur('tiers_id', prj.tiers_id);
     if (prj && !this.valeur('ville')) this.definirValeur('ville', prj.ville);
     if (prj && (this.valeur('zone') ?? null) === null && prj.zone != null) this.definirValeur('zone', prj.zone);
+  }
+
+  /** Réception des marchés du chantier et réserves (B1226B, M55 et M56), en ligne. */
+  ongletsSpecifiques() {
+    const reception = this.id !== null && this.valeur('sens') !== 'ST' && this.services.structure.gestion
+      ? [{
+        code: 'reception', titre: texte('fiches_btp.structure.onglets.reception'),
+        rendre: (corps) => rendreReceptionChantier(corps, { chantier: Number(this.id), message: this.message }).catch((e) => this.message(e.message, 'erreur')),
+      }]
+      : [];
+    return [...reception, ...super.ongletsSpecifiques()];
   }
 
   /** Zones de déplacement du Pointage (par agence, lot 6 : A26), lues une fois par fiche. */
@@ -546,8 +560,10 @@ export class FicheMarche extends FicheStructure {
         <span class="aide">${texteHtml('fiches_btp.structure.avancement.aide')}${a.plusieurs ? ` ${texteHtml('fiches_btp.structure.avancement.aide_plusieurs')}` : ''}</span></p>
       ${exclues.length ? `<p class="aide">${texteHtml('fiches_btp.structure.avancement.exclues', { nombre: exclues.length, liste: exclues.map((t) => t.libelle).join(', ') })}</p>` : ''}
       <table class="tableau-gestion"><thead><tr><th>${texteHtml('fiches_btp.structure.colonnes.tache')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.heures')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.planning')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.reel')}</th><th>${texteHtml('fiches_btp.structure.colonnes.releve')}</th></tr></thead>
-      <tbody>${a.taches.map((t) => `<tr><td>${echapper(t.libelle)}</td><td class="nombre">${formatNombre(t.heures / 60, 1)}</td><td class="nombre">${n(t.planning)}</td><td class="nombre">${n(t.pourcent)}</td><td>${t.le ? formatDate(t.le) : ''}</td></tr>`).join('')}</tbody></table>
+      <tbody>${a.taches.map((t) => `<tr><td>${echapper(t.libelle)}</td><td class="nombre">${formatNombre(t.heures / 60, 1)}</td><td class="nombre">${n(t.planning)}</td><td class="nombre">${n(t.pourcent)}</td><td>${t.le ? formatDate(t.le) : ''} <button type="button" class="lien" data-releve="${t.id}" title="${texteHtml('fiches_btp.structure.avancement.releve_aide')}">${texteHtml('fiches_btp.structure.avancement.releve')}</button></td></tr>`).join('')}</tbody></table>
       ${a.taches.some((t) => Number(t.planning ?? 0) !== Number(t.pourcent ?? 0)) ? `<p class="aide">${texteHtml('fiches_btp.structure.avancement.planning_aide')}</p>` : ''}`;
+    // Où saisir le relevé qui fait avancer le réel (B1226B-M34) : la tâche dans le planning.
+    bloc.querySelectorAll('[data-releve]').forEach((b) => b.addEventListener('click', (e) => this.ouvrirUrl(`/planning?tache=${b.dataset.releve}`, e)));
     corps.querySelector('[data-groupe="recapitulatif"]')?.after(bloc);
   }
 
@@ -617,6 +633,7 @@ export class FicheMarche extends FicheStructure {
         <th class="nombre">${f(g.facture_ht)}</th><th class="nombre">${f(Dz(g.montant_ht).minus(Dz(g.facture_ht)).toString())}</th></tr></tfoot></table>
       ${g.avenants_brouillon?.length ? `<p class="ligne">${texteHtml('fiches_btp.structure.gestion.avenants_brouillon')} ${g.avenants_brouillon.map((c) => `${lien(c)} ${echapper(c.objet ?? '')} <small>${texteHtml('fiches_btp.structure.montant_ht', { montant: f(c.total_ht) })}</small>`).join(' · ')}</p>` : ''}
       ${st ? agrementSousTraitant(this.valeur('montant_agree'), g.facture_ht) : ''}
+      ${st ? '' : `<p class="ligne" data-realise>${g.realise ? texteHtml('fiches_btp.structure.gestion.realise_html', { montant: f(g.realise.total_ht), avancement: pct(g.realise.total_ht, prevu), numero: g.realise.numero ?? `#${g.realise.ent_id}`, date: formatJour(g.realise.date), facture: f(g.facture_ht) }) : texteHtml('fiches_btp.structure.gestion.realise_absent')}</p>`}
       <p class="aide">${texteHtml(`fiches_btp.structure.gestion.${st ? 'recapitulatif_aide_st' : 'recapitulatif_aide'}`)}</p>`)}
 
       ${st ? '' : groupe('situations', texteHtml('fiches_btp.structure.gestion.situations'), [...B(TYPE_DOCUMENT.V_SITUATION), ...B(TYPE_DOCUMENT.V_PRODUCTION)], g.situations.length ? `<table class="tableau-gestion"><thead><tr><th>${texteHtml('fiches_btp.structure.colonnes.n_de_situation')}</th><th>${texteHtml('fiches_btp.structure.colonnes.document')}</th><th>${texteHtml('fiches_btp.structure.colonnes.indice')}</th><th>${texteHtml('fiches_btp.structure.colonnes.date')}</th><th>${texteHtml('fiches_btp.structure.colonnes.statut')}</th>
@@ -698,13 +715,17 @@ export class FicheMarche extends FicheStructure {
     if (!zone || !this.services.structure.acomptes) return;
     let acomptes;
     let mode;
+    let prevu;
     try {
-      [acomptes, mode] = await Promise.all([this.services.structure.acomptes(Number(this.id)), this.services.structure.modeAcomptes()]);
+      [acomptes, mode, prevu] = await Promise.all([this.services.structure.acomptes(Number(this.id)), this.services.structure.modeAcomptes(),
+        this.services.structure.acomptePrevu?.(Number(this.id)) ?? null]);
     } catch (e) { zone.innerHTML = `<p class="erreur">${echapper(e.message)}</p>`; return; }
     const ca = mode.mode === 'CA';
     const DEDUCTIONS = pairesParCode('fiches_btp.structure.acomptes.deductions', ['LINEAIRE', 'PREMIERE', 'DERNIERE']);
     const f = (v) => formatNombre(v ?? 0, 2);
     const lien = (x) => (x ? `<a href="${urlDocument(Number(x.ent_id))}">${echapper(x.numero ?? `#${x.ent_id}`)}</a> <small>${echapper(x.statut ?? '')}</small>` : '');
+    // Acompte prévu sur la commande (B1226B, Q5) : proposé tant qu'aucun acompte n'a été demandé.
+    const premier = acomptes.length ? null : prevu;
     zone.innerHTML = `<p class="aide">${texteHtml(ca ? 'fiches_btp.acomptes.mode_ca' : 'fiches_btp.acomptes.mode_tresorerie')}</p>
       ${acomptes.length ? `<table class="tableau-gestion"><thead><tr><th>${texteHtml('fiches_btp.structure.colonnes.numero')}</th><th>${texteHtml('fiches_btp.structure.colonnes.libelle')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.montant')}</th><th>${texteHtml('fiches_btp.structure.colonnes.deduction')}</th>
         <th>${texteHtml('fiches_btp.structure.colonnes.demande')}</th><th>${texteHtml('fiches_btp.acomptes.piece')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.deduit')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.reste_a_deduire')}</th><th></th></tr></thead>
@@ -713,15 +734,16 @@ export class FicheMarche extends FicheStructure {
           <td class="nombre">${f(a.deduit)}</td><td class="nombre">${f(Dz(a.montant).minus(Dz(a.deduit)).toString())}</td>
           <td>${!a.piece || a.piece.annule ? `<button type="button" data-emettre="${a.id}" data-mode="${echapper(a.mode)}" title="${texteHtml('fiches_btp.structure.acomptes.emettre_aide')}">${texteHtml(a.mode === 'CA' ? 'fiches_btp.acomptes.facturer' : 'fiches_btp.acomptes.recu')}</button>` : ''}</td></tr>`).join('')}</tbody></table>`
         : `<p class="aide">${texteHtml('fiches_btp.structure.acomptes.aucun')}</p>`}
+      ${premier ? `<p class="aide" data-acompte-prevu>${iconeHtml('info')} ${texteHtml(premier.saisie === 'P' ? 'fiches_btp.structure.acomptes.prevu_pourcentage' : 'fiches_btp.structure.acomptes.prevu_montant', { valeur: formatLibre(premier.valeur), numero: premier.numero })}</p>` : ''}
       <div class="formulaire acompte-nouveau">
-        <label>${texteHtml('fiches_btp.structure.acomptes.acompte')} <input data-a="valeur" size="10" inputmode="decimal" placeholder="10"></label>
+        <label>${texteHtml('fiches_btp.structure.acomptes.acompte')} <input data-a="valeur" size="10" inputmode="decimal" placeholder="10" value="${premier ? echapper(formatLibre(premier.valeur)) : ''}"></label>
         <label>${texteHtml('fiches_btp.structure.acomptes.en')} <span data-a="saisie"></span></label>
         <label>${texteHtml('fiches_btp.structure.acomptes.deduction')} <span data-a="deduction"></span></label>
         <label>${texteHtml('fiches_btp.acomptes.nature')} <span data-a="mode"></span></label>
         <label class="large">${texteHtml('fiches_btp.structure.acomptes.libelle')} <input data-a="libelle" maxlength="150" placeholder="${texteHtml('fiches_btp.structure.acomptes.libelle_defaut', { rang: acomptes.length + 1 })}"></label>
         <button type="button" data-demander>${iconeHtml('ajouter')} ${texteHtml('fiches_btp.structure.acomptes.demander')}</button>
       </div>`;
-    const saisie = creerCombo({ options: [{ valeur: 'P', libelle: texte('fiches_btp.structure.acomptes.pourcentage') }, { valeur: 'M', libelle: texte('fiches_btp.acomptes.montant_mode') }], valeur: 'P', vide: false });
+    const saisie = creerCombo({ options: [{ valeur: 'P', libelle: texte('fiches_btp.structure.acomptes.pourcentage') }, { valeur: 'M', libelle: texte('fiches_btp.acomptes.montant_mode') }], valeur: premier?.saisie ?? 'P', vide: false });
     const deduction = creerCombo({ options: DEDUCTIONS.map(([valeur, libelle]) => ({ valeur, libelle })), valeur: 'LINEAIRE', vide: false });
     // Nature choisie par acompte (B1226A, Q10) : avance de trésorerie (reçu) ou facture d'acompte ; défaut : celui de la société.
     const modeAcompte = creerCombo({ options: [{ valeur: 'TRESORERIE', libelle: texte('fiches_btp.acomptes.nature_tresorerie') }, { valeur: 'CA', libelle: texte('fiches_btp.acomptes.nature_ca') }], valeur: ca ? 'CA' : 'TRESORERIE', vide: false });

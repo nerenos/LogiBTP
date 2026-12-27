@@ -5,7 +5,8 @@ import { MODE_REGLEMENT_SYSTEME, SOURCE_POINTAGE, maximumImputation } from '@log
 import { echapper, formatNombre, formatDate, lireNombre, creerCombo, confirmer, ouvrirDialogue } from '@logibtp/socle/ui';
 import { D, aujourdhui } from '@logibtp/socle';
 import { api } from '../api.js';
-import { retenueNonExigible } from './exigibilite.js';
+import { mentionPriseEnCharge, retenueNonExigible } from './exigibilite.js';
+import { sommeARattacher } from '../annuaire/solde-tiers.js';
 
 // Onglet Règlements de la page document (décisions du 31/10/2026) :
 // - échéancier d'une pièce validée : proposition calculée à la validation, « ⟳ Rafraîchir » la recalcule, modifiable à la
@@ -76,12 +77,15 @@ export async function afficherReglements(racine, { app, page, modes }) {
   const pm = doc.ent_precision_montant ?? 2;
   const f = (v) => formatNombre(v ?? 0, pm);
   const echeancesDoc = ed.saisie.echeances ?? [];
-  const [etat, pointages, retenue, acomptes] = await Promise.all([
+  const [etat, pointages, retenue, acomptes, reglementsTiers] = await Promise.all([
     moduleReglement && echeancesDoc.length ? api.echeancesReglement({ piece: doc.ent_id }).catch(() => []) : [],
     moduleReglement && echeancesDoc.length ? api.pointagesPiece(doc.ent_id).catch(() => []) : [],
     doc.ent_marche_id && echeancesDoc.some((e) => e.ech_nature === NATURE.RETENUE) ? api.retenueMarche(doc.ent_marche_id).catch(() => null) : null,
     type.tyd_avancement === 'F' && doc.ent_marche_id && !doc.ent_nature_avoir ? api.acomptesDocument(doc.ent_id).catch(() => null) : null,
+    moduleReglement && echeancesDoc.length && doc.ent_tiers_id ? api.reglements({ tiers: doc.ent_tiers_id, sens }).catch(() => []) : [],
   ]);
+  // Argent du tiers reçu ou payé sans pièce alors que celle-ci reste due (B1227A) : risque de relancer un client qui a payé.
+  const aRattacher = sommeARattacher(etat, reglementsTiers, sens);
   const etatParId = new Map(etat.map((e) => [e.id, e]));
   const libelleMode = (v) => (v === MODE_REGLEMENT_SYSTEME.IMPUTATION ? texte('reglements_btp.document.imputation') : modes.find(([c]) => c === v)?.[1] ?? v ?? '');
   const netAPayer = doc.ent_net_a_payer ?? ed.resultat?.document?.ent_net_a_payer ?? 0;
@@ -118,7 +122,7 @@ export async function afficherReglements(racine, { app, page, modes }) {
             ${dateMarche && !e.date ? `<a href="${urlFiche(TYPE_FICHE.MARCHE, doc.ent_marche_id)}?onglet=${sens === 'D' ? 'paiements' : 'retenue'}" data-lien>${texteHtml('reglements_btp.document.retenue_marche')}</a>` : ''}</td>
           <td class="nombre"><input data-champ="montant" size="12" inputmode="decimal" value="${echapper(formatNombre(e.montant, pm))}" ${modifiable ? '' : 'disabled'}></td>
           <td><span data-mode="${i}"></span></td>
-          ${moduleReglement ? `<td class="nombre">${x && !D(x.cautionne ?? 0).isZero() ? f(x.cautionne) : ''}</td><td class="nombre">${x ? f(x.pointe) : ''}</td><td class="nombre">${x ? f(x.reste) : ''}</td>` : ''}
+          ${moduleReglement ? `<td class="nombre">${x && !D(x.cautionne ?? 0).isZero() ? f(x.cautionne) : ''}</td><td class="nombre">${x ? f(x.pointe) : ''}</td><td class="nombre">${x ? `${f(x.reste)}${mentionPriseEnCharge(x)}` : ''}</td>` : ''}
           <td class="cellule-boutons">${modifiable && !(x && !D(x.pointe ?? 0).isZero()) ? `<button type="button" data-supprimer="${i}" title="${texteHtml('reglements_btp.document.retirer')}">${iconeHtml('retirer')}</button>` : ''}</td></tr>`;
       }).join('')}</tbody></table>
       ${ecarts.map((e) => `<p class="avertissement">${iconeHtml('avertissement')} ${e.nature === NATURE.NORMALE ? texteHtml('reglements_btp.document.ecart_normal', { net: f(netAPayer), ecart: f(e.ecart) })
@@ -128,6 +132,7 @@ export async function afficherReglements(racine, { app, page, modes }) {
       ${moduleReglement && echeancesDoc.length ? `<section><div class="entete-page"><h3>${texteHtml('reglements_btp.document.reglements')}</h3><span class="boutons">
         ${doc.ent_verrouille && ouvertes.length ? `<button type="button" data-imputer title="${estAvoir ? texteHtml('reglements_btp.document.imputer_avoir_aide') : texteHtml('reglements_btp.document.imputer_aide')}">${iconeHtml('reglements_btp_imputer')} ${texteHtml('reglements_btp.document.imputer')}</button>` : ''}
         ${doc.ent_tiers_id ? `<a href="/reglements?sens=${sens}&tiers=${doc.ent_tiers_id}&piece=${doc.ent_id}" data-lien>${iconeHtml('reglements_btp_tiers')} ${texteHtml('reglements_btp.document.reglements_tiers')}</a>` : ''}</span></div>
+        ${aRattacher ? `<p class="avertissement">${texteHtml(`reglements_btp.a_rattacher.${sens}`, { montant: f(aRattacher) })}</p>` : ''}
         ${pointages.length ? `<table class="tableau-compact"><thead><tr><th>${texteHtml('reglements_btp.colonnes.date')}</th><th>${texteHtml('reglements_btp.document.col.origine')}</th><th>${texteHtml('reglements_btp.colonnes.reference')}</th><th>${texteHtml('reglements_btp.colonnes.echeance')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.montant')}</th></tr></thead>
         <tbody>${pointages.map((p) => `<tr><td>${formatDate(p.date)}</td><td>${p.source === SOURCE_POINTAGE.CAUTION ? `${texteHtml('reglements_btp.document.origine_caution', { caution: p.commentaire ?? '' })} <small class="aide">${texteHtml('reglements_btp.document.origine_caution_aide')}</small>`
           : p.source === SOURCE_POINTAGE.IMPUTATION ? `${texteHtml('reglements_btp.document.origine_imputation')} ${p.contreparties.map((c) => `<a href="${urlDocument(c.piece_id)}" data-lien>${echapper(c.type)} ${echapper(c.piece ?? `#${c.piece_id}`)}</a>`).join(', ')}`

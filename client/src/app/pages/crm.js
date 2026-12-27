@@ -5,7 +5,7 @@ import { echapper, creerCombo, lirePreferences, ecrirePreferences, formatDate, n
 import { NATURES_NOTE, ETATS_NOTE } from '@logibtp/crm';
 import { api } from '../api.js';
 import { titreMenu } from '../navigation/menus.js';
-import { contexteCrm, iconeNature, pastilleEtat, echeanceNote, lienElement, estClose } from '../crm/crm.js';
+import { contexteCrm, iconeNature, pastilleEtat, echeanceNote, lienElement, estClose, marqueProtegee } from '../crm/crm.js';
 
 /** Vues de la liste des notes (module CRM). */
 export const VUES_CRM = [
@@ -102,7 +102,7 @@ export class PageCrm extends PageBase {
       <tbody>${page.notes.map((n) => {
         const e = echeanceNote(n);
         return `<tr class="${estClose(n) ? 'discret' : ''}${n.non_lue ? ' crm-non-lue' : ''}"><td title="${echapper(n.type ?? NATURES_NOTE.find((x) => x.valeur === n.nature)?.libelle ?? '')}">${n.icone ?? iconeNature(n.nature)}</td>
-          <td><a href="/crm/note/${n.id}">${n.masquee ? `${iconeHtml('verrou')} ` : ''}${echapper(n.objet)}</a>${n.nb_reponses ? ` <span class="aide">${iconeHtml('crm_btp_note')} ${n.nb_reponses}</span>` : ''}</td>
+          <td><a href="/crm/note/${n.id}">${marqueProtegee(n)}${echapper(n.objet)}</a>${n.nb_reponses ? ` <span class="aide">${iconeHtml('crm_btp_note')} ${n.nb_reponses}</span>` : ''}</td>
           <td>${lienElement(n.element)}${n.nb_liens > 1 ? ` <span class="aide">+${n.nb_liens - 1}</span>` : ''}</td><td>${pastilleEtat(n)}</td>
           <td>${echapper(n.responsable ?? (n.service ? texte('crm_btp.liste.service_a_prendre', { service: n.service }) : ''))}</td><td class="${e.classe}">${e.html}</td>
           <td><span class="aide">${echapper(nomCompte(n.cree_par))}, ${formatDate(n.cree_le)}</span></td>

@@ -29,7 +29,7 @@
     "colonnes": {
       "budget": {
         "libelle": "Budget",
-        "info": "Commandes clients valables (et factures sans commande), au coût choisi"
+        "info": "Commandes clients valables (et factures sans commande), au coût choisi ; 0 pour un marché sans commande"
       },
       "budget_execution": {
         "libelle": "Budget d'exécution",
@@ -53,7 +53,7 @@
       },
       "budget_pv": {
         "libelle": "Budget PV",
-        "info": "Prix de vente des commandes (HT des lignes vendues)"
+        "info": "Prix de vente des commandes (HT des lignes vendues) et montant des marchés sans commande"
       },
       "facture": {
         "libelle": "Facturé",
@@ -109,11 +109,15 @@
       },
       "marge": {
         "libelle": "Marge à ce jour",
-        "info": "Facturé − déboursé, postes de pied compris ; les commandes engagées ne sont pas déduites"
+        "info": "Facturé − déboursé, postes de pied compris ; les commandes engagées ne sont pas déduites (voir Marge après engagé)"
       },
       "pct_marge": {
         "libelle": "% marge",
         "info": "Marge à ce jour / facturé"
+      },
+      "marge_engagee": {
+        "libelle": "Marge après engagé",
+        "info": "Facturé − déboursé − engagé : ce qui reste une fois les commandes en cours et le planning réalisés"
       },
       "realise": {
         "libelle": "Réalisé hors postes de pied",
@@ -233,7 +237,8 @@
       "MOUVEMENT": "Mouvements de stock",
       "REGLEMENT": "Règlements",
       "POINTAGE_MATERIEL": "Pointages du matériel",
-      "PREVISION": "Saisies prévisionnelles"
+      "PREVISION": "Saisies prévisionnelles",
+      "MARCHE": "Marché"
     },
     "liste": {
       "total": "Total",
@@ -268,6 +273,7 @@
         "total": "Total"
       },
       "sans_cout": "Aucun coût saisi",
+      "heures_sans_cout": "{{heures}} h pointées sans coût : la marge ne les compte pas (ouvrir le Détail)",
       "pourcent": "{{valeur}} %",
       "previsions_echues_un": "{{nombre}} saisie prévisionnelle échue : ouvrir le Détail",
       "previsions_echues_autre": "{{nombre}} saisies prévisionnelles échues : ouvrir le Détail"
@@ -286,7 +292,7 @@
         },
         "realise": {
           "libelle": "Réalisé",
-          "info": "Lignes facturées après déduction du précédent, sans factures d'acompte ni postes, face au déboursé"
+          "info": "Lignes facturées après déduction du précédent, sans factures d'acompte ; postes de pied (remise) dans le HT net"
         },
         "production": {
           "libelle": "Production",
@@ -308,14 +314,14 @@
       "colonnes": {
         "lignes": {
           "libelle": "HT des lignes",
-          "info": "Prix client : HT des lignes vendues, base des deux marges"
+          "info": "Prix client : HT des lignes vendues avant les postes de pied, base de la marge brute"
         },
         "poste": {
           "info": "Poste de pied HT (remise, compte prorata, révision, déduction…)"
         },
         "net": {
           "libelle": "HT net",
-          "info": "HT des lignes + postes de pied"
+          "info": "HT des lignes + postes de pied HT, base de la marge nette ; la déduction d'un acompte n'y entre pas"
         },
         "pa": {
           "libelle": "Coût PA",
@@ -327,7 +333,7 @@
         },
         "taux_brute": {
           "libelle": "% brute",
-          "info": "Marge brute / HT des lignes"
+          "info": "Marge brute / HT des lignes (vide sans coût)"
         },
         "pr": {
           "libelle": "Coût PR",
@@ -335,11 +341,11 @@
         },
         "nette": {
           "libelle": "Marge nette",
-          "info": "HT des lignes − coût PR"
+          "info": "HT net − coût PR"
         },
         "taux_nette": {
           "libelle": "% nette",
-          "info": "Marge nette / HT des lignes"
+          "info": "Marge nette / HT net (vide sans coût)"
         }
       }
     },

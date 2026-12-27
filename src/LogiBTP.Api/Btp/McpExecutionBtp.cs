@@ -366,7 +366,8 @@ public static class McpExecutionBtp
                 JOIN document dc ON dc.ent_id = lc.lig_ent_id JOIN statut_document sc ON sc.std_id = dc.ent_std_id
                 WHERE k.lil_source_lig_id = l.lig_id AND dc.ent_verrouille AND sc.std_code <> ALL({SqlBtp.StatutsHorsVigueur})) x ON TRUE
             WHERE t.tyd_code = {TypesDocument.ACommande} AND d.ent_verrouille AND d.ent_is_reference AND s.std_code <> ALL({SqlBtp.StatutsHorsVigueurOuSolde})
-              AND l.lig_type_prix = 'V' AND NOT l.lig_solde AND e.ele_id = ANY({ensemble})
+              AND l.lig_type_prix = 'V' AND e.ele_id = ANY({ensemble})
+              AND NOT EXISTS (SELECT 1 FROM document_ligne_solde z WHERE z.lso_lig_id = l.lig_id AND z.lso_etape <> 'FACTURATION')
               AND coalesce(d.ent_stk_destination_id, d.ent_chantier_id) IS NULL
               AND NOT EXISTS (SELECT 1 FROM document_lien k JOIN document ds ON ds.ent_id = k.lie_source_ent_id JOIN type_document ts ON ts.tyd_id = ds.ent_tyd_id
                               WHERE k.lie_cible_ent_id = d.ent_id AND ts.tyd_code = {TypesDocument.EDap})

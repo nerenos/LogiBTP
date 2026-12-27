@@ -1,3 +1,4 @@
+using LogiBTP.Socle.Donnees;
 using LogiBTP.Documents.Web;
 using LogiBTP.Documents;
 using LogiBTP.Domaine;
@@ -22,8 +23,18 @@ public sealed record DemandeCopieConsultation(List<long>? Fournisseurs = null);
 /// <summary>Envoi groupé du lot (lot 9, A24d) : les offres déjà envoyées ne repartent que si <c>Renvoyer</c>.</summary>
 public sealed record EnvoiConsultation(bool Renvoyer = false);
 public sealed record EnvoiOffre(long Id, string? Numero, string? Tiers, string Resultat, string? Message);
-/// <summary>Offre retenue du lot (lot 9, A24d) : les autres offres en cours passent « Non retenue ».</summary>
-public sealed record OffreRetenue(long Retenue, int NonRetenues);
+/// <summary>
+/// Offre à retenir (B1226B-M22, Q9) : transformation demandée (cible, lignes, options), motif du choix et livraison promise
+/// (nulle : celle de l'offre est gardée).
+/// </summary>
+public sealed class DemandeRetenue
+{
+    public DemandeTransformation Transformation { get; set; } = new();
+    public string? Motif { get; set; }
+    public DateOnly? Livraison { get; set; }
+}
+/// <summary>Offre retenue du lot (lot 9, A24d) : commande créée, et nombre d'autres offres en cours passées « Non retenue ».</summary>
+public sealed record OffreRetenue(long Retenue, int NonRetenues, long EntId, string? EntNumero);
 
 public static class Consultations
 {
@@ -170,21 +181,42 @@ public static class Consultations
         return r;
     }
 
+    /// <summary>Longueur de his_motif.</summary>
+    private const int LongueurMotif = 300;
+
     /// <summary>
-    /// Offre retenue (lot 9, A24d ; transformée en commande par le client, fenêtre de transformation commune) : les autres
-    /// offres du lot qui ne sont pas dans un statut terminal passent « Non retenue » (NON_RETENU, 019m).
+    /// Offre retenue (lot 9, A24d ; B1226B-M22, Q9), en une transaction : l'offre encore en brouillon est validée (elle
+    /// n'engage pas, le droit de la transformer suffit), transformée en commande qui reste à valider par une personne
+    /// habilitée, et les autres offres du lot qui ne sont pas dans un statut terminal passent « Non retenue » (NON_RETENU,
+    /// 019m). Motif du choix dans l'historique de la commande ; livraison promise sur son entête et ses lignes datées.
     /// </summary>
-    public static async Task<OffreRetenue> RetenirAsync(LogiBtpContext db, long id, CancellationToken ct)
+    public static async Task<OffreRetenue> RetenirAsync(LogiBtpContext db, TransformationService<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp> transformations, long id,
+        DemandeRetenue demande, Utilisateur u, CancellationToken ct)
     {
         var (code, offres) = await OffresAsync(db, id, ct);
-        if (!offres.Any(o => o.Id == id && o.Verrouille)) throw ExceptionMetier.Invalide("CONSULTATION_RETENUE", "Seule une offre validée du lot peut être retenue");
+        if (!offres.Any(o => o.Id == id && !o.Terminal)) throw ExceptionMetier.Invalide("CONSULTATION_RETENUE", "Seule une offre en cours du lot peut être retenue");
+        await using var tx = await db.Unite().CommencerAsync(ct);
+        var cree = (await transformations.Transformer(id, demande.Transformation, u, ct, validerSource: true)).Document;
+        if (demande.Livraison is DateOnly livraison)
+        {
+            await db.Database.ExecuteSqlRawAsync("""
+                UPDATE document SET ent_date_livraison = @l WHERE ent_id = @e;
+                UPDATE document_ligne SET lig_date_livraison = @l WHERE lig_ent_id = @e AND lig_date_livraison IS NOT NULL;
+                """, [new NpgsqlParameter("l", livraison), new NpgsqlParameter("e", cree.EntId)], ct);
+        }
+        if (demande.Motif?.Trim() is { Length: > 0 } motif)
+        {
+            await db.Database.ExecuteSqlRawAsync("UPDATE document_historique SET his_motif = @m WHERE his_ent_id = @e AND his_action = 'CREATION'",
+                [new NpgsqlParameter("m", motif[..Math.Min(LongueurMotif, motif.Length)]), new NpgsqlParameter("e", cree.EntId)], ct);
+        }
         var n = await db.Database.ExecuteSqlRawAsync("""
             UPDATE document d SET ent_std_id = s.std_id
             FROM statut_document s, statut_document a
             WHERE d.ent_consultation = @c AND d.ent_id <> @id AND d.ent_is_reference AND a.std_id = d.ent_std_id AND NOT a.std_terminal
               AND s.std_tyd_id = d.ent_tyd_id AND s.std_code = 'NON_RETENU'
             """, [new NpgsqlParameter("c", code), new NpgsqlParameter("id", id)], ct);
-        return new OffreRetenue(id, n);
+        await tx.CommitAsync(ct);
+        return new OffreRetenue(id, n, cree.EntId, cree.EntNumero);
     }
 
     public static RouteGroupBuilder MapConsultations(this RouteGroupBuilder api)
@@ -195,7 +227,9 @@ public static class Consultations
             CopierPourAsync(db, documents, id, d, Utilisateur.Depuis(http), ct));
         g.MapPost("/envoyer", (long id, EnvoiConsultation e, HttpContext http, LogiBtpContext db, ServiceEnvoiMail mail, CancellationToken ct) =>
             EnvoyerAsync(db, mail, id, e, Utilisateur.Depuis(http), ct));
-        g.MapPost("/retenir", (long id, LogiBtpContext db, CancellationToken ct) => RetenirAsync(db, id, ct));
+        g.MapPost("/retenir", (long id, DemandeRetenue d, HttpContext http, LogiBtpContext db,
+            TransformationService<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp> transformations, CancellationToken ct) =>
+            RetenirAsync(db, transformations, id, d, Utilisateur.Depuis(http), ct));
         return g;
     }
 }

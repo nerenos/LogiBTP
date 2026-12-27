@@ -20,6 +20,9 @@
     { "nom": "compensation facture et avoir", "montant": "800", "pointages": [ { "montant": "1000" }, { "montant": "-200" } ], "attendu": "0" }
   ],
   "propositions": [
+    { "nom": "échéance du montant exact, même plus récente", "disponible": "800.00",
+      "echeances": [ { "id": 1, "date": "2026-01-31", "reste": "1000" }, { "id": 3, "date": "2026-03-01", "reste": "800" }, { "id": 2, "date": "2026-02-28", "reste": "400" } ],
+      "attendu": [ { "id": 3, "montant": "800" } ] },
     { "nom": "plus ancienne d'abord, la dernière en partie", "disponible": "1500",
       "echeances": [ { "id": 3, "date": "2026-03-01", "reste": "800" }, { "id": 1, "date": "2026-01-31", "reste": "1000" }, { "id": 2, "date": null, "reste": "400" } ],
       "attendu": [ { "id": 1, "montant": "1000" }, { "id": 3, "montant": "500" } ] },

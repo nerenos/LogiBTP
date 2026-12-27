@@ -69,10 +69,11 @@ export class PageMarchesAFacturer extends PageBase {
       ${visibles.map((m) => {
         const reste = m.montant_ht === null ? null : Dz(m.montant_ht).minus(Dz(m.facture_ht)).toString();
         const d = m.derniere;
-        const cochable = !m.brouillon && !m.sans_avancement;
+        const cochable = !m.brouillon && !m.sans_avancement && !m.situation;
         const etat = m.sans_avancement
           ? `<span title="${echapper(`${m.sans_avancement.par}${m.sans_avancement.commentaire ? ` : ${m.sans_avancement.commentaire}` : ''}`)}">${iconeHtml('structure_btp_sans_avancement')} ${texteHtml('structure_btp.a_facturer.pas_avancement')}</span>`
           : m.brouillon ? `<a href="${urlDocument(m.brouillon.ent_id)}" data-ouvrir="${m.brouillon.ent_id}">${iconeHtml('structure_btp_en_cours')} ${texteHtml('structure_btp.a_facturer.en_cours', { piece: NOMS[m.brouillon.type] ?? texte('structure_btp.a_facturer.piece'), numero: m.brouillon.numero ?? '' })}</a>`
+          : m.situation ? `<a href="${urlDocument(m.situation.ent_id)}" data-ouvrir="${m.situation.ent_id}" title="${texteHtml('structure_btp.a_facturer.situation_aide')}">${iconeHtml('structure_btp_a_facturer')} ${texteHtml('structure_btp.a_facturer.situation', { numero: m.situation.numero ?? '', date: date(m.situation.date) })}</a>`
           : texteHtml('structure_btp.a_facturer.a_facturer');
         return `<tr data-mar="${m.mar_id}">
           <td>${cochable ? `<input type="checkbox" data-coche="${m.mar_id}" ${this.coches.has(m.mar_id) ? 'checked' : ''}>` : ''}</td>
@@ -84,7 +85,7 @@ export class PageMarchesAFacturer extends PageBase {
           <td>${etat}</td>
           <td class="cellule-boutons">${m.sans_avancement
             ? `<button type="button" data-retablir="${m.mar_id}" title="${texteHtml('structure_btp.a_facturer.retablir')}">${iconeHtml('structure_btp_retablir')}</button>`
-            : `${m.brouillon ? '' : `<button type="button" data-creer="${m.mar_id}" title="${texteHtml('structure_btp.a_facturer.creer', { piece: NOMS[m.type] ?? texte('structure_btp.a_facturer.piece_min') })}">${iconeHtml('structure_btp_creer_avancement')}</button>`}
+            : m.situation && m.avancee ? '' : `${m.brouillon || m.situation ? '' : `<button type="button" data-creer="${m.mar_id}" title="${texteHtml('structure_btp.a_facturer.creer', { piece: NOMS[m.type] ?? texte('structure_btp.a_facturer.piece_min') })}">${iconeHtml('structure_btp_creer_avancement')}</button>`}
                <button type="button" data-sans-avancement="${m.mar_id}" title="${texteHtml('structure_btp.a_facturer.sans_titre')}">${iconeHtml('structure_btp_sans_avancement')}</button>`}</td></tr>`;
       }).join('')}</tbody></table>
       ${masques ? `<p class="aide">${pluriel('structure_btp.a_facturer.masques', masques)}</p>` : ''}`;

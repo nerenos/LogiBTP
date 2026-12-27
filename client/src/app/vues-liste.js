@@ -24,7 +24,11 @@ export const SOURCES_LISTE = {
       // db/300 : facture électronique de la pièce (statut du cycle de vie affiché, sinon état de l'émission).
       ['statut_fe', 'text'],
       // db/300 : code du lot de consultation (demandes de prix, appels d'offres) ; reste à régler (T1223d).
-      ['lot', 'text'], ['reste_du', 'numeric'],
+      ['lot', 'text'], ['reste_du', 'numeric'], ['reference_externe', 'text'],
+      // db/300 : prochaine échéance non réglée, jours de retard, montant échu (B1227A-M6).
+      ['echeance', 'date'], ['retard_jours', 'integer'], ['echu', 'numeric'],
+      // db/300 : commandes, total sans les quantités soldées (B1226B).
+      ['total_solde', 'numeric'],
     ],
   },
   // Ordres du module Exécution (db/197 : v_liste_ordres = documents de la famille E + exécution ; db/1.8 : v_liste_ordres_zones
@@ -451,10 +455,23 @@ const COLONNE_DERNIERE_RELANCE = col('derniere_relance', 'Dernière\nrelance', {
 // Factures (ventes, achats, sous-traitance) : reste à régler, après le net à payer (T1223d, S10-4).
 const COLONNE_RESTE_DU = col('reste_du', 'Reste\ndû', { ...nombre(), ...fixe(100), recherche: false, total: 'somme',
   bulle: 'Reste à régler, retenue de garantie comprise (négatif : avoir à imputer) ; vide sans échéancier' });
+// Commandes : total sans les quantités soldées, abandonnées (B1226B), après le total HT.
+const COLONNE_TOTAL_SOLDE = col('total_solde', 'HT hors\nabandonné', { ...nombre(), ...fixe(100), recherche: false, total: 'somme', total_filtres: [{ colonne: 'etat', op: '<>', valeur: 'REMPLACE' }],
+  bulle: 'Total HT sans les quantités soldées, qui ne seront ni livrées ni facturées' });
+// Échu (B1227A-M6) : prochaine échéance à régler et jours de retard, après le reste dû.
+const COLONNES_ECHEANCE = [
+  col('echeance', 'Échéance', { format: 'date', ...fixe(96), recherche: false, bulle: 'Plus ancienne échéance encore à régler' }),
+  col('retard_jours', 'Retard\n(jours)', { ...nombre(0), ...fixe(70), recherche: false, regles: [{ condition: '[retard_jours] > 0', style: { couleur: 'var(--erreur)', gras: true } }] }),
+];
+// Pièces reçues (factures de fournisseurs et de sous-traitants) : numéro du tiers, cherché comme le nôtre (B1226B-M40).
+const COLONNE_REFERENCE_EXTERNE = col('reference_externe', 'Réf.\ntiers', { ...fixe(110), bulle: 'Numéro de la pièce chez le fournisseur ou le sous-traitant' });
+// Totaux sans les versions remplacées par un nouvel indice : la même pièce comptait deux fois (B1226B-M45).
+const HORS_REMPLACES = [{ colonne: 'etat', op: '<>', valeur: 'REMPLACE' }];
 const vueDocuments = (vli_id, vli_nom, theme, indicateurs = []) => {
   const definition = { ...structuredClone(documents.definition), theme, segments: [{ colonne: 'etat', titre: 'Statut' }], indicateurs };
   // Ligne de total (L3) : montants d'un même type de pièces (pas dans la vue Documents, qui mélange les familles).
-  for (const c of definition.colonnes) if (['total_ht', 'net_a_payer'].includes(c.code)) c.total = 'somme';
+  // Situations (de travaux, de production) : montants cumulés depuis le début du marché, les additionner n'a pas de sens (B1227A-M4).
+  if (theme !== 'situations') for (const c of definition.colonnes) if (['total_ht', 'net_a_payer'].includes(c.code)) Object.assign(c, { total: 'somme', total_filtres: HORS_REMPLACES });
   if (['situations', 'factures'].includes(theme)) {
     const i = definition.colonnes.findIndex((c) => c.code === 'numero');
     definition.colonnes.splice(i + 1, 0, ...structuredClone(COLONNES_AVANCEMENT));
@@ -462,6 +479,10 @@ const vueDocuments = (vli_id, vli_nom, theme, indicateurs = []) => {
   if (['achats_ddp', 'st_ao'].includes(theme)) {
     const i = definition.colonnes.findIndex((c) => c.code === 'indice');
     definition.colonnes.splice(i + 1, 0, structuredClone(COLONNE_LOT));
+  }
+  if (['achats_factures', 'st_factures'].includes(theme)) {
+    const i = definition.colonnes.findIndex((c) => c.code === 'indice');
+    definition.colonnes.splice(i + 1, 0, structuredClone(COLONNE_REFERENCE_EXTERNE));
   }
   if (['devis', 'factures'].includes(theme)) {
     const i = definition.colonnes.findIndex((c) => c.code === 'etat');
@@ -471,9 +492,13 @@ const vueDocuments = (vli_id, vli_nom, theme, indicateurs = []) => {
     const i = definition.colonnes.findIndex((c) => c.code === 'derniere_relance');
     definition.colonnes.splice(i + 1, 0, structuredClone(COLONNE_STATUT_FE));
   }
+  if (['commandes', 'achats_commandes', 'st_commandes'].includes(theme)) {
+    const i = definition.colonnes.findIndex((c) => c.code === 'total_ht');
+    definition.colonnes.splice(i + 1, 0, structuredClone(COLONNE_TOTAL_SOLDE));
+  }
   if (['factures', 'achats_factures', 'st_factures'].includes(theme)) {
     const i = definition.colonnes.findIndex((c) => c.code === 'net_a_payer');
-    definition.colonnes.splice(i + 1, 0, structuredClone(COLONNE_RESTE_DU));
+    definition.colonnes.splice(i + 1, 0, structuredClone(COLONNE_RESTE_DU), ...structuredClone(COLONNES_ECHEANCE));
   }
   return { ...structuredClone(documents), vli_id, vli_nom, definition };
 };
@@ -493,16 +518,25 @@ const INDICATEURS_DEVIS = [
     filtres: [{ colonne: 'etat', op: 'dans', valeurs: DEVIS_ACCEPTES }, { colonne: 'age_jours', op: '<=', valeur: '365' }],
     denominateur: [{ colonne: 'etat', op: 'dans', valeurs: [...DEVIS_ACCEPTES, ETAT_LISTE_DOCUMENT.REFUSE, ETAT_LISTE_DOCUMENT.EXPIRE] }, { colonne: 'age_jours', op: '<=', valeur: '365' }] },
 ];
-VUES_LISTE.push(vueDocuments(5, 'Devis', 'devis', INDICATEURS_DEVIS), vueDocuments(6, 'Factures et avoirs', 'factures'));
+// Indicateurs des factures (B1227A-M6) : montant échu, puis par ancienneté du retard.
+const trancheEchue = (code, titre, teinte, ...filtres) => ({ code, titre, calcul: 'somme', colonne: 'echu', format: 'montant', teinte,
+  bulle: 'Reste à régler des échéances dépassées, avoirs déduits', filtres: filtres.map(([op, valeur]) => ({ colonne: 'retard_jours', op, valeur })) });
+const INDICATEURS_FACTURES = [
+  trancheEchue('echu', 'Échu', 'attention', ['>', '0']),
+  trancheEchue('echu_30', 'Échu depuis 1 à 30 jours', 'info', ['>', '0'], ['<=', '30']),
+  trancheEchue('echu_60', 'Échu depuis 31 à 60 jours', 'attention', ['>', '30'], ['<=', '60']),
+  trancheEchue('echu_plus', 'Échu depuis plus de 60 jours', 'erreur', ['>', '60']),
+];
+VUES_LISTE.push(vueDocuments(5, 'Devis', 'devis', INDICATEURS_DEVIS), vueDocuments(6, 'Factures et avoirs', 'factures', INDICATEURS_FACTURES));
 // Achats (menu Achats du bandeau) : mêmes colonnes, documents filtrés par les types du thème.
 VUES_LISTE.push(vueDocuments(9, 'Demandes de prix', 'achats_ddp'), vueDocuments(10, 'Commandes fournisseurs', 'achats_commandes'),
-  vueDocuments(11, 'Factures fournisseurs', 'achats_factures'));
+  vueDocuments(11, 'Factures fournisseurs', 'achats_factures', INDICATEURS_FACTURES));
 VUES_LISTE.push(vueDocuments(27, 'Commandes clients', 'commandes'), vueDocuments(28, 'Livraisons et retours', 'livraisons'),
   vueDocuments(29, 'Situations de travaux', 'situations'), vueDocuments(30, 'Livraisons et retours fournisseurs', 'achats_livraisons'));
 
 // Sous-traitance (menu Sous-traitance) : documents de la famille T.
 VUES_LISTE.push(vueDocuments(1200, "Appels d'offres de sous-traitance", 'st_ao'), vueDocuments(1201, 'Commandes de sous-traitance', 'st_commandes'),
-  vueDocuments(1202, 'Factures de sous-traitance', 'st_factures'));
+  vueDocuments(1202, 'Factures de sous-traitance', 'st_factures', INDICATEURS_FACTURES));
 
 // Stock (menu Stock) : entrées, sorties et transferts (vue 1300).
 VUES_LISTE.push(vueDocuments(1300, 'Entrées, sorties et transferts', 'stock_documents'), vueDocuments(1303, 'Réservations de stock', 'stock_reservations'));

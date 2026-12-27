@@ -46,6 +46,7 @@ import { PageCrm } from './crm.js';
 import { PageNoteCrm } from './crm-note.js';
 import { PageSuiviCrm } from './crm-suivi.js';
 import { PageRappelsCrm } from './crm-rappels.js';
+import { PageAgendaCrm } from './crm-agenda.js';
 import { PageDemandesCrm } from './crm-demandes.js';
 import { PageDemandeCrm } from './crm-demande.js';
 import { PagePlansCrm } from './crm-plans.js';
@@ -187,6 +188,7 @@ export const ROUTES = [
   { nom: 'crm-note', chemin: '/crm/note/:id', page: PageNoteCrm, titre: texte('crm_btp.routes.note') },
   { nom: 'crm-suivi', chemin: '/crm/suivi', page: PageSuiviCrm, titre: texte('crm_btp.routes.suivi') },
   { nom: 'crm-rappels', chemin: '/crm/rappels', page: PageRappelsCrm, titre: texte('crm_btp.routes.rappels') },
+  { nom: 'crm-agenda', chemin: '/crm/agenda', page: PageAgendaCrm, titre: texte('crm_btp.routes.agenda') },
   { nom: 'crm-demandes', chemin: '/crm/demandes', page: PageDemandesCrm, titre: texte('crm_btp.routes.demandes') },
   { nom: 'crm-demande', chemin: '/crm/demande/:id', page: PageDemandeCrm, titre: texte('crm_btp.routes.demande') },
   { nom: 'crm-plans', chemin: '/crm/plans', page: PagePlansCrm, titre: texte('crm_btp.routes.plans') },

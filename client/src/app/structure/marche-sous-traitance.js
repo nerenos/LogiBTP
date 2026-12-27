@@ -45,8 +45,8 @@ export async function proposerMarcheSousTraitance({ refs, doc, totalHt, nomTiers
     <h3>${texteHtml('sous_traitance_btp.marche.titre', { numero: doc.ent_numero ?? '' })}</h3>
     <p class="aide">${texteHtml('sous_traitance_btp.marche.aide', { tiers: nomTiers, chantier: `${chantier.code} – ${chantier.libelle}` })}${totalHt !== null ? ` ${texteHtml('sous_traitance_btp.marche.montant', { montant: formatNombre(Number(totalHt), 2) })}` : ''}</p>
     <fieldset><legend>${texteHtml('sous_traitance_btp.marche.marche')}</legend>
-      <label><input type="radio" name="choix" value="avenant" ${axes.length ? 'checked' : 'disabled'}> ${texteHtml('sous_traitance_btp.marche.avenant')} ${axes.length ? '<span data-axe></span>' : texteHtml('sous_traitance_btp.marche.aucun')}</label>
-      <label><input type="radio" name="choix" value="creer" ${axes.length ? '' : 'checked'}> ${texteHtml('sous_traitance_btp.marche.nouveau')}</label>
+      <label><input type="radio" name="choix" value="avenant" ${axes.length ? '' : 'disabled'}> ${texteHtml('sous_traitance_btp.marche.avenant')} ${axes.length ? '<span data-axe></span>' : texteHtml('sous_traitance_btp.marche.aucun')}</label>
+      <label><input type="radio" name="choix" value="creer" checked> ${texteHtml('sous_traitance_btp.marche.nouveau')}</label>
       <div data-creer class="grille-champs">
         <label>${texteHtml('commun.code')} <input data-code class="code-previsionnel" title="${texteHtml('sous_traitance_btp.marche.code_titre')}"></label>
         <label class="large">${texteHtml('commun.libelle')} <input data-libelle required value="${echapper(doc.ent_objet ?? '')}"></label>

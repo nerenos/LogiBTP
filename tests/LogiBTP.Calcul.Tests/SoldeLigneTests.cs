@@ -40,6 +40,29 @@ public class SoldeLigneTests
     private static Task<string> StatutAsync(long id) =>
         ServeurDocumentsEssai.ScalaireAsync<string>("SELECT std_code::text FROM document JOIN statut_document ON std_id = ent_std_id WHERE ent_id = @e", ("e", id));
 
+    private static Task<string> EtatAsync(long id) => ServeurDocumentsEssai.ScalaireAsync<string>("SELECT etat FROM v_liste_documents WHERE id = @e", ("e", id));
+
+    private static Task<decimal> TotalSoldeAsync(long id) => ServeurDocumentsEssai.ScalaireAsync<decimal>("SELECT total_solde FROM v_liste_documents WHERE id = @e", ("e", id));
+
+    /// <summary>Demande du chantier commandée : le marché de la demande suit la commande, pas la facture d'avancement (B1225B-M20).</summary>
+    [Fact]
+    public void Le_marche_de_la_demande_suit_la_commande_fournisseur()
+    {
+        static LogiBTP.Documents.TypeDocument Type(string code, string famille, string? avancement = null) => new() { TydCode = code, TydFamille = famille, TydAvancement = avancement };
+        int? Marche(LogiBTP.Documents.TypeDocument source, LogiBTP.Documents.TypeDocument cible)
+        {
+            var d = new DocumentBtp { EntMarcheId = 7, EntTiersId = 3 };
+            new LogiBTP.Api.Btp.SpecialisationBtp().PreparerEnteteTransformee(d, source, cible);
+            return d.EntMarcheId;
+        }
+        var (demande, commande) = (Type("E_DAP", "E"), Type(TypesDocument.ACommande, "A"));
+        Assert.Equal(7, Marche(demande, commande));
+        Assert.Equal(7, Marche(commande, Type(TypesDocument.AReception, "A")));
+        Assert.Null(Marche(commande, Type(TypesDocument.AFactureAvt, "A", "F")));
+        Assert.Null(Marche(demande, Type(TypesDocument.TCommande, "T")));
+        Assert.Null(Marche(Type(TypesDocument.VCommande, "V"), commande));
+    }
+
     [Fact]
     public async Task Une_ligne_soldee_sort_du_reste_puis_le_solde_s_annule()
     {
@@ -74,9 +97,15 @@ public class SoldeLigneTests
         var id = await s.CreerAsync(TypesDocument.ACommande);
         var l = await CommandeAsync(s, id, 2);
         var bl = await ReceptionnerAsync(s, id, [new { lig_id = l[0], qte = 6 }]);
+        Assert.Equal("VALIDE", await EtatAsync(id));
         await s.ValiderAsync(bl["document"]!["ent_id"]!.GetValue<long>());
+        Assert.Equal("LIVREE_PARTIEL", await EtatAsync(id));
+        Assert.Equal(100m, await TotalSoldeAsync(id));
 
         var suivi = await s.ReussirAsync(HttpMethod.Post, $"/api/documents/{id}/clore", new { motif = "Complément non livré" });
+        // Reçu 6 sur 20 à 5 € : 30 € restent dans le total de la commande soldée.
+        Assert.Equal("SOLDE", await EtatAsync(id));
+        Assert.Equal(30m, await TotalSoldeAsync(id));
         Assert.Equal(0m, Etape(suivi, l[0], "RECEPTION")["reliquat"]!.GetValue<decimal>());
         Assert.Equal(6m, Etape(suivi, l[0], "FACTURATION")["reliquat"]!.GetValue<decimal>());
         Assert.Equal(0m, Etape(suivi, l[1], "FACTURATION")["reliquat"]!.GetValue<decimal>());

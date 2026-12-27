@@ -170,6 +170,14 @@ export function formaterSimple(v, max = 2) {
   return s.includes(',') ? s.replace(/0+$/, '').replace(/,$/, '') : s;
 }
 
+/** Prix : deux décimales au moins, `max` au plus quand elles comptent : 3,5 → « 3,50 », 3,5022 (max 4) → « 3,5022 ». */
+export function formaterPrix(v, max = 2) {
+  const d = D(v);
+  if (d === null) return '';
+  const n = Math.max(2, Math.trunc(Number(max)) || 2);
+  return formaterNombre(d, Math.max(2, d.toDecimalPlaces(n, Dec.ROUND_HALF_UP).decimalPlaces()));
+}
+
 /** Date ISO (AAAA-MM-JJ…) → « JJ/MM/AAAA » ou format « long » (18 octobre 2026). */
 export function formaterDate(v, format = 'court') {
   if (!v) return '';
@@ -285,6 +293,8 @@ export const FONCTIONS = {
   // Pourcentage sous sa forme la plus simple (au plus deux décimales par défaut) : 30 %, 85,26 %.
   pourcent: { min: 1, max: 2, appliquer: ([v, dec]) => (versDec(v) === null ? '' : `${formaterSimple(versDec(v), dec === undefined ? 2 : Number(versDec(dec)))} %`) },
   simple: { min: 1, max: 2, appliquer: ([v, dec]) => (versDec(v) === null ? '' : formaterSimple(versDec(v), dec === undefined ? 2 : Number(versDec(dec)))) },
+  // Prix unitaire : deux décimales au moins, au plus celles demandées (vide ou moins de 2 : deux).
+  prix: { min: 1, max: 2, appliquer: ([v, dec]) => (versDec(v) === null ? '' : formaterPrix(versDec(v), dec === undefined || versDec(dec) === null ? 2 : Number(versDec(dec)))) },
   date: { min: 1, max: 2, appliquer: ([v, f]) => formaterDate(v, f === undefined ? 'court' : normaliser(enTexte(f))) },
   arrondi: { min: 1, max: 2, appliquer: ([v, n]) => versDec(v)?.toDecimalPlaces(n === undefined ? 0 : Number(versDec(n)), Dec.ROUND_HALF_UP) ?? null },
   abs: { min: 1, max: 1, appliquer: ([v]) => versDec(v)?.abs() ?? null },

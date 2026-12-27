@@ -7,6 +7,7 @@ import { estFamilleAchat, FAMILLE_DOCUMENT } from '@logibtp/document';
 import { provenanceLigne } from './documents/provenance.js';
 import { ETAPE_TRANSFORMATION } from './codes.js';
 import { texteSolde } from './documents/solde-commande.js';
+import { recuValide } from './documents/receptions.js';
 import { DictionnaireMetre } from '@logibtp/metre/ui';
 import { scriptDepuisDefinitions } from '@logibtp/metre';
 import { calculerDocument, TL, estChiffree, natureObligatoire } from '../calcul/index.js';
@@ -227,15 +228,44 @@ export class EditeurDevisBtp extends EditeurDocument {
     return regles;
   }
 
-  /** Taux autoliqué par défaut des nouvelles lignes (fournisseur intracommunautaire, Comptabilité active) ou null. */
+  /** Taux autoliqué par défaut des nouvelles lignes (fournisseur intracommunautaire, sous-traitant autoliquidé) ou null. */
   tvaAutoliqueeDefaut() {
-    this.compteTiersDocument();
-    const id = Number(this.saisie?.document?.ent_tiers_id) || null;
+    const r = this.reglesTiersAchat();
     return tvaAutoliqueeParDefaut({
-      famille: this.definition?.type?.tyd_famille ?? 'V', comptabiliteActive: !!this.regleVentilation,
-      tvaIntracom: !!id && this.comptesTiers?.get(id)?.TVA_INTRACOM === '1', tauxTva: this.definition?.taux_tva ?? [],
-      stAutoliquidation: !!id && this.comptesTiers?.get(id)?.ST_AUTOLIQUIDATION === '1',
+      famille: this.definition?.type?.tyd_famille ?? 'V', tvaIntracom: !!r?.tva_intracom, stAutoliquidation: !!r?.st_autoliquidation, tauxTva: this.definition?.taux_tva ?? [],
     });
+  }
+
+  /**
+   * Règles du tiers d'une pièce d'achat ou de sous-traitance (TVA autoliquidée, pièces en défaut), lues une fois par tiers
+   * par `chargerReglesTiers(id)` posé par la page, prévenue par `surReglesTiers(id, regles)`. null : inconnues ou vente.
+   */
+  reglesTiersAchat() {
+    const id = Number(this.saisie?.document?.ent_tiers_id) || null;
+    if (!id || !this.chargerReglesTiers || relationTiers(this.definition?.type?.tyd_famille ?? 'V') === 'CLIENT') return null;
+    this.reglesTiers ??= new Map();
+    if (!this.reglesTiers.has(id)) {
+      this.reglesTiers.set(id, null);
+      Promise.resolve(this.chargerReglesTiers(id)).then((r) => {
+        this.reglesTiers.set(id, r ?? null);
+        if (r) this.surReglesTiers?.(id, r);
+      }).catch(() => {});
+    }
+    return this.reglesTiers.get(id);
+  }
+
+  /** Lignes de prix vendues dont la TVA n'est pas le taux autoliqué attendu du tiers ; [] sans autoliquidation. */
+  lignesHorsAutoliquidation() {
+    if (this.tvaAutoliqueeDefaut() === null) return [];
+    const autoliques = new Set((this.definition?.taux_tva ?? []).filter((t) => t.ttv_categorie === 'A').map((t) => t.ttv_id));
+    return this.saisie.lignes.filter((l) => estChiffree(l) && (l.lig_type_prix ?? 'V') === 'V' && !autoliques.has(Number(l.lig_tva_id)));
+  }
+
+  /** Taux autoliqué posé sur ces lignes, en une étape annulable. */
+  autoliquiderLignes(lignes) {
+    const taux = this.tvaAutoliqueeDefaut();
+    const ids = new Set(lignes.map((l) => l.lig_id));
+    this.magasin.modifier((b) => { for (const l of b.lignes) if (ids.has(l.lig_id)) l.lig_tva_id = taux; }, texte('document_btp.etapes.autoliquidation'));
   }
   creerPressePapiers() { return new PressePapiersBtp(); }
   calculer(entree) { return calculerDocument(entree); }
@@ -299,14 +329,14 @@ export class EditeurDevisBtp extends EditeurDocument {
 
   /**
    * Reçu et reste à recevoir d'une commande fournisseur validée (T1223a, lot 11, Q19), d'après le suivi des
-   * transformations (GET /documents/{id}/suivi, étape RECEPTION : transformé et reliquat) : lecture seule, rien n'est
-   * écrit. Renvoie le nombre de lignes qui restent à recevoir.
+   * transformations (GET /documents/{id}/suivi, étape RECEPTION : transformé et reliquat) : pièces validées seulement, les
+   * brouillons (réception ou retour en cours) sont signalés à part (B1226B-N7). Lecture seule, rien n'est écrit. Renvoie le nombre de lignes qui restent à recevoir.
    */
   definirReceptions(suivi) {
     this.receptions = new Map();
     for (const l of suivi ?? []) {
       const e = (l.etapes ?? []).find((x) => x.etape === ETAPE_TRANSFORMATION.RECEPTION);
-      if (e) this.receptions.set(l.lig_id, { recu: e.transforme, reste: e.reliquat ?? e.reste, ...(l.solde_manuel ? { solde: l.solde_manuel } : {}) });
+      if (e) this.receptions.set(l.lig_id, { ...recuValide(e), ...(l.solde_manuel ? { solde: l.solde_manuel } : {}) });
     }
     this.grille?.definirColonnes(this.colonnesAffichees());
     return [...this.receptions.values()].filter((q) => Number(q.reste) > 0).length;
@@ -353,8 +383,13 @@ export class EditeurDevisBtp extends EditeurDocument {
       insererColonnes(colonnes, 'qte', [
         {
           cle: COLONNE_RECU, titre: texte('document_btp.colonnes.recu'), classe: 'col-nombre',
-          valeur: (r) => { const q = qtes(r); return q ? formatNombre(q.recu, precision(r)) : ''; },
-          titreCellule: (r) => (qtes(r) ? texte('document_btp.editeur.aide_recu') : ''),
+          valeur: (r) => {
+            const q = qtes(r);
+            if (!q) return '';
+            const recu = formatNombre(q.recu, precision(r));
+            return q.brouillon ? { html: `${echapper(recu)} <small class="aide">${texteHtml('document_btp.editeur.recu_brouillon', { quantite: formatNombre(q.brouillon, precision(r)) })}</small>` } : recu;
+          },
+          titreCellule: (r) => { const q = qtes(r); return !q ? '' : texte(q.brouillon ? 'document_btp.editeur.aide_recu_brouillon' : 'document_btp.editeur.aide_recu'); },
         },
         {
           cle: COLONNE_A_RECEVOIR, titre: texte('document_btp.colonnes.a_recevoir'), classe: 'col-nombre',
@@ -481,6 +516,11 @@ export class EditeurDevisBtp extends EditeurDocument {
       valeur: (r) => (estChiffree(r.calcule) ? `${r.item.lig_pv_affiche_fixe ? `${icone('verrou')} ` : ''}${formatNombre(r.calcule.lig_pv_remise, r.calcule.lig_precision_pv ?? 2)}` : ''),
       titreCellule: (r) => (estChiffree(r.calcule) && r.item.lig_pv_affiche_fixe ? texte('document_btp.editeur.pv_affiche_fixe', { icone: icone('verrou') }) : ''),
     });
+    // Achat et sous-traitance : le prix de la ligne est celui du fournisseur, pas un prix de vente (B1227A).
+    if (this.prixSaisiEnPa()) {
+      modifierColonne(colonnes, 'pv', { titre: texte('document_btp.colonnes.pu') });
+      modifierColonne(colonnes, 'pvnet', { titre: texte('document_btp.colonnes.pu_net') });
+    }
     // Frais annexes et coefficient de prorata réservés aux ventes (règle FRAIS_ANNEXES, P11).
     if (this.definition.regles && this.definition.regles.FRAIS_ANNEXES === false) {
       return colonnes.filter((c) => !['prorata', 'coef_fa', 'fa_recus'].includes(c.cle));
@@ -520,7 +560,7 @@ export class EditeurDevisBtp extends EditeurDocument {
     if (!refs.refs.has(id)) {
       refs.refs.set(id, null);
       refs.demandes.add(id);
-      refs.minuterie ??= setTimeout(() => this.#lirePaReferences(refs), 0);
+      refs.minuterie ??= setTimeout(() => { refs.lecture = this.#lirePaReferences(refs); }, 0);
       return null;
     }
     return ecartPa(l, this.elements?.get(id) ?? null, refs.refs.get(id));
@@ -632,11 +672,20 @@ export class EditeurDevisBtp extends EditeurDocument {
    */
   /**
    * Lignes à écart de PA avec la bibliothèque, partagées par sens (B1226A-M27, Q8) : { plusCher, moinsCher } (lig_id).
-   * Références non encore lues : lignes ignorées.
+   * Références pas encore lues (validation aussitôt après la saisie) : attendues, sinon la question ne se posait pas
+   * (B1226B-M27).
    */
-  lignesEcartPa() {
+  async lignesEcartPa() {
+    const lignes = this.saisie?.lignes ?? [];
+    for (const l of lignes) this.ecartLigne(l);
+    const refs = this.refsPa;
+    if (refs?.minuterie) {
+      clearTimeout(refs.minuterie);
+      refs.lecture = this.#lirePaReferences(refs);
+    }
+    await refs?.lecture;
     const r = { plusCher: [], moinsCher: [] };
-    for (const l of this.saisie?.lignes ?? []) {
+    for (const l of lignes) {
       const e = this.ecartLigne(l);
       if (e) (e.sens === SENS_ECART_PA.PLUS_CHER ? r.plusCher : r.moinsCher).push(l.lig_id);
     }
@@ -669,10 +718,11 @@ export class EditeurDevisBtp extends EditeurDocument {
     const lignes = items.map((x) => {
       const ok = aMettre.includes(x);
       return `<tr${ok ? '' : ' class="refus"'}><td>${echapper(`${x.l.lig_code ?? ''} ${x.l.lig_libelle_brut ?? ''}`.trim())}</td>
+        <td class="nombre">${echapper(formatNombre(x.ecart.reference.pa, 4))}<br><small>${texteHtml(`document_btp.editeur.ecart_pa.source_${x.ecart.reference.source}`)}</small></td>
         <td class="nombre">${echapper(formatNombre(x.ecart.pa_stock, 4))}</td><td>${echapper(ok ? action(x) : motif(x))}</td></tr>`;
     }).join('');
     const tableau = `<table class="tableau-compact ecart-pa-liste"><thead><tr><th>${texteHtml('document_btp.editeur.ecart_pa.col_element')}</th>
-      <th>${texteHtml('document_btp.editeur.ecart_pa.col_pa')}</th><th>${texteHtml('document_btp.editeur.ecart_pa.col_maj')}</th></tr></thead><tbody>${lignes}</tbody></table>`;
+      <th>${texteHtml('document_btp.editeur.ecart_pa.col_reference')}</th><th>${texteHtml('document_btp.editeur.ecart_pa.col_pa')}</th><th>${texteHtml('document_btp.editeur.ecart_pa.col_maj')}</th></tr></thead><tbody>${lignes}</tbody></table>`;
     if (!aMettre.length) { if (demander) await alerter('', { titre: texte('document_btp.editeur.ecart_pa.titre'), html: tableau }); return 0; }
     if (demander && !await confirmer('', { titre, html: tableau, ok: texte('document_btp.editeur.ecart_pa.ok') })) return 0;
     const faits = await this.mettreAJourPa(demandes.filter((d) => aMettre.some((x) => x.id === d.ele_id)), false);

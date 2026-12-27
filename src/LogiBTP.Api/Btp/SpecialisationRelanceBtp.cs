@@ -101,6 +101,16 @@ public class SpecialisationRelanceBtp(IHttpContextAccessor http, ILogger<Special
     public override async Task<List<PieceEnAttente>> PiecesEnAttenteAsync(RelanceDbContext db, FiltrePieces filtre, CancellationToken ct) =>
         await PiecesAsync(db, filtre, Aujourdhui, await EcheancesReglementAsync(Services, ct), ct);
 
+    private sealed record EncaisseSql(long TiersId, decimal Montant);
+
+    /// <summary>Encaissements du tiers non pointés, en tout ou en partie (B1227A) : le client a peut-être déjà payé ; module Règlements actif.</summary>
+    public override async Task<Dictionary<long, decimal>> EncaisseNonPointeAsync(RelanceDbContext db, IReadOnlyCollection<long> tiers, CancellationToken ct) =>
+        (await db.Database.SqlQueryRaw<EncaisseSql>("""
+            SELECT r.reg_tiers_id::bigint AS tiers_id, sum(r.reg_montant - coalesce((SELECT sum(p.poi_montant) FROM pointage p WHERE p.poi_reg_id = r.reg_id), 0)) AS montant
+            FROM reglement r WHERE r.reg_sens = 'E' AND r.reg_tiers_id = ANY(@tiers) AND f_module_actif('reglement')
+            GROUP BY 1 HAVING sum(r.reg_montant - coalesce((SELECT sum(p.poi_montant) FROM pointage p WHERE p.poi_reg_id = r.reg_id), 0)) >= 0.01
+            """, P("tiers", tiers.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Bigint)).ToListAsync(ct)).ToDictionary(x => x.TiersId, x => x.Montant);
+
     /// <summary>Lecture des échéances ouvertes du module Règlements s'il est actif pour la société ; null sinon.</summary>
     public static async Task<Func<IReadOnlyCollection<long>, CancellationToken, Task<List<EcheanceDto>>>?> EcheancesReglementAsync(IServiceProvider? s, CancellationToken ct)
     {
@@ -292,6 +302,43 @@ public class SpecialisationRelanceBtp(IHttpContextAccessor http, ILogger<Special
         var enAttente = await PiecesEnAttenteAsync(db, new FiltrePieces(Pieces: envoi.Pieces.Select(p => p.PieceId).ToList()), ct);
         return await CourrielAsync(db, envoi, enAttente, s.GetRequiredService<ServiceEnvoiMail>(), (p, c) => PieceJointeAsync(s, p, envoi.Auteur, c), ct)
             ?? await BasculerEnCourrierAsync(db, envoi, ct);
+    }
+
+    /// <summary>
+    /// Aperçu d'une relance (B1226B-M59) : le courriel tel qu'il partirait (expéditeur de l'usage, destinataire, objet, texte,
+    /// pièces déjà éditées ou produites à l'envoi) ; sans adresse, le groupe partira en courrier ; lettre : son modèle.
+    /// </summary>
+    public override async Task<ApercuRelance> ApercuAsync(RelanceDbContext db, EnvoiRelance envoi, CancellationToken ct)
+    {
+        var enAttente = await PiecesEnAttenteAsync(db, new FiltrePieces(Pieces: envoi.Pieces.Select(p => p.PieceId).ToList()), ct);
+        return await ApercuAsync(db, envoi, enAttente, Services?.GetService<ServiceEnvoiMail>(), ct);
+    }
+
+    public static async Task<ApercuRelance> ApercuAsync(DbContext db, EnvoiRelance envoi, IReadOnlyList<PieceEnAttente> enAttente, ServiceEnvoiMail? mail, CancellationToken ct)
+    {
+        if (envoi.Mode == ModeRelance.Tache) return new ApercuRelance(envoi.Mode, Remarque: "Une tâche d'appel sera créée dans le suivi (CRM) : aucun courrier ne part.");
+        var noms = new List<string>();
+        CourrielRelance? c = null;
+        if (envoi.Mode == ModeRelance.Courriel)
+        {
+            c = await PreparerCourrielAsync(db, envoi, enAttente, async (p, x) =>
+            {
+                noms.Add(await DerniereEditionAsync(db, p, x) is null ? $"{p.Titre} (PDF produit à l'envoi)" : $"{p.Titre} (dernière édition)");
+                return null;
+            }, ct);
+        }
+        if (c is not null)
+        {
+            return new ApercuRelance(envoi.Mode, mail is null ? null : await mail.ExpediteurAsync(Usage, null, ct),
+                c.Destinataire.Nom is { Length: > 0 } nom ? $"{nom} <{c.Destinataire.Adresse}>" : c.Destinataire.Adresse, c.Objet, c.CorpsHtml, noms);
+        }
+        var sansAdresse = envoi.Mode == ModeRelance.Courriel;
+        var modele = await ModeleLettreAsync(db, sansAdresse ? envoi with { Mode = ModeRelance.Courrier } : envoi, ct);
+        var libelle = (await db.Database.SqlQueryRaw<string>("SELECT med_libelle AS \"Value\" FROM modele_edition WHERE med_code = @c",
+            new NpgsqlParameter("c", modele)).ToListAsync(ct)).FirstOrDefault() ?? modele;
+        return new ApercuRelance(sansAdresse ? ModeRelance.Courrier : envoi.Mode, Pieces: [$"Lettre « {libelle} » (PDF produit à l'envoi)"],
+            Remarque: sansAdresse ? "Aucune adresse de courriel connue pour ce tiers : la relance partira en courrier. Complétez sa fiche pour l'envoyer par courriel."
+                : "La lettre est rangée dans les pièces de chaque document, à imprimer et à poster.");
     }
 
     /// <summary>Envoi en courrier d'un groupe proposé en courriel faute d'adresse (mode inscrit au journal : COURRIER).</summary>

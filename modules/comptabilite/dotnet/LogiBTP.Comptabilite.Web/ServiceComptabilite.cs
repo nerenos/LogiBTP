@@ -31,7 +31,8 @@ public sealed class ServiceComptabilite(ComptabiliteDbContext db, Specialisation
     {
         var p = await db.Parametres.AsNoTracking().ToDictionaryAsync(x => x.PcpCle, x => x.PcpValeur, ct);
         return new(Valeur<int?>(p, "longueur_comptes_generaux", null), Valeur<int?>(p, "longueur_comptes_tiers", null),
-            Valeur(p, "completer_zeros", false), Valeur(p, "prefixes_tiers", new Dictionary<string, string>()) ?? [], Valeur(p, "tva_sur_debits", false));
+            Valeur(p, "completer_zeros", false), Valeur(p, "prefixes_tiers", new Dictionary<string, string>()) ?? [], Valeur(p, "tva_sur_debits", false),
+            Valeur<DateOnly?>(p, "encaissements_depuis", null));
     }
 
     public async Task<ParametresComptabilite> EnregistrerParametresAsync(ParametresComptabilite s, Utilisateur u, CancellationToken ct)
@@ -50,6 +51,7 @@ public sealed class ServiceComptabilite(ComptabiliteDbContext db, Specialisation
         {
             ["longueur_comptes_generaux"] = s.LongueurComptesGeneraux, ["longueur_comptes_tiers"] = s.LongueurComptesTiers,
             ["completer_zeros"] = s.CompleterZeros, ["prefixes_tiers"] = prefixes, ["tva_sur_debits"] = s.TvaSurDebits,
+            ["encaissements_depuis"] = s.EncaissementsDepuis,
         };
         var existants = await db.Parametres.ToDictionaryAsync(x => x.PcpCle, ct);
         foreach (var (cle, v) in valeurs)
@@ -466,6 +468,9 @@ public static class Extensions
     public static RouteGroupBuilder MapModuleComptabilite(this RouteGroupBuilder api)
     {
         var g = api.MapGroup("/comptabilite");
+        // Mêmes réglages en lecture pour les pages de la comptabilité (plan, tiers, ventilation) : le droit du module suffit,
+        // « /parametres » reste au paramétrage (B1227A-M2 : le comptable n'ouvrait pas « Tiers »).
+        g.MapGet("/reglages", (ServiceComptabilite s, CancellationToken ct) => s.ParametresAsync(ct));
         g.MapGet("/parametres", (ServiceComptabilite s, CancellationToken ct) => s.ParametresAsync(ct));
         g.MapPut("/parametres", (ParametresComptabilite p, HttpContext http, ServiceComptabilite s, CancellationToken ct) => s.EnregistrerParametresAsync(p, Utilisateur.Depuis(http), ct));
         g.MapGet("/plan", (ServiceComptabilite s, CancellationToken ct) => s.PlanAsync(ct));

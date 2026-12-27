@@ -34,6 +34,9 @@ describe('saisie abrégée des dates (jeu socle/tests/dates_saisie.json)', async
   for (const c of jeu.cas) {
     it(c.nom, () => expect(completerDate(c.saisie, jeu.reference)).toBe(c.attendu));
   }
+  for (const c of jeu.avenir.cas) {
+    it(`échéance : ${c.nom}`, () => expect(completerDate(c.saisie, jeu.avenir.reference, true)).toBe(c.attendu));
+  }
   it('texte affiché', () => {
     expect(texteDate('2026-05-16')).toBe('16/05/2026');
     expect(texteDate('')).toBe('');

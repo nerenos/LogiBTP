@@ -25,19 +25,42 @@ public sealed class ServiceEnvoiMail(MailDbContext db, ServiceComptesMail compte
     /// <summary>Courriel proposé depuis un élément (ou vierge) ; aucun compte d'envoi : 409 MAIL_NON_CONFIGURE.</summary>
     public async Task<Brouillon> PreparerAsync(Utilisateur u, string? type, string? id, string? usage, CancellationToken ct)
     {
-        var expediteurs = (await comptes.AliasAsync(ct)).Where(a => a.Actif && a.Envoi && a.CompteActif).ToList();
+        var expediteurs = await ExpediteursAsync(ct);
         if (expediteurs.Count == 0) throw NonConfigure();
         var element = !string.IsNullOrEmpty(type) && !string.IsNullOrEmpty(id) ? await specialisation.DecrireAsync(type, id, u, ct) : null;
         var usageEffectif = usage ?? element?.Usage ?? "GENERAL";
-        var alias = await AliasDeUsageAsync(usageEffectif, element?.TypeModele, ct) ?? expediteurs.FirstOrDefault(a => a.Principal)?.Id ?? expediteurs[0].Id;
+        var alias = await AliasProposeAsync(usageEffectif, element?.TypeModele, expediteurs, ct);
         var variables = new Dictionary<string, string?>(element?.Variables ?? [], StringComparer.OrdinalIgnoreCase) { ["utilisateur"] = u.Code };
         var typeModele = element?.TypeModele ?? "";
         var modele = await db.Modeles.AsNoTracking().Where(m => m.MmoActif && m.MmoUsage == usageEffectif && (m.MmoType == "" || m.MmoType == typeModele))
             .OrderByDescending(m => m.MmoType != "").ThenByDescending(m => m.MmoDefaut).FirstOrDefaultAsync(ct);
         var objet = modele is null ? element?.Libelle ?? "" : Adresses.Remplir(modele.MmoObjet, variables, false);
-        var corps = modele is null ? "" : Adresses.Remplir(modele.MmoCorpsHtml, variables, true);
-        return new Brouillon(expediteurs, expediteurs.Any(e => e.Id == alias) ? alias : expediteurs[0].Id, element, element?.Destinataires ?? [], objet, corps,
+        var corps = modele is null ? element?.CorpsPropose ?? "" : Adresses.Remplir(modele.MmoCorpsHtml, variables, true);
+        return new Brouillon(expediteurs, alias, element, element?.Destinataires ?? [], objet, corps,
             element?.Pieces ?? [], await comptes.ParametreAsync("taille_max_mo", 20, ct) * 1024L * 1024, await comptes.ParametreAsync("seuil_envoi_groupe", 50, ct));
+    }
+
+    /// <summary>
+    /// Expéditeur proposé pour un usage : son alias actif, sinon un alias qu'aucun autre usage ne se réserve (une facture de
+    /// vente ne part pas de « Achats », B1226B-M59), le principal d'abord ; à défaut le principal, puis le premier.
+    /// </summary>
+    private async Task<long> AliasProposeAsync(string usage, string? typeElement, List<AliasDto> expediteurs, CancellationToken ct)
+    {
+        if (await AliasDeUsageAsync(usage, typeElement, ct) is long choisi && expediteurs.Any(e => e.Id == choisi)) return choisi;
+        var reserves = await db.Usages.AsNoTracking().Where(x => x.MusUsage != usage && x.MusUsage != "GENERAL").Select(x => x.MusMalId).ToListAsync(ct);
+        return expediteurs.OrderBy(e => reserves.Contains(e.Id)).ThenByDescending(e => e.Principal).First().Id;
+    }
+
+    private async Task<List<AliasDto>> ExpediteursAsync(CancellationToken ct) =>
+        (await comptes.AliasAsync(ct)).Where(a => a.Actif && a.Envoi && a.CompteActif).ToList();
+
+    /// <summary>Nom de l'expéditeur qu'un envoi automatique de cet usage emploierait ; null sans compte d'envoi.</summary>
+    public async Task<string?> ExpediteurAsync(string usage, string? typeElement, CancellationToken ct)
+    {
+        var expediteurs = await ExpediteursAsync(ct);
+        if (expediteurs.Count == 0) return null;
+        var alias = await AliasProposeAsync(usage, typeElement, expediteurs, ct);
+        return expediteurs.First(e => e.Id == alias).Nom;
     }
 
     /// <summary>Alias d'un usage : portée du type d'élément, sinon défaut de l'usage, sinon défaut de GENERAL.</summary>
@@ -95,9 +118,9 @@ public sealed class ServiceEnvoiMail(MailDbContext db, ServiceComptesMail compte
     /// </summary>
     public async Task<ResultatEnvoi> EnvoyerAutomatiqueAsync(EnvoiAutomatique e, CancellationToken ct)
     {
-        var alias = await AliasDeUsageAsync(e.Usage, e.TypeModele, ct)
-            ?? (await comptes.AliasAsync(ct)).Where(a => a.Actif && a.Envoi && a.CompteActif).OrderByDescending(a => a.Principal).FirstOrDefault()?.Id
-            ?? throw NonConfigure();
+        var expediteurs = await ExpediteursAsync(ct);
+        if (expediteurs.Count == 0) throw NonConfigure();
+        var alias = await AliasProposeAsync(e.Usage, e.TypeModele, expediteurs, ct);
         var d = new DemandeEnvoi(alias, e.A, e.Cc, e.Cci, e.Objet, e.CorpsHtml, e.Pieces, e.TypeElement, e.IdElement, e.Usage, false, true, null,
             e.Lot is null ? e.Priorite : ReglesEnvoi.Basse);
         return await MettreEnFileAsync(new Utilisateur(e.Auteur, Profils.Admin), d, e.Lot, true, ct);

@@ -547,6 +547,10 @@ public static class SourceDocumentEdition
                 ["type"] = type.DeepClone(), ["statut"] = c["statut"]?.DeepClone(), ["verrouille"] = d.EntVerrouille, ["indice"] = d.EntIndice,
                 ["devise"] = d.EntDevise, ["nature_avoir"] = d.EntNatureAvoir, ["mode_reglement"] = d.EntModeReglement,
                 ["condition"] = c["condition"]?.DeepClone(),
+                ["acompte_prevu"] = Acomptes.MontantPrevu(d.EntAcompteSaisie, d.EntAcompteValeur, d.EntTotalHt) is not decimal acompte ? null : new JsonObject
+                {
+                    ["pourcentage"] = d.EntAcompteSaisie == Acomptes.Pourcentage ? d.EntAcompteValeur : null, ["montant"] = acompte,
+                },
                 ["avancement"] = d.EntAvtPresentation is null ? null : new JsonObject
                 {
                     ["presentation"] = d.EntAvtPresentation, ["rang"] = d.EntRangAvancement,
@@ -597,6 +601,20 @@ public static class SourceDocumentEdition
             var impute = imputations.Sum(x => x!["montant"]!.GetValue<decimal>());
             ((JsonObject)resultat["totaux"]!)["reste_imputation"] = imputations.Count == 0 ? null : JsonValue.Create(d.EntNetAPayer - impute);
         }
+        // Reçu d'acompte : règlements pointés, un reçu constate l'encaissement à sa date (B1226B-M53).
+        resultat["encaissements"] = typeDoc.TydCode == TypesDocument.VRecuAcompte && await db.Database.SqlQueryRaw<bool>("SELECT to_regclass('pointage') IS NOT NULL AS \"Value\"").FirstAsync(ct)
+            ? JsonNode.Parse(await db.Database.SqlQueryRaw<string>("""
+                SELECT coalesce(json_agg(json_build_object('date', r.reg_date, 'mode', r.reg_mode, 'montant', p.poi_montant) ORDER BY r.reg_date, p.poi_id), '[]')::text AS "Value"
+                FROM document_echeance e JOIN pointage p ON p.poi_echeance_id = e.ech_id JOIN reglement r ON r.reg_id = p.poi_reg_id WHERE e.ech_ent_id = @id
+                """, new NpgsqlParameter("id", d.EntId)).FirstAsync(ct))
+            : new JsonArray();
+        // Demande d'acompte : échéance proposée selon la condition de paiement, sans échéancier à régler (la pièce de
+        // l'acompte porte le sien) (B1226B-M50).
+        if (typeDoc.TydCode == TypesDocument.VDemandeAcompte && resultat["echeances"]!.AsArray().Count == 0)
+        {
+            resultat["echeances"] = new JsonArray((await services.GetRequiredService<EcheancierDocument<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp>>().Proposer(d, typeDoc, ct))
+                .Select(e => (JsonNode?)new JsonObject { ["rang"] = e.Rang, ["date"] = e.Date?.ToString("yyyy-MM-dd"), ["montant"] = e.Montant, ["mode"] = e.Mode, ["nature"] = e.Nature }).ToArray());
+        }
         // Rapport de ventilation des frais annexes (modèle interne FRAIS_ANNEXES) : vide sans tranche de frais.
         resultat["frais_annexes"] = r is ResultatCalcul rc && rc.FraisAnnexes.Count > 0 ? await FraisAnnexesAsync(db, rc, lignes, ct) : null;
         // Révision des prix du marché (lots G1, G3) : détail figé à la validation ; vide sans révision.
@@ -630,16 +648,19 @@ public static class SourceDocumentEdition
             WHERE NOT EXISTS (SELECT 1 FROM document_deduction WHERE ded_ent_id = @id) AND f_document_valable(x.ent_id, FALSE)
               AND (x.ent_avt_presentation = 'P' OR tx.tyd_avancement = 'R')
               AND (x.ent_rang_avancement IS NULL OR d.ent_rang_avancement IS NULL OR x.ent_rang_avancement < d.ent_rang_avancement))
-        SELECT json_build_object('ht', coalesce(sum(x.ent_total_ht), 0), 'tva', coalesce(sum(x.ent_total_tva), 0),
-                 'ttc', coalesce(sum(x.ent_total_ttc), 0), 'net', coalesce(sum(x.ent_net_a_payer), 0), 'nombre', count(*))::text AS "Value"
-        FROM prec p JOIN document x ON x.ent_id = p.ent_id
+        SELECT json_build_object('ht', coalesce(sum(b.ht), 0), 'tva', coalesce(sum(b.tva), 0), 'ttc', coalesce(sum(b.ttc), 0),
+                 'acompte', coalesce(sum(x.ent_total_ttc - b.ttc), 0), 'net', coalesce(sum(x.ent_net_a_payer), 0), 'nombre', count(*),
+                 'piece', (SELECT json_build_object('ht', c.ht, 'tva', c.tva, 'ttc', c.ttc) FROM f_document_avant_acompte(@id) c))::text AS "Value"
+        FROM prec p JOIN document x ON x.ent_id = p.ent_id CROSS JOIN LATERAL f_document_avant_acompte(x.ent_id) b
         """;
 
     /// <summary>
     /// Pied d'avancement (factures et situations) : pour le total HT, la TVA, le total TTC et le net à payer, cumul
     /// précédent (pièces déjà facturées), période et cumul. Facture d'avancement (présentation P) : période = la pièce,
     /// cumul = précédent + période ; situation (C) : cumul = la pièce, période = cumul − précédent (reste à facturer).
-    /// Pourcentage facturé : cumul HT / montant HT du marché.
+    /// Pourcentage facturé : cumul HT / montant HT du marché. HT, TVA et TTC sont ceux des travaux, avant la déduction HT des
+    /// acomptes (B1226B-B3 : la période d'une situation retirait un facturé net d'acompte) ; l'acompte déduit d'une facture a
+    /// sa ligne ; une situation n'a ni net à payer ni retenue (Q9).
     /// </summary>
     private static async Task<JsonObject?> PiedAvancement(LogiBtpContext db, DocumentBtp d, decimal? montantMarche, CancellationToken ct)
     {
@@ -650,9 +671,13 @@ public static class SourceDocumentEdition
         var facture = d.EntAvtPresentation == "P";
         var lignes = new JsonArray();
         decimal cumulHt = 0;
-        foreach (var (cle, libelle, piece) in new[] { ("ht", "Total HT", d.EntTotalHt), ("tva", "TVA", d.EntTotalTva), ("ttc", "Total TTC", d.EntTotalTtc), ("net", "Net à payer", d.EntNetAPayer) })
+        decimal Piece(string k) => prec["piece"]?[k]?.GetValue<decimal>() ?? 0;
+        var acompte = d.EntTotalTtc - Piece("ttc");
+        foreach (var (cle, libelle, piece) in new[] { ("ht", "Total HT", Piece("ht")), ("tva", "TVA", Piece("tva")), ("ttc", "Total TTC", Piece("ttc")),
+                     ("acompte", "Acompte déduit (TTC)", acompte), ("net", "Net à payer", d.EntNetAPayer) })
         {
             var precedent = P(cle);
+            if ((cle == "net" && !facture) || (cle == "acompte" && (!facture || (piece == 0 && precedent == 0)))) continue;
             var periode = facture ? piece : piece - precedent;
             var cumul = facture ? precedent + piece : piece;
             if (cle == "ht") cumulHt = cumul;
@@ -1048,6 +1073,7 @@ public static class SourceDocumentEdition
             ("document.notre_reference", "Notre référence", "texte"), ("document.reference_externe", "Référence externe", "texte"), ("document.date_externe", "Date externe", "date"),
             ("document.validite_jours", "Validité (jours)", "nombre"), ("document.date_validite", "Fin de validité", "date"),
             ("document.condition.code", "Code de la condition de paiement", "texte"), ("document.condition.libelle", "Condition de paiement", "texte"),
+            ("document.acompte_prevu.pourcentage", "Acompte prévu (devis, commande) : % du HT", "nombre"), ("document.acompte_prevu.montant", "Acompte prévu : montant HT", "nombre"),
             ("document.mode_reglement", "Mode de règlement", "texte"), ("document.nature_avoir", "Nature de l'avoir (ANNULATION, AVANCEMENT…)", "texte"),
             ("document.entete", "Entête complet (colonnes ent_* du document : document.entete.ent_…)", "objet"));
         G("Avancement (situations, factures d'avancement)",
@@ -1114,6 +1140,8 @@ public static class SourceDocumentEdition
             ("tva", "TVA par taux", "collection"), ("tva[].code", "Code TVA", "texte"), ("tva[].taux", "Taux", "nombre"), ("tva[].base", "Base HT", "montant"),
             ("tva[].montant", "Montant de TVA", "montant"), ("tva[].mention", "Mention", "texte"),
             ("totaux.ht", "Total HT net", "montant"), ("totaux.tva", "Total TVA", "montant"), ("totaux.ttc", "Total TTC", "montant"), ("totaux.net", "Net à payer", "montant"),
+            ("encaissements", "Reçu d'acompte : règlements pointés", "collection"), ("encaissements[].date", "Date d'encaissement", "date"),
+            ("encaissements[].montant", "Montant encaissé", "montant"), ("encaissements[].mode", "Mode de règlement", "texte"),
             ("echeances", "Échéancier", "collection"), ("echeances[].rang", "Rang", "nombre"), ("echeances[].date", "Date (vide : à réception)", "date"),
             ("echeances[].montant", "Montant", "montant"), ("echeances[].mode", "Mode de règlement", "texte"), ("echeances[].nature", "Nature (RETENUE : retenue de garantie)", "texte"),
             ("imputations", "Imputations d'avoirs (module Règlements) : avoirs imputés sur une facture, factures d'un avoir", "collection"),

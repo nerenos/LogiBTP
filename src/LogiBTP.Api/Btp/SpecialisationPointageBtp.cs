@@ -28,26 +28,33 @@ public class SpecialisationPointageBtp(IHttpContextAccessor http) : Specialisati
 
     private sealed record CalendrierSalarie(int Id, int? CalId, int? SrvId);
 
-    /// <summary>Jours travaillés d'une semaine : journées à minutes du calendrier effectif du salarié (fériés, fermetures du service exclus).</summary>
+    /// <summary>Jours travaillés d'une semaine : journées à minutes du calendrier effectif du salarié (lundi à vendredi s'il est inconnu).</summary>
     public override async Task<Dictionary<int, List<DateOnly>>> JoursTravaillesAsync(PointageDbContext db, IReadOnlyCollection<int> salaries, DateOnly lundi, CancellationToken ct)
+    {
+        var r = (await MinutesPrevuesAsync(db, salaries, lundi, ct)).ToDictionary(x => x.Key, x => x.Value.Keys.Order().ToList());
+        foreach (var s in salaries.Where(s => !r.ContainsKey(s))) r[s] = Enumerable.Range(0, 5).Select(i => lundi.AddDays(i)).ToList();
+        return r;
+    }
+
+    /// <summary>Minutes de chaque journée travaillée, d'après le calendrier effectif du salarié (fériés, fermetures du service exclus).</summary>
+    public override async Task<Dictionary<int, Dictionary<DateOnly, int>>> MinutesPrevuesAsync(PointageDbContext db, IReadOnlyCollection<int> salaries, DateOnly lundi, CancellationToken ct)
     {
         var calendriers = Services.GetRequiredService<ServiceCalendrier>();
         var lignes = await db.Database.SqlQueryRaw<CalendrierSalarie>("""
             SELECT sal_id AS id, cal_id, srv_id FROM v_salarie_calendrier WHERE sal_id = ANY(@ids)
             """, new NpgsqlParameter("ids", salaries.ToArray())).ToListAsync(ct);
-        var cache = new Dictionary<(int?, int?), List<DateOnly>>();
-        var r = new Dictionary<int, List<DateOnly>>();
+        var cache = new Dictionary<(int?, int?), Dictionary<DateOnly, int>>();
+        var r = new Dictionary<int, Dictionary<DateOnly, int>>();
         foreach (var l in lignes)
         {
             if (!cache.TryGetValue((l.CalId, l.SrvId), out var jours))
             {
                 jours = (await calendriers.JourneesAsync(l.CalId, lundi, lundi.AddDays(6), l.SrvId is int s ? [new Portee("service", s.ToString())] : [], ct))
-                    .Where(j => j.Minutes > 0).Select(j => j.Date).ToList();
+                    .Where(j => j.Minutes > 0).ToDictionary(j => j.Date, j => j.Minutes);
                 cache[(l.CalId, l.SrvId)] = jours;
             }
             r[l.Id] = jours;
         }
-        foreach (var s in salaries.Where(s => !r.ContainsKey(s))) r[s] = Enumerable.Range(0, 5).Select(i => lundi.AddDays(i)).ToList();
         return r;
     }
 
@@ -260,23 +267,25 @@ public class SpecialisationPointageBtp(IHttpContextAccessor http) : Specialisati
     /// SOI = ses propres heures, EQUIPE = aussi celles des membres des équipes dont il est le chef aujourd'hui,
     /// SERVICE = aussi celles des salariés de son service ou du service fils (responsable) et de ses équipes, TOUT = tous.
     /// </summary>
-    public override async Task<bool> PeutSaisirAsync(PointageDbContext db, Utilisateur u, int salarie, CancellationToken ct)
+    public override async Task<bool> PeutSaisirAsync(PointageDbContext db, Utilisateur u, int salarie, CancellationToken ct) =>
+        (await SaisissablesAsync(db, u, [salarie], ct)).Contains(salarie);
+
+    public override async Task<HashSet<int>> SaisissablesAsync(PointageDbContext db, Utilisateur u, IReadOnlyCollection<int> salaries, CancellationToken ct)
     {
         var droits = http.HttpContext?.RequestServices.GetService<IDroits>();
         var portee = droits is null ? "SERVICE" : await droits.PorteeAsync(u, "pointage", ActionsDroits.Modifier, ct);
-        if (portee is null) return false;
-        if (portee == "TOUT") return true;
-        return await db.Database.SqlQueryRaw<bool>($$"""
-            SELECT EXISTS (
-              SELECT 1 FROM salarie s
+        if (portee is null) return [];
+        if (portee == "TOUT") return [.. salaries];
+        return (await db.Database.SqlQueryRaw<int>($$"""
+              SELECT DISTINCT s.sal_id AS "Value" FROM salarie s
               JOIN individu i ON i.ind_utilisateur = @u
               LEFT JOIN service_membre sm ON sm.sme_ind_id = s.sal_ind_id AND sm.sme_principal
               LEFT JOIN service sv ON sv.srv_id = sm.sme_srv_id
               LEFT JOIN service sp ON sp.srv_id = sv.srv_parent_id
-              WHERE s.sal_id = @s AND (s.sal_ind_id = i.ind_id OR (@service AND (sv.srv_responsable_id = i.ind_id OR sp.srv_responsable_id = i.ind_id))
-                OR (@equipe AND s.sal_id IN ({{ComptesBtp.SqlEquipiers}})))) AS "Value"
-            """, new NpgsqlParameter("u", u.Code), new NpgsqlParameter("s", salarie), new NpgsqlParameter("service", portee == "SERVICE"),
-            new NpgsqlParameter("equipe", portee is "EQUIPE" or "SERVICE"), new NpgsqlParameter("jour", DateOnly.FromDateTime(DateTime.Today))).FirstAsync(ct);
+              WHERE s.sal_id = ANY(@ids) AND (s.sal_ind_id = i.ind_id OR (@service AND (sv.srv_responsable_id = i.ind_id OR sp.srv_responsable_id = i.ind_id))
+                OR (@equipe AND s.sal_id IN ({{ComptesBtp.SqlEquipiers}})))
+            """, new NpgsqlParameter("u", u.Code), new NpgsqlParameter("ids", salaries.ToArray()), new NpgsqlParameter("service", portee == "SERVICE"),
+            new NpgsqlParameter("equipe", portee is "EQUIPE" or "SERVICE"), new NpgsqlParameter("jour", DateOnly.FromDateTime(DateTime.Today))).ToListAsync(ct)).ToHashSet();
     }
 
     /// <summary>

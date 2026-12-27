@@ -258,7 +258,13 @@ function valeurChamp(c, ctx) {
   return v;
 }
 
-function optionsTexte(c) {
+const FORMATS_NOMBRE = /^(?:montant|nombre|monnaie|pourcent|simple)(?::|$)/;
+
+function optionsTexte(c, v) {
+  // Nombre mis en forme : jamais coupé (« 1 250,0 / 0 »), police réduite s'il déborde (B1226B, N11).
+  if (!c.multiligne && typeof v === 'string' && FORMATS_NOMBRE.test(String(c.format ?? '')) && /\d/.test(v)) {
+    return { alignement: c.alignement ?? 'gauche', retour: 'aucun', ellipse: false, lignesMax: c.lignes_max, reductionMin: c.reduction_min ?? 5 };
+  }
   const multi = c.multiligne ?? 'auto';
   return {
     alignement: c.alignement ?? 'gauche',
@@ -280,7 +286,7 @@ function composerChamp(c, ctx, largeur) {
   if (typeof v === 'string' && (c.html || (c.html !== false && estHtml(v)))) {
     boite = composerHtml(v, style, interieur, ctx, c);
   } else {
-    const opts = optionsTexte(c);
+    const opts = optionsTexte(c, v);
     let segments;
     if (estRetrait(v)) {
       const lib = enSegments(v.libelle, style);

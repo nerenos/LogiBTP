@@ -53,6 +53,17 @@ public sealed class GestionMarcheBaseTests
             var synthese = (await SynthesesFiches.CalculerAsync(db, TypesFiche.Marche, marche.ToString(), default))!.Indicateurs.ToDictionary(i => i.Code, i => i.Valeur);
             Assert.StartsWith("824,50", synthese["facture"]);
             Assert.StartsWith("145,50", synthese["reste"]);
+            Assert.False(synthese.ContainsKey("realise"));
+            Assert.Null(g["realise"]);
+
+            // Situation de production (B1226B-M57) : réalisé à part du situé et du facturé, sur le marché et le chantier.
+            var production = s.Suivre(await s.ReussirAsync(HttpMethod.Post, $"/api/structure/marches/{marche}/documents", new { type = TypesDocument.VProduction }));
+            await ServeurDocumentsEssai.ExecuterAsync("UPDATE document_ligne SET lig_avt_mode = 'P', lig_avt_valeur = 50 WHERE lig_ent_id = @e AND lig_code = 'ZZPIECE'", ("e", production));
+            await s.ValiderAsync(production);
+            g = await s.ReussirAsync(HttpMethod.Get, $"/api/structure/marches/{marche}/gestion");
+            Assert.Equal((485m, 824.50m), (g["realise"]!["total_ht"]!.GetValue<decimal>(), g["facture_ht"]!.GetValue<decimal>()));
+            foreach (var (type, id) in new[] { (TypesFiche.Marche, marche), (TypesFiche.Chantier, chantier) })
+                Assert.StartsWith("485", (await SynthesesFiches.CalculerAsync(db, type, id.ToString(), default))!.Indicateurs.Single(i => i.Code == "realise").Valeur);
         }
         finally
         {

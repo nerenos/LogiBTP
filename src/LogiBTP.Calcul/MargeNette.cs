@@ -24,6 +24,11 @@ public sealed record MargeNette(decimal Vente, decimal Revient, decimal Marge, d
         ((l.LigMontantPr ?? 0) == 0 && (l.LigMontantHt ?? 0) != 0)
         || (l.LigTylId == TL.Element && l.LigPvFixe && (l.LigMontantHt ?? 0) != 0 && (l.LigPa ?? 0) == (l.LigPv ?? 0) && l.LigCoefFg == 1 && l.LigCoefBenef == 1);
 
+    /// <summary>Déduction d'un acompte posée au pied (« A&lt;acompte&gt; » de Acomptes.cs) : pas un poste de la vente (B1226B, Q2).</summary>
+    private static bool DeductionAcompte(DocumentLigneBtp l) =>
+        l.LigProprietes is { } p && p.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object && p.RootElement.TryGetProperty("poste_marche", out var v)
+        && v.ValueKind == System.Text.Json.JsonValueKind.String && v.GetString() is ['A', _, ..] s && s.Skip(1).All(char.IsDigit);
+
     public static MargeNette Calculer(IReadOnlyCollection<DocumentLigneBtp> lignes)
     {
         var parId = lignes.ToDictionary(l => l.LigId);
@@ -48,7 +53,7 @@ public sealed record MargeNette(decimal Vente, decimal Revient, decimal Marge, d
             ht += l.LigMontantHt ?? 0;
             if (SansPrixRevient(l)) sansPa++;
         }
-        var pieds = lignes.Where(l => l.LigTylId == TL.PiedHt && !l.LigPiedRetenue && (l.LigTypePrix ?? "V") == "V").Sum(l => l.LigMontantHt ?? 0);
+        var pieds = lignes.Where(l => l.LigTylId == TL.PiedHt && !l.LigPiedRetenue && (l.LigTypePrix ?? "V") == "V" && !DeductionAcompte(l)).Sum(l => l.LigMontantHt ?? 0);
         if (pieds != 0 && ht != 0) vente *= (ht + pieds) / ht;
         var marge = vente - revient;
         return new MargeNette(vente, revient, marge, vente > 0 ? marge / vente : null, sansPa);

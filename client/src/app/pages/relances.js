@@ -101,7 +101,8 @@ export class PageRelances extends PageBase {
           }
           return l;
         },
-        preparer: (date) => api.relances.preparer(date),
+        preparer: (date, pieces) => api.relances.preparer(date, pieces),
+        apercu: (id, choix) => api.relances.apercu(id, choix),
         lots: () => api.relances.lots(),
         lot: (id) => this.#lot(id),
         valider: (id, corps) => api.relances.valider(id, corps),

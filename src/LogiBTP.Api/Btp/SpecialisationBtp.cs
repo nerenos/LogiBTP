@@ -124,18 +124,21 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         return res;
     }
 
+    /// <summary>Pièces d'achat et de vente que le magasinier valide : bons de réception, retours (campagne B1226B, Q4).</summary>
+    internal static readonly string[] PiecesMagasinier = [TypesDocument.AReception, TypesDocument.ARetour, TypesDocument.VRetour];
+
     /// <summary>Actions du magasinier sur les pièces de stock.</summary>
     private static readonly string[] MagasinierStock = [ActionsDroits.Consulter, ActionsDroits.Creer, ActionsDroits.Modifier, ActionsDroits.Valider];
 
     /// <summary>
     /// Magasinier, membre d'un service LOGISTIQUE (campagne T1223c, lot 6, Q1 a et Q2 a) : quel que soit son profil,
     /// consulte, crée, modifie et valide les pièces de stock et valide les bons de réception (sans dépassement de la
-    /// commande, <see cref="RefuserReceptionDepasseeAsync"/>).
+    /// commande, <see cref="RefuserReceptionDepasseeAsync"/>) et les retours.
     /// </summary>
     public override async Task<IReadOnlyCollection<string>> ActionsAccordeesAsync(Utilisateur u, TypeDocument type, CancellationToken ct)
     {
         string[] actions = type.TydFamille == FamillesDocument.Stock ? MagasinierStock
-            : type.TydCode == TypesDocument.AReception ? [ActionsDroits.Valider] : [];
+            : PiecesMagasinier.Contains(type.TydCode) ? [ActionsDroits.Valider] : [];
         if (actions.Length == 0 || Http?.HttpContext?.RequestServices.GetService<LogiBtpContext>() is not { } db) return [];
         return await SpecialisationStockBtp.MagasinierAsync(db.Database, u.Code, ct) ? actions : [];
     }
@@ -239,8 +242,14 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     }
 
     /// <summary>Quantités des liens de transformation converties dans l'unité de la ligne d'origine (UnitesLignesBtp).</summary>
-    public override Task ApresRecalculLiensAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, CancellationToken ct) =>
-        UnitesLignesBtp.ConvertirLiensAsync(db, entId, ct);
+    public override async Task ApresRecalculLiensAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, CancellationToken ct)
+    {
+        await UnitesLignesBtp.ConvertirLiensAsync(db, entId, ct);
+        await ReceptionsFactureesBtp.RepartirAsync(db, entId, ct);
+    }
+
+    public override Task ApresLiensNegatifsAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, CancellationToken ct) =>
+        ReceptionsFactureesBtp.RepartirAsync(db, entId, ct);
 
     /// <summary>
     /// Situation (S, D) validée avec un numéro saisi (reprise d'un autre logiciel) : refusée si une autre pièce valable du
@@ -282,6 +291,16 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
             {
                 erreurs.Add(new MessageCalcul(null, "ST_ECART_FACTURE",
                     $"Facture reçue : {Euros(d.EntStRecuHt.Value)} HT saisis, {Euros(document.Document.EntTotalHt)} ventilés sur les lignes (« Ventiler au prorata »)"));
+            }
+            // TVA et TTC reçus (B1226B-N9) : une TVA facturée en autoliquidation passait sans alerte.
+            else if (tolerance >= 0)
+            {
+                var autoliquidee = document.Document.EntTotalTva == 0 && d.EntStRecuTva is > 0;
+                if (d.EntStRecuTva is decimal tva && Math.Abs(tva - document.Document.EntTotalTva) > tolerance)
+                    erreurs.Add(new MessageCalcul(null, "ST_ECART_TVA", $"Facture reçue : {Euros(tva)} de TVA saisis, {Euros(document.Document.EntTotalTva)} attendus"
+                        + (autoliquidee ? " (autoliquidation : le sous-traitant facture sans TVA, demandez-lui une facture corrigée)" : "")));
+                else if (d.EntStRecuTtc is decimal ttc && Math.Abs(ttc - document.Document.EntTotalTtc) > tolerance)
+                    erreurs.Add(new MessageCalcul(null, "ST_ECART_TTC", $"Facture reçue : {Euros(ttc)} TTC saisis, {Euros(document.Document.EntTotalTtc)} attendus"));
             }
         }
         // Pièces exigées du sous-traitant (module Sous-traitance, ST13) : commande et facture de sous-traitance.
@@ -435,7 +454,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     }
 
     /// <summary>Numéros des retours validés du fournisseur jamais transformés (en avoir) par une pièce non annulée.</summary>
-    private static async Task<List<string>> RetoursEnAttenteAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long tiers, CancellationToken ct)
+    public static async Task<List<string>> RetoursEnAttenteAsync(DbContext db, long tiers, CancellationToken ct)
     {
         return await db.Database.SqlQuery<string>($"""
             SELECT coalesce(x.ent_numero, '#' || x.ent_id) AS "Value"
@@ -447,6 +466,20 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
                               WHERE l.lie_source_ent_id = x.ent_id AND l.lie_type = 'TRANSFORMATION' AND sc.std_code <> 'ANNULE')
             ORDER BY x.ent_id
             """).ToListAsync(ct);
+    }
+
+    /// <summary>Transformation d'une source qui a déjà une suite en brouillon : la reprendre plutôt qu'en créer une seconde (B1226B).</summary>
+    private static async Task AvertirSuiteEnBrouillonAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, List<MessageCalcul> avertissements, CancellationToken ct)
+    {
+        var suites = await db.Database.SqlQuery<string>($"""
+            SELECT DISTINCT t.tyd_libelle || ' ' || coalesce(d.ent_numero, '#' || d.ent_id) AS "Value"
+            FROM document_lien l JOIN document d ON d.ent_id = l.lie_cible_ent_id JOIN type_document t ON t.tyd_id = d.ent_tyd_id JOIN statut_document s ON s.std_id = d.ent_std_id
+            WHERE l.lie_source_ent_id = {entId} AND l.lie_type = 'TRANSFORMATION' AND NOT d.ent_verrouille AND s.std_code NOT IN ('ANNULE', 'REMPLACE')
+            ORDER BY 1
+            """).ToListAsync(ct);
+        if (suites.Count > 0)
+            avertissements.Add(new MessageCalcul(null, AvertissementsGestion.SuiteEnBrouillon,
+                $"Déjà créé depuis cette pièce et encore en brouillon : {string.Join(", ", suites)} (reprenez-le plutôt que d'en créer un second)"));
     }
 
     /// <summary>Numéros des autres devis en brouillon réputés copies de <paramref name="d"/> (voir AvertirCopieEnBrouillonAsync).</summary>
@@ -509,6 +542,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     public override async Task AvertissementsAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentCompletBtp document, TypeDocument type,
         IReadOnlyDictionary<string, System.Text.Json.Nodes.JsonNode?> regles, string action, List<MessageCalcul> avertissements, CancellationToken ct)
     {
+        if (action == "TRANSFORMER") await AvertirSuiteEnBrouillonAsync(db, document.Document.EntId, avertissements, ct);
         if (action != "VALIDER") return;
         // Facturation électronique (lots 20 et 24) : tiers hors annuaire ou jamais vérifié, écarts passés par forçage.
         var requete = Http?.HttpContext;
@@ -522,6 +556,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         await AvertirClientAsync(db, d, type, avertissements, ct);
         await SpecialisationSousTraitanceBtp.AvertirConformiteAsync(db, requete?.RequestServices, type, d, avertissements, ct);
         await AvertirReceptionDepasseeAsync(db, document, type, avertissements, ct);
+        await ReceptionsFactureesBtp.AvertirAsync(db, d.EntId, d.EntTiersId, type, avertissements, ct);
         await AvertirCopieEnBrouillonAsync(db, d, type, avertissements, ct);
         await AvertirAvoirSansOrigineAsync(db, d, type, avertissements, ct);
         await AvertirTiersSansCompteAsync(db, d, type, avertissements, ct);
@@ -811,6 +846,10 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     /// avoir d'avancement, documents précédents déduits figés (13.7, document_deduction) ; facture reçue par la plateforme :
     /// Approuvée (205, <see cref="StatutsReceptionBtp"/>).
     /// </summary>
+    /// <summary>Échéancier changé : « Payé » ne survit pas à une échéance qui redevient due, et inversement (B1227A).</summary>
+    public override async Task ApresEcheancierAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, CancellationToken ct) =>
+        await SpecialisationReglementBtp.EtatPaiementAsync(db, await db.Echeances.Where(e => e.EchEntId == entId).Select(e => e.EchId).ToArrayAsync(ct), ct);
+
     public override async Task ApresValidationAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, TypeDocument type, CancellationToken ct)
     {
         // Demandes de validation (CRM, campagne T1223a, lot 7) : terminées avec la validation de la pièce.
@@ -907,8 +946,16 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         if (AcomptesADeduire(type, brouillon.Document))
         {
             change |= await Acomptes.Appliquer((LogiBtpContext)db, brouillon, new DocumentCompletBtp { Document = calcul.Document, Lignes = calcul.Lignes }, ct);
+            change |= await RetenueAvantAcompteAsync(db, brouillon, ct);
         }
         return change;
+    }
+
+    /// <summary>Retenue de garantie assise sur les travaux avant la déduction HT des acomptes (B1226B, Q1).</summary>
+    private async Task<bool> RetenueAvantAcompteAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentCompletBtp d, CancellationToken ct)
+    {
+        var taux = await db.TauxTva.AsNoTracking().ToListAsync(ct);
+        return await PostesMarche.RetenueAvantAcompteAsync(db, d, x => MoteurDevisBtp.Calculer((EntreeCalcul)CreerEntree(x, taux, new OptionsCalcul())), ct);
     }
 
     /// <summary>Facture d'avancement d'un marché, hors avoir : elle déduit les acomptes émis (Q12, 11.2).</summary>
@@ -950,6 +997,8 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         await RevisionPrix.Appliquer(db, saisie, type, ct);
         // Sous-traitance : marché en autoliquidation, TVA autoliquidée sur les lignes de prix (CGI 283-2 nonies).
         await SpecialisationSousTraitanceBtp.AutoliquiderAsync(db, type, saisie, ct);
+        // Retenue de garantie : base avant déduction des acomptes, une fois les postes HT et la TVA fixés (B1226B, Q1).
+        if (AcomptesADeduire(type, saisie.Document)) await RetenueAvantAcompteAsync(db, saisie, ct);
         // Facture du solde du marché : écart d'arrondi de TVA absorbé (B1226A-M47, Q6), après tout ce qui change le TTC.
         if (type.TydAvancement == "F" && saisie.Document.EntMarcheId is not null)
         {
@@ -1027,6 +1076,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     public override void CopierEnteteSaisie(DocumentBtp cible, DocumentBtp saisie, TypeDocument type)
     {
         CopierEnteteSaisie(cible, saisie);
+        Acomptes.CopierPrevu(cible, saisie, type.TydCode);
         // Payeur vidé dans la saisie (identique au client, ou retiré) : la copie « ?? » ne l'efface pas.
         if (saisie.EntContactPayeur is null && type.TydFamille == "V") cible.EntContactPayeur = null;
         AdressesDocument.ViderIdentiques(cible, type.TydFamille);
@@ -1305,9 +1355,15 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
             cible.EntDebutPrevu = null;
             cible.EntFinPrevue = null;
         }
+        // Acompte prévu : du devis à la commande seulement (B1226B, Q5).
+        if (!Acomptes.TypesPrevu.Contains(typeCible.TydCode)) (cible.EntAcompteSaisie, cible.EntAcompteValeur) = (null, null);
+        // Achat : le marché de vente n'est qu'une imputation ; facture d'avancement reçue sans lui, elle déduirait les
+        // acomptes du client.
+        if (typeCible.TydFamille == FamillesDocument.Achat && typeCible.TydAvancement is not null) cible.EntMarcheId = null;
         if (RoleTiers(typeSource.TydFamille) == RoleTiers(typeCible.TydFamille)) return;
         cible.EntTiersId = null;
-        cible.EntMarcheId = null;
+        // Demande (ordre du chantier) commandée : le marché de la demande suit la commande fournisseur (B1225B-M20, Q8).
+        if (!(typeSource.TydFamille == FamillesDocument.Execution && typeCible.TydFamille == FamillesDocument.Achat)) cible.EntMarcheId = null;
         cible.EntContactClient = null;
         cible.EntContactPayeur = null;
         cible.EntIntervenants = null;

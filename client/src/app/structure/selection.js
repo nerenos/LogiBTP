@@ -21,15 +21,15 @@ function parent(type, x, refs) {
 /**
  * Ouvre la liste ; résout l'élément choisi ou null. type : projet | affaire | chantier | marche ; liste : éléments
  * (id, code, libelle, statut…) ; refs : référentiels (parents) ; courant : ID sélectionné ; filtre : restriction
- * proposée (chantiers de l'affaire…) { libelle, test(x) }. obligatoire : pas de bouton « aucun rattachement ».
+ * proposée (chantiers de l'affaire…) { libelle, test(x) } ; recherche : texte déjà saisi. obligatoire : pas de bouton « aucun rattachement ».
  */
-export function choisirRattachement({ type, titre, liste, refs, courant = null, filtre = null, obligatoire = false }) {
+export function choisirRattachement({ type, titre, liste, refs, courant = null, filtre = null, recherche = '', obligatoire = false }) {
   const dlg = document.createElement('dialog');
   dlg.className = 'dialogue-structure dialogue-selection';
   dlg.innerHTML = `<form method="dialog">
     <h3>${echapper(titre)}</h3>
     <div class="selection-barre">
-      <input type="search" data-recherche placeholder="${texteHtml('structure_btp.selection.rechercher')}">
+      <input type="search" data-recherche value="${echapper(recherche)}" placeholder="${texteHtml('structure_btp.selection.rechercher')}">
       ${filtre ? `<label><input type="checkbox" data-filtre checked> ${echapper(filtre.libelle)}</label>` : ''}
       <label><input type="checkbox" data-fermes> ${texteHtml('structure_btp.selection.fermes')}</label>
     </div>

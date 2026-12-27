@@ -30,6 +30,7 @@ public static class TypesDocument
     public const string VRepriseAvt = "V_REPRISE_AVT";
     public const string VAvoir = "V_AVOIR";
     public const string VDemandeAcompte = "V_DEMANDE_ACOMPTE";
+    public const string VRecuAcompte = "V_RECU_ACOMPTE";
     public const string ADevis = "A_DEVIS";
     public const string ACommande = "A_COMMANDE";
     public const string AReception = "A_RECEPTION";
@@ -148,6 +149,8 @@ public static class AvertissementsGestion
     public const string ReceptionDepassee = "RECEPTION_DEPASSEE";
     /// <summary>Autre devis en brouillon du même tiers et du même projet, de montant voisin (T1223a, lot 14).</summary>
     public const string CopieEnBrouillon = "COPIE_EN_BROUILLON";
+    /// <summary>Pièce encore en brouillon déjà créée depuis la source à transformer (B1226B).</summary>
+    public const string SuiteEnBrouillon = "SUITE_EN_BROUILLON";
     /// <summary>Pièces obligatoires du sous-traitant manquantes ou expirées (T1223d, S9-1).</summary>
     public const string SousTraitantNonConforme = "ST_NON_CONFORME";
     /// <summary>Sortie ou transfert au-delà du disponible du lieu : en stock moins réservé (T1223d, plan 4 lot 3).</summary>
@@ -158,6 +161,8 @@ public static class AvertissementsGestion
     public const string RetourEnCours = "RETOUR_EN_COURS";
     /// <summary>Pièce comptable d'un tiers sans compte auxiliaire : l'export comptable l'écartera (B1226A-M42).</summary>
     public const string TiersSansCompte = "TIERS_SANS_COMPTE";
+    /// <summary>Article ajouté à la main sur une facture fournisseur alors qu'une réception l'attend encore (B1226B-M25).</summary>
+    public const string ReceptionNonFacturee = "RECEPTION_NON_FACTUREE";
 }
 
 /// <summary>Modules facultatifs d'une société (module_societe) : <c>EstActifAsync</c>, <c>ExigeModule</c>.</summary>
@@ -358,6 +363,8 @@ public static class MotifsEmissionFe
     public const string Production = "PRODUCTION";
     /// <summary>Avoir interne d'annulation d'une facture rejetée ou refusée, non déposé (lot 25).</summary>
     public const string AvoirInterne = "AVOIR_INTERNE";
+    /// <summary>Facture annulée avant son envoi, ou son avoir d'annulation : rien à transmettre (B1226B-N4).</summary>
+    public const string SansObjet = "SANS_OBJET";
 }
 
 /// <summary>
@@ -548,6 +555,8 @@ public static class ErreursEmissionFe
     public const string NonEmettable = "FE_NON_EMETTABLE";
     /// <summary>Avoir interne refusé : statut non rejeté ni refusé, pièce déjà annulée, pièces d'avancement suivantes (lot 25).</summary>
     public const string AnnulationImpossible = "FE_ANNULATION_IMPOSSIBLE";
+    /// <summary>Numéro d'engagement refusé : vide, trop long, ou facture déjà partie (B1226B-N4).</summary>
+    public const string Engagement = "FE_ENGAGEMENT";
 }
 
 /// <summary>

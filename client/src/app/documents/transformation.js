@@ -273,8 +273,9 @@ export async function chantiersDesLignes(complet) {
 /**
  * Transformation complète d'un document : choix de la cible, des options et variantes, puis transformation du
  * reliquat. Renvoie le document créé ({ ent_id, ent_numero, libelle }) ou null (aucune cible, choix abandonné).
+ * executer : autre action que la transformation simple, qui reçoit la demande et rend { ent_id, ent_numero, … }.
  */
-export async function transformerDocument({ entId, typeCode, numero, objet, types = null, definition = null, app = null, message = () => {} }) {
+export async function transformerDocument({ entId, typeCode, numero, objet, types = null, definition = null, app = null, message = () => {}, executer = null }) {
   const lesTypes = types ?? await api.typesDocument();
   const def = definition ?? await api.definition(typeCode);
   const complet = await api.document(entId);
@@ -309,6 +310,8 @@ export async function transformerDocument({ entId, typeCode, numero, objet, type
     lignes = await choisirLignes({ suivi: await api.suivi(entId), etapes: [cible.etape, ...cible.vaut], documentLignes: complet.lignes, seuils, precisionMontant: complet.document?.ent_precision_montant ?? 2, chantiers, chantier: complet.document?.ent_chantier_id ?? null, precochees: precochees.length ? precochees : null });
     if (!lignes) return null;
   }
-  const rep = await api.transformer(entId, { cible_tyd_id: cible.tyd_id, lignes, choix });
+  const demande = { cible_tyd_id: cible.tyd_id, lignes, choix };
+  if (executer) return { ...await executer(demande), libelle: cible.libelle };
+  const rep = await api.transformer(entId, demande);
   return { ent_id: rep.document.ent_id, ent_numero: rep.document.ent_numero, libelle: cible.libelle };
 }

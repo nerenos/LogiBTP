@@ -13,7 +13,8 @@ public sealed record SansAvancement(DateOnly Mois, bool Sans, string? Commentair
 /// <summary>
 /// Marchés à facturer pour un mois civil (CONCEPTION-ACHATS-MARCHES.md 13.9, décision du 31/10/2026, lot E) : marchés de
 /// vente en cours, avec une commande validée, non soldés (facturé &lt; montant), sans pièce d'avancement (situation ou
-/// facture d'avancement) validée non annulée datée du mois. Chaque marché porte la dernière pièce d'avancement validée,
+/// facture d'avancement) validée non annulée datée du mois, ou dont la dernière situation validée attend encore sa facture
+/// (B1227A : <c>situation</c>, à transformer ; <c>avancee</c> : le mois a déjà sa pièce, rien d'autre à créer). Chaque marché porte la dernière pièce d'avancement validée,
 /// un brouillon d'avancement en cours (à ouvrir plutôt qu'à recréer), le type à créer (celui de la dernière pièce, sinon
 /// la situation) et le « pas d'avancement » du mois (<c>marche_sans_avancement</c>, db/249 : le marché reste listé, marqué).
 /// </summary>
@@ -29,6 +30,14 @@ public static class MarchesAFacturer
                    t.tyd_code, t.tyd_avancement, s.std_code
             FROM document d JOIN type_document t ON t.tyd_id = d.ent_tyd_id JOIN statut_document s ON s.std_id = d.ent_std_id
             WHERE d.ent_marche_id IS NOT NULL AND t.tyd_avancement IN ('S', 'F') AND d.ent_is_reference AND s.std_code <> '{StatutsDocument.Annule}'),
+        -- Dernière situation validée du marché jusqu'à la fin du mois, sans facture d'avancement (ni brouillon) qui la reprenne ou la suive.
+        a_transformer AS (
+            SELECT a.* FROM (SELECT DISTINCT ON (ent_marche_id) * FROM avt WHERE tyd_avancement = 'S' AND ent_verrouille
+                                AND tyd_code = '{TypesDocument.VSituation}' AND ent_date < (@mois + interval '1 month')
+                             ORDER BY ent_marche_id, ent_date DESC, ent_rang_avancement DESC NULLS LAST, ent_id DESC) a
+            WHERE NOT EXISTS (SELECT 1 FROM avt f WHERE f.ent_marche_id = a.ent_marche_id AND f.tyd_avancement = 'F' AND (f.ent_id > a.ent_id OR f.ent_date > a.ent_date))
+              AND NOT EXISTS (SELECT 1 FROM document_lien k JOIN document f ON f.ent_id = k.lie_cible_ent_id JOIN statut_document s ON s.std_id = f.ent_std_id
+                              WHERE k.lie_source_ent_id = a.ent_id AND k.lie_type = 'TRANSFORMATION' AND s.std_code NOT IN ('{StatutsDocument.Annule}', 'REMPLACE'))),
         m AS (
             SELECT m.*, c.cha_code, c.cha_libelle, p.per_raison_sociale AS client,
                    (SELECT coalesce(sum(f.facture_ht), 0) FROM v_facturation_document f WHERE f.ent_marche_id = m.mar_id) AS facture_ht
@@ -47,13 +56,17 @@ public static class MarchesAFacturer
                  'type', coalesce((SELECT CASE a.tyd_avancement WHEN 'F' THEN 'V_FACTURE_AVT' ELSE 'V_SITUATION' END
                                    FROM avt a WHERE a.ent_marche_id = m.mar_id AND a.ent_verrouille
                                    ORDER BY a.ent_date DESC, a.ent_id DESC LIMIT 1), 'V_SITUATION'),
+                 'situation', (SELECT json_build_object('ent_id', x.ent_id, 'numero', x.ent_numero, 'date', x.ent_date) FROM a_transformer x WHERE x.ent_marche_id = m.mar_id),
+                 'avancee', EXISTS (SELECT 1 FROM avt a WHERE a.ent_marche_id = m.mar_id AND a.ent_verrouille
+                                    AND a.ent_date >= @mois AND a.ent_date < (@mois + interval '1 month')),
                  'sans_avancement', (SELECT json_build_object('par', s.msa_par, 'le', s.msa_le, 'commentaire', s.msa_commentaire)
                                      FROM marche_sans_avancement s WHERE s.msa_mar_id = m.mar_id AND s.msa_mois = @mois))
                  ORDER BY m.cha_code, m.mar_code), '[]')::text AS "Value"
         FROM m
         WHERE (m.mar_montant_ht IS NULL OR m.facture_ht < m.mar_montant_ht)
-          AND NOT EXISTS (SELECT 1 FROM avt a WHERE a.ent_marche_id = m.mar_id AND a.ent_verrouille
-                          AND a.ent_date >= @mois AND a.ent_date < (@mois + interval '1 month'))
+          AND (EXISTS (SELECT 1 FROM a_transformer x WHERE x.ent_marche_id = m.mar_id)
+               OR NOT EXISTS (SELECT 1 FROM avt a WHERE a.ent_marche_id = m.mar_id AND a.ent_verrouille
+                              AND a.ent_date >= @mois AND a.ent_date < (@mois + interval '1 month')))
         """;
 
     /// <summary>Marchés à facturer du mois (n'importe quel jour du mois).</summary>

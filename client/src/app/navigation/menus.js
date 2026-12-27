@@ -224,6 +224,7 @@ export const MENUS_METIER = [
     code: 'suivi', libelle: texte('navigation_btp.menus.suivi.libelle'), module: MODULE_FACULTATIF.CRM, droit: 'crm', elements: [
       { code: 'crm-mes', libelle: texte('navigation_btp.menus.suivi.crm_mes.libelle'), iconeHtml: iconeHtml('navigation_btp_crm_mes'), url: '/crm?vue=mes', info: texte('navigation_btp.menus.suivi.crm_mes.info'), creation: { url: '/crm/note/nouveau?nature=TACHE', titre: texte('navigation_btp.menus.suivi.crm_mes.titre') } },
       { code: 'crm-rappels', libelle: texte('navigation_btp.menus.suivi.crm_rappels.libelle'), iconeHtml: iconeHtml('navigation_btp_crm_rappels'), url: '/crm/rappels', info: texte('navigation_btp.menus.suivi.crm_rappels.info') },
+      { code: 'crm-agenda', libelle: texte('navigation_btp.menus.suivi.crm_agenda.libelle'), iconeHtml: iconeHtml('navigation_btp_crm_agenda'), url: '/crm/agenda', info: texte('navigation_btp.menus.suivi.crm_agenda.info') },
       { code: 'crm-a-prendre', libelle: texte('navigation_btp.menus.suivi.crm_a_prendre.libelle'), iconeHtml: iconeHtml('navigation_btp_crm_a_prendre'), url: '/crm?vue=a_prendre' },
       { code: 'crm-recues', libelle: texte('navigation_btp.menus.suivi.crm_recues.libelle'), iconeHtml: iconeHtml('navigation_btp_crm_recues'), url: '/crm?vue=recues' },
       { code: 'crm-toutes', libelle: texte('navigation_btp.menus.suivi.crm_toutes.libelle'), iconeHtml: iconeHtml('navigation_btp_crm_toutes'), url: '/crm?vue=toutes', creation: { url: '/crm/note/nouveau', titre: texte('navigation_btp.menus.suivi.crm_toutes.titre') } },

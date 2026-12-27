@@ -221,7 +221,9 @@ export const ligneGrille = (page: Page, texte: string) => grille(page).locator('
 export async function cellule(page: Page, ligne: Locator, colonne: string) {
   const titres = (await grille(page).locator('thead th').allInnerTexts()).map((t) => t.split('\n')[0].trim());
   // Titre exact d'abord (« Qté » avant « Qté parent »), sinon titre suivi d'un bouton (« Libellé ⇔ »).
-  const exact = titres.indexOf(colonne);
+  // Achats et sous-traitance : les colonnes de prix s'y nomment « PU » et « PU net ».
+  const prix = { PV: 'PU', 'PV net': 'PU net' }[colonne];
+  const exact = titres.indexOf(colonne) >= 0 || !prix ? titres.indexOf(colonne) : titres.indexOf(prix);
   const i = exact >= 0 ? exact : titres.findIndex((t) => t.startsWith(`${colonne} `));
   if (i < 0) throw new Error(`Colonne « ${colonne} » absente de la vue : ${titres.join(' | ')}`);
   // Première colonne : poignée sans data-col.

@@ -1,6 +1,6 @@
 import { ACTION_DROIT } from '@logibtp/socle';
 import { texte, texteHtml, icone, iconeHtml, nouveau, existe } from '@logibtp/socle/dictionnaire';
-import { echapper } from '@logibtp/socle/ui';
+import { echapper, formatNombre } from '@logibtp/socle/ui';
 import { urlDocument, urlFiche, TYPE_FICHE, TYPE_DOCUMENT, TYPES_AVANCEMENT_MARCHE, MODULE_FACULTATIF, SUJET_FENETRE } from '../codes.js';
 import { PageBase } from '@logibtp/navigation';
 import { ListeDonnees } from '@logibtp/liste/ui';
@@ -93,11 +93,20 @@ const FICHE_PAR_SOURCE = {
   projets: 'projet', affaires: 'affaire', chantiers: 'chantier', marches: 'marche', marches_st: 'marche',
 };
 
-/** SUPPRIMER sur les documents, une famille ou un type au moins (droits inconnus : oui, le serveur juge). */
+/**
+ * SUPPRIMER sur les documents, une famille ou un type au moins, ou CREER : l'auteur d'un brouillon jamais validé le
+ * supprime (B1226B-M17, Q5). Droits inconnus : oui ; le serveur juge chaque ligne.
+ */
 export function peutSupprimerDocuments(app) {
-  return app.peut('documents', ACTION_DROIT.SUPPRIMER)
-    || Object.keys(app.droits?.lignes ?? {}).some((n) => n.startsWith('documents/') && app.peut(n, ACTION_DROIT.SUPPRIMER));
+  const noeuds = ['documents', ...Object.keys(app.droits?.lignes ?? {}).filter((n) => n.startsWith('documents/'))];
+  return noeuds.some((n) => app.peut(n, ACTION_DROIT.SUPPRIMER) || app.peut(n, ACTION_DROIT.CREER));
 }
+
+/** Document à supprimer, tel que le nomme la confirmation : numéro, tiers et montant HT de la vue, quand elle les porte (B1226B). */
+export const decrireDocument = (l) => [
+  l.numero ?? `#${l._id}`, l.client ?? l.fournisseur ?? l.tiers,
+  l.total_ht === null || l.total_ht === undefined ? null : texte('document_btp.page.montant_ht', { montant: formatNombre(l.total_ht, 2) }),
+].filter(Boolean).join(' · ');
 
 /**
  * Consulter, copier, supprimer les éléments sélectionnés : thème d'un seul type de fiche, ou documents (en ligne).
@@ -121,6 +130,7 @@ function actionsDepuisVue(vue, app, services, themes = []) {
         await app.naviguer(urlDocument(id));
       },
       supprimer: peutSupprimerDocuments(app) ? (l) => api.supprimerDocument(l._id) : null,
+      decrire: decrireDocument,
       // Transformation d'un document validé (même fenêtre de choix que la page document) ; le document créé s'ouvre.
       autres: [{
         code: 'transformer', icone: icone('pages_btp_transformer'), libelle: texte('pages_btp.liste.transformer'), titre: texte('pages_btp.liste.transformer_aide'),

@@ -141,7 +141,7 @@ export class PagePlanCrm extends PageBase {
           <td><input data-observation size="22" value="${echapper(v.observation ?? '')}"></td><td><span data-retour></span></td>
           <td><button type="button" data-enregistrer-visa title="${texteHtml('crm_btp.plan.enregistrer_visa')}">${iconeHtml('crm_btp_lu')}</button><button type="button" data-supprimer-visa title="${texteHtml('commun.retirer')}">${iconeHtml('retirer')}</button></td></tr>`).join('')}</tbody></table>`
         : `<p class="aide">${texteHtml('crm_btp.plan.aucun_visa')}</p>`}
-      <div class="crm-ajout-rappel"><button type="button" data-ajouter-visa title="${texteHtml('crm_btp.plan.ajouter_visa_titre')}">${iconeHtml('ajouter')} ${texteHtml('crm_btp.plan.ajouter_visa')}</button> <input type="date" data-attendu title="${texteHtml('crm_btp.plan.attendu_le')}"></div></div>`).join('')
+      <div class="crm-ajout-rappel"><button type="button" data-ajouter-visa title="${texteHtml('crm_btp.plan.ajouter_visa_titre')}">${iconeHtml('ajouter')} ${texteHtml('crm_btp.plan.ajouter_visa')}</button> <input type="date" data-avenir data-attendu title="${texteHtml('crm_btp.plan.attendu_le')}"></div></div>`).join('')
       : `<p class="aide">${texteHtml('crm_btp.plan.aucun_indice')}</p>`;
     for (const i of this.detail.indices) {
       const bloc = zone.querySelector(`[data-indice="${i.id}"]`);

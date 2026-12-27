@@ -8,7 +8,7 @@ const { confirmer } = await import('@logibtp/socle/ui');
 const { api } = await import('../src/app/api.js');
 const { confirmerAvertissements, resumeValidationAchat, nomTiersAchat } = await import('../src/app/documents/avertissements.js');
 const { EditeurDevisBtp } = await import('../src/app/editeur-btp.js');
-const { resumeReceptions, excedentReception, receptionControlee } = await import('../src/app/documents/receptions.js');
+const { resumeReceptions, engagement, excedentReception, receptionControlee } = await import('../src/app/documents/receptions.js');
 const { actionsSolde, soldable, solderCommande } = await import('../src/app/documents/solde-commande.js');
 const { choisirLignes } = await import('../src/app/documents/transformation.js');
 
@@ -32,6 +32,31 @@ describe('reçu d\'une commande fournisseur', () => {
     expect(n).toBe(1);
     expect([...e.receptions]).toEqual([[1, { recu: 40, reste: 20 }], [2, { recu: 120, reste: -80 }]]);
     expect(e.grille.definirColonnes).toHaveBeenCalled();
+  });
+});
+
+// Campagne B1226B, N7 et M24.
+describe('retour en brouillon et commande soldée', () => {
+  const net = (t) => t.replace(/[\u00a0\u202f]/g, ' ');
+  it('retour en brouillon : le reçu ne baisse pas, la quantité est signalée à part', () => {
+    const suivi = [{ lig_id: 1, numerotation: '1', qte: 10, etapes: [{ etape: 'RECEPTION', transforme: 8, solde: 0, reliquat: 2, brouillons: -2 }] }];
+    const e = Object.create(EditeurDevisBtp.prototype);
+    e.colonnesAffichees = () => [];
+    expect(e.definirReceptions(suivi)).toBe(0);
+    expect(e.receptions.get(1)).toEqual({ recu: '10', reste: '0', brouillon: '-2', reliquat: 2 });
+    const r = resumeReceptions(suivi, []);
+    expect(r.titre).toBe(texte('document_btp.page.receptions.tout_recu'));
+    expect(r.detail).toContain('en brouillon');
+  });
+  it('ligne soldée : montant engagé réduit, plus de « Tout est reçu »', () => {
+    const suivi = [{ lig_id: 1, numerotation: '1', qte: 10, solde_manuel: { date: '2026-12-26', utilisateur: 'marie', motif: 'arrêté' }, etapes: [{ etape: 'RECEPTION', transforme: 8, solde: 2, reliquat: 0 }] }];
+    const lignes = [{ lig_id: 1, lig_montant_ht: '745.00' }];
+    const e = engagement(suivi, lignes);
+    expect([e.solde.toString(), e.engage.toString()]).toEqual(['149', '596']);
+    const r = resumeReceptions(suivi, lignes);
+    expect(r.titre).toContain('pas entièrement reçue');
+    expect(net(r.visibles.at(-1))).toContain('596,00');
+    expect(engagement([{ ...suivi[0], etapes: [{ etape: 'RECEPTION', transforme: 10, solde: 0, reliquat: 0 }] }], lignes)).toBeNull();
   });
 });
 

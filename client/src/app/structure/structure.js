@@ -110,6 +110,7 @@ export function creerFournisseurStructure() {
     acomptes: (marche) => api.acomptesMarche(marche),
     etatPieces: (pieces) => api.etatPieces(pieces),
     modeAcomptes: () => api.modeAcomptes(),
+    acomptePrevu: (marche) => api.acomptePrevuMarche(marche),
     demanderAcompte: (marche, demande) => api.demanderAcompte(marche, demande),
     emettreAcompte: (id) => api.emettreAcompte(id),
     enregistrerPostes: (marche, postes) => api.enregistrerPostesMarche(marche, postes),

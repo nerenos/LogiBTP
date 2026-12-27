@@ -22,6 +22,9 @@ public sealed record DocumentMarche(string Type, DateOnly? Mois = null);
 /// <summary>Rattachement d'un document à la structure des affaires (champs facultatifs).</summary>
 public sealed record RattachementDocument(int? EntProjetId, int? EntAffaireId, int? EntChantierId, int? EntMarcheId);
 
+/// <summary>Règles d'achat d'un tiers lues dans sa fiche.</summary>
+internal sealed record ReglesTiersSql(bool TvaIntracom, bool StAutoliquidation, bool SousTraitant);
+
 /// <summary>Accusé de réception d'une commande (lot 9, A24e) : numéro, date, livraison confirmée.</summary>
 public sealed record ArcDocument(string? EntArcNumero, DateOnly? EntArcDate, DateOnly? EntArcLivraison);
 
@@ -232,6 +235,7 @@ public static class Structure
         g.MapGet("/acomptes/mode", (LogiBtpContext db, CancellationToken ct) => Acomptes.Mode(db, ct));
         g.MapPut("/acomptes/mode", (ModeAcomptes m, HttpContext http, LogiBtpContext db, CancellationToken ct) => Acomptes.EnregistrerMode(db, m, Utilisateur.Depuis(http), ct));
         g.MapGet("/marches/{id:int}/acomptes", (int id, LogiBtpContext db, CancellationToken ct) => Acomptes.Lire(db, id, ct));
+        g.MapGet("/marches/{id:int}/acompte-prevu", async (int id, LogiBtpContext db, CancellationToken ct) => new { prevu = await Acomptes.PrevuMarche(db, id, ct) });
         g.MapPost("/marches/{id:int}/acomptes", async (int id, DemandeAcompte d, HttpContext http, LogiBtpContext db,
             DocumentService<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp> documents, CancellationToken ct) =>
             // Création et enregistrement de la demande ont chacun leur transaction (pas de transaction englobante).
@@ -279,8 +283,21 @@ public static class Structure
                   AND NOT EXISTS (SELECT 1 FROM document_lien l WHERE l.lie_source_ent_id = x.mdo_ent_id AND l.lie_cible_ent_id = d.ent_id)
                 ORDER BY x.mdo_rang
                 """).ToListAsync(ct));
+        // Tiers d'une pièce d'achat ou de sous-traitance : TVA autoliquidée et pièces en défaut du sous-traitant, dès le choix
+        // du tiers et sans droit sur la comptabilité (B1226B, M30 et M31).
+        g.MapGet("/tiers-achat/{id:long}/regles", async (long id, LogiBtpContext db, HttpContext http, CancellationToken ct) =>
+        {
+            var r = await db.Database.SqlQuery<ReglesTiersSql>($"""
+                SELECT coalesce(per_fou_tva_intracom, FALSE) AS tva_intracom, coalesce(per_st_autoliquidation, FALSE) AS st_autoliquidation,
+                       per_casquettes ? 'SOUS_TRAITANT' AS sous_traitant
+                FROM personne WHERE per_id = {id}
+                """).FirstOrDefaultAsync(ct) ?? throw ExceptionMetier.Introuvable($"Tiers {id}");
+            var pieces = r.SousTraitant ? await SpecialisationSousTraitanceBtp.PiecesEnDefautAsync(http.RequestServices, id, ct) : [];
+            return new { r.TvaIntracom, r.StAutoliquidation, pieces };
+        });
         // Bloc de déduction d'un document d'avancement (13.7) : numéro de situation, documents précédents du marché (figés
-        // à la validation d'une facture, sinon lus), à déduire du cumul.
+        // à la validation d'une facture, sinon lus), à déduire du cumul ; montants des travaux, avant déduction HT des acomptes
+        // (B1226B-M44 : deux « déjà facturé » différents sur la même situation).
         g.MapGet("/documents/{id:long}/avancement", async (long id, LogiBtpContext db, CancellationToken ct) =>
         {
             var json = await db.Database.SqlQuery<string>($"""
@@ -288,12 +305,13 @@ public static class Structure
                   'rang', d.ent_rang_avancement,
                   'precedents', CASE WHEN EXISTS (SELECT 1 FROM document_deduction WHERE ded_ent_id = d.ent_id)
                     THEN (SELECT json_agg(json_build_object('ent_id', x.ent_id, 'numero', x.ent_numero, 'type', t.tyd_libelle, 'rang', k.ded_rang,
-                            'date', x.ent_date, 'total_ht', k.ded_montant_ht, 'total_ttc', k.ded_montant_ttc) ORDER BY k.ded_rang NULLS FIRST, x.ent_id)
+                            'date', x.ent_date, 'total_ht', b.ht, 'total_ttc', b.ttc) ORDER BY k.ded_rang NULLS FIRST, x.ent_id)
                           FROM document_deduction k JOIN document x ON x.ent_id = k.ded_deduit_ent_id JOIN type_document t ON t.tyd_id = x.ent_tyd_id
+                          CROSS JOIN LATERAL f_document_avant_acompte(x.ent_id) b
                           WHERE k.ded_ent_id = d.ent_id)
                     ELSE (SELECT coalesce(json_agg(json_build_object('ent_id', x.ent_id, 'numero', x.ent_numero, 'type', tx.tyd_libelle, 'rang', x.ent_rang_avancement,
-                            'date', x.ent_date, 'total_ht', x.ent_total_ht, 'total_ttc', x.ent_total_ttc) ORDER BY x.ent_rang_avancement NULLS FIRST, x.ent_id), '[]')
-                          FROM document x JOIN type_document tx ON tx.tyd_id = x.ent_tyd_id
+                            'date', x.ent_date, 'total_ht', b.ht, 'total_ttc', b.ttc) ORDER BY x.ent_rang_avancement NULLS FIRST, x.ent_id), '[]')
+                          FROM document x JOIN type_document tx ON tx.tyd_id = x.ent_tyd_id CROSS JOIN LATERAL f_document_avant_acompte(x.ent_id) b
                           WHERE x.ent_marche_id = d.ent_marche_id AND x.ent_id <> d.ent_id AND f_document_valable(x.ent_id, FALSE)
                             AND (x.ent_avt_presentation = 'P' OR tx.tyd_avancement = 'R')
                             AND (x.ent_rang_avancement IS NULL OR d.ent_rang_avancement IS NULL OR x.ent_rang_avancement < d.ent_rang_avancement))
@@ -302,6 +320,10 @@ public static class Structure
                   -- encore en brouillon (la saisie part de la dernière validée ; campagne T1223a, lot 6). Facture
                   -- d'avancement, client ou sous-traitant : celles créées avant elle, pas encore déduites (deux brouillons portent le même numéro) (T1223d, S9-5).
                   'retenue_pct', (SELECT m.mar_retenue_pct FROM marche m WHERE m.mar_id = d.ent_marche_id),
+                  -- Acomptes émis du marché encore à déduire : annoncés sur la situation, déduits sur la facture (B1226B).
+                  'acompte_reste', (SELECT coalesce(sum(a.mac_montant - coalesce((SELECT sum(k.acd_montant) FROM acompte_deduction k JOIN document f ON f.ent_id = k.acd_ent_id
+                        JOIN statut_document s ON s.std_id = f.ent_std_id WHERE k.acd_mac_id = a.mac_id AND s.std_code <> {StatutsDocument.Annule}), 0)), 0)
+                      FROM marche_acompte a WHERE a.mac_mar_id = d.ent_marche_id AND f_document_valable(a.mac_piece_ent_id, FALSE)),
                   'brouillons', (SELECT coalesce(json_agg(json_build_object('ent_id', x.ent_id, 'numero', x.ent_numero) ORDER BY x.ent_id), '[]')
                       FROM document x JOIN type_document tx ON tx.tyd_id = x.ent_tyd_id JOIN statut_document s ON s.std_id = x.ent_std_id
                       JOIN type_document td ON td.tyd_id = d.ent_tyd_id
@@ -460,6 +482,10 @@ public static class Structure
                     FROM cmd c JOIN facture f ON f.cmd_id = c.ent_id LEFT JOIN travaux w ON w.cmd_id = c.ent_id)
               ELSE (SELECT coalesce(sum(f.facture_ht), 0) FROM v_facturation_document f WHERE f.ent_marche_id = @id) END,
           'derniere_situation', (SELECT ent_id FROM sit),
+          -- Réalisé (B1226B-M57) : cumul de la dernière situation de production valable, à part du situé et du facturé.
+          'realise', (SELECT json_build_object('ent_id', d.ent_id, 'numero', d.ent_numero, 'date', d.ent_date, 'total_ht', d.ent_total_ht)
+              FROM doc d WHERE d.tyd_code = '{TypesDocument.VProduction}' AND f_document_valable(d.ent_id, FALSE)
+              ORDER BY d.ent_rang_avancement DESC NULLS LAST, d.ent_id DESC LIMIT 1),
           'commandes', (SELECT coalesce(json_agg(json_build_object('ent_id', c.ent_id, 'role', c.mdo_role, 'rang', c.mdo_rang,
                 'numero', c.ent_numero, 'date', c.ent_date, 'objet', c.ent_objet, 'prevu_ht', c.ent_total_ht, 'prevu_ttc', c.ent_total_ttc, 'travaux_ht', w.mt,
                 'situe_ht', s.mt, 'facture_ht', coalesce(f.mt, 0),
@@ -538,14 +564,15 @@ public static class Structure
     private const string ColonnesDocument = """
           SELECT d.ent_id, d.ent_numero, t.tyd_code, t.tyd_libelle, t.tyd_famille, s.std_libelle, d.ent_objet, d.ent_total_ht * f_signe_reglement(d.ent_id) AS ent_total_ht,
                  d.ent_projet_id, d.ent_affaire_id, d.ent_chantier_id, d.ent_marche_id, coalesce(d.ent_groupe_id, d.ent_id) AS groupe_id,
-                 d.ent_is_reference, d.ent_date
+                 d.ent_is_reference, d.ent_date,
+                 CASE WHEN t.tyd_code IN ('A_COMMANDE', 'V_COMMANDE', 'T_COMMANDE') THEN f_document_solde_ht(d.ent_id) ELSE 0 END AS solde_ht
           FROM document d JOIN type_document t ON t.tyd_id = d.ent_tyd_id JOIN statut_document s ON s.std_id = d.ent_std_id
         """;
 
     private const string ResultatDocuments = """
         SELECT json_build_object(
           'documents', (SELECT coalesce(json_agg(json_build_object('id', ent_id, 'numero', ent_numero, 'type', tyd_code, 'type_libelle', tyd_libelle,
-                          'famille', tyd_famille, 'statut', std_libelle, 'objet', ent_objet, 'total_ht', ent_total_ht, 'projet_id', ent_projet_id,
+                          'famille', tyd_famille, 'statut', std_libelle, 'objet', ent_objet, 'total_ht', ent_total_ht, 'solde_ht', solde_ht, 'projet_id', ent_projet_id,
                           'affaire_id', ent_affaire_id, 'chantier_id', ent_chantier_id, 'marche_id', ent_marche_id, 'groupe_id', groupe_id,
                           'reference', ent_is_reference, 'date', ent_date) ORDER BY ent_id), '[]') FROM docs),
           'liens', (SELECT coalesce(json_agg(json_build_object('source', l.lie_source_ent_id, 'cible', l.lie_cible_ent_id, 'type', l.lie_type)), '[]')

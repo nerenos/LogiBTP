@@ -30,8 +30,8 @@ const vide = (v) => v === null || v === undefined || String(v).trim() === '';
 
 /**
  * Erreurs d'une note (codes, dans cet ordre) : NOTE_NATURE, NOTE_ETAT, NOTE_OBJET, NOTE_RESPONSABLE, NOTE_ECHEANCE,
- * NOTE_DESTINATAIRE, NOTE_PRIVEE_FIL, NOTE_RGPD_FIL.
- * note : { nature, etat, objet, responsable_id, srv_id, echeance, destinataires: [ind_id], parent_id, prive, rgpd, dans_fil }.
+ * NOTE_DESTINATAIRE, NOTE_PRIVEE_FIL, NOTE_RGPD_FIL, NOTE_FIN (la fin d'un rendez-vous suit son début, l'échéance).
+ * note : { nature, etat, objet, responsable_id, srv_id, echeance, fin, destinataires: [ind_id], parent_id, prive, rgpd, dans_fil }.
  */
 export function controlerNote(note) {
   const erreurs = [];
@@ -45,11 +45,12 @@ export function controlerNote(note) {
   if (note.nature === NATURE_NOTE.MESSAGE && vide(note.parent_id) && !(note.destinataires ?? []).length) erreurs.push('NOTE_DESTINATAIRE');
   if (note.dans_fil && note.prive) erreurs.push('NOTE_PRIVEE_FIL');
   if (note.dans_fil && note.rgpd) erreurs.push('NOTE_RGPD_FIL');
+  if (!vide(note.fin) && (vide(note.echeance) || new Date(note.fin) <= new Date(note.echeance))) erreurs.push('NOTE_FIN');
   return erreurs;
 }
 
 /** Libellés des erreurs de controlerNote. */
-const messagesNote = textesParCode('crm.notes.erreurs', ['NOTE_NATURE', 'NOTE_ETAT', 'NOTE_RESPONSABLE', 'NOTE_ECHEANCE', 'NOTE_DESTINATAIRE', 'NOTE_PRIVEE_FIL', 'NOTE_RGPD_FIL']);
+const messagesNote = textesParCode('crm.notes.erreurs', ['NOTE_NATURE', 'NOTE_ETAT', 'NOTE_RESPONSABLE', 'NOTE_ECHEANCE', 'NOTE_DESTINATAIRE', 'NOTE_PRIVEE_FIL', 'NOTE_RGPD_FIL', 'NOTE_FIN']);
 export const MESSAGES_NOTE = Object.freeze(Object.defineProperties({}, {
   ...Object.getOwnPropertyDescriptors(messagesNote),
   NOTE_OBJET: { enumerable: true, get: () => texte('crm.notes.erreurs.NOTE_OBJET', { longueur: LONGUEUR_OBJET }) },

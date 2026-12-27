@@ -1080,7 +1080,7 @@ export class ListeDonnees {
   /** Colonnes visibles à total (lues dans la source). */
   #colonnesTotal() { return this.modele ? this.#visibles().filter((c) => c.total && !c.calcul) : []; }
 
-  #agregatsTotal(colonnes = this.#colonnesTotal()) { return colonnes.map((c) => ({ code: c.code, calcul: c.total, colonne: c.code })); }
+  #agregatsTotal(colonnes = this.#colonnesTotal()) { return colonnes.map((c) => ({ code: c.code, calcul: c.total, colonne: c.code, filtres: c.total_filtres ?? [] })); }
 
   #indicateurs() { return this.modele ? this.definition.indicateurs ?? [] : []; }
 
@@ -1409,7 +1409,7 @@ export class ListeDonnees {
     if (code === 'consulter') { a.consulter(lignes[0], evenement); return; }
     if (code === 'copier') { await a.copier(lignes[0], evenement); return; }
     const confirmation = lignes.length > 1 ? texte('liste.liste.supprimer_plusieurs', { nombre: lignes.length })
-      : texte('liste.liste.supprimer_un', { nom: lignes[0].numero ?? lignes[0].code ?? lignes[0].libelle ?? lignes[0].nom ?? lignes[0]._id });
+      : texte('liste.liste.supprimer_un', { nom: a.decrire?.(lignes[0]) ?? lignes[0].numero ?? lignes[0].code ?? lignes[0].libelle ?? lignes[0].nom ?? lignes[0]._id });
     if (!await confirmer(confirmation)) return;
     const refus = [];
     let supprimes = 0;

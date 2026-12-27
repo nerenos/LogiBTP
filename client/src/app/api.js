@@ -122,7 +122,9 @@ export const api = {
     regles: () => appel('GET', '/relances/regles'),
     enregistrerRegle: (nature, r) => appel('PUT', `/relances/regles/${encodeURIComponent(nature)}`, r),
     lots: (etat) => appel('GET', `/relances/lots${etat ? `?${new URLSearchParams({ etat })}` : ''}`),
-    preparer: (date) => appel('POST', '/relances/lots', date ? { date } : {}),
+    preparer: (date, pieces) => appel('POST', '/relances/lots', { ...(date ? { date } : {}), ...(pieces ? { pieces } : {}) }),
+    apercu: (id, { groupe, mode, commentaire, relances }) => appel('GET', `/relances/lots/${id}/groupes/${groupe}/apercu?${new URLSearchParams([
+      ...(mode ? [['mode', mode]] : []), ...(commentaire ? [['commentaire', commentaire]] : []), ...(relances ?? []).map((r) => ['relances', r])])}`),
     lot: (id) => appel('GET', `/relances/lots/${id}`),
     valider: (id, corps) => appel('POST', `/relances/lots/${id}/valider`, corps),
     annuler: (id, corps) => appel('POST', `/relances/lots/${id}/annuler`, corps ?? {}),
@@ -682,7 +684,7 @@ export const api = {
   consultation: (id) => appel('GET', `/structure/documents/${id}/consultation`),
   copierConsultation: (id, fournisseurs = []) => appel('POST', `/structure/documents/${id}/consultation`, { fournisseurs }),
   envoyerConsultation: (id, renvoyer = false) => appel('POST', `/structure/documents/${id}/consultation/envoyer`, { renvoyer }),
-  retenirConsultation: (id) => appel('POST', `/structure/documents/${id}/consultation/retenir`, {}),
+  retenirConsultation: (id, demande) => appel('POST', `/structure/documents/${id}/consultation/retenir`, demande),
   // Sous-traitance, lot 5 : comparatif des offres, assistant « Sous-traiter », engagé d'un marché de vente.
   dernierPrixAchat: (tiers, element) => appel('GET', `/structure/achats/dernier-prix?tiers=${tiers}&element=${element}`),
   comparatifConsultation: (id) => appel('GET', `/structure/documents/${id}/consultation/comparatif`),
@@ -713,6 +715,12 @@ export const api = {
   marchesAFacturer: (mois) => appel('GET', `/structure/marches/a-facturer?mois=${mois}-01`),
   sansAvancementMarche: (marche, v) => appel('PUT', `/structure/marches/${marche}/sans-avancement`, v),
   gestionMarche: (marche) => appel('GET', `/structure/marches/${marche}/gestion`),
+  // Réserves de réception (B1226B-M56) : d'un marché, ou de tout un chantier avec les réceptions de ses marchés.
+  reservesMarche: (marche) => appel('GET', `/structure/marches/${marche}/reserves`),
+  reservesChantier: (chantier) => appel('GET', `/structure/chantiers/${chantier}/reserves`),
+  ajouterReserve: (marche, reserve) => appel('POST', `/structure/marches/${marche}/reserves`, reserve),
+  leverReserve: (marche, id, levee) => appel('POST', `/structure/marches/${marche}/reserves/${id}/lever`, levee),
+  supprimerReserve: (marche, id) => appel('DELETE', `/structure/marches/${marche}/reserves/${id}`),
   // Réception et retenue de garantie d'un marché (vente ou sous-traitance).
   retenueMarche: (marche) => appel('GET', `/structure/marches/${marche}/retenue`),
   libererRetenue: (marche, { le = null, reservesLeveesLe = null } = {}) => appel('POST', `/structure/marches/${marche}/retenue/liberer`, { le, reserves_levees_le: reservesLeveesLe }),
@@ -765,6 +773,7 @@ export const api = {
     typesNotes: () => appel('GET', '/crm/types-notes'),
     enregistrerTypesNotes: (liste) => appel('PUT', '/crm/types-notes', liste),
     notes: (filtre = {}) => appel('GET', `/crm/notes?${new URLSearchParams(Object.entries(filtre).filter(([, v]) => v !== undefined && v !== null && v !== ''))}`),
+    agenda: ({ du, au }) => appel('GET', `/crm/agenda?${new URLSearchParams({ du, au })}`),
     note: (id, { reveler = false } = {}) => appel('GET', `/crm/notes/${id}${reveler ? '?reveler=true' : ''}`),
     creer: (n) => appel('POST', '/crm/notes', n),
     enregistrer: (id, n) => appel('PUT', `/crm/notes/${id}`, n),
@@ -828,6 +837,7 @@ export const api = {
   supprimerCaution: (id) => appel('DELETE', `/reglements/cautions/${id}`),
   enregistrerModeAcomptes: (mode) => appel('PUT', '/structure/acomptes/mode', { mode }),
   acomptesMarche: (marche) => appel('GET', `/structure/marches/${marche}/acomptes`),
+  acomptePrevuMarche: async (marche) => (await appel('GET', `/structure/marches/${marche}/acompte-prevu`)).prevu,
   demanderAcompte: (marche, demande) => appel('POST', `/structure/marches/${marche}/acomptes`, demande),
   emettreAcompte: (id) => appel('POST', `/structure/acomptes/${id}/emettre`),
   enregistrerPostesMarche: (marche, postes) => appel('PUT', `/structure/marches/${marche}/postes`, postes),
@@ -843,6 +853,7 @@ export const api = {
   formulesRevision: () => appel('GET', '/structure/revision/formules'),
   enregistrerFormulesRevision: (formules) => appel('PUT', '/structure/revision/formules', formules),
   commandesMarche: (id) => appel('GET', `/structure/documents/${id}/commandes-marche`),
+  reglesTiersAchat: (id) => appel('GET', `/structure/tiers-achat/${id}/regles`),
   avancementDocument: (id) => appel('GET', `/structure/documents/${id}/avancement`),
   croiseesDocument: (id, { repli = false } = {}) => appel('GET', `/structure/documents/${id}/croisees${repli ? '?repli=true' : ''}`),
   acomptesDocument: (id) => appel('GET', `/structure/documents/${id}/acomptes`),
@@ -856,6 +867,7 @@ export const api = {
   emettreFeDocument: (id) => appel('POST', `/facture-electronique/documents/${id}/envoi`),
   // Factures validées pas encore parties, avec leurs anomalies (onglet « À émettre »).
   facturesAEmettreFe: () => appel('GET', '/facture-electronique/emission/a-emettre'),
+  engagementFeDocument: (id, numero) => appel('PUT', `/facture-electronique/documents/${id}/engagement`, { numero }),
   annulerFeDocument: (id, transmission) => appel('POST', `/facture-electronique/documents/${id}/annulation`, { transmission }),
   // Lot 26 : statuts Encaissée (212) à valider (pointages des règlements reçus non déclarés), envoyés ou écartés.
   encaissementsFe: (piece) => appel('GET', `/facture-electronique/encaissements${piece ? `?piece=${piece}` : ''}`),
@@ -952,6 +964,8 @@ export const api = {
   // Module Comptabilité (base) : paramètres, plan comptable, collectifs, catégories et taux de TVA, comptes des tiers.
   comptabilite: {
     parametres: () => appel('GET', '/comptabilite/parametres'),
+    /** Mêmes réglages, lisibles avec le seul droit du module (pages plan, tiers, ventilation). */
+    reglages: () => appel('GET', '/comptabilite/reglages'),
     enregistrerParametres: (p) => appel('PUT', '/comptabilite/parametres', p),
     plan: () => appel('GET', '/comptabilite/plan'),
     creerCompte: (c) => appel('POST', '/comptabilite/plan', c),

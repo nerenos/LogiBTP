@@ -227,6 +227,25 @@ public sealed class MagasinierBaseTests : IAsyncLifetime
         Assert.True(statut == 200, $"HTTP {statut} {corps}");
     }
 
+    /// <summary>Retour d'une réception (B1226B, Q4) : la magasinière le valide elle-même, un autre compte sans droit non.</summary>
+    [Fact]
+    public async Task Retour_valide_par_la_magasiniere()
+    {
+        if (Connexion is null) return;
+        var (bl, version) = await ReceptionAsync(10);
+        Assert.Equal(200, (await EnvoyerAsync(Magasiniere, Saisie, HttpMethod.Post, $"/api/documents/{bl}/valider", new { ent_version = version })).Statut);
+        var ligne = await ScalaireAsync<long>("SELECT lig_id FROM document_ligne WHERE lig_ent_id = @e AND lig_code = 'ZZMAG'", ("e", bl));
+        var (st, r) = await EnvoyerAsync(Magasiniere, Saisie, HttpMethod.Post, $"/api/documents/{bl}/transformer",
+            new { cible_tyd_id = await TypeAsync(TypesDocument.ARetour), lignes = new[] { new { lig_id = ligne, qte = 2 } } });
+        Assert.True(st is 200 or 201, $"transformation : HTTP {st} {r}");
+        var retour = await ScalaireAsync<long>("SELECT max(lie_cible_ent_id) FROM document_lien WHERE lie_source_ent_id = @e", ("e", bl));
+        _crees.Add(retour);
+        version = await ScalaireAsync<long>("SELECT ent_version::bigint FROM document WHERE ent_id = @e", ("e", retour));
+        Assert.Equal(403, (await EnvoyerAsync(Comptable, Saisie, HttpMethod.Post, $"/api/documents/{retour}/valider", new { ent_version = version })).Statut);
+        var (statut, corps) = await EnvoyerAsync(Magasiniere, Saisie, HttpMethod.Post, $"/api/documents/{retour}/valider", new { ent_version = version });
+        Assert.True(statut == 200, $"HTTP {statut} {corps}");
+    }
+
     [Fact]
     public async Task Reception_au_dela_de_la_commande_refusee_au_magasinier_seul()
     {

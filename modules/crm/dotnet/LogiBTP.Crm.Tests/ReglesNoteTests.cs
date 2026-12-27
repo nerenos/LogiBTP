@@ -22,7 +22,8 @@ public class ReglesNoteTests
                 n["responsable_id"]?.GetValue<long>(), n["srv_id"]?.GetValue<int>(),
                 n["echeance"] is JsonNode e ? DateTimeOffset.Parse(e.GetValue<string>(), CultureInfo.InvariantCulture) : null,
                 n["destinataires"]?.AsArray().Select(x => x!.GetValue<long>()).ToList(), n["parent_id"]?.GetValue<long>(),
-                n["prive"]?.GetValue<bool>() ?? false, n["rgpd"]?.GetValue<bool>() ?? false, n["dans_fil"]?.GetValue<bool>() ?? false);
+                n["prive"]?.GetValue<bool>() ?? false, n["rgpd"]?.GetValue<bool>() ?? false, n["dans_fil"]?.GetValue<bool>() ?? false,
+                n["fin"] is JsonNode f ? DateTimeOffset.Parse(f.GetValue<string>(), CultureInfo.InvariantCulture) : null);
             var attendu = c["attendu"]!.AsArray().Select(x => x!.GetValue<string>()).ToList();
             Assert.True(attendu.SequenceEqual(ReglesNote.Controler(note)), c["nom"]!.GetValue<string>());
         }

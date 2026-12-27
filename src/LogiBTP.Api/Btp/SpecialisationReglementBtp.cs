@@ -19,12 +19,17 @@ public sealed class SpecialisationReglementBtp : SpecialisationReglement
         SELECT coalesce(json_agg(json_build_object(
           'id', e.ech_id, 'piece_id', d.ent_id, 'piece', d.ent_numero, 'type', t.tyd_libelle, 'tiers_id', d.ent_tiers_id, 'tiers', p.per_raison_sociale,
           'sens', CASE WHEN f_famille_achat(t.tyd_famille) THEN 'D' ELSE 'E' END, 'date', e.ech_date, 'montant', e.ech_montant * f_signe_reglement(d.ent_id), 'nature', e.ech_nature,
-          'objet_id', d.ent_marche_id, 'date_piece', d.ent_date) ORDER BY e.ech_date NULLS LAST, d.ent_id, e.ech_rang), '[]') AS "Value"
+          'objet_id', d.ent_marche_id, 'date_piece', d.ent_date,
+          -- Paiement direct ou délégation acceptés : payé par le client, réparti sur les échéances dans l'ordre, retenue en dernier (B1226B-N8).
+          'prise_en_charge', CASE WHEN pd.accepte IS NULL THEN 0 ELSE least(e.ech_montant, greatest(0, pd.accepte - coalesce((SELECT sum(y.ech_montant) FROM document_echeance y
+              WHERE y.ech_ent_id = e.ech_ent_id AND (y.ech_nature = 'RETENUE', y.ech_rang) < (e.ech_nature = 'RETENUE', e.ech_rang)), 0))) END) ORDER BY e.ech_date NULLS LAST, d.ent_id, e.ech_rang), '[]') AS "Value"
         FROM document_echeance e
         JOIN document d ON d.ent_id = e.ech_ent_id
         JOIN type_document t ON t.tyd_id = d.ent_tyd_id
         JOIN statut_document s ON s.std_id = d.ent_std_id
         LEFT JOIN personne p ON p.per_id = d.ent_tiers_id
+        LEFT JOIN (SELECT spd_facture_id, spd_montant_accepte AS accepte FROM stt_paiement_direct WHERE spd_etat IN ('ACCEPTEE', 'PARTIELLE', 'TRANSMISE', 'PAYEE')) pd
+               ON pd.spd_facture_id = d.ent_id
         WHERE f_document_valable(d.ent_id, FALSE) AND d.ent_tiers_id IS NOT NULL
           AND (@tiers IS NULL OR d.ent_tiers_id = @tiers)
           AND (@sens IS NULL OR (CASE WHEN f_famille_achat(t.tyd_famille) THEN 'D' ELSE 'E' END) = @sens)
@@ -43,7 +48,9 @@ public sealed class SpecialisationReglementBtp : SpecialisationReglement
               UNION
               SELECT p.per_id, coalesce(p.per_raison_sociale, '#' || p.per_id), s.sens
               FROM personne p JOIN casquette c ON p.per_casquettes @> jsonb_build_array(c.cas_code)
+              -- Un client a les deux sens : son encaissement, et le remboursement d'un trop-perçu ou d'un acompte (B1226B-N14).
               CROSS JOIN LATERAL (VALUES (CASE WHEN c.cas_groupes @> '["client"]'::jsonb THEN 'E' END),
+                                         (CASE WHEN c.cas_groupes @> '["client"]'::jsonb THEN 'D' END),
                                          (CASE WHEN c.cas_groupes @> '["fournisseur"]'::jsonb OR c.cas_groupes @> '["sous_traitant"]'::jsonb THEN 'D' END)) s(sens)
               WHERE p.per_actif AND s.sens IS NOT NULL) x
         """;
@@ -66,22 +73,7 @@ public sealed class SpecialisationReglementBtp : SpecialisationReglement
     {
         if (echeances.Count == 0) return;
         var ids = echeances.Distinct().ToArray();
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
-            WITH pieces AS (SELECT DISTINCT ech_ent_id AS ent_id FROM document_echeance WHERE ech_id = ANY({ids})),
-            etat AS (
-                SELECT e.ech_ent_id AS ent_id,
-                       bool_and(abs(e.ech_montant * f_signe_reglement(e.ech_ent_id) - coalesce(p.pointe, 0)) <= 0) AS regle,
-                       bool_or(coalesce(p.pointe, 0) <> 0) AS entame
-                FROM document_echeance e
-                LEFT JOIN (SELECT poi_echeance_id, sum(poi_montant) AS pointe FROM pointage GROUP BY 1) p ON p.poi_echeance_id = e.ech_id
-                WHERE e.ech_ent_id IN (SELECT ent_id FROM pieces) AND e.ech_nature = 'NORMALE'
-                GROUP BY 1)
-            UPDATE document d SET ent_etat_paiement = CASE WHEN etat.regle THEN 'T' WHEN etat.entame THEN 'P' END
-            FROM etat WHERE d.ent_id = etat.ent_id
-            """, ct);
-        await db.Database.SqlQuery<string>($"""
-            SELECT coalesce(f_document_statut(ech_ent_id), '') AS "Value" FROM (SELECT DISTINCT ech_ent_id FROM document_echeance WHERE ech_id = ANY({ids})) x
-            """).ToListAsync(ct);
+        await EtatPaiementAsync(db, ids, ct);
         // Facture reçue par la plateforme payée par un règlement émis : Paiement transmis (211, module Facturation électronique, lot 13).
         if (SpecialisationBtp.Http?.HttpContext is { } http)
         {
@@ -94,9 +86,38 @@ public sealed class SpecialisationReglementBtp : SpecialisationReglement
         }
     }
 
+    /// <summary>État de paiement et statut des pièces de ces échéances : pointages, et part payée au sous-traitant par le client (B1226B-N8).</summary>
+    public static async Task EtatPaiementAsync(DbContext db, long[] ids, CancellationToken ct)
+    {
+        if (ids.Length == 0) return;
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            WITH pieces AS (SELECT DISTINCT ech_ent_id AS ent_id FROM document_echeance WHERE ech_id = ANY({ids})),
+            etat AS (
+                SELECT e.ech_ent_id AS ent_id,
+                       bool_and(abs(e.ech_montant * f_signe_reglement(e.ech_ent_id) - coalesce(p.pointe, 0)) <= 0)
+                         OR coalesce(max(pd.paye), 0) > 0 AND sum(e.ech_montant) <= sum(coalesce(p.pointe, 0)) + max(pd.paye) AS regle,
+                       bool_or(coalesce(p.pointe, 0) <> 0) OR coalesce(max(pd.paye), 0) > 0 AS entame
+                FROM document_echeance e
+                LEFT JOIN (SELECT poi_echeance_id, sum(poi_montant) AS pointe FROM pointage GROUP BY 1) p ON p.poi_echeance_id = e.ech_id
+                LEFT JOIN (SELECT spd_facture_id, spd_montant_accepte AS paye FROM stt_paiement_direct WHERE spd_etat = 'PAYEE') pd ON pd.spd_facture_id = e.ech_ent_id
+                WHERE e.ech_ent_id IN (SELECT ent_id FROM pieces) AND e.ech_nature = 'NORMALE'
+                GROUP BY 1)
+            UPDATE document d SET ent_etat_paiement = CASE WHEN etat.regle THEN 'T' WHEN etat.entame THEN 'P' END
+            FROM etat WHERE d.ent_id = etat.ent_id
+            """, ct);
+        await db.Database.SqlQuery<string>($"""
+            SELECT coalesce(f_document_statut(ech_ent_id), '') AS "Value" FROM (SELECT DISTINCT ech_ent_id FROM document_echeance WHERE ech_id = ANY({ids})) x
+            """).ToListAsync(ct);
+    }
+
     /// <summary>Paiement d'un sous-traitant dont une pièce bloquante (Kbis, URSSAF dans le paramétrage livré) est en défaut (T1223d, Q7).</summary>
     public override Task<IReadOnlyList<string>> PaiementBloqueAsync(ReglementDbContext db, long tiers, CancellationToken ct) =>
         SpecialisationSousTraitanceBtp.PaiementBloqueAsync(db, SpecialisationBtp.Http?.HttpContext?.RequestServices, tiers, ct);
+
+    /// <summary>Retours validés du fournisseur qui attendent leur avoir (B1226B-M26) : rappelés avant de le payer.</summary>
+    public override async Task<IReadOnlyList<string>> AvertissementsPaiementAsync(ReglementDbContext db, long tiers, CancellationToken ct) =>
+        await SpecialisationBtp.RetoursEnAttenteAsync(db, tiers, ct) is { Count: > 0 } retours
+            ? [$"Retour en cours chez ce fournisseur, avoir attendu : {string.Join(", ", retours)}"] : [];
 
     public override async Task<List<TiersReglement>> TiersAsync(ReglementDbContext db, CancellationToken ct)
     {

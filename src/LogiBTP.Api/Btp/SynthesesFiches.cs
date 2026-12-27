@@ -1,3 +1,5 @@
+using LogiBTP.Rentabilite;
+using LogiBTP.Rentabilite.Web;
 using System.Globalization;
 using LogiBTP.Domaine;
 using LogiBTP.Domaine.Ressources;
@@ -24,8 +26,19 @@ public static class SynthesesFiches
         bool? CompteActif, int Pieces, int Pointages30);
     private sealed record MaterielSql(string Mode, string? Affecte, int Heures, int? Kilometres, string Compteurs, decimal? CoutMois,
         int Affectations, int Evenements, int Etats, int Pieces, int Pointages30);
-    private sealed record MarcheSql(decimal? Montant, decimal? Facture, decimal? Reste, int Avenants, int Pieces);
-    private sealed record ChantierSql(decimal? Montant, decimal? Facture, int Marches, int Pieces);
+    private sealed record MarcheSql(decimal? Montant, decimal? Facture, decimal? Reste, int Avenants, int Pieces, decimal Acomptes, decimal AcomptesReste, decimal? Realise);
+    private sealed record ChantierSql(decimal? Montant, decimal? Facture, int Marches, int Pieces, decimal? Realise, int Recus, int ARecevoir, DateOnly? RecuLe, int Reserves, decimal? Consomme);
+
+    /// <summary>
+    /// Réalisé (B1226B-M57) : cumul de la dernière situation de production valable de chaque marché de vente, à part du
+    /// facturé ; sans situation de production, rien n'est affiché.
+    /// </summary>
+    private const string SqlRealise = $"""
+        SELECT DISTINCT ON (d.ent_marche_id) d.ent_marche_id AS mar_id, d.ent_total_ht AS ht
+        FROM document d JOIN type_document t ON t.tyd_id = d.ent_tyd_id
+        WHERE t.tyd_code = '{TypesDocument.VProduction}' AND f_document_valable(d.ent_id, FALSE)
+        ORDER BY d.ent_marche_id, d.ent_rang_avancement DESC NULLS LAST, d.ent_id DESC
+        """;
 
     private static string Heures(int minutes) => minutes % 60 == 0 ? $"{minutes / 60} h" : $"{minutes / 60} h {minutes % 60:00}";
     private static string Euros(decimal? v) => v is null ? "—" : v.Value.ToString("#,##0 €", Fr);
@@ -36,7 +49,7 @@ public static class SynthesesFiches
     /// <summary>Pièces jointes (GED) non supprimées d'une fiche.</summary>
     private const string SqlPieces = "(SELECT count(*) FROM document_ged g WHERE g.dge_type_element = @t AND g.dge_id_element = @i::text AND NOT g.dge_supprime)::int";
 
-    public static async Task<SyntheseFiche?> CalculerAsync(LogiBtpContext db, string type, string id, CancellationToken ct)
+    public static async Task<SyntheseFiche?> CalculerAsync(LogiBtpContext db, string type, string id, CancellationToken ct, bool voirMarges = false)
     {
         if (!int.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out var n)) return null;
         return type switch
@@ -44,7 +57,7 @@ public static class SynthesesFiches
             TypesFiche.Salarie => await SalarieAsync(db, n, ct),
             TypesFiche.Materiel => await MaterielAsync(db, n, ct),
             TypesFiche.Marche => await MarcheAsync(db, n, ct),
-            TypesFiche.Chantier => await ChantierAsync(db, n, ct),
+            TypesFiche.Chantier => await ChantierAsync(db, n, voirMarges, ct),
             _ => null,
         };
     }
@@ -154,33 +167,75 @@ public static class SynthesesFiches
     private static async Task<SyntheseFiche?> MarcheAsync(LogiBtpContext db, int id, CancellationToken ct)
     {
         var m = (await db.Database.SqlQueryRaw<MarcheSql>($"""
-            SELECT v.montant_ht AS montant, v.facture_ht AS facture, v.reste_a_facturer AS reste, coalesce(v.nb_avenants, 0)::int AS avenants, {SqlPieces} AS pieces
-            FROM v_liste_marches v WHERE v.id = @i
+            SELECT v.montant_ht AS montant, v.facture_ht AS facture, v.reste_a_facturer AS reste, coalesce(v.nb_avenants, 0)::int AS avenants, {SqlPieces} AS pieces,
+                   coalesce(a.montant, 0) AS acomptes, coalesce(a.montant - a.deduit, 0) AS acomptes_reste,
+                   (SELECT r.ht FROM ({SqlRealise}) r WHERE r.mar_id = v.id) AS realise
+            FROM v_liste_marches v
+            LEFT JOIN LATERAL (SELECT sum(x.mac_montant) AS montant, sum(coalesce((SELECT sum(k.acd_montant) FROM acompte_deduction k JOIN document f ON f.ent_id = k.acd_ent_id
+                    JOIN statut_document s ON s.std_id = f.ent_std_id WHERE k.acd_mac_id = x.mac_id AND s.std_code <> 'ANNULE'), 0)) AS deduit
+                FROM marche_acompte x WHERE x.mac_mar_id = v.id AND f_document_valable(x.mac_piece_ent_id, FALSE)) a ON TRUE
+            WHERE v.id = @i
             """, new NpgsqlParameter("i", id), new NpgsqlParameter("t", TypesFiche.Marche)).ToListAsync(ct)).FirstOrDefault();
         if (m is null) return null;
         var avancement = m.Montant is > 0 && m.Facture is { } f ? $" ({Math.Round(f / m.Montant.Value * 100, MidpointRounding.AwayFromZero).ToString("0", Fr)} %)" : "";
+        // Acomptes émis (B1226B-M50) : à part du facturé, avec ce qui reste à déduire des factures.
+        IndicateurFiche[] acomptes = m.Acomptes == 0 ? [] : [new("acomptes", "Acomptes", Centimes(m.Acomptes) + (m.AcomptesReste > 0 ? $" (à déduire : {Centimes(m.AcomptesReste)})" : " (déduits)"))];
         return new SyntheseFiche(
         [
             new("montant", "Montant HT", Centimes(m.Montant)),
+            .. m.Realise is { } fait ? new IndicateurFiche[] { new("realise", "Réalisé HT", Centimes(fait)) } : [],
             new("facture", "Facturé HT", Centimes(m.Facture) + avancement),
             new("reste", "Reste à facturer", Centimes(m.Reste), m.Reste is < 0 ? "erreur" : null),
+            .. acomptes,
             new("avenants", "Avenants", m.Avenants.ToString(Fr)),
         ], new Dictionary<string, CompteOnglet> { ["pieces"] = new(m.Pieces) });
     }
 
-    private static async Task<SyntheseFiche?> ChantierAsync(LogiBtpContext db, int id, CancellationToken ct)
+    private sealed record MargesSql(decimal ACeJour, decimal Engage);
+
+    private static async Task<SyntheseFiche?> ChantierAsync(LogiBtpContext db, int id, bool voirMarges, CancellationToken ct)
     {
         var c = (await db.Database.SqlQueryRaw<ChantierSql>($"""
-            SELECT v.montant_marches AS montant, v.facture_ht AS facture, coalesce(v.nb_marches, 0)::int AS marches, {SqlPieces} AS pieces
+            SELECT v.montant_marches AS montant, v.facture_ht AS facture, coalesce(v.nb_marches, 0)::int AS marches, {SqlPieces} AS pieces,
+                   (SELECT sum(r.ht) FROM ({SqlRealise}) r JOIN marche m ON m.mar_id = r.mar_id WHERE m.mar_cha_id = v.id) AS realise,
+                   (SELECT count(*)::int FROM marche m WHERE m.mar_cha_id = v.id AND m.mar_sens <> 'ST' AND m.mar_date_reception IS NOT NULL) AS recus,
+                   (SELECT count(*)::int FROM marche m WHERE m.mar_cha_id = v.id AND m.mar_sens <> 'ST') AS a_recevoir,
+                   (SELECT max(m.mar_date_reception) FROM marche m WHERE m.mar_cha_id = v.id AND m.mar_sens <> 'ST') AS recu_le,
+                   (SELECT count(*)::int FROM reception_reserve r LEFT JOIN document d ON d.ent_id = r.rre_ent_id LEFT JOIN marche m ON m.mar_id = r.rre_mar_id
+                    WHERE r.rre_etat = 'OUVERTE' AND (m.mar_cha_id = v.id OR d.ent_chantier_id = v.id)) AS reserves,
+                   (SELECT sum(k.montant) FROM v_cout_chantier k WHERE k.chantier_id = v.id AND k.nature = 'STOCK') AS consomme
             FROM v_liste_chantiers v WHERE v.id = @i
             """, new NpgsqlParameter("i", id), new NpgsqlParameter("t", TypesFiche.Chantier)).ToListAsync(ct)).FirstOrDefault();
         if (c is null) return null;
+        // Marges de la Rentabilité (B1227A, Q2), au prix de revient comme sa Liste ; rien tant que le chantier n'a aucun fait.
+        var marges = !voirMarges ? null : (await db.Database.SqlQueryRaw<MargesSql>($"""
+            SELECT coalesce(sum(afa_montant_pv) FILTER (WHERE afa_indicateur = '{Indicateur.Facture}'), 0)
+                     - coalesce(sum(afa_montant_pr) FILTER (WHERE afa_indicateur = '{Indicateur.Debourse}'), 0) AS a_ce_jour,
+                   coalesce(sum(afa_montant_pr) FILTER (WHERE afa_indicateur = '{Indicateur.Engage}'), 0) AS engage
+            FROM rentabilite_fait WHERE afa_cha_id = @i AND afa_calcul_fin IS NULL
+              AND afa_indicateur IN ('{Indicateur.Facture}', '{Indicateur.Debourse}', '{Indicateur.Engage}')
+            HAVING count(*) > 0
+            """, new NpgsqlParameter("i", id)).ToListAsync(ct)).FirstOrDefault();
+        // Marchés sans commande (B1227A-M11) : leur montant est à facturer, leur budget de Rentabilité est à 0.
+        var sans = await db.Database.SqlQueryRaw<MarchesSansCommande>(SpecialisationRentabiliteBtp.SqlMarchesSansCommande, new NpgsqlParameter("c", id)).FirstAsync(ct);
         return new SyntheseFiche(
         [
             new("marches", "Marchés", c.Marches.ToString(Fr)),
             new("montant", "Montant des marchés HT", Euros(c.Montant)),
+            .. c.Realise is { } fait ? new IndicateurFiche[] { new("realise", "Réalisé HT", Euros(fait)) } : [],
             new("facture", "Facturé HT", Euros(c.Facture)),
             new("reste", "Reste à facturer", Euros(c.Montant is null ? null : c.Montant - (c.Facture ?? 0))),
+            .. sans.Nombre > 0 ? new IndicateurFiche[] { new("sans_commande", "Dont marchés sans commande", $"{Euros(sans.Montant)} ({sans.Nombre})", "attention") } : [],
+            // Sorties de stock vers le chantier, retours déduits, au coût des mouvements (B1225B-M23) : coût, mêmes droits que la marge.
+            .. voirMarges && c.Consomme is { } sorti && sorti != 0 ? new IndicateurFiche[] { new("consomme", "Consommé du stock", Euros(sorti)) } : [],
+            .. marges is { } m ? new IndicateurFiche[]
+            {
+                new("marge", "Marge à ce jour", Euros(m.ACeJour), m.ACeJour < 0 ? "attention" : null, $"/rentabilite/chantier/{id}"),
+                new("marge_engagee", "Marge après engagé", Euros(m.ACeJour - m.Engage), m.ACeJour - m.Engage < 0 ? "attention" : null, $"/rentabilite/chantier/{id}"),
+            } : [],
+            // Réception des marchés (B1226B-M55) : date de la dernière, nombre s'il en manque, réserves encore ouvertes.
+            .. c.RecuLe is { } recu ? new IndicateurFiche[] { new("reception", "Réception", recu.ToString("dd/MM/yyyy", Fr) + (c.Recus < c.ARecevoir ? $" ({c.Recus} marché(s) sur {c.ARecevoir})" : "")) } : [],
+            .. c.Reserves > 0 ? new IndicateurFiche[] { new("reserves", "Réserves à lever", c.Reserves.ToString(Fr), "attention") } : [],
         ], new Dictionary<string, CompteOnglet> { ["pieces"] = new(c.Pieces) });
     }
 }

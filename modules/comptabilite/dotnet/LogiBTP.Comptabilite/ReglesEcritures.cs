@@ -17,8 +17,11 @@ public sealed record TvaPiece(string Taux, decimal TauxPct, decimal Base, decima
 /// <summary>Échéance du tiers : date, montant, retenue de garantie.</summary>
 public sealed record EcheancePiece(DateOnly? Date, decimal Montant, bool Retenue);
 
-/// <summary>Ligne d'une opération diverse : compte, libellé, montant signé (positif = débit, négatif = crédit).</summary>
-public sealed record LigneOd(string? Compte, string Libelle, decimal Montant);
+/// <summary>
+/// Ligne d'une opération diverse : compte, libellé, montant signé (positif = débit, négatif = crédit), compte auxiliaire
+/// d'une ligne de tiers, erreur signalée si le compte manque.
+/// </summary>
+public sealed record LigneOd(string? Compte, string Libelle, decimal Montant, string? Auxiliaire = null, string Erreur = "COMPTE_INTROUVABLE");
 
 /// <summary>
 /// Pièce à transférer, vue par la règle : journal, sens (VENTE : tiers au débit ; ACHAT : tiers au crédit), signe (-1 : avoir
@@ -60,6 +63,7 @@ public static class ReglesEcritures
         ["TVA_SANS_COMPTE"] = "Taux de TVA sans compte",
         ["TIERS_SANS_COMPTE"] = "Tiers sans compte auxiliaire ou sans collectif",
         ["DESEQUILIBRE"] = "Écriture déséquilibrée",
+        ["ACOMPTE_SANS_TVA"] = "Reçu d'acompte établi sans TVA : l'annuler et le refaire",
         ["ECART_SANS_COMPTE"] = "Écart d'arrondi sans compte",
     };
 
@@ -81,6 +85,36 @@ public static class ReglesEcritures
         return parts;
     }
 
+    /// <summary>Débits et crédits des comptes de TVA des écritures de plusieurs pièces, par compte (dans l'ordre des comptes).</summary>
+    public static List<(string Compte, decimal Debit, decimal Credit)> TvaParCompte(IEnumerable<PieceComptable> pieces) =>
+        pieces.SelectMany(p =>
+        {
+            var comptes = p.Tva.SelectMany(t => new[] { t.CompteCollectee, t.CompteEncaissement, t.CompteDeductible, t.CompteAutoliquidee })
+                .Where(c => !string.IsNullOrWhiteSpace(c)).ToHashSet();
+            return Ecrire(p).Lignes.Where(l => comptes.Contains(l.Compte));
+        }).GroupBy(l => l.Compte).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Sum(l => l.Debit), g.Sum(l => l.Credit))).ToList();
+
+    /// <summary>TVA portée par l'écriture : collectée d'une vente, déductible d'un achat (hors autoliquidation, écrite à part).</summary>
+    private static bool EstPostee(PieceComptable p, TvaPiece t) => p.Sens == "VENTE" ? t.Comportement is "N" or "E" : t.Comportement is not ("A" or "I");
+
+    /// <summary>Déduction TTC d'un acompte tenu en trésorerie, par taux : part HT et part de TVA (signées comme le poste).</summary>
+    private static List<(decimal Ht, decimal Tva)> PartsAcompte(PieceComptable p, PostePiece x)
+    {
+        var poids = p.Tva.Select(t => Arrondir(t.Base) + (EstPostee(p, t) ? Arrondir(t.Montant) : 0)).ToList();
+        return Repartir(x.Montant, poids).Select((part, i) =>
+        {
+            var tva = EstPostee(p, p.Tva[i]) && poids[i] != 0 ? Arrondir(part * Arrondir(p.Tva[i].Montant) / poids[i]) : 0;
+            return (part - tva, tva);
+        }).ToList();
+    }
+
+    /// <summary>TVA retirée de la pièce par ses déductions TTC d'acompte, par taux (positive).</summary>
+    internal static List<decimal> TvaAcomptes(PieceComptable p)
+    {
+        var acomptes = p.PostesTtc.Where(x => x.Acompte).Select(x => PartsAcompte(p, x)).ToList();
+        return p.Tva.Select((_, i) => -acomptes.Sum(a => a[i].Tva)).ToList();
+    }
+
     public static Ecriture Ecrire(PieceComptable p)
     {
         var lignes = new List<LigneEcriture>();
@@ -97,7 +131,8 @@ public static class ReglesEcritures
                 if (!erreurs.Contains(erreur)) erreurs.Add(erreur);
                 var d = details.TryGetValue(erreur, out var x) ? x : details[erreur] = [];
                 if (!d.Contains(libelle)) d.Add(libelle);
-                return;
+                // Ligne gardée sans compte (B1226B-M43) : l'écriture montrée reste équilibrée ; en erreur, elle n'est pas exportée.
+                compte = "";
             }
             var debit = debitNaturel ^ (m < 0);
             var a = Math.Abs(m);
@@ -106,7 +141,7 @@ public static class ReglesEcritures
         // Opération diverse : ses lignes telles quelles (signe de la pièce appliqué), puis le contrôle d'équilibre.
         if (p.Od is not null)
         {
-            foreach (var l in p.Od) Ajouter(l.Compte, null, l.Libelle, l.Montant, true, null, "COMPTE_INTROUVABLE");
+            foreach (var l in p.Od) Ajouter(l.Compte, l.Auxiliaire, l.Libelle, l.Montant, true, null, l.Erreur);
             return Equilibrer(p, lignes, erreurs, details);
         }
         // Produits (vente : crédit) ou charges (achat : débit) : débit naturel de ces lignes = achat.
@@ -133,7 +168,7 @@ public static class ReglesEcritures
         }
         foreach (var x in p.PostesHt) Ajouter(x.Compte, null, $"{p.Libelle} – {x.Libelle}", x.Montant, produitDebit, null, "POSTE_SANS_COMPTE");
         // TVA : collectée au crédit d'une vente, déductible au débit d'un achat ; autoliquidation d'un achat : déductible et due.
-        bool TvaPostee(TvaPiece t) => vente ? t.Comportement is "N" or "E" : t.Comportement is not ("A" or "I");
+        bool TvaPostee(TvaPiece t) => EstPostee(p, t);
         string? CompteTva(TvaPiece t) => vente ? (t.Exigibilite == "D" ? t.CompteCollectee : t.CompteEncaissement ?? t.CompteCollectee) : t.CompteDeductible;
         foreach (var t in p.Tva)
         {
@@ -160,14 +195,13 @@ public static class ReglesEcritures
             }
             // Acompte tenu en trésorerie : la déduction TTC se répartit entre les taux au prorata de leur TTC ; la TVA de
             // chaque part est retirée du compte de TVA du taux, le reste (HT) solde le compte d'acompte.
-            var poids = p.Tva.Select(t => Arrondir(t.Base) + (TvaPostee(t) ? Arrondir(t.Montant) : 0)).ToList();
-            var parts = Repartir(x.Montant, poids);
+            var parts = PartsAcompte(p, x);
             var ht = 0m;
             for (var i = 0; i < p.Tva.Count; i++)
             {
                 var t = p.Tva[i];
-                var partTva = TvaPostee(t) && poids[i] != 0 ? Arrondir(parts[i] * Arrondir(t.Montant) / poids[i]) : 0;
-                ht += parts[i] - partTva;
+                var partTva = parts[i].Tva;
+                ht += parts[i].Ht;
                 Ajouter(CompteTva(t), null, $"{p.Libelle} – {x.Libelle} – TVA {t.Taux}", -partTva, vente, null, "TVA_SANS_COMPTE");
             }
             Ajouter(x.Compte, x.Auxiliaire, $"{p.Libelle} – {x.Libelle}", -ht, vente, null, "POSTE_SANS_COMPTE");

@@ -5,6 +5,7 @@ using LogiBTP.Rentabilite.Web;
 using LogiBTP.Socle;
 using LogiBTP.Socle.Web;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace LogiBTP.Api.Btp;
 
@@ -51,7 +52,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
     public const string NoeudPrevisions = "rentabilite/previsions";
     public const string NoeudFacturation = "rentabilite/facturation";
 
-    public override int VersionRegles => 12;
+    public override int VersionRegles => 15;
 
     /// <summary>Règles appliquées (afa_regle), affichées dans la page des faits.</summary>
     public static class Regles
@@ -64,6 +65,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
         public const string OeReprise = "OE_REPRISE";
         public const string OeAjout = "OE_AJOUT";
         public const string FactureSansCommande = "FACTURE_SANS_COMMANDE";
+        public const string BudgetMarche = "BUDGET_MARCHE";
         public const string FactureLigne = "FACTURE_LIGNE";
         public const string CommandeAchat = "COMMANDE_ACHAT";
         public const string CommandeSt = "COMMANDE_ST";
@@ -143,6 +145,29 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
     public override IReadOnlyList<string> ReglesControle { get; } =
         [Regles.PointageNonValorise, Regles.PointageTauxService, Regles.StockNonValorise, Regles.TacheSansTaux, Regles.MaterielSansCout];
 
+    public override IReadOnlyList<string> ReglesHeuresSansCout { get; } = [Regles.PointageNonValorise, Regles.MaterielSansCout];
+
+    /// <summary>
+    /// Marchés de vente sans commande valable (B1227A-M11) : comptés avec un budget de coût à 0 (aucun chiffrage connu) et leur
+    /// montant en prix de vente, signalés sur la page du chantier.
+    /// </summary>
+    public override async Task<MarchesSansCommande> MarchesSansCommandeAsync(RentabiliteDbContext db, int chantier, CancellationToken ct) =>
+        await db.Database.SqlQueryRaw<MarchesSansCommande>(SqlMarchesSansCommande, new NpgsqlParameter("c", chantier)).FirstAsync(ct);
+
+    /// <summary>Marchés de vente d'un chantier (@c) sans commande client valable.</summary>
+    private const string SqlListeMarchesSansCommande = $"""
+        SELECT m.mar_id, m.mar_date AS date, m.mar_montant_ht AS montant, concat_ws(' ', m.mar_code, m.mar_libelle) AS libelle FROM marche m
+        WHERE m.mar_cha_id = @c AND m.mar_sens = 'V' AND coalesce(m.mar_montant_ht, 0) <> 0
+          AND NOT EXISTS (SELECT 1 FROM document d JOIN type_document t ON t.tyd_id = d.ent_tyd_id
+                          WHERE (d.ent_id = m.mar_ent_id OR d.ent_marche_id = m.mar_id) AND t.tyd_code = '{TypesDocument.VCommande}'
+                            AND f_document_valable(d.ent_id, FALSE))
+        """;
+
+    /// <summary>Nombre et montant HT des marchés de vente d'un chantier (@c) sans commande client valable.</summary>
+    public const string SqlMarchesSansCommande = $"SELECT count(*)::int AS nombre, coalesce(sum(montant), 0) AS montant FROM ({SqlListeMarchesSansCommande}) x";
+
+    private sealed record MarcheSql(int MarId, DateOnly Date, decimal Montant, string? Libelle);
+
     public override bool DependDuJour(Fait f) => f.SourceType == SourceFait.Tache;
 
     public override async Task<bool> ActifAsync(RentabiliteDbContext db, CancellationToken ct) =>
@@ -154,8 +179,8 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
         string? NatureAvoir, bool Annule, decimal TotalHt, long? Ordre, bool SansCommande, string? Numero);
 
     private sealed record LigneSql(long LigId, long EntId, long? ParentId, int Ordre, short Tyl, string TypePrix, decimal Ht, decimal Pa, decimal Pr,
-        decimal Qte, string? Unite, int? NatId, int? ChaId, long? ArtId, string? Libelle, long? AvtSource, bool Solde, bool Heures, decimal QteVendue,
-        bool EcartReprise = false);
+        decimal Qte, string? Unite, int? NatId, int? ChaId, long? ArtId, string? Libelle, long? AvtSource, bool Heures, decimal QteVendue,
+        bool EcartReprise = false, string? Acompte = null);
 
     private sealed record LienSql(long Source, long Cible, decimal Qte);
     private sealed record SoldeSql(long LigId, DateOnly Date);
@@ -221,9 +246,11 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
             SELECT l.lig_id, l.lig_ent_id AS ent_id, l.lig_parent_id AS parent_id, l.lig_ordre AS ordre, l.lig_tyl_id AS tyl,
                    coalesce(l.lig_type_prix, 'V') AS type_prix, coalesce(l.lig_montant_ht, 0) AS ht, coalesce(l.lig_montant_pa, 0) AS pa,
                    coalesce(l.lig_montant_pr, 0) AS pr, coalesce(l.lig_qte_totale, l.lig_qte, 0) AS qte, coalesce(l.lig_qte_vendue, l.lig_qte, 0) AS qte_vendue, coalesce((l.lig_proprietes ->> 'reprise_ecart')::boolean, FALSE) AS ecart_reprise,
+                   CASE WHEN l.lig_proprietes ->> 'poste_marche' ~ '^A[0-9]+$' THEN (SELECT a.mac_mode FROM marche_acompte a
+                        WHERE a.mac_id::text = substr(l.lig_proprietes ->> 'poste_marche', 2)) END AS acompte,
                    l.lig_unt_code AS unite, l.lig_nat_id AS nat_id,
                    l.lig_cha_id AS cha_id, l.lig_art_id AS art_id, left(coalesce(l.lig_libelle_brut, l.lig_libelle_affiche), 200) AS libelle,
-                   l.lig_avt_source_lig_id AS avt_source, coalesce(l.lig_solde, FALSE) AS solde,
+                   l.lig_avt_source_lig_id AS avt_source,
                    (lower(coalesce(l.lig_unt_code, '')) IN ('h', 'heure', 'heures')
                     AND EXISTS (SELECT 1 FROM nature_element n WHERE n.nat_id = l.lig_nat_id AND n.nat_rgn_code = 'MO')) AS heures
             FROM document_ligne l WHERE l.lig_ent_id = ANY({ents}) AND l.lig_tyl_id IN (1, 2, 3, 8, 11)
@@ -243,6 +270,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
             SELECT ele_id AS "Value" FROM element WHERE ele_id = ANY({articles}) AND ele_gestion = 'STOCK'
             """).ToListAsync(ct)).ToHashSet();
 
+        c.MarchesSansCommande = await db.Database.SqlQueryRaw<MarcheSql>(SqlListeMarchesSansCommande, new NpgsqlParameter("c", chantier)).ToListAsync(ct);
         c.Budget();
         c.BudgetExecution();
         c.Facture();
@@ -417,6 +445,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
         private readonly Dictionary<long, List<LigneSql>> vendues = [];
         private readonly Dictionary<long, List<LigneSql>> fraisAnnexes = [];
         private readonly Dictionary<long, List<LigneSql>> pieds = [];
+        public List<MarcheSql> MarchesSansCommande = [];
         private readonly Dictionary<long, decimal> parts = [];
         private ILookup<long, LienSql> liensSource = Array.Empty<LienSql>().ToLookup(x => x.Source);
         private ILookup<long, LienSql> liensCible = Array.Empty<LienSql>().ToLookup(x => x.Cible);
@@ -580,7 +609,11 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
         private void PiedEtFrais(string indicateur, PieceSql p, decimal signe, DateOnly date, string composante, bool frais)
         {
             var part = parts[p.EntId];
-            foreach (var x in pieds[p.EntId])
+            // Déduction d'acompte (B1226B-N3) : ce n'est pas un poste de la vente. Avance de trésorerie : suivie en AcompteUtilise,
+            // hors facturé ; facture d'acompte : retirée de la composante Acompte, où la facture est comptée.
+            foreach (var x in pieds[p.EntId].Where(x => x.Acompte == "CA"))
+                Ajouter(indicateur, Composante.Acompte, date, p, x, null, 0, 0, signe * x.Ht * part, Regles.PostePied, p.Ordre);
+            foreach (var x in pieds[p.EntId].Where(x => x.Acompte is null))
                 Ajouter(indicateur, Composante.Poste, date, p, x, null, 0, 0, signe * x.Ht * part, Regles.PostePied, p.Ordre);
             if (!frais) return;
             foreach (var x in fraisAnnexes[p.EntId].Where(x => ChantierDe(x, p) == chantier))
@@ -599,9 +632,25 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
             }
             foreach (var p in Pieces.Values.Where(p => p.Role == RolesRentabilite.CommandeVente)) PiedEtFrais(Indicateur.Budget, p, 1, p.Date, Composante.Vente, true);
             // Factures et avoirs de vente sans commande d'origine (Q5).
-            foreach (var (p, l) in VenduesDuChantier(RolesRentabilite.FactureVente, RolesRentabilite.AvoirVente).Where(x => x.P.SansCommande))
-                LignesBudget(Indicateur.Budget, p, l, Signe(p), p.Date, Regles.FactureSansCommande, [(null, 1)]);
-            foreach (var p in Pieces.Values.Where(p => p.SansCommande)) PiedEtFrais(Indicateur.Budget, p, Signe(p), p.Date, Composante.Vente, true);
+            FacturesSansCommande(Indicateur.Budget);
+            BudgetMarches(Indicateur.Budget);
+        }
+
+        /// <summary>Factures qui font leur propre budget : sans commande d'origine, et sans marché compté par <see cref="BudgetMarches"/>.</summary>
+        private void FacturesSansCommande(string indicateur)
+        {
+            bool Retenue(PieceSql p) => p.SansCommande && !MarchesSansCommande.Any(m => m.MarId == p.Marche);
+            foreach (var (p, l) in VenduesDuChantier(RolesRentabilite.FactureVente, RolesRentabilite.AvoirVente).Where(x => Retenue(x.P)))
+                LignesBudget(indicateur, p, l, Signe(p), p.Date, Regles.FactureSansCommande, [(null, 1)]);
+            foreach (var p in Pieces.Values.Where(Retenue)) PiedEtFrais(indicateur, p, Signe(p), p.Date, Composante.Vente, true);
+        }
+
+        /// <summary>Marché sans commande (B1227A, Q1) : budget de coût à 0, montant du marché en prix de vente (reste à facturer).</summary>
+        private void BudgetMarches(string indicateur)
+        {
+            foreach (var m in MarchesSansCommande)
+                Faits.Add(new Fait(chantier, null, m.MarId, indicateur, Composante.Vente, m.Date, null, null, null, 0, 0, m.Montant, null, SourceFait.Marche, null,
+                    null, null, m.MarId, Regles.BudgetMarche, m.Libelle));
         }
 
         public void BudgetExecution()
@@ -613,9 +662,8 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
                     LignesBudget(Indicateur.BudgetExecution, p, l, -part, Pieces[oe].Date, Regles.RepriseOe, [(null, 1)]);
             }
             foreach (var p in Pieces.Values.Where(p => p.Role == RolesRentabilite.CommandeVente)) PiedEtFrais(Indicateur.BudgetExecution, p, 1, p.Date, Composante.Vente, true);
-            foreach (var (p, l) in VenduesDuChantier(RolesRentabilite.FactureVente, RolesRentabilite.AvoirVente).Where(x => x.P.SansCommande))
-                LignesBudget(Indicateur.BudgetExecution, p, l, Signe(p), p.Date, Regles.FactureSansCommande, [(null, 1)]);
-            foreach (var p in Pieces.Values.Where(p => p.SansCommande)) PiedEtFrais(Indicateur.BudgetExecution, p, Signe(p), p.Date, Composante.Vente, true);
+            FacturesSansCommande(Indicateur.BudgetExecution);
+            BudgetMarches(Indicateur.BudgetExecution);
             // Lignes des OE : reprises (PV de la commande au prorata repris) ou ajoutées (PV nul).
             foreach (var (p, l) in VenduesDuChantier(RolesRentabilite.OrdreExecution))
             {
@@ -736,7 +784,9 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
                     foreach (var x in Lignes.Values.Where(x => (x.AvtSource == l.LigId || liensSource[l.LigId].Any(k => k.Cible == x.LigId))
                                                                && Pieces[x.EntId] is { Role: RolesRentabilite.FactureSt or RolesRentabilite.AvoirSt, Annule: false }))
                         evenements.Add((DatePiece(Pieces[x.EntId]), Signe(Pieces[x.EntId]) * x.Ht, Pieces[x.EntId], x));
-                DateOnly? solde = Soldes.TryGetValue(l.LigId, out var ds) ? ds : l.Solde ? p.Date : null;
+                // Ligne soldée par une pièce suivante (document_ligne_solde) ; lig_solde dit que la ligne solde celle de son
+                // parent (commande issue d'un appel d'offres), pas qu'elle est soldée (B1227A-B1).
+                DateOnly? solde = Soldes.TryGetValue(l.LigId, out var ds) ? ds : null;
                 var reste = l.Ht;
                 var soldee = false;
                 foreach (var e in evenements.OrderBy(e => e.Date).ThenBy(e => e.L.LigId))
@@ -857,6 +907,8 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
 
         // Montants d'une pièce pour le rapprochement.
         public decimal Part(long ent) => parts.GetValueOrDefault(ent);
+        /// <summary>Avance de trésorerie déduite en HT au pied de la pièce (négatif) : absente du facturé.</summary>
+        public decimal Avance(long ent) => pieds.GetValueOrDefault(ent, []).Where(x => x.Acompte == "TRESORERIE").Sum(x => x.Ht);
         public decimal TotalPied(long ent) => pieds.GetValueOrDefault(ent, []).Sum(x => x.Ht);
         public decimal Recu(long ent) =>
             vendues.GetValueOrDefault(ent, []).Where(l => ChantierDe(l, Pieces[ent]) == chantier).Sum(l => ValeurRecue(l) ?? 0);
@@ -1181,6 +1233,8 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
             SELECT l.lig_id, l.lig_ent_id AS ent_id, l.lig_parent_id AS parent_id, l.lig_ordre AS ordre, l.lig_tyl_id AS tyl,
                    coalesce(l.lig_type_prix, 'V') AS type_prix, coalesce(l.lig_montant_ht, 0) AS ht, coalesce(l.lig_montant_pa, 0) AS pa,
                    coalesce(l.lig_montant_pr, 0) AS pr, coalesce(l.lig_qte_totale, l.lig_qte, 0) AS qte, coalesce(l.lig_qte_vendue, l.lig_qte, 0) AS qte_vendue, coalesce((l.lig_proprietes ->> 'reprise_ecart')::boolean, FALSE) AS ecart_reprise,
+                   CASE WHEN l.lig_proprietes ->> 'poste_marche' ~ '^A[0-9]+$' THEN (SELECT a.mac_mode FROM marche_acompte a
+                        WHERE a.mac_id::text = substr(l.lig_proprietes ->> 'poste_marche', 2)) END AS acompte,
                    l.lig_unt_code AS unite, l.lig_nat_id AS nat_id,
                    l.lig_cha_id AS cha_id, l.lig_art_id AS art_id, NULL::text AS libelle, l.lig_avt_source_lig_id AS avt_source, FALSE AS solde,
                    (lower(coalesce(l.lig_unt_code, '')) IN ('h', 'heure', 'heures')
@@ -1204,7 +1258,8 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
                     lignes.Add(new(SourceFait.Document, p.EntId, Indicateur.Budget, "PV", p.TotalHt * part, "Total HT de la commande (part du chantier)"));
                     break;
                 case RolesRentabilite.FactureVente or RolesRentabilite.FactureAcompte or RolesRentabilite.AvoirVente:
-                    lignes.Add(new(SourceFait.Document, p.EntId, Indicateur.Facture, "PV", s * p.TotalHt * part, "Total HT de la pièce (part du chantier)"));
+                    lignes.Add(new(SourceFait.Document, p.EntId, Indicateur.Facture, "PV", s * (p.TotalHt - c.Avance(p.EntId)) * part,
+                        "Total HT de la pièce avant déduction d'avance (part du chantier)"));
                     break;
                 case RolesRentabilite.ReceptionAchat or RolesRentabilite.RetourAchat:
                     var r = p.Role == RolesRentabilite.RetourAchat ? -1 : 1;

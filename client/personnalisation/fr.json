@@ -107,6 +107,8 @@
     },
     "synthese": {
       "titre": "Synthèse des pointages",
+      "ecart_jour": "Écart avec les {{prevu}} prévues au calendrier du salarié",
+      "ecart_semaine": "Écart de la semaine avec le calendrier du salarié, sur les jours pointés",
       "tout_voir": "Tout voir",
       "tout_voir_aide": "Aussi les salariés sans exception",
       "valider_selection": "Valider la sélection",
@@ -666,7 +668,9 @@
       "variable": "Variable {{variable}}"
     },
     "editeur": {
-      "aide_recu": "Quantité déjà reçue (réceptions validées et en brouillon)",
+      "aide_recu": "Quantité déjà reçue (réceptions et retours validés)",
+      "aide_recu_brouillon": "Quantité déjà reçue (réceptions et retours validés) ; les pièces en brouillon ne comptent qu'à leur validation",
+      "recu_brouillon": "(en brouillon : {{quantite}})",
       "aide_a_recevoir": "Quantité commandée qui reste à recevoir",
       "excedent_recu": "Reçu en trop : {{quantite}}",
       "ventile": "ventilé {{pct}} %",
@@ -721,7 +725,8 @@
         "action_NOUVEAU_TARIF": "nouveau tarif pour {{fournisseur}}",
         "action_AUCUNE": "non mis à jour",
         "col_element": "Élément",
-        "col_pa": "PA (unité de stock)",
+        "col_reference": "Prix connu",
+        "col_pa": "PA de la pièce (unité de stock)",
         "col_maj": "Mise à jour",
         "message": "{{n}} élément(s) de la bibliothèque mis à jour.",
         "refus": "Éléments non mis à jour",
@@ -760,6 +765,8 @@
     "colonnes": {
       "recu": "Reçu",
       "a_recevoir": "À recevoir",
+      "pu": "PU",
+      "pu_net": "PU net",
       "pa": "PA",
       "fg": "FG",
       "benef": "Bénéf.",
@@ -785,6 +792,7 @@
       "lieu_stock": "Lieu de stock",
       "saisie_facture": "Saisie de la facture",
       "facture_recue": "Facture reçue",
+      "autoliquidation": "TVA autoliquidée",
       "ventilation_facture": "Ventilation de la facture reçue",
       "frais_reste": "Répartir le reste des frais",
       "frais_figer": "Figer la ventilation",
@@ -835,6 +843,9 @@
       "A_COMMANDE": "Livraison prévue"
     },
     "panneaux": {
+      "offre": "Offre du fournisseur",
+      "offre_livraison": "Livraison promise",
+      "offre_aide": "Reprise dans le comparatif des offres et dans la commande ; une date saisie sur une ligne l'emporte pour cette ligne.",
       "payeur_a_choisir": "Payeur à choisir dans l'annuaire du document",
       "tiers_a_choisir": "Tiers à choisir dans l'annuaire du document",
       "payeur_identique": "Payeur identique au client",
@@ -921,6 +932,9 @@
       "st_ventiler": "Ventiler au prorata",
       "st_ventile_egal": "Ventilé sur les lignes : {{total}} € HT (égal au reçu)",
       "st_ventile_ecart": "Ventilé sur les lignes : {{total}} € HT — écart {{ecart}} €",
+      "st_ecart_autoliquidation": "TVA reçue : {{recu}} €. Ce sous-traitant est en autoliquidation : sa facture ne doit pas porter de TVA, demandez-lui une facture corrigée",
+      "st_ecart_tva": "TVA reçue : {{recu}} €, attendue : {{attendu}} €",
+      "st_ecart_ttc": "TTC reçu : {{recu}} €, attendu : {{attendu}} €",
       "reprendre_intervenants": "Reprendre du marché / chantier",
       "reprendre_intervenants_aide": "Ajoute les intervenants du marché, du chantier et du projet (client, payeur, sous-traitants…)",
       "intervenants_repris": "{{nombre}} intervenant(s) repris",
@@ -1013,9 +1027,28 @@
         "B": "Biens",
         "S": "Services",
         "M": "Mixte"
-      }
+      },
+      "acompte": "Acompte prévu",
+      "acompte_aide": "Acompte demandé à la commande, en % du total HT ou en montant HT : repris du devis sur la commande, puis proposé dans la gestion du marché",
+      "acompte_unite": "Unité de l'acompte",
+      "acompte_pourcentage": "% du HT",
+      "acompte_montant": "€ HT",
+      "acompte_soit": "soit {{montant}} € HT",
+      "acompte_invalide": "Acompte prévu : pourcentage (100 au plus) ou montant positif"
     },
     "page": {
+      "tiers_pieces": "Pièces du sous-traitant à régulariser : {{pieces}}",
+      "autoliquidation_un": "Ce tiers est en autoliquidation : {{nombre}} ligne porte une autre TVA. La passer au taux autoliquidé ?",
+      "autoliquidation_autre": "Ce tiers est en autoliquidation : {{nombre}} lignes portent une autre TVA. Les passer au taux autoliquidé ?",
+      "autoliquidation_ok": "Passer en autoliquidation",
+      "indices": {
+        "transformer": "Version remplacée par un nouvel indice : transformez l'indice de référence",
+        "edition": "{{numero}} indice {{indice}} a été remplacé par un nouvel indice. Imprimer quand même cette ancienne version ?",
+        "courriel": "{{numero}} indice {{indice}} a été remplacé par un nouvel indice. Envoyer quand même cette ancienne version ?",
+        "statut_remplace": "Remplacé",
+        "statut_avoir": "Avoir d'annulation",
+        "jamais_envoyee": "Validée, mais aucun courriel n'est parti de LogiBTP pour cette pièce"
+      },
       "copie_de": {
         "numero": "Copie de {{numero}}",
         "sans_numero": "Copie d'une autre pièce"
@@ -1190,6 +1223,13 @@
       "envoi_fe": {
         "voir_detail": "Voir le détail du contrôle",
         "titre": "Facture électronique",
+        "en_cours": "Envoi en cours",
+        "engagement": {
+          "manquant": "numéro d'engagement absent, la facture ne partira pas sans lui",
+          "bouton": "Numéro d'engagement…",
+          "aide": "Compléter le numéro d'engagement exigé par ce client, possible tant que la facture n'est pas partie",
+          "saisie": "Numéro d'engagement"
+        },
         "aide": "Émission de la pièce validée vers la plateforme agréée : statut du cycle de vie reçu, sinon état de l'émission (détail dans l'onglet Chronologie)",
         "non_emise": "non émise",
         "syntaxe": "({{syntaxe}})",
@@ -1211,7 +1251,8 @@
           "HORS_ANNUAIRE": "client absent de l'annuaire",
           "INCOMPLETE": "données à compléter",
           "PRODUCTION": "production du fichier impossible",
-          "AVOIR_INTERNE": "avoir interne non déposé"
+          "AVOIR_INTERNE": "avoir interne non déposé",
+          "SANS_OBJET": "sans objet : facture annulée avant son envoi"
         },
         "annulation": {
           "proposee": "Facture {{statut}} : à annuler par un avoir interne puis à refaire",
@@ -1286,7 +1327,13 @@
         "apres_refus": "{{refus}}. Préparer la demande de validation ?",
         "demander": "Demander la validation",
         "objet_indice": "Nouvel indice demandé : {{type}} {{numero}}, {{montant}} € HT",
-        "indice_hors_ligne": "Serveur injoignable : le nouvel indice pourra être demandé à son retour"
+        "indice_hors_ligne": "Serveur injoignable : le nouvel indice pourra être demandé à son retour",
+        "indice_titre": "Demander un nouvel indice",
+        "indice_pour": "Votre demande sera adressée à : {{personnes}}.",
+        "indice_personne": "Personne n'est désigné pour traiter cette demande : choisissez un service ou une personne dans la note.",
+        "indice_suite": "La pièce validée ne change pas. La personne qui traite la demande la dévalide : l'indice suivant est alors créé en brouillon, et vous êtes prévenu par la clôture de la tâche.",
+        "indice_en_cours": "Une demande est déjà ouverte : {{objet}}.",
+        "indice_ouvrir": "Préparer la demande"
       },
       "suppression": {
         "confirmer": "Supprimer définitivement ce brouillon ({{piece}}) ?",
@@ -1304,6 +1351,9 @@
         "client": "Client : {{client}}",
         "sans_client": "aucun client",
         "montant": "Montant HT : {{montant}}",
+        "chantier": "Chantier : {{chantier}}",
+        "ttc": "Montant TTC : {{montant}}",
+        "recu_acompte": "Le reçu ne vaut pas encaissement : enregistrez aussi le règlement du client (onglet Règlements)",
         "fe_automatique": "Facture électronique : la pièce partira aussitôt vers la plateforme (cochez « Envoyer plus tard » dans l'entête pour la retenir).",
         "fe_manuelle": "Facture électronique : la pièce ne partira qu'avec le bouton « Émettre » de la pièce validée.",
         "fe_differee": "Facture électronique : « Envoyer plus tard » est coché, la pièce ne partira qu'avec le bouton « Émettre »."
@@ -1328,6 +1378,9 @@
         "ligne": "{{ligne}} : reçu {{recu}} / {{commande}} {{unite}} · reste {{reste}}",
         "ligne_excedent": "{{ligne}} : reçu {{recu}} / {{commande}} {{unite}} · excédent {{reste}}",
         "tout_recu": "Tout est reçu",
+        "close_manquantes_un": "Commande close : {{nombre}} ligne sur {{total}} pas entièrement reçue",
+        "close_manquantes_autre": "Commande close : {{nombre}} lignes sur {{total}} pas entièrement reçues",
+        "engage": "Engagé : {{engage}} € HT (soldé, ne viendra pas : {{solde}} €)",
         "soldees_un": "{{nombre}} ligne soldée",
         "soldees_autre": "{{nombre}} lignes soldées"
       },
@@ -1337,7 +1390,8 @@
         "confirmer_une": "La pièce suivante sera annulée par avoir (pièces comptables : un avoir chacune) :\n\n{{liste}}\n\nAnnuler ?",
         "creees_situation": "{{nombre}} avoir(s) d'annulation créé(s) ; dernière situation remise en cours (nouvel indice)",
         "creees": "{{nombre}} avoir(s) d'annulation créé(s)",
-        "ouvrir_situation": "Ouvrir la situation remise en cours ?"
+        "ouvrir_situation": "Ouvrir la situation remise en cours ?",
+        "emission": "L'avoir est validé aussitôt et, si l'émission automatique est réglée, transmis au client par la plateforme sans autre confirmation."
       },
       "montant_ht": "{{montant}} € HT",
       "rang": "n° {{rang}}",
@@ -1349,6 +1403,8 @@
         "brouillons": "Autre situation en brouillon sur ce marché ({{pieces}}) : validez-la d'abord, la saisie part de la dernière situation validée",
         "cumul": "Cumul HT",
         "a_deduire": "À déduire :",
+        "acompte_deduit": "Acompte déduit HT",
+        "acompte_reste": "Acompte encore à déduire : {{montant}}, repris sur la facture d'avancement (la facture sera d'autant inférieure à la période)",
         "periode": "Période HT (ce document)",
         "situation_deduit": "Situation : état cumulé, non comptable ; déjà facturé {{montant}} HT",
         "situation": "Situation : état cumulé, non comptable",
@@ -1585,7 +1641,8 @@
       "diffusions": "Bordereaux de diffusion",
       "diffusion": "Bordereau de diffusion",
       "fil": "Fil d'actualité",
-      "crm": "Suivi"
+      "crm": "Suivi",
+      "agenda": "Mon agenda"
     },
     "page_suivi": {
       "titre": "Suivi : {{libelle}}",
@@ -1597,7 +1654,7 @@
     "vues": {
       "mes": {
         "libelle": "Mes tâches",
-        "aide": "Notes dont je suis responsable, ouvertes"
+        "aide": "Notes ouvertes dont je suis responsable, et celles que j'ai créées sans responsable ni service"
       },
       "a_prendre": {
         "libelle": "À prendre",
@@ -1642,7 +1699,8 @@
       "nb_notes_un": "{{nombre}} note",
       "nb_notes_autre": "{{nombre}} notes",
       "page": "page {{page}} / {{pages}}",
-      "prise": "Note prise en charge"
+      "prise": "Note prise en charge",
+      "plage": "{{debut}} – {{fin}}"
     },
     "rappels": {
       "tous": "À venir aussi (avant leur délai)",
@@ -1654,7 +1712,10 @@
       "note": "Note",
       "note_numero": "Note {{id}}",
       "fait_titre": "Rappel traité : il ne paraît plus (la note reste ouverte)",
-      "fait": "Fait"
+      "fait": "Fait",
+      "reporter": "Reporter",
+      "reporter_titre": "Me le rappeler plus tard, à la date choisie (la note n'est pas modifiée)",
+      "reporter_au": "Me le rappeler le"
     },
     "demandes": {
       "vues": {
@@ -1824,7 +1885,7 @@
       "type": "Type",
       "objet_aide": "Objet de la note",
       "prive_titre": "Visible de l'auteur, du responsable et des destinataires seulement",
-      "prive": "Privée",
+      "prive": "Privée (auteur, responsable et destinataires)",
       "rgpd_titre": "Données personnelles (santé, situation d'un salarié, litige avec un particulier) : lecture réservée au droit RGPD, journalisée",
       "rgpd_case": "Données personnelles (RGPD)",
       "fil_titre": "La note paraît dans le fil d'actualité de ses éléments",
@@ -1864,7 +1925,12 @@
         "personne": "Personne ne peut traiter cette demande : choisissez un responsable.",
         "en_cours": "Une demande est déjà ouverte pour cette pièce ; elle sera close à l'enregistrement de celle-ci :",
         "precedente_ouverte": "L'ancienne demande de validation n'a pas pu être close : fermez-la depuis la note"
-      }
+      },
+      "echeance": "Échéance (ou début)",
+      "fin": "Fin (rendez-vous)",
+      "fin_titre": "Heure de fin d'un rendez-vous ou d'une réunion ; l'échéance en est le début",
+      "brouillon": "Brouillon du {{date}} repris : cette note n'est pas encore enregistrée.",
+      "brouillon_effacer": "Repartir d'une note vide"
     },
     "plan": {
       "indice": "Indice {{indice}}",
@@ -1959,6 +2025,19 @@
       "enregistrer_types": "Enregistrer les types",
       "type_global": "Vide : type global",
       "types_enregistres": "Types de notes enregistrés"
+    },
+    "agenda": {
+      "jour": "Jour",
+      "semaine": "Semaine",
+      "aujourdhui": "Aujourd'hui",
+      "precedent": "Période précédente",
+      "suivant": "Période suivante",
+      "date": "Aller à la date",
+      "rien": "Rien de prévu",
+      "suite": "suite",
+      "fin_a": "jusqu'à {{heure}}",
+      "nouveau": "Nouveau rendez-vous le {{jour}}",
+      "etendue": "Étendue affichée"
     }
   },
   "mail_btp": {
@@ -2026,7 +2105,8 @@
       "depuis": "Depuis",
       "depuis_suite": ": le courriel envoyé est rangé dans la GED et le suivi de l'élément.",
       "proposes": "Proposés :",
-      "aucune_piece": "Aucune pièce marquée « à envoyer » (📧 dans l’onglet Pièces).",
+      "aucune_piece": "Aucune pièce : éditez d’abord le PDF du document (il sera joint d’office) ou marquez une pièce « à envoyer » (📧 dans l’onglet Pièces).",
+      "sans_adresse": "Aucune adresse de courriel connue pour ce tiers : saisissez-la ci-dessous, ou complétez sa fiche ou le contact de la pièce.",
       "copie": "Copie à moi (Cci)",
       "taille_totale": "Total {{total}} (au plus {{max}} par courriel)",
       "depart_immediat": "Départ immédiat · quota du jour utilisé à {{taux}} %",
@@ -3859,7 +3939,8 @@
       "autres_autre": " et les {{nombre}} autres offres du lot passeront « Non retenue »",
       "non_retenues_un": "{{nombre}} offre non retenue",
       "non_retenues_autre": "{{nombre}} offres non retenues",
-      "delai": "livré en {{jours}} j",
+      "delai": "délai habituel {{jours}} j",
+      "livraison": "livraison le {{date}}",
       "sans_lot": "En ligne seulement, depuis un document du lot.",
       "titre": "Comparatif {{code}}",
       "aide": "Lot {{code}} : {{offres}}, {{lignes}} par leur code, sinon leur libellé. L'offre la moins chère de chaque ligne est en gras ; ouvrez l'offre retenue pour la transformer en commande.",
@@ -3872,10 +3953,12 @@
       "ecart": "Écart au moins-disant",
       "total_document": "Total HT du document",
       "sans_fournisseur_court": "sans fournisseur",
-      "confirmer": "Retenir l’offre {{numero}} ({{tiers}}) ? Elle sera transformée{{autres}}.",
+      "confirmer": "Retenir l’offre {{numero}} ({{tiers}}) ? Elle sera transformée{{autres}}. La commande créée reste à valider.",
+      "motif": "Motif du choix (gardé dans l'historique de la commande)",
+      "livraison_promise": "Livraison promise",
       "retenue": "Offre retenue",
       "cree": "{{document}} créé(e) ; {{non_retenues}}",
-      "retenir_a_valider": "Offre pas encore validée : validez-la, ou demandez sa validation, avant de la retenir"
+      "retenir_brouillon": "Cette offre est encore en brouillon : la retenir la valide, puis crée la commande, à valider par une personne habilitée"
     }
   },
   "comptabilite_btp": {
@@ -4030,6 +4113,8 @@
       "prefixe_aide": "+ code du tiers sans ses lettres (T000123 → {{prefixe}}000123)",
       "debits": "TVA sur les débits",
       "debits_aide": "option de la société ; sinon la TVA des travaux est exigible à l'encaissement",
+      "encaissements": "Encaissements écrits depuis le",
+      "encaissements_aide": "acomptes reçus et TVA due à l'encaissement, sur les règlements pointés ; vide : aucune écriture. La banque reste tenue par le logiciel comptable. Affacturage : saisir le règlement à la date où le client paie le factor, pas à celle de l'avance",
       "enregistres": "Paramètres enregistrés",
       "collectifs": "Collectifs par type de tiers",
       "collectifs_aide": "Surchargeables dans la fiche du tiers (groupe de chaque relation).",
@@ -4077,6 +4162,7 @@
       "taux_ok": "Taux de TVA enregistrés"
     },
     "export": {
+      "compte_a_renseigner": "compte à renseigner",
       "pieces_un": "{{nombre}} pièce",
       "pieces_autre": "{{nombre}} pièces",
       "exportables_un": "{{nombre}} pièce exportable",
@@ -4104,6 +4190,12 @@
       "debit": "Débit",
       "credit": "Crédit",
       "calcul": "Calcul des écritures…",
+      "apercu_perime": "La période ou les types ont changé : relancez l'aperçu avant d'exporter.",
+      "date_impossible": "Date impossible : corrigez la période (ou videz le champ) avant de continuer.",
+      "periode_inversee": "La date de fin est avant la date de début.",
+      "tva": "TVA de la période",
+      "tva_aide": "Comptes de TVA des écritures de la période, pièces à transférer et déjà transférées réunies, pièces en erreur comprises. Les encaissements et les paiements n'y sont pas : pour la TVA exigible à l'encaissement, partez du logiciel comptable.",
+      "solde": "Solde (crédit − débit)",
       "a_transferer": "À transférer : {{pieces}}",
       "exportables_total": "{{exportables}}, total des débits {{total}}",
       "en_erreur": "{{nombre}} en erreur (non exportées)",
@@ -5455,6 +5547,10 @@
         "parametrage_crm": {
           "libelle": "Paramétrage du suivi (CRM)…",
           "info": "Types de notes, rappels, statuts de visa"
+        },
+        "crm_agenda": {
+          "libelle": "Mon agenda",
+          "info": "Rendez-vous et échéances, par jour ou par semaine"
         }
       },
       "documents_ged": {
@@ -6090,6 +6186,11 @@
         "du": "Dû",
         "echu": "Dont échu",
         "non_exigible": "Dont retenues non exigibles",
+        "non_pointe": {
+          "E": "Reçu, pas encore pointé",
+          "D": "Payé, pas encore pointé"
+        },
+        "net": "Solde net",
         "aucun": "Rien à régler : toutes les pièces sont soldées.",
         "relance_due": "{{nombre}} pièce(s) à relancer dès aujourd’hui.",
         "relance_le": "Aucune relance due avant le {{date}}.",
@@ -6195,7 +6296,9 @@
         "demander": "Demande d'acompte",
         "pourcentage": "% du marché HT",
         "valeur_positive": "Acompte : valeur positive",
-        "demande_creee": "Demande d'acompte créée : {{numero}}"
+        "demande_creee": "Demande d'acompte créée : {{numero}}",
+        "prevu_pourcentage": "Acompte prévu sur la commande {{numero}} : {{valeur}} % du HT.",
+        "prevu_montant": "Acompte prévu sur la commande {{numero}} : {{valeur}} € HT."
       },
       "postes": {
         "types": {
@@ -6295,6 +6398,7 @@
         "paiements": "Paiements",
         "retenue": "Retenue",
         "gestion": "Gestion",
+        "reception": "Réception",
         "revision": "Révision"
       },
       "graphe_nouvelle": "Enregistrez la fiche pour voir ses liens et ses documents.",
@@ -6327,6 +6431,8 @@
         "aide": "Réel = moyenne des tâches pondérée par leurs heures, une tâche sans relevé comptant pour 0.",
         "aide_plusieurs": "Chantier à plusieurs marchés : seules les tâches de ce marché, par leur ordre ou leur ligne d'origine, sont comptées.",
         "exclues": "{{nombre}} tâche(s) de niveau chantier, sans marché d'origine, exclue(s) de la moyenne : {{liste}}.",
+        "releve": "Saisir un relevé",
+        "releve_aide": "Ouvrir la tâche dans le planning pour y saisir l'avancement constaté",
         "planning_aide": "Le pourcentage du planning est théorique : seul un relevé d'avancement (détail de la tâche du planning ou terrain) fait avancer le marché."
       },
       "gestion": {
@@ -6340,6 +6446,8 @@
         "a_solder": "Marché réceptionné le {{date}} et entièrement facturé.",
         "solder": "Solder le marché",
         "solder_confirmer": "Solder le marché {{marche}} ? Il ne sera plus proposé à la facturation ni dans les listes de choix. La retenue de garantie se libère toujours depuis son onglet.",
+        "realise_html": "Réalisé (situation de production {{numero}} du {{date}}) : <b>{{montant}}</b> HT, {{avancement}} du marché · facturé : <b>{{facture}}</b> HT",
+        "realise_absent": "Réalisé : aucune situation de production validée. « Situé » vient des situations de travaux, pas du chantier.",
         "recapitulatif_aide": "Travaux HT : lignes de la commande, avant son pied. Situé (dernière situation de référence), facturé (factures et avoirs d'avancement non annulés) et reste à facturer : au net de la commande, remise de pied comprise. Reste = HT net − facturé ; facturé du marché : toutes ses factures et avoirs validés.",
         "situations": "Situations",
         "indices": "({{nombre}} indices)",
@@ -6406,6 +6514,42 @@
     }
   },
   "structure_btp": {
+    "reserves": {
+      "titre": "Réserves",
+      "receptions": "Réception des marchés",
+      "aucune": "Aucune réserve.",
+      "sans_marche": "Aucun marché de vente sur ce chantier.",
+      "reserve": "Réserve",
+      "marche": "Marché",
+      "recue": "Notée le",
+      "delai": "À lever pour le",
+      "responsable": "Responsable",
+      "responsable_aide": "Vide : le conducteur du chantier, sinon le chargé d'affaires, sinon vous",
+      "etat": "État",
+      "ouverte": "À lever",
+      "en_retard": "À lever, délai dépassé",
+      "levee": "Levée le {{date}} par {{par}}",
+      "terrain": "Signée sur le terrain, ordre {{ordre}}",
+      "non_recu": "pas encore réceptionné",
+      "recu": "réceptionné le {{date}}",
+      "sans_reserve": "sans réserve",
+      "avec_reserves": "avec réserves à lever",
+      "levees": "réserves levées le {{date}}",
+      "chantier_aide": "Une réserve s'ajoute depuis la fiche du marché, onglet Retenue.",
+      "reception_dabord": "Saisissez d'abord la date de réception du marché, puis enregistrez.",
+      "ajouter": "Ajouter une réserve",
+      "ajouter_titre": "Nouvelle réserve",
+      "tache_aide": "Une tâche est créée pour le responsable et se termine avec la levée. La retenue de garantie reste bloquée tant qu'une réserve est ouverte.",
+      "ajoutee": "Réserve ajoutée",
+      "lever": "Lever",
+      "lever_titre": "Lever la réserve",
+      "levee_le": "Levée le",
+      "commentaire": "Commentaire",
+      "levee_faite": "Réserve levée",
+      "supprimer": "Supprimer la réserve",
+      "supprimer_confirmer": "Supprimer la réserve « {{reserve}} » ? Sa tâche sera terminée.",
+      "supprimee": "Réserve supprimée"
+    },
     "adresses": {
       "origines": {
         "CHANTIER": "Chantier",
@@ -6465,6 +6609,7 @@
       },
       "introuvable": "Élément introuvable",
       "montant_ht": "{{montant}} € HT",
+      "solde_ht": "dont {{montant}} € abandonnés (soldé), reste {{reste}} € HT",
       "depart": "fiche de départ",
       "sauts_un": "à {{nombre}} saut",
       "sauts_autre": "à {{nombre}} sauts",
@@ -6582,7 +6727,7 @@
       "mois": "Mois",
       "voir_sans": "Afficher aussi les marchés sans avancement",
       "creer_coches": "Créer les pièces cochées",
-      "aide": "Marchés de vente en cours, non soldés, sans situation ni facture d'avancement validée dans le mois. « Pas d'avancement » écarte le marché pour ce mois sans créer de pièce ni consommer de numéro de situation.",
+      "aide": "Marchés de vente en cours, non soldés, sans situation ni facture d'avancement validée dans le mois, ou dont la dernière situation validée n'est pas encore facturée. « Pas d'avancement » écarte le marché pour ce mois sans créer de pièce ni consommer de numéro de situation.",
       "aucun": "Aucun marché à facturer en {{mois}}{{masques}}.",
       "tout": "Tout cocher",
       "col": {
@@ -6598,6 +6743,8 @@
       "pas_avancement": "Pas d'avancement",
       "en_cours": "{{piece}} en cours {{numero}}",
       "a_facturer": "À facturer",
+      "situation": "Situation {{numero}} du {{date}} validée, pas encore facturée",
+      "situation_aide": "Ouvrir la situation, puis « Transformer… » pour en faire la facture",
       "du": "du {{date}}",
       "aucune": "aucune",
       "retablir": "Retirer « pas d'avancement » pour ce mois",
@@ -6661,7 +6808,9 @@
         "deja_facture": "Déjà facturé HT : {{montant}}",
         "reste": "À facturer sur cette situation HT : {{montant}}",
         "retenue_situation": "Retenue de garantie {{taux}} % du TTC : appliquée à la facture d'avancement",
+        "client": "Client : {{client}}",
         "periode": "Montant HT de la période : {{montant}}",
+        "ht_net": "Montant HT de la facture : {{montant}}",
         "tva": "TVA : {{montant}}",
         "ttc": "TTC : {{montant}}",
         "retenue_taux": "Retenue de garantie {{taux}} % du TTC : {{montant}}",
@@ -6699,7 +6848,27 @@
       },
       "liens": {
         "TRANSFORMATION": "Transformation",
-        "COPIE": "Copie"
+        "COPIE": "Copie",
+        "ANNULATION": "Avoir d'annulation",
+        "FACTURE_ANNULEE": "Facture annulée par cet avoir",
+        "REMPLACEE_PAR": "Remplacée par",
+        "REMPLACE": "Remplace"
+      },
+      "indices": {
+        "titre": "Indices",
+        "indice": "Indice {{indice}}",
+        "reference": "référence",
+        "total": "{{montant}} HT",
+        "motif": "Motif : {{motif}}",
+        "changements": "Lignes changées depuis l'indice précédent : {{nombre}}",
+        "autres": "et {{nombre}} autre(s)",
+        "ajoutee": "Ajoutée : {{ligne}} ({{montant}} HT)",
+        "retiree": "Retirée : {{ligne}} ({{montant}} HT)",
+        "modifiee": "{{ligne}} : {{ecarts}}",
+        "libelle": "libellé « {{avant}} » remplacé",
+        "quantite": "quantité {{avant}} remplacée par {{apres}}",
+        "prix": "prix {{avant}} remplacé par {{apres}}",
+        "montant": "montant {{avant}} remplacé par {{apres}}"
       },
       "chargement": "Chargement…",
       "origine": "Origine",
@@ -6844,6 +7013,10 @@
     "choisir_tiers": "Choisissez un tiers.",
     "aucune_echeance": "Aucune échéance.",
     "aucune_echeance_ouverte": "Aucune échéance ouverte.",
+    "a_rattacher": {
+      "E": "{{montant}} € encaissés ne sont rattachés à aucune pièce, alors que des échéances restent dues. Pointez-les, ou imputez-les depuis l'onglet Règlements de la pièce.",
+      "D": "{{montant}} € payés ne sont rattachés à aucune pièce, alors que des échéances restent dues. Pointez-les, ou imputez-les depuis l'onglet Règlements de la pièce."
+    },
     "colonnes": {
       "tiers": "Tiers",
       "piece": "Pièce",
@@ -6886,6 +7059,7 @@
     "enregistrer": "Enregistrer le règlement",
     "reglements": "Règlements",
     "echeance_id": "échéance {{id}}",
+    "paye_par_client": "payé par le client : {{montant}}",
     "dont_non_exigible": "dont retenue non exigible : {{montant}}",
     "supprimer_aide": "Supprimer le règlement et ses pointages",
     "aucun": "Aucun règlement.",
@@ -8435,7 +8609,7 @@
       },
       "margeBrute": {
         "titre": "Marge brute",
-        "aide": "Prix client − déboursé (PA)"
+        "aide": "Prix client, avant les postes de pied − déboursé (PA)"
       },
       "tauxBrute": {
         "titre": "% brute",
@@ -8443,11 +8617,11 @@
       },
       "margeNette": {
         "titre": "Marge nette",
-        "aide": "PV remisé sans frais annexes ni prorata − revient"
+        "aide": "PV net, après les postes de pied HT (remise…), sans frais annexes ni prorata − revient"
       },
       "tauxNette": {
         "titre": "% nette",
-        "aide": "Marge nette / PV remisé sans frais annexes ni prorata"
+        "aide": "Marge nette / PV net après les postes de pied HT"
       }
     },
     "elements": {
@@ -8507,8 +8681,8 @@
       "coef_fa": "Coef. frais annexes moyen :",
       "frais_aide": "Répartition des frais annexes par tranche de frais, nature, élément et ligne ; clés de ventilation",
       "frais": "Frais annexes",
-      "hors_pied": "Hors remises et postes du pied",
-      "hors_pied_aide": "L'analyse porte sur les lignes du corps : les remises, retenues et autres postes du pied n'y sont pas comptés"
+      "hors_pied": "Marge brute avant les postes de pied, marge nette après",
+      "hors_pied_aide": "Les montants sont ceux des lignes du corps ; seule la marge nette compte les postes de pied HT (remise, majoration), répartis au prorata. Retenues et déductions d'acompte n'y entrent pas"
     },
     "coefs_titre": "Coefficients par nature",
     "coefs_aide": "Coefficient ou montant saisi écrit sur les lignes (Ctrl+Z pour annuler) ; les montants restent les vraies valeurs, l'arrondi est absorbé par les plus fortes lignes, en dernier recours par une ligne d'écart d'arrondi dans la nature. Moyennes pondérées.",
@@ -9735,6 +9909,9 @@
       "comparer_titre": "Écarts sous chaque chiffre par rapport à votre dernier contrôle ou à une photo",
       "reference_controle": "Mon contrôle du {{date}}",
       "reference_photo": "Photo du {{date}} {{libelle}}",
+      "heures_sans_cout": "{{heures}} h pointées sans coût : la marge affichée ne les compte pas. Renseignez le coût horaire du salarié ou du matériel (détail dans « À vérifier », en bas de page).",
+      "sans_commande_un": "{{nombre}} marché sans commande ({{montant}} € HT) : son budget est à 0, son montant compte dans le reste à facturer. Validez la commande client du marché pour avoir un budget.",
+      "sans_commande_autre": "{{nombre}} marchés sans commande ({{montant}} € HT) : leur budget est à 0, leur montant compte dans le reste à facturer. Validez la commande client de chaque marché pour avoir un budget.",
       "periode_aide": "Période : budget, budget d'exécution, déboursé et facturé sont ceux de la période ; engagé, dépensé et restes sont au cumul à la fin de la période.",
       "acomptes": "Acomptes en trésorerie",
       "acomptes_aide": "Montants TTC des acomptes en trésorerie des marchés du chantier : payés (règlements pointés, ou reçus sans le module Règlements) et déduits des pièces.",
@@ -9772,6 +9949,7 @@
       "OE_REPRISE": "Ligne d'ordre reprenant la commande",
       "OE_AJOUT": "Ligne ajoutée par l'ordre",
       "FACTURE_SANS_COMMANDE": "Facture sans commande (budget)",
+      "BUDGET_MARCHE": "Marché sans commande (budget à 0, montant à facturer)",
       "FACTURE_LIGNE": "Ligne facturée",
       "COMMANDE_ACHAT": "Commande fournisseur non livrée",
       "COMMANDE_ST": "Commande de sous-traitance non facturée",
@@ -10093,6 +10271,7 @@
   },
   "erreurs": {
     "ACOMPTE_EMIS": "La facture ou le reçu de cet acompte existe déjà",
+    "ACOMPTE_PREVU": "Acompte prévu : pourcentage (100 au plus) ou montant positif",
     "AFF_BOUCLE": "Matériels porteurs en boucle : le porteur choisi est lui-même porté par ce matériel",
     "AFF_PHOTO": "Photo d'affectation : le document n'est pas une pièce de la GED de ce matériel",
     "ARC_NUMERO": "Numéro d'accusé de réception : 50 caractères au plus",
@@ -10106,7 +10285,7 @@
     "CLOTURE_DOUBLON": "Une clôture existe déjà à cette date",
     "CLOTURE_TRANSFEREE": "La pièce de la clôture est transférée en comptabilité : annulez d'abord son lot d'export",
     "CLOTURE_VIDE": "Aucune variation de stock à comptabiliser",
-    "CONSULTATION_RETENUE": "Seule une offre validée du lot peut être retenue",
+    "CONSULTATION_RETENUE": "Seule une offre en cours du lot peut être retenue",
     "CONSULTATION_TYPE": "Ce type de document n'a pas de lot de consultation",
     "CONSULTATION_VIDE": "Pas encore de lot de consultation pour ce document",
     "COUT_PAR_HEURE_INCONNU": "Le coût par heure du matériel est inconnu : rien à reprendre comme coût moyen",

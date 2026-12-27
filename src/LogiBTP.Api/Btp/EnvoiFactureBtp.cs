@@ -8,6 +8,7 @@ using LogiBTP.FactureElectronique;
 using LogiBTP.FactureElectronique.Formats;
 using LogiBTP.FactureElectronique.Web;
 using LogiBTP.Socle;
+using LogiBTP.Socle.Donnees;
 using LogiBTP.Socle.Web;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -24,7 +25,15 @@ public sealed record EtatEnvoiFe(bool Applicable, string? Etat, string? Motif, s
 {
     /// <summary>Avoir interne d'une facture rejetée ou refusée : proposé, ou fait (lot 25, <see cref="RejetFactureBtp"/>).</summary>
     public AnnulationFe? Annulation { get; init; }
+    /// <summary>Numéro d'engagement exigé par le client et encore modifiable (facture pas partie : B1226B-N4).</summary>
+    public bool EngagementModifiable { get; init; }
+    public bool EngagementManquant { get; init; }
+    /// <summary>Référence externe de la pièce (numéro d'engagement, BT-13).</summary>
+    public string? Reference { get; init; }
 }
+
+/// <summary>Numéro d'engagement saisi après la validation (PUT …/documents/{id}/engagement).</summary>
+public sealed record EngagementFe(string? Numero);
 
 /// <summary>Option de la société : émission automatique à la validation (Q23), sinon bouton « Émettre ».</summary>
 public sealed record OptionEmissionFe(bool Automatique);
@@ -147,13 +156,14 @@ public static class EnvoiFactureBtp
     // ---------------------------------------------------------------- lecture en base
 
     private sealed record LignePiece(long Id, string? Numero, bool Verrouille, bool Valable, string? TypeFacture, int TydId, string Famille, string Code,
-        string? FeType, string? Pays, bool? DansAnnuaire, string? Format, bool Differe, bool ValableAnnulee);
+        string? FeType, string? Pays, bool? DansAnnuaire, string? Format, bool Differe, bool ValableAnnulee, string? Reference);
 
     private const string SqlPiece = """
         SELECT d.ent_id AS id, d.ent_numero AS numero, d.ent_verrouille AS verrouille, f_document_valable(d.ent_id, FALSE) AS valable,
                t.tyd_fe_type_facture AS type_facture, t.tyd_id, t.tyd_famille::text AS famille, t.tyd_code AS code,
                p.per_fe_type AS fe_type, p.per_pays::text AS pays, p.per_fe_dans_annuaire AS dans_annuaire, p.per_fe_format AS format,
-               d.ent_fe_differe AS differe, f_document_valable(d.ent_id, TRUE) AS valable_annulee
+               d.ent_fe_differe AS differe, f_document_valable(d.ent_id, TRUE) AS valable_annulee,
+               d.ent_reference_externe AS reference
         FROM document d JOIN type_document t ON t.tyd_id = d.ent_tyd_id LEFT JOIN personne p ON p.per_id = d.ent_tiers_id
         WHERE d.ent_id = @id
         """;
@@ -195,11 +205,61 @@ public static class EnvoiFactureBtp
         // Avoir interne (lot 25) : annulé d'office avec sa facture, il reste émettable pour l'archivage seul.
         var annulation = applicable ? await RejetFactureBtp.AnnulationAsync(db, id, e?.Statut, p.Verrouille && p.Valable, ct) : null;
         var valable = p.Verrouille && (annulation is { EstAvoir: true } || await AvoirAnnulationEmiseAsync(db, id, ct) ? p.ValableAnnulee : p.Valable);
-        return new EtatEnvoiFe(applicable, e?.Etat, e?.Motif, e?.Syntaxe, e?.FluxId, e?.EtatFlux, e?.Statut, Pastille(e?.Etat, e?.EtatFlux, e?.Statut),
+        var engagement = p.Verrouille && valable && await EngagementModifiableAsync(db, id, e?.FluxId is not null && e.EtatFlux != EtatFlux.Erreur, ct);
+        return new EtatEnvoiFe(applicable, e?.Etat, e?.Motif, e?.Syntaxe, e?.FluxId, e?.EtatFlux, e?.Statut,
+            e?.Motif == MotifsEmissionFe.SansObjet ? null : Pastille(e?.Etat, e?.EtatFlux, e?.Statut),
             e?.Erreur, Emettable(applicable, valable, e?.Etat, e?.EtatFlux) && !(annulation is { EstAvoir: true } && annulation.Transmission == TransmissionsAvoirInterneFe.Aucune))
         {
             Annulation = annulation,
+            EngagementModifiable = engagement,
+            EngagementManquant = engagement && string.IsNullOrWhiteSpace(p.Reference),
+            Reference = p.Reference,
         };
+    }
+
+    /// <summary>
+    /// Numéro d'engagement (BT-13) encore modifiable après la validation (B1226B-N4, Q6) : tiers qui l'exige, facture pas
+    /// encore partie vers la plateforme.
+    /// </summary>
+    private static async Task<bool> EngagementModifiableAsync(DbContext db, long id, bool partie, CancellationToken ct) =>
+        !partie && (await db.Database.SqlQueryRaw<bool>("""
+            SELECT EXISTS (SELECT 1 FROM document d JOIN personne p ON p.per_id = d.ent_tiers_id
+                           WHERE d.ent_id = @id AND p.per_fe_engagement) AS "Value"
+            """, new NpgsqlParameter("id", id)).ToListAsync(ct)).FirstOrDefault();
+
+    /// <summary>
+    /// Complète le numéro d'engagement d'une facture validée (référence externe de la pièce) tant qu'elle n'est pas partie :
+    /// changement gardé à l'historique, envoi en échec pour données manquantes remis à émettre (ou différé).
+    /// </summary>
+    public static async Task<EtatEnvoiFe> CompleterEngagementAsync(LogiBtpContext db, long id, string? numero, Utilisateur u, CancellationToken ct)
+    {
+        var valeur = numero?.Trim();
+        if (string.IsNullOrEmpty(valeur)) throw ExceptionMetier.Invalide(ErreursEmissionFe.Engagement, "Numéro d'engagement obligatoire");
+        if (valeur.Length > 100) throw ExceptionMetier.Invalide(ErreursEmissionFe.Engagement, "Numéro d'engagement : 100 caractères au plus");
+        await using var tx = await db.Unite().CommencerAsync(ct);
+        // Ligne d'émission verrouillée : la tâche de fond ne prend pas la pièce pendant la correction.
+        await db.Database.ExecuteSqlRawAsync("SELECT 1 FROM document_fe_emission WHERE dfe_ent_id = @id FOR UPDATE", [new NpgsqlParameter("id", id)], ct);
+        if (!(await EtatAsync(db, id, ct)).EngagementModifiable)
+            throw ExceptionMetier.Conflit(ErreursEmissionFe.Engagement, "Numéro d'engagement figé : facture déjà partie, annulée, ou client qui ne l'exige pas");
+        var doc = await db.Documents.FirstAsync(d => d.EntId == id, ct);
+        var ancien = doc.EntReferenceExterne;
+        if (ancien != valeur)
+        {
+            db.Historiques.Add(new DocumentHistorique
+            {
+                HisEntId = id, HisVersion = doc.EntVersion, HisAction = "MODIFICATION", HisDate = DateTimeOffset.UtcNow, HisUtilisateur = u.Code,
+                HisMotif = $"Numéro d'engagement : {(string.IsNullOrWhiteSpace(ancien) ? "(vide)" : ancien)} → {valeur}",
+                HisInstantane = System.Text.Json.JsonSerializer.SerializeToDocument(new { ancien, nouveau = valeur }),
+            });
+            doc.EntReferenceExterne = valeur;
+            await db.SaveChangesAsync(ct);
+        }
+        await db.Database.ExecuteSqlRawAsync("""
+            UPDATE document_fe_emission SET dfe_etat = @etat, dfe_motif = NULL, dfe_erreur = NULL, dfe_essais = 0, dfe_traite_le = NULL
+            WHERE dfe_ent_id = @id AND dfe_etat = 'ECHEC' AND dfe_motif = 'INCOMPLETE'
+            """, [new NpgsqlParameter("id", id), new NpgsqlParameter("etat", EtatALaValidation(doc.EntFeDiffere, (await OptionAsync(db, ct)).Automatique))], ct);
+        await tx.CommitAsync(ct);
+        return await EtatAsync(db, id, ct);
     }
 
     /// <summary>
@@ -228,7 +288,8 @@ public static class EnvoiFactureBtp
         if (p?.TypeFacture is null || MotifHorsFlux(p.FeType, p.Pays, p.DansAnnuaire) is not null) return;
         var entree = await EmissionFactureBtp.EntreeAsync(db, id, ct);
         if (entree is null || !EmissionFactureBtp.Bloquant(entree.Acheteur)) return;
-        var bloquants = Bloquants(EmissionFactureBtp.Controler(entree));
+        // Numéro d'engagement : complétable après la validation, tant que la facture n'est pas partie (alerte seule : B1226B-N4).
+        var bloquants = Bloquants(EmissionFactureBtp.Controler(entree)).Where(e => e.Regle != EcartsEmissionFe.EngagementAbsent).ToList();
         if (bloquants.Count == 0 || await ForceAsync(type, u, droits, ct)) return;
         foreach (var e in bloquants)
         {
@@ -257,11 +318,16 @@ public static class EnvoiFactureBtp
                 ? "Facture électronique : tiers absent de l'annuaire des plateformes, la pièce suivra l'envoi habituel (aucun flux)"
                 : "Facture électronique : tiers jamais vérifié dans l'annuaire des plateformes (fiche du tiers, « Vérifier dans l'annuaire »)"));
         }
-        if (MotifHorsFlux(p.FeType, p.Pays, p.DansAnnuaire) is not null || !await ForceAsync(type, u, droits, ct)) return;
+        if (MotifHorsFlux(p.FeType, p.Pays, p.DansAnnuaire) is not null) return;
         var entree = await EmissionFactureBtp.EntreeAsync(db, d.EntId, ct);
         if (entree is null || !EmissionFactureBtp.Bloquant(entree.Acheteur)) return;
         var bloquants = Bloquants(EmissionFactureBtp.Controler(entree));
-        if (bloquants.Count > 0)
+        if (bloquants.RemoveAll(e => e.Regle == EcartsEmissionFe.EngagementAbsent) > 0)
+        {
+            avertissements.Add(new MessageCalcul(null, EcartsEmissionFe.EngagementAbsent,
+                "Numéro d'engagement absent : ce client l'exige, la facture électronique ne partira pas sans lui. À saisir dans la référence externe, ou après la validation tant que la facture n'est pas partie"));
+        }
+        if (bloquants.Count > 0 && await ForceAsync(type, u, droits, ct))
         {
             avertissements.Add(new MessageCalcul(null, ErreursEmissionFe.Incomplete,
                 $"Facture électronique incomplète, validation par forçage : la pièce ne sera émise qu'une fois complétée ({TexteEcarts(bloquants)})"));
@@ -313,6 +379,12 @@ public static class EnvoiFactureBtp
         var avant = await EtatAsync(db, id, ct);
         // Avoir interne d'une facture rejetée ou refusée (lot 25) : annulé, déposé pour archivage seul.
         var archivage = avant.Annulation is { EstAvoir: true, Transmission: TransmissionsAvoirInterneFe.ArchivageSeul };
+        // Facture annulée avant d'être partie, et son avoir d'annulation : rien à transmettre, ce n'est pas une erreur (B1226B-N4).
+        if (u is null && avant.Applicable && avant.FluxId is null && !archivage && p.Verrouille && !p.Valable && p.ValableAnnulee && !await AvoirAnnulationEmiseAsync(db, id, ct))
+        {
+            await EcrireEtatAsync(db, id, EtatsEmissionFe.HorsFlux, MotifsEmissionFe.SansObjet, null, null, null, null, ct);
+            return await EtatAsync(db, id, ct);
+        }
         if (!avant.Applicable || !p.Verrouille || !(archivage || await AvoirAnnulationEmiseAsync(db, id, ct) ? p.ValableAnnulee : p.Valable))
             throw ExceptionMetier.Invalide(ErreursEmissionFe.NonEmettable, "Seule une pièce de vente validée d'un type émis peut partir en facture électronique");
         if (!avant.Emettable)
@@ -433,6 +505,8 @@ public static class EnvoiFactureBtp
             EtatAsync(http.RequestServices.GetRequiredService<LogiBtpContext>(), id, ct));
         api.MapPost("/facture-electronique/documents/{id:long}/envoi", (long id, HttpContext http, CancellationToken ct) =>
             EmettreAsync(http.RequestServices, id, Utilisateur.Depuis(http), ct));
+        api.MapPut("/facture-electronique/documents/{id:long}/engagement", (long id, EngagementFe e, HttpContext http, CancellationToken ct) =>
+            CompleterEngagementAsync(http.RequestServices.GetRequiredService<LogiBtpContext>(), id, e.Numero, Utilisateur.Depuis(http), ct));
         api.MapGet("/facture-electronique/emission/option", (HttpContext http, CancellationToken ct) =>
             OptionAsync(http.RequestServices.GetRequiredService<LogiBtpContext>(), ct));
         api.MapPut("/facture-electronique/emission/option", async (OptionEmissionFe o, HttpContext http, CancellationToken ct) =>

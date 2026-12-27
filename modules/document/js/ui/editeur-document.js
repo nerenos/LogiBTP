@@ -1644,6 +1644,8 @@ export class EditeurDocument {
           x.lig_avt_valeur = valeur === null ? '0' : valeur;
         }
       }, texte('document.etapes.avancement'));
+      // Pourcentage saisi sur un titre : dire qu'il a rempli toute la tranche (B1226B), Ctrl+Z le reprend.
+      if (ids.length && !ids.includes(id)) this.surMessage?.(texte('document.editeur.avancement_tranche', { pourcent: formatLibre(valeur ?? 0), nombre: ids.length }));
       return true;
     }
     // Saisie en ligne : texte simple, échappé (la mise en forme passe par l'éditeur riche).

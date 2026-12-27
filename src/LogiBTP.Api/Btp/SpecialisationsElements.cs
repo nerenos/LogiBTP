@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
+using LogiBTP.Rentabilite.Web;
+using LogiBTP.Rentabilite;
 using LogiBTP.Annuaire;
 using LogiBTP.Annuaire.Web;
 using LogiBTP.Comptabilite.Web;
@@ -163,7 +165,15 @@ public sealed class SpecialisationFicheBtp(AccesPortee scopes) : SpecialisationF
     public override async Task<SyntheseFiche?> SyntheseAsync(string type, string id, Utilisateur u, CancellationToken ct)
     {
         using var scope = scopes.Ouvrir();
-        return await SynthesesFiches.CalculerAsync(scope.ServiceProvider.GetRequiredService<LogiBtpContext>(), type, id, ct);
+        // Marges du chantier : mêmes droits que la page Rentabilité (module actif, chantier dans la portée, coûts visibles).
+        var voirMarges = false;
+        if (type == TypesFiche.Chantier && int.TryParse(id, out var chantier))
+        {
+            var rentabilite = scope.ServiceProvider.GetRequiredService<SpecialisationRentabilite>();
+            voirMarges = await rentabilite.ActifAsync(scope.ServiceProvider.GetRequiredService<RentabiliteDbContext>(), ct)
+                && await rentabilite.PorteeAsync(scope.ServiceProvider, u, ct) is { VoirCouts: true } portee && portee.Voit(chantier);
+        }
+        return await SynthesesFiches.CalculerAsync(scope.ServiceProvider.GetRequiredService<LogiBtpContext>(), type, id, ct, voirMarges);
     }
 
     private static bool Vrai(object? v) => v is true || (v is string s && s == "true") || (v is JsonElement e && e.ValueKind == JsonValueKind.True);

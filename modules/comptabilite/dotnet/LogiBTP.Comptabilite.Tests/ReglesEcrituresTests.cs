@@ -44,4 +44,14 @@ public class ReglesEcrituresTests
             Assert.Equal(r.Lignes.Sum(l => l.Debit), r.Lignes.Sum(l => l.Credit));
         }
     }
+    /// <summary>TVA de la période : comptes de TVA des pièces seuls, réunis par compte ; le total est celui des écritures.</summary>
+    [Fact]
+    public void Tva_reunie_par_compte()
+    {
+        var j = CasPartages.Lire(CasPartages.Chemin("modules", "comptabilite", "tests", "cas", "03_ecritures.json"));
+        var p = Piece(j["base"]!.DeepClone().AsObject()) with { PostesHt = [], PostesTtc = [], Tva = [new("N20", 20m, 100m, 20m, "N", "D", "44571", null, null, null)] };
+        var r = ReglesEcritures.TvaParCompte([p, p, p with { Signe = -1 }]);
+        Assert.Equal([("44571", 20m, 40m)], r);
+        Assert.Empty(ReglesEcritures.TvaParCompte([]));
+    }
 }

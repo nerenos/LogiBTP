@@ -109,7 +109,7 @@ public partial class ServiceCrm
         if (!string.IsNullOrWhiteSpace(recherche))
         {
             var m = $"%{recherche.Trim()}%";
-            q = q.Where(p => EF.Functions.ILike(p.PlaRepere, m) || EF.Functions.ILike(p.PlaNom, m) || EF.Functions.ILike(p.PlaLot ?? "", m));
+            q = q.Where(p => EF.Functions.ILike(EF.Functions.Unaccent(p.PlaRepere), EF.Functions.Unaccent(m)) || EF.Functions.ILike(EF.Functions.Unaccent(p.PlaNom), EF.Functions.Unaccent(m)) || EF.Functions.ILike(EF.Functions.Unaccent(p.PlaLot ?? ""), EF.Functions.Unaccent(m)));
         }
         var plans = await q.OrderBy(p => p.PlaLot).ThenBy(p => p.PlaRepere).Take(500).ToListAsync(ct);
         return await EnPlans(plans, ct);

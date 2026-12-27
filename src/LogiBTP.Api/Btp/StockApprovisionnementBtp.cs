@@ -63,7 +63,8 @@ public sealed partial class SpecialisationStockBtp
                 WHERE k.lil_source_lig_id = l.lig_id AND dc.ent_verrouille AND sc.std_code <> ALL({SqlBtp.StatutsHorsVigueur})) x ON TRUE
             WHERE f_module_actif('stock') AND d.ent_verrouille = {!brouillon} AND d.ent_is_reference AND s.std_code <> ALL({SqlBtp.StatutsHorsVigueurOuSolde})
               AND (NOT {brouillon} OR t.tyd_code = 'S_RESERVATION')
-              AND e.ele_gestion = 'STOCK' AND e.ele_type = 'ARTICLE' AND l.lig_type_prix = 'V' AND NOT l.lig_solde
+              AND e.ele_gestion = 'STOCK' AND e.ele_type = 'ARTICLE' AND l.lig_type_prix = 'V'
+              AND NOT EXISTS (SELECT 1 FROM document_ligne_solde z WHERE z.lso_lig_id = l.lig_id AND z.lso_etape <> 'FACTURATION')
               AND ((t.tyd_code = 'S_RESERVATION' AND d.ent_stk_origine_id = {lieu})
                 OR (t.tyd_code = 'A_COMMANDE' AND coalesce(d.ent_stk_destination_id, d.ent_chantier_id) = {lieu}))
             ORDER BY 5, 6, d.ent_id, l.lig_ordre

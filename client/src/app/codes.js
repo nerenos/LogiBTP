@@ -28,6 +28,7 @@ export const TYPE_DOCUMENT = Object.freeze({
   V_REPRISE_AVT: 'V_REPRISE_AVT',
   V_AVOIR: 'V_AVOIR',
   V_DEMANDE_ACOMPTE: 'V_DEMANDE_ACOMPTE',
+  V_RECU_ACOMPTE: 'V_RECU_ACOMPTE',
   A_DEVIS: 'A_DEVIS',
   A_COMMANDE: 'A_COMMANDE',
   A_RECEPTION: 'A_RECEPTION',
@@ -159,11 +160,13 @@ export const AVERTISSEMENT_GESTION = Object.freeze({
   CLIENT_CHANTIER: 'CLIENT_CHANTIER',
   RECEPTION_DEPASSEE: 'RECEPTION_DEPASSEE',
   COPIE_EN_BROUILLON: 'COPIE_EN_BROUILLON',
+  SUITE_EN_BROUILLON: 'SUITE_EN_BROUILLON',
   SOUS_TRAITANT_NON_CONFORME: 'ST_NON_CONFORME',
   STOCK_DISPONIBLE: 'STK_DISPONIBLE',
   AVOIR_SANS_ORIGINE: 'AVOIR_SANS_ORIGINE',
   RETOUR_EN_COURS: 'RETOUR_EN_COURS',
   TIERS_SANS_COMPTE: 'TIERS_SANS_COMPTE',
+  RECEPTION_NON_FACTUREE: 'RECEPTION_NON_FACTUREE',
 });
 
 /** Modèles d'édition connus du code (editions/modeles.js) ; FRAIS_ANNEXES (interne) n'est jamais le dernier imprimé du document. */
@@ -279,6 +282,7 @@ export const MOTIF_EMISSION_FE = Object.freeze({
   INCOMPLETE: 'INCOMPLETE',
   PRODUCTION: 'PRODUCTION',
   AVOIR_INTERNE: 'AVOIR_INTERNE',
+  SANS_OBJET: 'SANS_OBJET',
 });
 
 /**
@@ -432,6 +436,7 @@ export const ERREUR_EMISSION_FE = Object.freeze({
   DEJA_EMISE: 'FE_DEJA_EMISE',
   NON_EMETTABLE: 'FE_NON_EMETTABLE',
   ANNULATION_IMPOSSIBLE: 'FE_ANNULATION_IMPOSSIBLE',
+  ENGAGEMENT: 'FE_ENGAGEMENT',
 });
 
 /** Signaux de notification de la facturation électronique (db/295, types du module « facture_electronique »). */
@@ -506,7 +511,7 @@ export const ETAT_RESERVE = Object.freeze({ OUVERTE: 'OUVERTE', LEVEE: 'LEVEE' }
 export const ERREUR_TERRAIN = Object.freeze({ ORDRE_INCONNU: 'ORDRE_INCONNU' });
 
 /** États affichés d'un document dans les listes, calculés par v_liste_documents (db/253, Q3 : jamais de statut posé). */
-export const ETAT_LISTE_DOCUMENT = Object.freeze({ EXPIRE: 'EXPIRE', REFUSE: 'REFUSE' });
+export const ETAT_LISTE_DOCUMENT = Object.freeze({ EXPIRE: 'EXPIRE', REFUSE: 'REFUSE', AVOIR_ANNULATION: 'AVOIR_ANNULATION', PAYE_RETENUE: 'PAYE_RETENUE', LIVREE_PARTIEL: 'LIVREE_PARTIEL' });
 
 /**
  * Erreurs de validation d'un document qui désignent un champ hors des lignes (I2) : émises par le module Document
@@ -549,13 +554,16 @@ export const PASTILLES_ETAT_DOCUMENT = Object.freeze([
   { valeur: 'ACCEPTE', libelle: 'Accepté', teinte: 'succes' },
   { valeur: STATUT_DOCUMENT_BTP.FACTURATION, libelle: 'En facturation', teinte: 'termine' },
   { valeur: STATUT_DOCUMENT_BTP.FACTURE, libelle: 'Facturé', teinte: 'termine' },
+  { valeur: ETAT_LISTE_DOCUMENT.LIVREE_PARTIEL, libelle: 'Livrée en partie', teinte: 'attention' },
   { valeur: 'SOLDE', libelle: 'Soldé', teinte: 'termine' },
   { valeur: 'PAYE_PARTIEL', libelle: 'Payé partiellement', teinte: 'succes' },
   { valeur: 'PAYE', libelle: 'Payé', teinte: 'succes' },
+  { valeur: ETAT_LISTE_DOCUMENT.PAYE_RETENUE, libelle: 'Payé, retenue due', teinte: 'succes' },
   { valeur: ETAT_LISTE_DOCUMENT.EXPIRE, libelle: 'Expiré', teinte: 'attention' },
   { valeur: ETAT_LISTE_DOCUMENT.REFUSE, libelle: 'Refusé', teinte: 'erreur' },
   { valeur: 'NON_RETENU', libelle: 'Non retenu', teinte: 'erreur' },
   { valeur: 'ANNULE', libelle: 'Annulé', teinte: 'barre' },
+  { valeur: ETAT_LISTE_DOCUMENT.AVOIR_ANNULATION, libelle: "Avoir d'annulation", teinte: 'termine' },
   { valeur: 'REMPLACE', libelle: 'Remplacé', teinte: 'barre' },
 ].map(Object.freeze));
 

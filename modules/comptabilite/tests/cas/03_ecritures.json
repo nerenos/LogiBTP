@@ -88,7 +88,7 @@
         "tva": [{ "taux": "T20", "taux_pct": 20, "base": 100, "montant": 20, "comportement": "N", "exigibilite": "E", "compte_collectee": "445710", "compte_encaissement": "445740", "compte_deductible": null, "compte_autoliquidee": null }],
         "total_ttc": 120
       },
-      "attendu": { "erreurs": ["COMPTE_INTROUVABLE", "TIERS_SANS_COMPTE"] }
+      "attendu": { "erreurs": ["COMPTE_INTROUVABLE", "TIERS_SANS_COMPTE"], "lignes": [["", null, 0, 100], ["445740", null, 0, 20], ["", null, 120, 0]] }
     },
     {
       "nom": "écart au-delà de la tolérance : déséquilibre",

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { soldeTiers } from '../src/app/annuaire/solde-tiers.js';
+import { soldeTiers, soldeNet, sommeARattacher } from '../src/app/annuaire/solde-tiers.js';
 
 // Onglet « Solde » de la fiche tiers (campagne T1223d, S10-4) : dû, échu, retenues non exigibles, par pièce et au total.
 const JOUR = '2026-12-24';
@@ -30,4 +30,25 @@ describe('solde d\'un tiers', () => {
   });
 
   it('rien à régler', () => expect(soldeTiers([], 'E', JOUR)).toEqual({ du: '0', echu: '0', non_exigible: '0', pieces: [] }));
+});
+
+describe('solde net des règlements non pointés (B1226B-N13)', () => {
+  it('l\'encaissé non pointé se déduit du dû, dans son sens seulement', () => {
+    const s = soldeTiers([e(1, 1, '12000.00')], 'E', JOUR);
+    const r = [{ sens: 'E', non_pointe: '9853.55' }, { sens: 'E', non_pointe: '0' }, { sens: 'D', non_pointe: '50' }];
+    expect(soldeNet(s, r, 'E')).toMatchObject({ du: '12000', non_pointe: '9853.55', net: '2146.45' });
+  });
+  it('avance sans pièce : solde négatif', () => expect(soldeNet(soldeTiers([], 'E', JOUR), [{ sens: 'E', non_pointe: '100' }], 'E')).toMatchObject({ non_pointe: '100', net: '-100' }));
+});
+
+describe('argent à rattacher (B1227A)', () => {
+  const r = [{ sens: 'E', non_pointe: '7057.80' }, { sens: 'D', non_pointe: '50' }];
+  it('signalé tant qu\'une échéance du même sens reste due', () => {
+    expect(sommeARattacher([e(1, 1, '9853.55')], r, 'E')).toBe('7057.8');
+    expect(sommeARattacher([e(1, 1, '9853.55')], r, 'D')).toBeNull();
+  });
+  it('rien à signaler : tout est pointé, ou plus rien n\'est dû (avance)', () => {
+    expect(sommeARattacher([e(1, 1, '100')], [{ sens: 'E', non_pointe: '0' }], 'E')).toBeNull();
+    expect(sommeARattacher([], r, 'E')).toBeNull();
+  });
 });

@@ -50,7 +50,7 @@ public partial class ServiceCrm
         if (!string.IsNullOrWhiteSpace(recherche))
         {
             var motif = $"%{recherche.Trim()}%";
-            q = q.Where(d => EF.Functions.ILike(d.DemObjet, motif) || EF.Functions.ILike(d.DemNumero, motif) || EF.Functions.ILike(d.DemOrigine ?? "", motif));
+            q = q.Where(d => EF.Functions.ILike(EF.Functions.Unaccent(d.DemObjet), EF.Functions.Unaccent(motif)) || EF.Functions.ILike(EF.Functions.Unaccent(d.DemNumero), EF.Functions.Unaccent(motif)) || EF.Functions.ILike(EF.Functions.Unaccent(d.DemOrigine ?? ""), EF.Functions.Unaccent(motif)));
         }
         taille = Math.Clamp(taille, 1, 200);
         page = Math.Max(1, page);
@@ -246,12 +246,12 @@ public partial class ServiceCrm
         if (type == "crm_plan")
         {
             var m = $"%{(texte ?? "").Trim()}%";
-            var p = await db.Plans.AsNoTracking().Where(x => EF.Functions.ILike(x.PlaRepere, m) || EF.Functions.ILike(x.PlaNom, m)).OrderBy(x => x.PlaRepere).Take(15).ToListAsync(ct);
+            var p = await db.Plans.AsNoTracking().Where(x => EF.Functions.ILike(EF.Functions.Unaccent(x.PlaRepere), EF.Functions.Unaccent(m)) || EF.Functions.ILike(EF.Functions.Unaccent(x.PlaNom), EF.Functions.Unaccent(m))).OrderBy(x => x.PlaRepere).Take(15).ToListAsync(ct);
             return p.Select(x => new ElementDecrit("crm_plan", x.PlaId.ToString(), $"{x.PlaRepere} – {x.PlaNom}", $"/crm/plan/{x.PlaId}", "📐")).ToList();
         }
         if (type != TypeDemande) return await specialisation.RechercherAsync(db, type, texte ?? "", ct);
         var motif = $"%{(texte ?? "").Trim()}%";
-        var d = await db.Demandes.AsNoTracking().Where(x => EF.Functions.ILike(x.DemObjet, motif) || EF.Functions.ILike(x.DemNumero, motif))
+        var d = await db.Demandes.AsNoTracking().Where(x => EF.Functions.ILike(EF.Functions.Unaccent(x.DemObjet), EF.Functions.Unaccent(motif)) || EF.Functions.ILike(EF.Functions.Unaccent(x.DemNumero), EF.Functions.Unaccent(motif)))
             .OrderByDescending(x => x.DemCreeLe).Take(15).ToListAsync(ct);
         return d.Select(x => new ElementDecrit(TypeDemande, x.DemId.ToString(), $"{x.DemNumero} – {x.DemObjet}", $"/crm/demande/{x.DemId}", "📨")).ToList();
     }

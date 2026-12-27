@@ -9,11 +9,12 @@ const cols = (...cles) => cles.map((cle) => ({ cle }));
 // ventilation (parent, précédent, ce document, cumul, %, reste) ; pas de coefficients ; ventes : PV net seul. Dans un
 // document d'avancement, les mêmes clés désignent les valeurs d'avancement (ALIAS_AVANCEMENT du module Document).
 const ENTETE = ['num', 'type', 'code', 'libelle', 'nature', 'unite'];
-const ENTETE_ACHAT = ['num', 'type', 'code', 'libelle', 'nature', 'chantier', 'unite'];
+// Achats : quantité juste après le libellé et l'unité (B1226B-M23 : hors écran à 1 440 px derrière nature, chantier et prix).
+const ENTETE_ACHAT = ['num', 'type', 'code', 'libelle', 'unite', 'qte', 'nature', 'chantier'];
 const VENTILATION = ['qte_parent', 'montant_parent', 'pct_prec', 'qte_prec', 'montant_prec', 'pct_periode', 'qte', 'montant', 'pct_cumul', 'qte_cumul', 'montant_cumul', 'reste', 'solde'];
 // Achats : la quantité de la pièce d'abord, la quantité du parent après (B1226A-M23 : « Qté parent » se lisait pour la
 // quantité reçue ou facturée).
-const VENTILATION_ACHAT = ['qte', 'montant', 'qte_parent', 'montant_parent', 'pct_prec', 'qte_prec', 'montant_prec', 'pct_periode', 'pct_cumul', 'qte_cumul', 'montant_cumul', 'reste', 'solde'];
+const VENTILATION_ACHAT = ['montant', 'qte_parent', 'montant_parent', 'pct_prec', 'qte_prec', 'montant_prec', 'pct_periode', 'pct_cumul', 'qte_cumul', 'montant_cumul', 'reste', 'solde'];
 const VUES_TRANSFORMES = [
   { nom: 'Ventilation (ventes)', types: ['V_COMMANDE', 'V_RECEPTION', 'V_RETOUR', 'V_FACTURE', 'V_AVOIR'], colonnes: [...ENTETE, 'pvnet', ...VENTILATION, 'tva', 'commentaire'] },
   // Avancement : vue réglée par l'utilisateur (quantités, %, montants : parent, précédent, cumul saisissable).

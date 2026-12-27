@@ -166,6 +166,10 @@ public sealed class ProfilsMetierBaseTests : IAsyncLifetime
     {
         if (Connexion is null) return;
         await AttendreAsync(attendu, Isole, profil, HttpMethod.Get, "/api/comptabilite/plan");
+        // Tout ce que charge la page « Tiers », sans droit de paramétrage (B1227A-M2).
+        await AttendreAsync(attendu, Isole, profil, HttpMethod.Get, "/api/comptabilite/reglages");
+        await AttendreAsync(attendu, Isole, profil, HttpMethod.Get, "/api/comptabilite/tiers");
+        await AttendreAsync(403, Isole, profil, HttpMethod.Get, "/api/comptabilite/parametres");
     }
 
     private static object Equipe(string code, string libelle = "Essai", int? version = null, Guid? jeton = null) =>

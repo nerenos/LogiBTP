@@ -14,6 +14,9 @@ namespace LogiBTP.Api.Btp;
 /// <summary>Demande d'un acompte ; <c>Mode</c> : TRESORERIE ou CA, choisi par acompte (B1226A, Q10), sinon celui de la société.</summary>
 public sealed record DemandeAcompte(string? Libelle, string Saisie, decimal Valeur, string Deduction, string? Mode = null);
 
+/// <summary>Acompte prévu sur la commande de base d'un marché.</summary>
+public sealed record AcomptePrevu(long EntId, string Numero, string Saisie, decimal Valeur);
+
 /// <summary>Mode d'acompte de la société : TRESORERIE (avance de trésorerie) ou CA (chiffre d'affaires).</summary>
 public sealed record ModeAcomptes(string Mode);
 
@@ -31,6 +34,13 @@ public static class Acomptes
 
     /// <summary>Unité des lignes de la demande (référentiel des unités, db/110).</summary>
     public const string UniteForfait = "ft";
+
+    /// <summary>Saisie d'un acompte : % du HT ou montant HT (miroir : SAISIE_ACOMPTE, acompte-prevu.js).</summary>
+    public const string Pourcentage = "P";
+    public const string EnMontant = "M";
+
+    /// <summary>Pièces qui portent un acompte prévu (miroir : TYPES_ACOMPTE_PREVU, acompte-prevu.js).</summary>
+    public static readonly string[] TypesPrevu = [TypesDocument.VDevis, TypesDocument.VCommande];
 
     private static readonly HashSet<string> Deductions = ["PREMIERE", "DERNIERE", "LINEAIRE"];
 
@@ -57,6 +67,35 @@ public static class Acomptes
         await db.SaveChangesAsync(ct);
         return m;
     }
+
+    /// <summary>Montant HT d'un acompte prévu, null sans acompte (miroir : montantAcomptePrevu, acompte-prevu.js).</summary>
+    public static decimal? MontantPrevu(string? saisie, decimal? valeur, decimal? totalHt) =>
+        saisie is null || valeur is not decimal v ? null : ArrondiCalcul.Arrondir(saisie == Pourcentage ? (totalHt ?? 0) * v / 100 : v, 2);
+
+    /// <summary>
+    /// Acompte prévu de l'entête saisi (B1226B, Q5) : devis et commandes client seulement ; une valeur nulle ou absente
+    /// l'efface, un pourcentage au-delà de 100 ou un montant négatif est refusé.
+    /// </summary>
+    public static void CopierPrevu(DocumentBtp cible, DocumentBtp saisie, string type)
+    {
+        cible.EntAcompteSaisie = null;
+        cible.EntAcompteValeur = null;
+        if (!TypesPrevu.Contains(type) || saisie.EntAcompteSaisie is null || saisie.EntAcompteValeur is not decimal v || v == 0) return;
+        if (saisie.EntAcompteSaisie is not (Pourcentage or EnMontant) || v < 0 || (saisie.EntAcompteSaisie == Pourcentage && v > 100))
+        {
+            throw ExceptionMetier.Invalide("ACOMPTE_PREVU", "Acompte prévu : pourcentage (100 au plus) ou montant positif");
+        }
+        cible.EntAcompteSaisie = saisie.EntAcompteSaisie;
+        cible.EntAcompteValeur = v;
+    }
+
+    /// <summary>Acompte prévu sur la commande de base du marché, pour préremplir la première demande (null : aucun).</summary>
+    public static async Task<AcomptePrevu?> PrevuMarche(LogiBtpContext db, int marche, CancellationToken ct) =>
+        await db.Database.SqlQuery<AcomptePrevu>($"""
+            SELECT d.ent_id AS ent_id, coalesce(d.ent_numero, '') AS numero, d.ent_acompte_saisie AS saisie, d.ent_acompte_valeur AS valeur
+            FROM marche_document x JOIN document d ON d.ent_id = x.mdo_ent_id
+            WHERE x.mdo_mar_id = {marche} AND x.mdo_role = 'BASE' AND d.ent_acompte_saisie IS NOT NULL
+            """).FirstOrDefaultAsync(ct);
 
     private const string SqlListe = $"""
         SELECT coalesce(json_agg(json_build_object(

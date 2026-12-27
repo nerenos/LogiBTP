@@ -3,7 +3,7 @@ import { ajouterJours, aujourdhui } from '@logibtp/socle';
 import { PageBase } from '@logibtp/navigation';
 import { echapper, creerCombo, actionDe, lirePreferences, ecrirePreferences, confirmer, saisir, formatDateHeure, formatDate, telechargerCsv, formatJour, nomCompte } from '@logibtp/socle/ui';
 import {
-  controlerSemaine, MESSAGES_POINTAGE, lundiDe, semainesDuMois, joursSemaine, lireDuree, ecrireDuree,
+  controlerSemaine, MESSAGES_POINTAGE, lundiDe, semainesDuMois, joursSemaine, lireDuree, ecrireDuree, ecartPrevu, ecrireEcart,
   ETATS_VALIDATION, MESSAGES_VALIDATION, estBloque, UNITES_RUBRIQUE, SAISIES_RUBRIQUE, TYPES_REGLE, controlerProfil, MESSAGES_PAIE, ETATS_CONGE, ETAT_CONGE, ERREUR_POINTAGE, enCours, joursPointesConge,
 } from '@logibtp/pointage';
 import { texte, texteHtml, icone, iconeHtml, langue, couleurTheme, pluriel } from '@logibtp/socle/dictionnaire';
@@ -19,6 +19,13 @@ import { rendreRepasSemaine } from '../pointage/repas.js';
 const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'].map((j) => texte(`commun.jours_courts.${j}`));
 const jourCourt = (d) => formatJour(d, { longueur: 'court' });
 const nomSalarie = (s, ordre) => (ordre === 'PN' ? `${s.prenom} ${s.nom}` : `${s.nom} ${s.prenom}`);
+/** Écart au prévu sous une durée de la synthèse (« +1:00 ») ; la bulle dit le prévu du jour, ou la somme de la semaine. */
+const ecartHtml = (ecart, prevu = null) => {
+  if (!ecart) return '';
+  const bulle = prevu === null ? texteHtml('pointage.synthese.ecart_semaine') : texteHtml('pointage.synthese.ecart_jour', { prevu: ecrireDuree(prevu) || '0:00' });
+  return `<br><small class="ecart-prevu" title="${bulle}">${ecrireEcart(ecart)}</small>`;
+};
+
 /** « Girard Paul (ven. 18/12) ; … » : jours travaillés sans pointage ni absence de chaque salarié. */
 const listeJoursVides = (l, ordre) => l.map((x) => `${nomSalarie(x.salarie, ordre)} (${x.jours.map((j) => formatJour(j, { longueur: 'semaine' })).join(', ')})`).join(' ; ');
 /** Jour `i` de la synthèse pointé alors qu'un congé demandé ou validé le couvre en entier. */
@@ -778,8 +785,8 @@ export class PageSynthesePointage extends PageBase {
           <td><input type="checkbox" data-choix ${this.selection.has(l.salarie.id) ? 'checked' : ''} ${d.rh || l.chef ? '' : 'disabled'}></td>
           <td class="synthese-nom">${echapper(nomSalarie(l.salarie, this.ref.parametres.ordre_nom))}${l.corrigee ? ` <span title="${texteHtml('pointage.synthese.corrige')}">${iconeHtml('pointage_corrige')}</span>` : ''}
             <br><small class="aide">${echapper(l.salarie.matricule)}${l.salarie.code ? ` · ${echapper(l.salarie.code)}` : ''}${l.salarie.interimaire ? ` · ${texteHtml('pointage.panneau.interim')}` : ''}</small></td>
-          ${visibles.map((i) => `<td class="nombre etat-${l.etats[i].toLowerCase()}" title="${echapper(ETATS_VALIDATION[l.etats[i]].libelle)}">${congePointe(l, i) ? `<span class="conge-pointe" role="img" aria-label="${echapper(MESSAGES_VALIDATION.EXC_CONGE_POINTE)}" title="${echapper(MESSAGES_VALIDATION.EXC_CONGE_POINTE)}">${iconeHtml('avertissement')}</span>` : ''}${(l.absences?.[i] ?? []).map((a) => pastilleConge(a, d.natures)).join('')}${ecrireDuree(l.jours[i]) || '·'}${l.commentaires?.[i]?.length ? ` <span class="pointage-commentaire" role="img" aria-label="${echapper(l.commentaires[i].join('\n'))}" title="${echapper(l.commentaires[i].join('\n'))}">${iconeHtml('pointage_commentaire')}</span>` : ''}<br>${pastilleEtat(l.etats[i])}</td>`).join('')}
-          <td class="nombre"><b>${ecrireDuree(l.jours.reduce((a, b) => a + b, 0))}</b></td>
+          ${visibles.map((i) => `<td class="nombre etat-${l.etats[i].toLowerCase()}" title="${echapper(ETATS_VALIDATION[l.etats[i]].libelle)}">${congePointe(l, i) ? `<span class="conge-pointe" role="img" aria-label="${echapper(MESSAGES_VALIDATION.EXC_CONGE_POINTE)}" title="${echapper(MESSAGES_VALIDATION.EXC_CONGE_POINTE)}">${iconeHtml('avertissement')}</span>` : ''}${(l.absences?.[i] ?? []).map((a) => pastilleConge(a, d.natures)).join('')}${ecrireDuree(l.jours[i]) || '·'}${l.commentaires?.[i]?.length ? ` <span class="pointage-commentaire" role="img" aria-label="${echapper(l.commentaires[i].join('\n'))}" title="${echapper(l.commentaires[i].join('\n'))}">${iconeHtml('pointage_commentaire')}</span>` : ''}${ecartHtml(ecartPrevu(l.jours[i], l.prevus?.[i]), l.prevus?.[i])}<br>${pastilleEtat(l.etats[i])}</td>`).join('')}
+          <td class="nombre"><b>${ecrireDuree(l.jours.reduce((a, b) => a + b, 0))}</b>${ecartHtml(l.jours.reduce((a, m, i) => a + (ecartPrevu(m, l.prevus?.[i]) ?? 0), 0))}</td>
           <td class="synthese-exceptions">${l.exceptions.map((x) => `<span class="badge-exception" title="${echapper(MESSAGES_VALIDATION[x])}">${echapper(MESSAGES_VALIDATION[x])}</span>`).join(' ')}</td></tr>`).join('')}</tbody></table>` : ''}
       ${masques ? `<p class="aide">${texteHtml('pointage.synthese.masques', { nombre: masques })}</p>` : ''}`;
     // Légende, fixée en bas du panneau : couleur de chaque état, mode de validation et niveau de l'utilisateur.

@@ -36,7 +36,7 @@ public class SpecialisationSousTraitanceBtp : SpecialisationSousTraitance
         JOIN marche m ON m.mar_id = d.ent_marche_id AND m.mar_sens = 'ST'
         WHERE t.tyd_code = 'T_FACTURE_AVT' AND d.ent_nature_avoir IS NULL
         """;
-    private sealed record LignePiece(string Categorie, string Portee, long DgeId, DateOnly? DeposeLe, DateOnly? ValideAu);
+    private sealed record LignePiece(string Categorie, string Portee, long? DgeId, DateOnly? DeposeLe, DateOnly? ValideAu);
 
     public override async Task<MarcheSousTraitance?> MarcheAsync(SousTraitanceDbContext db, int id, CancellationToken ct)
     {
@@ -55,6 +55,10 @@ public class SpecialisationSousTraitanceBtp : SpecialisationSousTraitance
             FROM document_ged d
             WHERE NOT d.dge_supprime AND d.dge_categorie IS NOT NULL AND d.dge_parent_id IS NULL
               AND ((d.dge_type_element = 'personne' AND d.dge_id_element = @t) OR (d.dge_type_element = 'marche' AND d.dge_id_element = @m))
+            UNION ALL
+            -- Décennale dont la fiche porte une date dépassée, sans attestation déposée : expirée, et non manquante (B1226B-M31).
+            SELECT 'assurance_decennale', 'TIERS', NULL, NULL, p.per_st_decennale_fin FROM personne p
+            WHERE p.per_id = @t::bigint AND p.per_st_decennale_fin < current_date
             """, new NpgsqlParameter("t", tiers.ToString()), SqlBtp.P("m", marche?.ToString(), NpgsqlDbType.Text))
             .ToListAsync(ct)).Select(p => new PieceFournie(p.Categorie, p.Portee, p.DgeId, p.DeposeLe, p.ValideAu)).ToList();
 
@@ -207,6 +211,15 @@ public class SpecialisationSousTraitanceBtp : SpecialisationSousTraitance
             """).FirstAsync(ct);
         return sousTraitant ? [.. (await service.BloquantsTiersAsync(tiers, "PAIEMENT", ct)).Select(p => $"sous-traitant non conforme, {p}")] : [];
     }
+
+    /// <summary>Pièces obligatoires du sous-traitant manquantes ou expirées (vide : conforme ou module inactif), annoncées dès son choix.</summary>
+    public static async Task<List<string>> PiecesEnDefautAsync(IServiceProvider services, long tiers, CancellationToken ct) =>
+        services.GetService<ServiceSousTraitance>() is { } service && await services.GetRequiredService<ModulesSociete>().EstActifAsync(ModulesFacultatifs.SousTraitance, ct)
+            ? ServiceSousTraitance.EnDefaut(await service.ConformiteTiersAsync(tiers, ct)) : [];
+
+    /// <summary>Paiement du sous-traitant constaté : état de paiement de sa facture (part payée par le client, B1226B-N8).</summary>
+    public override async Task ApresPaiementAsync(SousTraitanceDbContext db, DemandePaiement d, CancellationToken ct) =>
+        await SpecialisationReglementBtp.EtatPaiementAsync(db, await db.Database.SqlQuery<long>($"SELECT ech_id AS \"Value\" FROM document_echeance WHERE ech_ent_id = {d.FactureId}").ToArrayAsync(ct), ct);
 
     /// <summary>
     /// Contrôle des pièces à la validation (ST13) : commande de sous-traitance (action COMMANDE) et facture de

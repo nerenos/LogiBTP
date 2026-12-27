@@ -16,10 +16,24 @@ public sealed class OrigineDocumentDto
 }
 
 /// <summary>Document lié (source ou cible d'une transformation ou d'une copie).</summary>
-public sealed record DocumentLie(long EntId, string? Numero, string? Indice, string TypeCode, string TypeLibelle, string? Objet, string? Statut, string Lien, DateOnly Date);
+public sealed record DocumentLie(long EntId, string? Numero, string? Indice, string TypeCode, string TypeLibelle, string? Objet, string? Statut, string Lien, DateOnly Date,
+    string? StatutCode = null, decimal? TotalHt = null);
 
 /// <summary>Traçabilité d'un document : origine (import), documents dont il est issu et qui en sont issus, historique.</summary>
-public sealed record Tracabilite(object? Origine, List<DocumentLie> Sources, List<DocumentLie> Cibles, List<VersionHistorique> Historique);
+public sealed record Tracabilite(object? Origine, List<DocumentLie> Sources, List<DocumentLie> Cibles, List<VersionHistorique> Historique)
+{
+    /// <summary>Indices du groupe, du premier au dernier (vide : un seul indice).</summary>
+    public List<IndiceDocument> Indices { get; init; } = [];
+    /// <summary>Code du statut de la pièce lue (une pièce annulée est « remplacée par » sa copie).</summary>
+    public string? StatutCode { get; init; }
+}
+
+/// <summary>
+/// Indice d'un document (B1226B-M9) : motif de sa création (dévalidation de l'indice précédent) et lignes changées depuis
+/// l'indice précédent (au plus <see cref="ComparaisonIndices.Maximum"/>, <paramref name="AutresChangements"/> au-delà).
+/// </summary>
+public sealed record IndiceDocument(long EntId, string? Indice, string? Statut, DateOnly Date, bool Reference, bool Courant, decimal? TotalHt, string? Motif,
+    List<LigneChangee> Lignes, int AutresChangements);
 
 /// <summary>Version enregistrée d'un document : action, auteur, motif, total HT et nombre de lignes de l'instantané.</summary>
 public sealed record VersionHistorique(long HisId, int HisVersion, string HisAction, DateTimeOffset HisDate, string HisUtilisateur, string? HisMotif,
@@ -46,15 +60,49 @@ public class TracabiliteService<TDoc, TLigne, TComplet>(DocumentDbContext<TDoc, 
                           join t in db.TypesDocument.AsNoTracking() on d.EntTydId equals t.TydId
                           join s in db.StatutsDocument.AsNoTracking() on d.EntStdId equals s.StdId
                           where ids.Contains(d.EntId)
-                          select new { d.EntId, d.EntNumero, d.EntIndice, t.TydCode, t.TydLibelle, d.EntObjet, s.StdLibelle, d.EntDate }).ToListAsync(ct);
+                          select new { d.EntId, d.EntNumero, d.EntIndice, t.TydCode, t.TydLibelle, d.EntObjet, s.StdLibelle, s.StdCode, d.EntDate, d.EntTotalHt }).ToListAsync(ct);
         DocumentLie? Lie(long autre, string lien)
         {
             var d = docs.FirstOrDefault(x => x.EntId == autre);
-            return d is null ? null : new DocumentLie(d.EntId, d.EntNumero, d.EntIndice, d.TydCode, d.TydLibelle, d.EntObjet, d.StdLibelle, lien, d.EntDate);
+            return d is null ? null : new DocumentLie(d.EntId, d.EntNumero, d.EntIndice, d.TydCode, d.TydLibelle, d.EntObjet, d.StdLibelle, lien, d.EntDate, d.StdCode, d.EntTotalHt);
         }
         var sources = liens.Where(l => l.LieCibleEntId == id).Select(l => Lie(l.LieSourceEntId, l.LieType)).OfType<DocumentLie>().ToList();
         var cibles = liens.Where(l => l.LieSourceEntId == id).Select(l => Lie(l.LieCibleEntId, l.LieType)).OfType<DocumentLie>().ToList();
-        return new Tracabilite(origine, sources, cibles, await Versions(id, ct));
+        var statut = await (from d in db.Documents.AsNoTracking() join s in db.StatutsDocument.AsNoTracking() on d.EntStdId equals s.StdId
+                            where d.EntId == id select s.StdCode).FirstOrDefaultAsync(ct);
+        return new Tracabilite(origine, sources, cibles, await Versions(id, ct)) { Indices = await Indices(id, ct), StatutCode = statut };
+    }
+
+    /// <summary>Indices du groupe de la pièce, avec le motif de chacun et ses écarts avec le précédent.</summary>
+    private async Task<List<IndiceDocument>> Indices(long id, CancellationToken ct)
+    {
+        var groupe = await db.Documents.AsNoTracking().Where(d => d.EntId == id).Select(d => d.EntGroupeId).FirstOrDefaultAsync(ct);
+        if (groupe is null) return [];
+        var pieces = await (from d in db.Documents.AsNoTracking()
+                            join s in db.StatutsDocument.AsNoTracking() on d.EntStdId equals s.StdId
+                            where d.EntGroupeId == groupe
+                            orderby d.EntId
+                            select new { d.EntId, d.EntIndice, s.StdCode, s.StdLibelle, d.EntDate, d.EntIsReference, d.EntTotalHt }).ToListAsync(ct);
+        if (pieces.Count < 2) return [];
+        var ids = pieces.Select(p => p.EntId).ToList();
+        var lignes = (await db.Lignes.AsNoTracking().Where(l => ids.Contains(l.LigEntId)).OrderBy(l => l.LigOrdre)
+                .Select(l => new { l.LigEntId, l.LigTylId, Ligne = new LigneComparee(l.LigNumerotation, l.LigCode, l.LigLibelleBrut, l.LigQteVendue ?? l.LigQte, l.LigPvRemise ?? l.LigPv, l.LigMontantHt) })
+                .ToListAsync(ct))
+            .Where(l => l.LigTylId is TL.Ouvrage or TL.Element)
+            .ToLookup(l => l.LigEntId, l => l.Ligne);
+        // Motif : celui de la dévalidation de l'indice précédent (dernière ligne de son historique).
+        var actions = new[] { "DEVALIDATION", "FORCAGE" };
+        var motifs = (await db.Historiques.AsNoTracking().Where(h => ids.Contains(h.HisEntId) && actions.Contains(h.HisAction))
+                .OrderBy(h => h.HisId).Select(h => new { h.HisEntId, h.HisMotif }).ToListAsync(ct))
+            .GroupBy(h => h.HisEntId).ToDictionary(g => g.Key, g => g.Last().HisMotif);
+        return [.. pieces.Select((p, i) =>
+        {
+            var avant = i == 0 ? null : pieces[i - 1];
+            var ecarts = avant is null ? [] : ComparaisonIndices.Comparer(lignes[avant.EntId].ToList(), lignes[p.EntId].ToList());
+            return new IndiceDocument(p.EntId, p.EntIndice, p.StdLibelle, p.EntDate, p.EntIsReference, p.EntId == id, p.EntTotalHt,
+                avant is not null && avant.StdCode == StatutsDocument.Remplace ? motifs.GetValueOrDefault(avant.EntId) : null,
+                [.. ecarts.Take(ComparaisonIndices.Maximum)], Math.Max(0, ecarts.Count - ComparaisonIndices.Maximum));
+        })];
     }
 
     /// <summary>

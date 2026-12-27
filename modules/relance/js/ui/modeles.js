@@ -17,7 +17,8 @@ export function regrouperParTiers(groupes) {
     if (!tiers.has(g.tiers_id)) tiers.set(g.tiers_id, { tiers_id: g.tiers_id, tiers: g.tiers, groupes: [] });
     tiers.get(g.tiers_id).groupes.push(g);
   }
-  return [...tiers.values()].map((t) => ({ ...t, montant: somme(t.groupes.map((g) => g.montant)) }));
+  return [...tiers.values()].map((t) => ({ ...t, montant: somme(t.groupes.map((g) => g.montant)),
+    encaisse: t.groupes.find((g) => Number(g.encaisse) > 0)?.encaisse ?? 0 }));
 }
 
 /** Relances proposées d'un groupe de lot. */
@@ -65,6 +66,9 @@ export function corpsValidation(lot, sel) {
   }
   return { groupes };
 }
+
+/** Choix affichés d'un groupe pour son aperçu : mode, commentaire et relances retenues. */
+export const choixGroupe = (groupe, s) => ({ groupe: groupe.groupe, mode: s.mode, commentaire: s.commentaire?.trim() || null, relances: [...s.retenues] });
 
 /** Relances proposées non retenues (annulables d'un coup par POST /lots/{id}/annuler). */
 export function nonRetenues(lot, sel) {

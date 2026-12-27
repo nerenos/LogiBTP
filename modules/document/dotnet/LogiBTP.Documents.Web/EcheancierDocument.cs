@@ -106,6 +106,18 @@ public sealed class EcheancierDocument<TDoc, TLigne, TComplet>(DocumentDbContext
         doc.EntModeReglement ??= tiers?.Mode;
     }
 
+    /// <summary>
+    /// Échéances d'une pièce sans échéancier (demande d'acompte) : condition du document, sinon du tiers, sinon par défaut ;
+    /// rien n'est enregistré.
+    /// </summary>
+    public async Task<IReadOnlyList<EcheanceCalculee>> Proposer(TDoc doc, TypeDocument type, CancellationToken ct)
+    {
+        var tiers = doc.EntCpaCode is null || doc.EntModeReglement is null ? await specialisation.ReglementTiersAsync(db, doc, ct) : null;
+        var code = doc.EntCpaCode ?? tiers?.Condition ?? await Defaut(type.TydFamille, ct);
+        var condition = code is null ? null : await db.ConditionsPaiement.AsNoTracking().FirstOrDefaultAsync(c => c.CpaCode == code && c.CpaActif, ct);
+        return Echeances.Calculer(doc.EntDate, doc.EntNetAPayer, condition is null ? [] : Lignes(condition), 0, doc.EntModeReglement ?? tiers?.Mode, doc.EntPrecisionMontant);
+    }
+
     /// <summary>Échéancier recalculé depuis la pièce enregistrée (net à payer, retenues, condition figée).</summary>
     public async Task Ecrire(long entId, CancellationToken ct)
     {
@@ -181,6 +193,7 @@ public sealed class EcheancierDocument<TDoc, TLigne, TComplet>(DocumentDbContext
             }
             db.Echeances.RemoveRange(actuelles.Where(a => saisie.All(x => x.Id != a.EchId)));
             await db.SaveChangesAsync(ct);
+            await specialisation.ApresEcheancierAsync(db, entId, ct);
             await tx.CommitAsync(ct);
         }
         catch (DbUpdateException)
@@ -195,7 +208,10 @@ public sealed class EcheancierDocument<TDoc, TLigne, TComplet>(DocumentDbContext
     public async Task<List<DocumentEcheance>> Recalculer(long entId, CancellationToken ct)
     {
         if (!await db.Echeances.AnyAsync(x => x.EchEntId == entId, ct)) throw ExceptionMetier.Invalide("ECHEANCIER", "Échéancier calculé à la validation de la pièce");
+        await using var tx = await db.Unite().CommencerAsync(ct);
         await Ecrire(entId, ct);
+        await specialisation.ApresEcheancierAsync(db, entId, ct);
+        await tx.CommitAsync(ct);
         return await db.Echeances.AsNoTracking().Where(x => x.EchEntId == entId).OrderBy(x => x.EchRang).ToListAsync(ct);
     }
 }

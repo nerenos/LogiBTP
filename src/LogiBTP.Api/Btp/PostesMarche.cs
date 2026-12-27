@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using LogiBTP.Calcul;
 using LogiBTP.Documents;
 using LogiBTP.Domaine;
 using LogiBTP.Socle;
@@ -171,6 +172,8 @@ public static class PostesMarche
             var tyl = p.Niveau == "HT" ? TL.PiedHt : TL.PiedTtc;
             var valeur = p.Type == "PAIEMENT_DIRECT" && p.PerId is long st && paiementsDirects?.TryGetValue(st, out var accepte) == true ? accepte
                 : p.Type == "PAIEMENT_DIRECT" && l.LigPiedValeur is decimal saisie && l.LigId > 0 ? saisie : p.Valeur;
+            // Retenue déjà posée en montant avant la déduction HT d'un acompte : tenue par RetenueAvantAcompte.
+            if (estRetenue && l.LigPiedMode == "M" && d.Lignes.Any(AcompteHt)) continue;
             var avant = (l.LigTylId, l.LigLibelleHtml, l.LigPiedMode, l.LigPiedBase, l.LigPiedSens, l.LigPiedValeur, l.LigPiedRetenue);
             l.LigTylId = tyl;
             l.LigLibelleHtml = p.Libelle;
@@ -185,6 +188,40 @@ public static class PostesMarche
         }
         return change;
     }
+
+    /// <summary>
+    /// Base de la retenue de garantie d'une facture qui déduit un acompte en HT (B1226B, Q1) : le TTC des travaux avant cette
+    /// déduction, et non le TTC net d'acompte (l'acompte échappait à la retenue : 559,15 au lieu de 698,94). La base du moteur
+    /// étant le cumul du pied, la retenue est alors posée en montant ; sans déduction HT, elle revient au pourcentage.
+    /// À appeler une fois les déductions posées ; vrai si la ligne a changé.
+    /// </summary>
+    public static async Task<bool> RetenueAvantAcompteAsync(DbContext db, DocumentCompletBtp d, Func<DocumentCompletBtp, ResultatCalcul> calculer, CancellationToken ct)
+    {
+        if (d.Document.EntMarcheId is not int marche || d.Lignes.All(l => Cle(l) != CleRetenue)) return false;
+        var pct = (await db.Database.SqlQuery<decimal?>($"SELECT mar_retenue_pct AS \"Value\" FROM marche WHERE mar_id = {marche}").ToListAsync(ct)).FirstOrDefault();
+        return pct is > 0 && RetenueAvantAcompte(d, pct.Value, calculer);
+    }
+
+    /// <summary>Règle pure de <see cref="RetenueAvantAcompteAsync"/>.</summary>
+    public static bool RetenueAvantAcompte(DocumentCompletBtp d, decimal pct, Func<DocumentCompletBtp, ResultatCalcul> calculer)
+    {
+        if (d.Lignes.FirstOrDefault(l => Cle(l) == CleRetenue) is not { } retenue) return false;
+        var avant = (retenue.LigPiedMode, retenue.LigPiedBase, retenue.LigPiedValeur);
+        if (d.Lignes.Any(AcompteHt))
+        {
+            var travaux = calculer(new DocumentCompletBtp { Document = d.Document, Lignes = [.. d.Lignes.Where(l => !AcompteHt(l))] });
+            (retenue.LigPiedMode, retenue.LigPiedBase) = ("M", null);
+            retenue.LigPiedValeur = ArrondiCalcul.Arrondir(travaux.Document.EntTotalTtc * pct / 100, d.Document.EntPrecisionMontant);
+        }
+        else
+        {
+            (retenue.LigPiedMode, retenue.LigPiedBase, retenue.LigPiedValeur) = ("P", "CUMUL", pct);
+        }
+        return avant != (retenue.LigPiedMode, retenue.LigPiedBase, retenue.LigPiedValeur);
+    }
+
+    /// <summary>Déduction d'acompte en HT (« A… » de <see cref="Acomptes"/>, poste HT).</summary>
+    public static bool AcompteHt(DocumentLigneBtp l) => l.LigTylId == TL.PiedHt && (Cle(l) ?? "").StartsWith('A');
 
     /// <summary>Libellé du poste de retenue, avec sa base : « Retenue de garantie 5 % du TTC ».</summary>
     public static string LibelleRetenue(decimal pct) =>

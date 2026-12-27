@@ -35,12 +35,14 @@
       "groupe_suspensions": "Relances (suspensions)",
       "nouvelle_suspension": "Nouvelle suspension"
     },
+    "encaisse": "{{montant}} € déjà reçus de ce client et pas encore pointés : vérifiez qu'ils ne règlent pas ces pièces avant de relancer.",
     "liste": {
       "titre": "Relances à faire",
       "date": "Relances dues au",
       "actualiser": "Actualiser",
       "actualiser_titre": "Recalculer les relances dues à cette date",
       "preparer": "Préparer un lot",
+      "preparer_piece_titre": "Préparer un lot avec cette seule pièce",
       "preparer_titre": "Proposer les relances dues pour les valider ensuite",
       "aucun_lot": "Aucun lot à valider. Préparez un lot pour proposer les relances dues.",
       "aucune_due": "Aucune relance due à cette date.",
@@ -59,6 +61,7 @@
       "mode": "Mode",
       "commentaire": "Commentaire",
       "valider": "Valider et envoyer ({{nombre}})",
+      "valider_sans_droit": "Votre profil prépare les relances ; l'envoi revient à une personne qui a le droit de les valider.",
       "annuler": "Annuler les relances non retenues",
       "rien_a_annuler": "Toutes les relances proposées sont retenues.",
       "confirmer_annulation": "Annuler {{nombre}} relance(s) proposée(s) non retenue(s) ? Elles seront recalculées au prochain lot.",
@@ -67,6 +70,17 @@
       "envoyer": "Envoyer",
       "echecs_titre": "Envois en échec",
       "echec": "Groupe {{groupe}} :"
+    },
+    "apercu": {
+      "bouton": "Aperçu",
+      "bouton_titre": "Voir le destinataire, le texte et les pièces avant l'envoi",
+      "titre": "Aperçu de la relance",
+      "expediteur": "De",
+      "destinataire": "À",
+      "objet": "Objet",
+      "pieces": "Pièces jointes",
+      "corps": "Texte du courriel",
+      "absent": "non renseigné"
     },
     "attente": {
       "titre": "Recommandés en attente de numéro",

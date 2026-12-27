@@ -6,7 +6,8 @@ import { Dz, aujourdhui } from '@logibtp/socle';
 import { MODES_REGLEMENT } from '@logibtp/document';
 import { proposerPointage, nonPointe, MODE_REGLEMENT_SYSTEME, ERREUR_REGLEMENT } from '@logibtp/reglement';
 import { api } from '../api.js';
-import { aRepartir, retenueNonExigible } from '../documents/exigibilite.js';
+import { aRepartir, mentionPriseEnCharge, retenueNonExigible } from '../documents/exigibilite.js';
+import { sommeARattacher } from '../annuaire/solde-tiers.js';
 
 /**
  * Répartition d'un montant (T1223a, lot 14, Q26) : d'abord les échéances de la pièce d'où la page est ouverte, puis les
@@ -120,7 +121,7 @@ export class PageReglements extends PageBase {
         ${lignes.map((e) => `<tr${e.reglee ? ' class="discret"' : ''}><td><a href="/reglements?sens=${sens}&tiers=${Number(e.tiers_id)}" title="${texteHtml('reglements_btp.pointer_tiers')}">${echapper(e.tiers ?? '')}</a></td>
           <td><a href="${urlDocument(Number(e.piece_id))}">${echapper(e.piece ?? `#${e.piece_id}`)}</a></td><td>${echapper(e.type)}</td>
           <td data-tri-valeur="${e.date ? formatDate(e.date) : ''}">${e.nature === 'RETENUE' ? `${texteHtml('reglements_btp.retenue')}${e.date ? ` · ${formatDate(e.date)}` : ''}` : formatDate(e.date)}</td>
-          <td class="nombre">${f(e.montant)}</td><td class="nombre">${f(e.pointe)}</td><td class="nombre">${f(e.reste)}</td></tr>`).join('')}</tbody>
+          <td class="nombre">${f(e.montant)}</td><td class="nombre">${f(e.pointe)}</td><td class="nombre">${f(e.reste)}${mentionPriseEnCharge(e)}</td></tr>`).join('')}</tbody>
         <tfoot><tr><th colspan="4">${texteHtml('commun.total')}</th><th class="nombre">${f(total('montant'))}</th><th class="nombre">${f(total('pointe'))}</th><th class="nombre">${f(total('reste'))}</th></tr></tfoot></table>${mentionNonExigible(lignes)}`;
     };
     corps.innerHTML = bloc('E', texteHtml('reglements_btp.blocs.E')) + bloc('D', texteHtml('reglements_btp.blocs.D'));
@@ -155,20 +156,23 @@ export class PageReglements extends PageBase {
       return [id, m ? `${m.code}${m.libelle ? ` – ${m.libelle}` : ''}` : texte('reglements_btp.marche_id', { id })];
     }));
     const echeances = this.toutes ? toutes : toutes.filter((e) => !e.reglee);
+    const aRattacher = sommeARattacher(toutes, reglements, this.sens);
     const lien = (e) => `<a href="${urlDocument(Number(e.piece_id))}">${echapper(e.piece ?? `#${e.piece_id}`)}</a>`;
     corps.innerHTML = `
       <h2>${texteHtml('reglements_btp.echeances')}</h2>
+      ${aRattacher ? `<p class="avertissement" data-a-rattacher>${texteHtml(`reglements_btp.a_rattacher.${this.sens}`, { montant: f(aRattacher) })}</p>` : ''}
       ${echeances.length ? `<table data-outils="echeances"><thead><tr><th>${texteHtml('reglements_btp.colonnes.piece')}</th><th>${texteHtml('reglements_btp.colonnes.type')}</th><th>${texteHtml('reglements_btp.colonnes.echeance')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.montant')}</th><th class="nombre" title="${texteHtml('reglements_btp.colonnes.cautionne_aide')}">${texteHtml('reglements_btp.colonnes.cautionne')}</th>
         <th class="nombre">${texteHtml('reglements_btp.colonnes.pointe')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.reste')}</th><th class="nombre" data-sans-tri>${texteHtml('reglements_btp.colonnes.a_pointer')}</th></tr></thead><tbody>${echeances.map((e) => `<tr${e.reglee ? ' class="discret"' : ''}>
         <td>${lien(e)}</td><td>${echapper(e.type)}</td><td data-tri-valeur="${e.date ? formatDate(e.date) : ''}">${e.nature === 'RETENUE' ? `${texteHtml('reglements_btp.retenue')}${e.date ? ` · ${formatDate(e.date)}` : ''}` : formatDate(e.date)}</td>
         <td class="nombre">${f(e.montant)}</td><td class="nombre">${Dz(e.cautionne ?? 0).isZero() ? '' : f(e.cautionne)}</td>
-        <td class="nombre">${f(e.pointe)}</td><td class="nombre">${f(e.reste)}</td>
+        <td class="nombre">${f(e.pointe)}</td><td class="nombre">${f(e.reste)}${mentionPriseEnCharge(e)}</td>
         <td class="nombre"><input data-pointer="${e.id}" size="10" inputmode="decimal" ${e.reglee ? 'disabled' : ''}></td></tr>`).join('')}</tbody></table>`
         : `<p class="aide">${texteHtml('reglements_btp.aucune_echeance_ouverte')}</p>`}
       <h2>${texteHtml('reglements_btp.nouveau')}</h2>
       ${blocage?.motifs?.length ? `<p class="avertissement">${texteHtml('reglements_btp.blocage.annonce', { motifs: blocage.motifs.join(' ; ') })}
         ${texteHtml(blocage.forcable ? 'reglements_btp.blocage.forcable' : 'reglements_btp.blocage.non_forcable')}
         <a href="${urlFiche(TYPE_FICHE.PERSONNE, this.tiers)}?onglet=pieces-st" data-lien>${texteHtml('reglements_btp.blocage.pieces')}</a></p>` : ''}
+      ${blocage?.avertissements?.length ? `<p class="avertissement" data-a-verifier>${echapper(blocage.avertissements.join(' ; '))}</p>` : ''}
       <div class="formulaire">
         <label>${texteHtml('reglements_btp.champs.date')} <input type="date" data-r="date" value="${aujourdhui()}"></label>
         <label>${texteHtml('reglements_btp.champs.mode')} <span data-r="mode"></span></label>

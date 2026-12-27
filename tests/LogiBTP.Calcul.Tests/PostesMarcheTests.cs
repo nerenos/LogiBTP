@@ -116,4 +116,28 @@ public class PostesMarcheTests
         Assert.Empty(r.Erreurs);
         Assert.Equal(-6m, Retenue(r));
     }
+
+    /// <summary>B1226B, Q1 : acompte déduit en HT avant la TVA, retenue sur le TTC des travaux avant cette déduction.</summary>
+    [Fact]
+    public void Retenue_calculee_avant_la_deduction_ht_de_l_acompte()
+    {
+        var acompte = new DocumentLigneBtp
+        {
+            LigId = 4, LigOrdre = 2, LigTylId = TL.PiedHt, LigLibelleHtml = "Déduction de l'acompte n° 1", LigPiedMode = "M", LigPiedSens = -1, LigPiedValeur = 1000m, LigTypePrix = "V",
+            LigProprietes = System.Text.Json.JsonSerializer.SerializeToDocument(new Dictionary<string, string> { [PostesMarche.Marqueur] = "A12" }),
+        };
+        var d = Facture(acompte, Tva(3));
+        PostesMarche.Appliquer(d, [], 5m);
+        Assert.True(PostesMarche.RetenueAvantAcompte(d, 5m, Calculer));
+        var r = Calculer(d);
+        Assert.Equal(6779.57m, r.Document.EntTotalTtc);
+        Assert.Equal(-398.98m, Retenue(r)); // 5 % de 7 979,57
+        // Second passage : rien ne change ; déduction retirée : retour au pourcentage.
+        Assert.False(PostesMarche.Appliquer(d, [], 5m));
+        Assert.False(PostesMarche.RetenueAvantAcompte(d, 5m, Calculer));
+        d.Lignes.Remove(acompte);
+        PostesMarche.Appliquer(d, [], 5m);
+        PostesMarche.RetenueAvantAcompte(d, 5m, Calculer);
+        Assert.Equal("P", d.Lignes.Single(l => l.LigPiedRetenue).LigPiedMode);
+    }
 }

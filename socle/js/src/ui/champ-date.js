@@ -23,11 +23,14 @@ const brut = {
 };
 const SELECTEUR = 'input:is([type="date"], [type="datetime-local"]):not([data-natif])';
 
+// Échéance ou rappel (`data-avenir`) : une date saisie sans année est la prochaine à venir, jamais une date passée (B1227A-M8).
+const avenir = (el) => el?.dataset.avenir !== undefined;
+
 // Règles d'un champ selon son type d'origine : lecture de la saisie, texte affiché, forme complète.
 const MODES = {
-  date: { lire: (t) => completerDate(t), texte: texteDate, complet: /^\d{2}\/\d{2}\/\d{4}$/, place: 'jj/mm/aaaa', aide: 'socle.date.aide' },
+  date: { lire: (t, el) => completerDate(t, aujourdhui(), avenir(el)), texte: texteDate, complet: /^\d{2}\/\d{2}\/\d{4}$/, place: 'jj/mm/aaaa', aide: 'socle.date.aide' },
   'datetime-local': {
-    lire: (t, el) => completerDateHeure(t, aujourdhui(), el?.dataset.heureDefaut || '00:00'), texte: texteDateHeure,
+    lire: (t, el) => completerDateHeure(t, aujourdhui(), el?.dataset.heureDefaut || '00:00', avenir(el)), texte: texteDateHeure,
     complet: /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/, place: 'jj/mm/aaaa hh:mm', aide: 'socle.date.aide_heure',
   },
 };
@@ -46,7 +49,7 @@ export function champDate(el) {
   el.classList.add('champ-date');
   if (type !== 'date') el.classList.add('champ-date-heure');
   if (!el.placeholder) el.placeholder = mode.place;
-  if (!el.title) el.title = texte(mode.aide);
+  if (!el.title) el.title = texte(avenir(el) ? `${mode.aide}_avenir` : mode.aide);
 
   Object.defineProperty(el, 'value', {
     configurable: true,

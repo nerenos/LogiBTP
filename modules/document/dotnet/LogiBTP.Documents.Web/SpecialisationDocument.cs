@@ -108,6 +108,9 @@ public class SpecialisationDocument<TDoc, TLigne, TComplet>
     /// </summary>
     public virtual Task ApresRecalculLiensAsync(DocumentDbContext<TDoc, TLigne> db, long entId, CancellationToken ct) => Task.CompletedTask;
 
+    /// <summary>Après la création d'un retour ou d'un avoir par transformation : quantités négatives de ses liens déjà écrites.</summary>
+    public virtual Task ApresLiensNegatifsAsync(DocumentDbContext<TDoc, TLigne> db, long entId, CancellationToken ct) => Task.CompletedTask;
+
     /// <summary>
     /// Après l'écriture d'une ligne de l'historique (document_historique), dans la transaction de l'appelant : origine de
     /// l'utilisateur de la requête (agent IA <see cref="Utilisateur.Agent"/>…) recopiée par le cœur dans ses colonnes
@@ -142,6 +145,9 @@ public class SpecialisationDocument<TDoc, TLigne, TComplet>
     /// </summary>
     public virtual Task ApresSuppressionAsync(DocumentDbContext<TDoc, TLigne> db, TDoc document, Utilisateur u, CancellationToken ct) =>
         Task.CompletedTask;
+
+    /// <summary>Après la modification ou le recalcul de l'échéancier d'une pièce validée (état de paiement à revoir).</summary>
+    public virtual Task ApresEcheancierAsync(DocumentDbContext<TDoc, TLigne> db, long entId, CancellationToken ct) => Task.CompletedTask;
 
     /// <summary>Après l'enregistrement de la validation, dans sa transaction (suivi d'un marché…).</summary>
     public virtual Task ApresValidationAsync(DocumentDbContext<TDoc, TLigne> db, long entId, TypeDocument type, CancellationToken ct) =>

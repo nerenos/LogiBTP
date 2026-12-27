@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { semainesDuMois, controlerSemaine, MESSAGES_POINTAGE, lireDuree, ecrireDuree, lundiDe, joursSemaine } from '../src/index.js';
+import { semainesDuMois, controlerSemaine, MESSAGES_POINTAGE, lireDuree, ecrireDuree, ecartPrevu, ecrireEcart, lundiDe, joursSemaine } from '../src/index.js';
 
 // Jeu partagé avec ReglesPointage.cs (LogiBTP.Pointage.Tests).
 const jeu = JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tests/cas/01_controles.json'), 'utf8'));
@@ -17,6 +17,10 @@ describe('durées et semaines', () => {
     expect(['7:30', '7h30', '7h', '7,5', '7.25', '', '8', 'x', '7:75'].map(lireDuree)).toEqual([450, 450, 420, 450, 435, 0, 480, null, null]);
   });
   it('écrit les durées', () => expect([450, 0, 65].map(ecrireDuree)).toEqual(['7:30', '', '1:05']));
+  it('écart au prévu', () => {
+    expect([[480, 420], [390, 420], [420, 420], [0, 420], [120, 0], [480, null], [480, undefined]].map(([m, p]) => ecartPrevu(m, p))).toEqual([60, -30, 0, null, 120, null, null]);
+    expect([60, -30, 0, null].map(ecrireEcart)).toEqual(['+1:00', '−0:30', '', '']);
+  });
   it('lundi et jours', () => {
     expect(lundiDe('2026-10-25')).toBe('2026-10-19');
     expect(lundiDe('2026-10-19')).toBe('2026-10-19');

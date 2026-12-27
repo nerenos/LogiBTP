@@ -46,6 +46,7 @@ public static class SourceFait
     public const string Reglement = "REGLEMENT";
     public const string PointageMateriel = "POINTAGE_MATERIEL";
     public const string Prevision = "PREVISION";
+    public const string Marche = "MARCHE";
 }
 
 /// <summary>État d'un calcul (rca_etat).</summary>

@@ -370,6 +370,7 @@ export class PageRentabiliteChantier extends PageBase {
         <label title="${texteHtml('rentabilite_btp.chantier.heures_titre')}"><input type="checkbox" data-heures${this.filtre.heures ? ' checked' : ''}> ${texteHtml('rentabilite_btp.chantier.heures')}</label>
         <label title="${texteHtml('rentabilite_btp.chantier.previsions_titre')}"><input type="checkbox" data-previsions-colonnes${this.filtre.previsions ? ' checked' : ''}> ${texteHtml('rentabilite_btp.chantier.previsions')}</label></p>
       ${d.du ? `<p class="aide">${texteHtml('rentabilite_btp.chantier.periode_aide')}</p>` : ''}
+      ${this.#alertesHtml(d)}
       <div data-detail></div>
       <div data-resultats></div>
       <div data-graphiques></div>
@@ -581,6 +582,14 @@ export class PageRentabiliteChantier extends PageBase {
       reference: r ? { libelle, agregats: r.agregats } : null });
     this.resultats.rendre(this.donnees, { ordre, periode: !!this.donnees.du, voirCouts: this.donnees.voir_couts });
     if (this.evolution) this.graphiques.rendre(this.evolution, { cout: this.filtre.cout });
+  }
+
+  /** Ce que la marge et le reste à facturer ne comptent pas (B1227A, M11 et M12) : heures sans coût, marchés sans commande. */
+  #alertesHtml(d) {
+    const l = [];
+    if (Number(d.heures_sans_cout) > 0) l.push(texteHtml('rentabilite_btp.chantier.heures_sans_cout', { heures: formatNombre(d.heures_sans_cout, 2) }));
+    if (d.sans_commande?.nombre > 0) l.push(echapper(pluriel('rentabilite_btp.chantier.sans_commande', d.sans_commande.nombre, { nombre: d.sans_commande.nombre, montant: montant(d.sans_commande.montant) })));
+    return l.map((t) => `<p class="rentabilite-anomalie" role="status">${iconeHtml('rentabilite_anomalie')} ${t}</p>`).join('');
   }
 
   /** Contrôles (§ 10) : pointages non valorisés, valorisés au taux du service, sorties sans prix, tâches sans taux. */

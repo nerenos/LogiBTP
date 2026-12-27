@@ -91,7 +91,8 @@ public class FacturationSavTests
         var source = File.ReadAllText(Path.Combine(Racine(), "src", "LogiBTP.Api", "Btp", "FacturationSavBtp.cs"));
         Assert.Contains("documents.Creer(", source);
         Assert.Contains("documents.Enregistrer(", source);
-        Assert.DoesNotContain(".Valider(", source);
+        // Seule validation permise : celle de l'intervention elle-même (B1227A), jamais celle de la facture.
+        Assert.DoesNotContain(".Valider(", source.Replace("documents.Valider(id, ", ""));
     }
 
     private static string Racine()

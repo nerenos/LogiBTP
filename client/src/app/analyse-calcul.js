@@ -1,6 +1,6 @@
 import { texte } from '@logibtp/socle/dictionnaire';
 import { D, arrondir } from '@logibtp/socle';
-import { estChiffree, estPied, estTranche, modeOuvrage } from '../calcul/index.js';
+import { estChiffree, estPied, estTranche, modeOuvrage, facteurPostes, lignesVendues } from '../calcul/index.js';
 
 // Calculs de l'onglet Analyse (sans interface) : feuilles analysées, agrégats par groupe et forçage d'un montant.
 //
@@ -8,7 +8,8 @@ import { estChiffree, estPied, estTranche, modeOuvrage } from '../calcul/index.j
 //   déboursé = qt × PA ; revient = qt × PR ; PV = qt × PV (avant frais annexes) ; PV avec FA = PV × c (coefficient de
 //   frais annexes de la ligne de prix : frais reçus des tranches de frais) ; FA = PV avec FA − PV ; prix client = PV avec FA × prorata × remise de la ligne vendue ;
 //   PV remisé sans FA ni prorata = PV × remise.
-//   Marge brute = prix client − déboursé ; marge nette = PV remisé sans FA ni prorata − revient.
+//   Marge brute = prix client − déboursé, avant les postes de pied ; marge nette = PV remisé sans FA ni prorata, après les
+//   postes de pied HT (remise…, au prorata) − revient, comme la validation et MARGE_MIN (B1226B, Q2).
 // Les montants sont les vraies valeurs : un montant saisi recalcule les coefficients des feuilles du groupe, puis les
 // plus fortes feuilles absorbent l'écart d'arrondi ; en dernier recours, une ligne d'écart d'arrondi est ajoutée.
 
@@ -22,6 +23,8 @@ export function feuillesAnalyse(resultat, saisie, { portee = null, horsTotal = f
   // (T1225a, B1). Le plus haut ouvrage au déboursé de la chaîne fixe le PR et le PV de ses feuilles.
   const auDebourse = (x) => x.lig_id !== undefined && avecComposantes.has(x.lig_id) && estChiffree(x)
     && modeOuvrage(doc, saisies.get(x.lig_id) ?? x) === 'D';
+  const vendues = lignesVendues(resultat.lignes);
+  const postes = Number(facteurPostes(resultat.lignes, vendues.reduce((s, l) => s.plus(D(l.lig_montant_ht ?? 0)), D(0))));
   const res = [];
   for (const l of resultat.lignes) {
     if (!estChiffree(l) || avecComposantes.has(l.lig_id) || estPied(l)) continue;
@@ -33,7 +36,7 @@ export function feuillesAnalyse(resultat, saisie, { portee = null, horsTotal = f
     const prix = [...chaine].reverse().find(estChiffree) ?? l;
     const debourse = l === prix ? null : [...chaine].reverse().find((x) => x !== l && auDebourse(x)) ?? null;
     res.push({
-      ligne: l, saisie: saisies.get(l.lig_id) ?? null, prix, chaine, hors, nature: l.lig_nat_id ?? null, debourse,
+      ligne: l, saisie: saisies.get(l.lig_id) ?? null, prix, chaine, hors, nature: l.lig_nat_id ?? null, debourse, postes: hors ? 1 : postes,
       tranches: chaine.filter(estTranche).map((t) => t.lig_id),
     });
   }
@@ -83,7 +86,7 @@ export function montantsFeuille(f, coefFa) {
   const rev = qt * Number(unitaire.pr);
   const pv = qt * Number(unitaire.pv);
   const pvFa = pv * coefFa;
-  return { ds, rev, pv, pvFa, fa: pvFa - pv, client, pvRemise: pv * remise, avantProrata: pvFa * remise };
+  return { ds, rev, pv, pvFa, fa: pvFa - pv, client, pvRemise: pv * remise, pvNet: pv * remise * (f.postes ?? 1), avantProrata: pvFa * remise };
 }
 
 /**
@@ -100,11 +103,11 @@ function feuilleSansPa(f, m) {
 
 /** Agrégat d'un groupe de feuilles : montants, coefficients moyens pondérés et marges. */
 export function agreger(feuilles, coefFa) {
-  const s = { nb: feuilles.length, ds: 0, rev: 0, pv: 0, pvFa: 0, fa: 0, client: 0, pvRemise: 0, avantProrata: 0 };
+  const s = { nb: feuilles.length, ds: 0, rev: 0, pv: 0, pvFa: 0, fa: 0, client: 0, pvRemise: 0, pvNet: 0, avantProrata: 0 };
   let sansPa = 0;
   for (const f of feuilles) {
     const m = montantsFeuille(f, coefFa);
-    for (const k of ['ds', 'rev', 'pv', 'pvFa', 'fa', 'client', 'pvRemise', 'avantProrata']) s[k] += m[k];
+    for (const k of ['ds', 'rev', 'pv', 'pvFa', 'fa', 'client', 'pvRemise', 'pvNet', 'avantProrata']) s[k] += m[k];
     if (feuilleSansPa(f, m)) sansPa += 1;
   }
   const ratio = (a, b) => (b ? a / b : null);
@@ -115,7 +118,7 @@ export function agreger(feuilles, coefFa) {
     fg: ratio(s.rev, s.ds), benef: ratio(s.pv, s.rev), coefFa: ratio(s.pvFa, s.pv), prorata: ratio(s.client, s.avantProrata),
     global: ratio(s.client, s.ds),
     margeBrute: marge(s.client - s.ds), tauxBrute: marge(ratio(s.client - s.ds, s.client)),
-    margeNette: marge(s.pvRemise - s.rev), tauxNette: marge(ratio(s.pvRemise - s.rev, s.pvRemise)),
+    margeNette: marge(s.pvNet - s.rev), tauxNette: marge(ratio(s.pvNet - s.rev, s.pvNet)),
   };
 }
 

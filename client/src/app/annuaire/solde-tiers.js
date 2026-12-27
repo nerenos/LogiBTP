@@ -38,12 +38,33 @@ export function soldeTiers(echeances, sens, jour) {
   return { ...bilan([...pieces.values()].flat()), pieces: lignes };
 }
 
+/**
+ * Solde net d'un sens (B1226B-N13) : dû des échéances ouvertes moins les règlements du même sens pas encore pointés
+ * (avance, encaissement à répartir) ; négatif : trop réglé.
+ */
+export function soldeNet(solde, reglements, sens) {
+  const nonPointe = (reglements ?? []).filter((r) => r.sens === sens).reduce((t, r) => t.plus(Dz(r.non_pointe)), Dz(0));
+  return { ...solde, non_pointe: nonPointe.toString(), net: Dz(solde.du).minus(nonPointe).toString() };
+}
+
+/**
+ * Somme à rattacher (B1227A) : règlements d'un sens non pointés alors que des échéances restent dues, en chaîne ; null :
+ * rien à signaler (tout est pointé, ou plus rien n'est dû : avance).
+ */
+export function sommeARattacher(echeances, reglements, sens) {
+  const du = echeances.some((e) => e.sens === sens && !e.reglee && Dz(e.reste).gt(0));
+  const somme = Dz(soldeNet({ du: 0 }, reglements, sens).non_pointe);
+  return du && somme.gt(0) ? somme.toString() : null;
+}
+
 const f = (v) => formatNombre(v ?? 0, 2);
 
 function htmlSolde(s, sens, tiers) {
   return `<section><div class="entete-page"><h3>${texteHtml(`fiches_btp.annuaire.solde.sens.${sens}`)}</h3>
     <a href="/reglements?sens=${sens}&tiers=${Number(tiers)}" data-lien>${texteHtml('fiches_btp.annuaire.solde.reglements')}</a></div>
-    <p class="ligne">${['du', 'echu', 'non_exigible'].map((c) => `<span class="info${c === 'echu' && Dz(s.echu).gt(0) ? ' alerte' : ''}"><small>${texteHtml(`fiches_btp.annuaire.solde.${c}`)}</small>${f(s[c])}</span>`).join('')}</p>
+    <p class="ligne">${['du', 'echu', 'non_exigible'].map((c) => `<span class="info${c === 'echu' && Dz(s.echu).gt(0) ? ' alerte' : ''}"><small>${texteHtml(`fiches_btp.annuaire.solde.${c}`)}</small>${f(s[c])}</span>`).join('')}
+      ${Dz(s.non_pointe).isZero() ? '' : `<span class="info"><small>${texteHtml(`fiches_btp.annuaire.solde.non_pointe.${sens}`)}</small>${f(s.non_pointe)}</span>
+        <span class="info"><small>${texteHtml('fiches_btp.annuaire.solde.net')}</small>${f(s.net)}</span>`}</p>
     ${s.pieces.length ? `<table class="tableau-compact largeur-contenu"><thead><tr><th>${texteHtml('reglements_btp.colonnes.piece')}</th><th>${texteHtml('reglements_btp.colonnes.type')}</th><th>${texteHtml('reglements_btp.colonnes.echeance')}</th>
       ${['du', 'echu', 'non_exigible'].map((c) => `<th class="nombre">${texteHtml(`fiches_btp.annuaire.solde.${c}`)}</th>`).join('')}</tr></thead><tbody>
       ${s.pieces.map((p) => `<tr><td><a href="${urlDocument(p.id)}" data-lien>${echapper(p.piece ?? `#${p.id}`)}</a></td><td>${echapper(p.type)}</td><td>${formatDate(p.date)}</td>
@@ -61,12 +82,13 @@ function htmlRelance(r) {
 /** Affiche le solde du tiers ; relances : module Relances actif et accessible ; ouvrir(url, e) ouvre un lien. */
 export async function rendreSolde(corps, { tiers, client = true, relances = false, ouvrir }) {
   corps.innerHTML = `<p class="aide">${texteHtml('reglements_btp.document.chargement')}</p>`;
-  const [echeances, prochaine] = await Promise.all([
+  const [echeances, reglements, prochaine] = await Promise.all([
     api.echeancesReglement({ tiers, ouvertes: true }),
+    api.reglements({ tiers }),
     relances ? api.relances.prochaine({ tiers }).catch(() => null) : null,
   ]);
-  const soldes = ['E', 'D'].map((sens) => ({ sens, s: soldeTiers(echeances, sens, aujourdhui()) }));
-  const visibles = soldes.filter(({ s }) => s.pieces.length);
+  const soldes = ['E', 'D'].map((sens) => ({ sens, s: soldeNet(soldeTiers(echeances, sens, aujourdhui()), reglements, sens) }));
+  const visibles = soldes.filter(({ s }) => s.pieces.length || !Dz(s.non_pointe).isZero());
   corps.innerHTML = `<div class="page-parametres">${(visibles.length ? visibles : [soldes[client ? 0 : 1]])
     .map(({ sens, s }) => htmlSolde(s, sens, tiers) + (sens === 'E' && prochaine ? htmlRelance(prochaine) : '')).join('')}</div>`;
   corps.querySelectorAll('[data-lien]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); ouvrir(a.getAttribute('href'), e); }));

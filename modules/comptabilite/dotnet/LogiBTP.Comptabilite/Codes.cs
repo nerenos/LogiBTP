@@ -31,3 +31,10 @@ public static class ComportementTva
     public const string Intracommunautaire = "I";
     public const string Exoneree = "E";
 }
+
+/// <summary>Genre d'une écriture exportée : pièce de l'application, ou encaissement (règlement sur une pièce).</summary>
+public static class GenreExport
+{
+    public const string Piece = "PIECE";
+    public const string Encaissement = "ENCAISSEMENT";
+}

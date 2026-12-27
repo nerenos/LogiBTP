@@ -12,3 +12,4 @@
 .relance-onglets button.actif { font-weight: 600; border-bottom: 2px solid var(--accent); }
 .relance-regle input[type="number"] { width: 5em; }
 .relance-suspension-terminee { color: var(--relance-suspension-terminee); }
+.relance-corps { display: block; width: 100%; min-width: min(40rem, 80vw); min-height: 18rem; }
