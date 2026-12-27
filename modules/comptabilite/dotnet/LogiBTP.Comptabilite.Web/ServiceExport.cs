@@ -28,7 +28,9 @@ public class ExportEntite
 public class ExportPieceEntite
 {
     public long CepCexId { get; set; }
+    public string CepGenre { get; set; } = GenreExport.Piece;
     public long CepPieceId { get; set; }
+    public long CepDetail { get; set; }
     public string? CepNumero { get; set; }
     public string CepEmpreinte { get; set; } = "";
 }
@@ -36,15 +38,22 @@ public class ExportPieceEntite
 /// <summary>Sélection des pièces à transférer : période (date comptable), types comptables, état (A à transférer, T transférée), pièces.</summary>
 public sealed record FiltrePieces(DateOnly? Du, DateOnly? Au, List<string> Types, string Etat, List<long>? Ids = null);
 
-/// <summary>Pièce construite par l'application pour la règle d'écriture, avec ce que l'aperçu affiche.</summary>
-public sealed record PieceExportee(PieceComptable Piece, string TypeComptable, string TypeDocument, string? Tiers, decimal TotalTtc, string Etat);
+/// <summary>
+/// Pièce construite par l'application pour la règle d'écriture, avec ce que l'aperçu affiche. Encaissement : pièce réglée,
+/// règlement dans Detail ; son état se déduit des lots d'export, pas d'une marque.
+/// </summary>
+public sealed record PieceExportee(PieceComptable Piece, string TypeComptable, string TypeDocument, string? Tiers, decimal TotalTtc, string Etat,
+    string Genre = GenreExport.Piece, long Detail = 0)
+{
+    public (string, long, long) Cle => (Genre, Piece.Id, Detail);
+}
 
 public sealed record DemandeExport(DateOnly? Du, DateOnly? Au, List<string>? Types);
 
 public sealed record LigneApercu(string Compte, string? Auxiliaire, string Libelle, decimal Debit, decimal Credit, DateOnly? Echeance);
 
 public sealed record PieceApercu(long Id, string Numero, string TypeDocument, string TypeComptable, string Journal, DateOnly Date, string? Tiers, decimal TotalTtc,
-    List<LigneApercu> Lignes, List<string> Erreurs, bool Modifiee);
+    List<LigneApercu> Lignes, List<string> Erreurs, bool Modifiee, string Genre = GenreExport.Piece, long Detail = 0);
 
 public sealed record Apercu(List<PieceApercu> Pieces, List<PieceApercu> Modifiees, int Valides, decimal TotalDebit, List<TvaPeriode> Tva);
 
@@ -102,7 +111,7 @@ public sealed class ServiceExport(ComptabiliteDbContext db, SpecialisationCompta
     private static PieceApercu Vue(PieceExportee p, Ecriture e, bool modifiee) => new(p.Piece.Id, p.Piece.Numero, p.TypeDocument, p.TypeComptable, p.Piece.Journal,
         p.Piece.Date, p.Tiers, p.TotalTtc, e.Lignes.Select(l => new LigneApercu(l.Compte, l.Auxiliaire, l.Libelle, l.Debit, l.Credit, l.Echeance)).ToList(),
         e.Erreurs.Select(x => ReglesEcritures.Messages.GetValueOrDefault(x, x)
-            + (e.Details.TryGetValue(x, out var d) && d.Count > 0 ? $" : {string.Join(", ", d)}" : "")).ToList(), modifiee);
+            + (e.Details.TryGetValue(x, out var d) && d.Count > 0 ? $" : {string.Join(", ", d)}" : "")).ToList(), modifiee, p.Genre, p.Detail);
 
     private async Task<List<string>> TypesAsync(List<string>? types, CancellationToken ct) =>
         types is { Count: > 0 } ? types : await db.TypesComptables.Where(t => t.TcoActif).Select(t => t.TcoCode).ToListAsync(ct);
@@ -116,11 +125,11 @@ public sealed class ServiceExport(ComptabiliteDbContext db, SpecialisationCompta
         var transferees = await specialisation.PiecesAsync(db, new FiltrePieces(d.Du, d.Au, types, "T"), ct);
         var ids = transferees.Select(p => p.Piece.Id).ToList();
         var dernieres = (await db.Set<ExportPieceEntite>().AsNoTracking().Where(x => ids.Contains(x.CepPieceId))
-                .Join(db.Set<ExportEntite>().Where(x => x.CexAnnuleLe == null), p => p.CepCexId, x => x.CexId, (p, x) => new { p.CepPieceId, p.CepEmpreinte, x.CexLe })
+                .Join(db.Set<ExportEntite>().Where(x => x.CexAnnuleLe == null), p => p.CepCexId, x => x.CexId, (p, x) => new { p.CepGenre, p.CepPieceId, p.CepDetail, p.CepEmpreinte, x.CexLe })
                 .ToListAsync(ct))
-            .GroupBy(x => x.CepPieceId).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.CexLe).First().CepEmpreinte);
+            .GroupBy(x => (x.CepGenre, x.CepPieceId, x.CepDetail)).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.CexLe).First().CepEmpreinte);
         var modifiees = transferees.Select(p => (p, e: ReglesEcritures.Ecrire(p.Piece)))
-            .Where(x => !dernieres.TryGetValue(x.p.Piece.Id, out var empreinte) || empreinte != Empreinte(x.e))
+            .Where(x => !dernieres.TryGetValue(x.p.Cle, out var empreinte) || empreinte != Empreinte(x.e))
             .Select(x => Vue(x.p, x.e, true)).ToList();
         var valides = vues.Where(v => v.Erreurs.Count == 0).ToList();
         return new(vues, modifiees, valides.Count, valides.Sum(v => v.Lignes.Sum(l => l.Debit)), await TvaAsync([.. pieces, .. transferees], ct));
@@ -161,9 +170,9 @@ public sealed class ServiceExport(ComptabiliteDbContext db, SpecialisationCompta
         };
         db.Add(lot);
         await db.SaveChangesAsync(ct);
-        db.AddRange(bonnes.Select(x => new ExportPieceEntite { CepCexId = lot.CexId, CepPieceId = x.p.Piece.Id, CepNumero = x.p.Piece.Numero, CepEmpreinte = Empreinte(x.e) }));
+        db.AddRange(bonnes.Select(x => new ExportPieceEntite { CepCexId = lot.CexId, CepGenre = x.p.Genre, CepPieceId = x.p.Piece.Id, CepDetail = x.p.Detail, CepNumero = x.p.Piece.Numero, CepEmpreinte = Empreinte(x.e) }));
         await db.SaveChangesAsync(ct);
-        await specialisation.MarquerAsync(db, bonnes.Select(x => x.p.Piece.Id).ToList(), true, ct);
+        await specialisation.MarquerAsync(db, bonnes.Where(x => x.p.Genre == GenreExport.Piece).Select(x => x.p.Piece.Id).ToList(), true, ct);
         await tx.CommitAsync(ct);
         return new(Lot(lot), exclues);
     }
@@ -189,8 +198,8 @@ public sealed class ServiceExport(ComptabiliteDbContext db, SpecialisationCompta
         var x = await db.Set<ExportEntite>().FirstOrDefaultAsync(e => e.CexId == id, ct) ?? throw ExceptionMetier.Introuvable($"Lot d'export {id}");
         if (x.CexAnnuleLe is not null) throw ExceptionMetier.Conflit("EXPORT_ANNULE", "Lot déjà annulé");
         // Une pièce exportée ensuite dans un autre lot non annulé reste transférée.
-        var pieces = await db.Set<ExportPieceEntite>().Where(p => p.CepCexId == id).Select(p => p.CepPieceId).ToListAsync(ct);
-        var ailleurs = await db.Set<ExportPieceEntite>().Where(p => pieces.Contains(p.CepPieceId) && p.CepCexId > id)
+        var pieces = await db.Set<ExportPieceEntite>().Where(p => p.CepCexId == id && p.CepGenre == GenreExport.Piece).Select(p => p.CepPieceId).ToListAsync(ct);
+        var ailleurs = await db.Set<ExportPieceEntite>().Where(p => p.CepGenre == GenreExport.Piece && pieces.Contains(p.CepPieceId) && p.CepCexId > id)
             .Join(db.Set<ExportEntite>().Where(e => e.CexAnnuleLe == null), p => p.CepCexId, e => e.CexId, (p, e) => p.CepPieceId).ToListAsync(ct);
         await using var tx = await db.Unite().CommencerAsync(ct);
         x.CexAnnuleLe = DateTimeOffset.UtcNow;

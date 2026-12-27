@@ -349,6 +349,8 @@ export class PageParametresComptabilite extends PageBase {
         <td><input data-prefixe="${t}" size="5" maxlength="5" value="${echapper(p.prefixes_tiers?.[t] ?? '')}" ${ro}> ${texteHtml('comptabilite_btp.parametres.prefixe_aide', { prefixe: p.prefixes_tiers?.[t] ?? '' })}</td></tr>`).join('')}
       <tr><th>${texteHtml('comptabilite_btp.parametres.debits')}</th><td><label><input type="checkbox" data-c="tva_sur_debits" ${p.tva_sur_debits ? 'checked' : ''} ${ecrire ? '' : 'disabled'}>
         ${texteHtml('comptabilite_btp.parametres.debits_aide')}</label></td></tr>
+      <tr><th>${texteHtml('comptabilite_btp.parametres.encaissements')}</th><td><input type="date" data-c="encaissements_depuis" aria-label="${texteHtml('comptabilite_btp.parametres.encaissements')}" value="${echapper(p.encaissements_depuis ?? '')}" ${ro}>
+        ${texteHtml('comptabilite_btp.parametres.encaissements_aide')}</td></tr>
       </tbody></table>`;
     z.querySelector('[data-enregistrer]')?.addEventListener('click', async () => {
       const entier = (c) => { const v = z.querySelector(`[data-c="${c}"]`).value.trim(); return v ? Number(v) : null; };
@@ -358,6 +360,7 @@ export class PageParametresComptabilite extends PageBase {
         this.parametres = await api.comptabilite.enregistrerParametres({
           longueur_comptes_generaux: entier('longueur_comptes_generaux'), longueur_comptes_tiers: entier('longueur_comptes_tiers'),
           completer_zeros: coche('completer_zeros'), prefixes_tiers: prefixes, tva_sur_debits: coche('tva_sur_debits'),
+          encaissements_depuis: z.querySelector('[data-c="encaissements_depuis"]').value || null,
         });
         this.app.message(texte('comptabilite_btp.parametres.enregistres'), 'succes');
         this.#rendreParametres();

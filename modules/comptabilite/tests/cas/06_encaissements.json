@@ -1,0 +1,24 @@
+{
+  "description": "Écritures nées des encaissements (ReglesEncaissement.cs, règle du serveur seul ; B1227A M3 et M7) : lignes [compte, auxiliaire, montant signé (débit positif)]. part : réglé avant, montant du règlement, total à régler, dans le sens de la pièce.",
+  "comptes": { "collectif": "411000", "auxiliaire": "C0001", "acompte": "419100" },
+  "acomptes": [
+    { "nom": "acompte de 30 % encaissé en une fois", "taux": [{ "taux": "T20", "base": 3000, "tva": 600, "compte": "445710" }], "part": [0, 3600, 3600],
+      "attendu": [["411000", "C0001", 3600], ["419100", null, -3000], ["445710", null, -600]] },
+    { "nom": "deux taux, premier versement partiel", "taux": [{ "taux": "T20", "base": 1000, "tva": 200, "compte": "445710" }, { "taux": "T10", "base": 500, "tva": 50, "compte": "445710" }], "part": [0, 1000, 1750],
+      "attendu": [["411000", "C0001", 1000], ["419100", null, -857.14], ["445710", null, -114.29], ["445710", null, -28.57]] },
+    { "nom": "deux taux, solde : les cumuls tombent juste", "taux": [{ "taux": "T20", "base": 1000, "tva": 200, "compte": "445710" }, { "taux": "T10", "base": 500, "tva": 50, "compte": "445710" }], "part": [1000, 750, 1750],
+      "attendu": [["411000", "C0001", 750], ["419100", null, -642.86], ["445710", null, -85.71], ["445710", null, -21.43]] },
+    { "nom": "acompte sans TVA (autoliquidation)", "taux": [{ "taux": "AL20", "base": 1000, "tva": 0, "compte": null }], "part": [0, 1000, 1000],
+      "attendu": [["411000", "C0001", 1000], ["419100", null, -1000]] },
+    { "nom": "ancien reçu sans TVA : écriture refusée", "taux": [], "part": [0, 1200, 1200], "tva_manquante": true,
+      "attendu": [["411000", "C0001", 1200], [null, null, -1200]], "erreurs": ["ACOMPTE_SANS_TVA"] }
+  ],
+  "tva": [
+    { "nom": "facture réglée à moitié", "tva": [{ "base": 1000, "montant": 200 }], "part": [0, 600, 1200], "attendu": [["445740", null, 100], ["445710", null, -100]] },
+    { "nom": "trois versements inégaux : le dernier prend l'arrondi", "tva": [{ "base": 100, "montant": 20 }], "part": [80, 40, 120], "attendu": [["445740", null, 6.67], ["445710", null, -6.67]] },
+    { "nom": "retenue de garantie encore due : seule la part encaissée est exigible", "tva": [{ "base": 1000, "montant": 200 }], "part": [0, 1140, 1200], "attendu": [["445740", null, 190], ["445710", null, -190]] },
+    { "nom": "option sur les débits : rien", "exigibilite": "D", "tva": [{ "base": 1000, "montant": 200 }], "part": [0, 1200, 1200], "attendu": [] },
+    { "nom": "avoir imputé : la TVA exigible diminue", "signe": -1, "tva": [{ "base": 100, "montant": 20 }], "part": [0, 120, 120], "attendu": [["445740", null, -20], ["445710", null, 20]] },
+    { "nom": "ancien acompte déduit en TTC : sa TVA, déjà exigible, n'est pas reprise", "tva": [{ "base": 1000, "montant": 200 }], "acompte_ttc": -360, "part": [0, 840, 840], "attendu": [["445740", null, 140], ["445710", null, -140]] }
+  ]
+}

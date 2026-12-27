@@ -307,6 +307,7 @@ modules/bibliotheque/db/1.1_bibliotheque_provisoire.sql
 db/1.1_facture_electronique_liste_flux.sql
 db/1.2_consultation_demandes_prix.sql
 db/1.3_pointages_ressource.sql
+modules/comptabilite/db/1.1_encaissements.sql
 modules/crm/db/1.1_recherche_sans_accent.sql
 modules/document/db/1.1_styles_lignes.sql
 modules/document/db/1.2_zones_entete.sql
@@ -338,6 +339,7 @@ db/1.22_comptable_relances.sql
 db/1.23_vues_ventilation_achats_quantite.sql
 db/1.24_reserves_marche.sql
 db/1.25_rentabilite_marche.sql
+db/1.26_comptabilite_encaissements.sql
 modules/reglement/db/1.1_reglement_force.sql
 modules/rentabilite/db/1.1_rentabilite_fait_facture.sql
 modules/sav/db/1.1_sav_article_facultatif.sql

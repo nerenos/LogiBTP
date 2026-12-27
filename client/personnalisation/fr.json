@@ -4081,6 +4081,8 @@
       "prefixe_aide": "+ code du tiers sans ses lettres (T000123 → {{prefixe}}000123)",
       "debits": "TVA sur les débits",
       "debits_aide": "option de la société ; sinon la TVA des travaux est exigible à l'encaissement",
+      "encaissements": "Encaissements écrits depuis le",
+      "encaissements_aide": "acomptes reçus et TVA due à l'encaissement, sur les règlements pointés ; vide : aucune écriture. La banque reste tenue par le logiciel comptable. Affacturage : saisir le règlement à la date où le client paie le factor, pas à celle de l'avance",
       "enregistres": "Paramètres enregistrés",
       "collectifs": "Collectifs par type de tiers",
       "collectifs_aide": "Surchargeables dans la fiche du tiers (groupe de chaque relation).",

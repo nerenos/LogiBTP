@@ -19,8 +19,8 @@ namespace LogiBTP.Api.Btp;
 /// <item>Postes de pied (HT et TTC) : genre par le marqueur du marché (`poste_marche` : R retenue, A&lt;n&gt; acompte, sinon
 /// le type du poste du marché), sinon par le genre recopié de l'élément POSTE_PIED (`lig_proprietes.genre_poste`), à
 /// défaut (lignes antérieures) par le libellé ; compte de la ligne, sinon celui du genre dans le type comptable ;
-/// déduction d'acompte selon le mode de la société : poste HT (chiffre d'affaires) = diminution des produits, sans
-/// compte d'acompte ; poste TTC (trésorerie) = part HT au compte d'acompte, part de TVA retirée de la TVA de la pièce ;
+/// déduction d'acompte selon le mode de la société : poste HT d'une facture d'acompte = diminution des produits, sans
+/// compte d'acompte ; poste HT d'une avance de trésorerie = compte d'acompte ; poste TTC (trésorerie, anciens reçus) = part HT au compte d'acompte, part de TVA retirée de la TVA de la pièce ;
 /// paiement direct : à défaut, compte du sous-traitant du poste (collectif sous-traitant et son compte auxiliaire) ;
 /// retenue du marché (R) couverte par une échéance RETENUE : portée par l'échéance ; autres retenues (pieds de section) :
 /// postes sur le compte de retenue.</item>
@@ -77,7 +77,11 @@ public sealed partial class SpecialisationComptabiliteBtp
             : l.Contains("prorata") ? GenrePoste.Prorata : l.Contains("remise") || l.Contains("rabais") ? GenrePoste.Remise : GenrePoste.Autre;
     }
 
-    public override async Task<List<PieceExportee>> PiecesAsync(ComptabiliteDbContext db, FiltrePieces f, CancellationToken ct)
+    public override async Task<List<PieceExportee>> PiecesAsync(ComptabiliteDbContext db, FiltrePieces f, CancellationToken ct) =>
+        [.. await DocumentsAsync(db, f, [f.Etat], ct), .. f.Ids is null && f.Types.Contains(TypeEncaissement) ? await EncaissementsAsync(db, f, ct) : []];
+
+    /// <summary>Pièces comptables des documents dans l'un des états demandés.</summary>
+    private static async Task<List<PieceExportee>> DocumentsAsync(ComptabiliteDbContext db, FiltrePieces f, string[] etats, CancellationToken ct)
     {
         var types = f.Types.ToArray();
         var ids = f.Ids?.ToArray();
@@ -96,7 +100,7 @@ public sealed partial class SpecialisationComptabiliteBtp
             LEFT JOIN personne p ON p.per_id = d.ent_tiers_id
             LEFT JOIN niveau_personne n ON n.niv_code = p.per_niv_code
             LEFT JOIN chantier c ON c.cha_id = d.ent_chantier_id
-            WHERE d.ent_etat_compta = {f.Etat} AND d.ent_is_reference AND f_type_comptable(t.tyd_tco_code, t.tyd_famille) = ANY({types})
+            WHERE d.ent_etat_compta = ANY({etats}) AND d.ent_is_reference AND f_type_comptable(t.tyd_tco_code, t.tyd_famille) = ANY({types})
               AND ({ids}::bigint[] IS NULL OR d.ent_id = ANY({ids}))
               AND ({f.Du}::date IS NULL OR CASE WHEN f_famille_achat(t.tyd_famille) THEN coalesce(d.ent_date_externe, d.ent_date) ELSE d.ent_date END >= {f.Du})
               AND ({f.Au}::date IS NULL OR CASE WHEN f_famille_achat(t.tyd_famille) THEN coalesce(d.ent_date_externe, d.ent_date) ELSE d.ent_date END <= {f.Au})
@@ -133,6 +137,8 @@ public sealed partial class SpecialisationComptabiliteBtp
                    coalesce(p.per_st_collectif, (SELECT col_cpt_code FROM collectif_tiers WHERE col_code = 'SOUS_TRAITANT')) AS collectif
             FROM marche_poste m LEFT JOIN personne p ON p.per_id = m.mpo_per_id
             """).ToListAsync(ct)).ToDictionary(p => p.Id);
+        // Acomptes tenus en trésorerie : leur déduction solde les avances et acomptes reçus (écrits à l'encaissement).
+        var avances = (await db.Database.SqlQuery<int>($"SELECT mac_id AS \"Value\" FROM marche_acompte WHERE mac_mode = 'TRESORERIE'").ToListAsync(ct)).ToHashSet();
         var typesPostes = postesMarche.ToDictionary(p => p.Key, p => p.Value.Type);
         // Natures des clôtures du stock (`db/277`) portées par les pièces exportées : valeurs de début et de fin d'exercice.
         var clotures = (await db.Database.SqlQuery<ClotureNatureSql>($"""
@@ -235,7 +241,8 @@ public sealed partial class SpecialisationComptabiliteBtp
                 if (p.Poste == PostesMarche.CleRetenue && retenueParEcheance) continue;
                 // Déduction d'acompte avant la TVA (mode chiffre d'affaires) : l'acompte facturé est déjà un produit, la
                 // déduction diminue simplement les produits de la pièce (base HT des taux), sans compte d'acompte.
-                if (genre == GenrePoste.Acompte && p.Type == 8) continue;
+                // Avance de trésorerie déduite en HT (B1226A, Q10) : le poste solde le compte d'acompte, les produits restent entiers.
+                if (genre == GenrePoste.Acompte && p.Type == 8 && !(p.Poste is { } cle && CleAcompte().IsMatch(cle) && avances.Contains(int.Parse(cle.AsSpan(1))))) continue;
                 // Paiement direct d'un poste du marché : sous-traitant du poste (sauf compte saisi ou compte du type).
                 var sousTraitant = genre == GenrePoste.PaiementDirect && int.TryParse(p.Poste, out var mpo) ? postesMarche.GetValueOrDefault(mpo) : null;
                 var compte = p.Compte ?? genre switch

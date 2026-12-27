@@ -24,3 +24,9 @@ export const COMPORTEMENT_TVA = Object.freeze({
   INTRACOMMUNAUTAIRE: 'I',
   EXONEREE: 'E',
 });
+
+/** Genre d'une écriture exportée : pièce de l'application, ou encaissement (règlement sur une pièce). */
+export const GENRE_EXPORT = Object.freeze({
+  PIECE: 'PIECE',
+  ENCAISSEMENT: 'ENCAISSEMENT',
+});
