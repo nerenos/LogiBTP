@@ -21,7 +21,23 @@ les corrections de B1226B. Corrections ajoutées à la même PR que [B1226B](usa
 Gênes corrigées : note privée ou personnelle signalée dans les listes, règle de « Privée » écrite dans la case ; « HT net » du réalisé
 et marge de 100 % sans coût, déjà corrigés par le lot 2 de B1226B.
 
-Non corrigés (TODO § B1227A) : M3 (écriture de l'acompte encaissé, avec l'expert-comptable), M10 (heure de fin et agenda), autres gênes.
+## Restes de B1225B à B1227A (27/12/2026, même PR)
 
-SQL à appliquer : ceux de B1226B, plus `modules/crm/db/1.1_recherche_sans_accent.sql` ; `db/300` et `db/121` rejoués une seule fois.
+Décisions de l'utilisateur : un marché sans commande est suivi avec un budget à 0 ; Sage tient la banque ; « Validé » et « Envoyé »
+séparés dans une PR à part.
+
+| Thème | Réalisé |
+| --- | --- |
+| Rentabilité (`db/1.25`, `VersionRegles` 15) | marché sans commande compté dans le reste à facturer, budget à 0 ; marge après engagé à côté de la marge à ce jour (Liste, fiche chantier) |
+| Règlements | argent reçu non pointé signalé, situations validées dans « Marchés à facturer », « Payé » recalculé avec l'échéancier, intervention facturée validée, colonnes de prix des achats |
+| Comptabilité (`comptabilite 1.1`, `db/1.26`) | opérations diverses de l'acompte encaissé (client au débit, 4191 HT et TVA collectée au crédit) et de la TVA due à l'encaissement des règlements pointés (`ReglesEncaissement`) ; seuls les règlements à partir de `encaissements_depuis` ; la banque reste à Sage |
+| Achats et chantier | statut « Livrée en partie », total hors quantités soldées, marché de la demande repris sur la commande, consommation du stock sur le chantier, retour validé par le magasinier |
+| CRM (`crm 1.2`) | actions sans responsable dans « Mes tâches » de l'auteur, rappel reporté, brouillon local, flèches dans les résultats, heure de fin (`not_fin`), « Mon agenda » (`/crm/agenda`) |
+| Acompte prévu (`db/1.27`) | % ou montant HT saisi sur le devis, repris sur la commande, proposé à la première demande d'acompte du marché, imprimé ; `Acomptes.PrevuMarche`, `documents/acompte-prevu.js` |
+| Pointage | liste de la saisie limitée aux salariés que l'utilisateur peut saisir (chef d'équipe : ses équipiers) ; écart au calendrier du salarié, absences validées déduites, dans la synthèse |
+
+À savoir : une facture déjà exportée qui déduit une avance apparaît « modifiée » à l'export (part HT au lieu du TTC) ; un ancien reçu
+d'acompte sans TVA est refusé (`ACOMPTE_SANS_TVA`), à annuler et refaire.
+
+SQL à appliquer : `db/1.23` à `db/1.27`, `modules/crm/db/1.1` et `1.2`, `modules/comptabilite/db/1.1` ; rejouer `db/255`, `176`, `191` ; `db/300` et `db/121` rejoués une seule fois.
 Une vue de liste modifiée par un utilisateur garde ses colonnes et ses totaux : la rétablir pour voir ces changements.
