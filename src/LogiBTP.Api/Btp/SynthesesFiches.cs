@@ -1,3 +1,4 @@
+using LogiBTP.Rentabilite;
 using LogiBTP.Rentabilite.Web;
 using System.Globalization;
 using LogiBTP.Domaine;
@@ -48,7 +49,7 @@ public static class SynthesesFiches
     /// <summary>Pièces jointes (GED) non supprimées d'une fiche.</summary>
     private const string SqlPieces = "(SELECT count(*) FROM document_ged g WHERE g.dge_type_element = @t AND g.dge_id_element = @i::text AND NOT g.dge_supprime)::int";
 
-    public static async Task<SyntheseFiche?> CalculerAsync(LogiBtpContext db, string type, string id, CancellationToken ct)
+    public static async Task<SyntheseFiche?> CalculerAsync(LogiBtpContext db, string type, string id, CancellationToken ct, bool voirMarges = false)
     {
         if (!int.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out var n)) return null;
         return type switch
@@ -56,7 +57,7 @@ public static class SynthesesFiches
             TypesFiche.Salarie => await SalarieAsync(db, n, ct),
             TypesFiche.Materiel => await MaterielAsync(db, n, ct),
             TypesFiche.Marche => await MarcheAsync(db, n, ct),
-            TypesFiche.Chantier => await ChantierAsync(db, n, ct),
+            TypesFiche.Chantier => await ChantierAsync(db, n, voirMarges, ct),
             _ => null,
         };
     }
@@ -190,7 +191,9 @@ public static class SynthesesFiches
         ], new Dictionary<string, CompteOnglet> { ["pieces"] = new(m.Pieces) });
     }
 
-    private static async Task<SyntheseFiche?> ChantierAsync(LogiBtpContext db, int id, CancellationToken ct)
+    private sealed record MargesSql(decimal ACeJour, decimal Engage);
+
+    private static async Task<SyntheseFiche?> ChantierAsync(LogiBtpContext db, int id, bool voirMarges, CancellationToken ct)
     {
         var c = (await db.Database.SqlQueryRaw<ChantierSql>($"""
             SELECT v.montant_marches AS montant, v.facture_ht AS facture, coalesce(v.nb_marches, 0)::int AS marches, {SqlPieces} AS pieces,
@@ -203,7 +206,16 @@ public static class SynthesesFiches
             FROM v_liste_chantiers v WHERE v.id = @i
             """, new NpgsqlParameter("i", id), new NpgsqlParameter("t", TypesFiche.Chantier)).ToListAsync(ct)).FirstOrDefault();
         if (c is null) return null;
-        // Marchés sans commande (B1227A-M11) : dans le reste à facturer d'ici, absents de celui de la Rentabilité.
+        // Marges de la Rentabilité (B1227A, Q2), au prix de revient comme sa Liste ; rien tant que le chantier n'a aucun fait.
+        var marges = !voirMarges ? null : (await db.Database.SqlQueryRaw<MargesSql>($"""
+            SELECT coalesce(sum(afa_montant_pv) FILTER (WHERE afa_indicateur = '{Indicateur.Facture}'), 0)
+                     - coalesce(sum(afa_montant_pr) FILTER (WHERE afa_indicateur = '{Indicateur.Debourse}'), 0) AS a_ce_jour,
+                   coalesce(sum(afa_montant_pr) FILTER (WHERE afa_indicateur = '{Indicateur.Engage}'), 0) AS engage
+            FROM rentabilite_fait WHERE afa_cha_id = @i AND afa_calcul_fin IS NULL
+              AND afa_indicateur IN ('{Indicateur.Facture}', '{Indicateur.Debourse}', '{Indicateur.Engage}')
+            HAVING count(*) > 0
+            """, new NpgsqlParameter("i", id)).ToListAsync(ct)).FirstOrDefault();
+        // Marchés sans commande (B1227A-M11) : leur montant est à facturer, leur budget de Rentabilité est à 0.
         var sans = await db.Database.SqlQueryRaw<MarchesSansCommande>(SpecialisationRentabiliteBtp.SqlMarchesSansCommande, new NpgsqlParameter("c", id)).FirstAsync(ct);
         return new SyntheseFiche(
         [
@@ -213,6 +225,11 @@ public static class SynthesesFiches
             new("facture", "Facturé HT", Euros(c.Facture)),
             new("reste", "Reste à facturer", Euros(c.Montant is null ? null : c.Montant - (c.Facture ?? 0))),
             .. sans.Nombre > 0 ? new IndicateurFiche[] { new("sans_commande", "Dont marchés sans commande", $"{Euros(sans.Montant)} ({sans.Nombre})", "attention") } : [],
+            .. marges is { } m ? new IndicateurFiche[]
+            {
+                new("marge", "Marge à ce jour", Euros(m.ACeJour), m.ACeJour < 0 ? "attention" : null, $"/rentabilite/chantier/{id}"),
+                new("marge_engagee", "Marge après engagé", Euros(m.ACeJour - m.Engage), m.ACeJour - m.Engage < 0 ? "attention" : null, $"/rentabilite/chantier/{id}"),
+            } : [],
             // Réception des marchés (B1226B-M55) : date de la dernière, nombre s'il en manque, réserves encore ouvertes.
             .. c.RecuLe is { } recu ? new IndicateurFiche[] { new("reception", "Réception", recu.ToString("dd/MM/yyyy", Fr) + (c.Recus < c.ARecevoir ? $" ({c.Recus} marché(s) sur {c.ARecevoir})" : "")) } : [],
             .. c.Reserves > 0 ? new IndicateurFiche[] { new("reserves", "Réserves à lever", c.Reserves.ToString(Fr), "attention") } : [],

@@ -54,7 +54,7 @@ describe('Liste multi-origine', () => {
   it('marge à ce jour : facturé − déboursé, postes de pied compris ; taux vide sans facture (T1223d, Q7)', () => {
     const faits = [A(2, INDICATEUR.FACTURE, 0, 0, 400), A(2, INDICATEUR.FACTURE, 0, 0, -40, { composante: COMPOSANTE.POSTE }), A(2, INDICATEUR.DEBOURSE, 200, 270, 0), A(2, INDICATEUR.ENGAGE, 50, 60, 0)];
     const v = valeursColonnes(faits, COUT.PR, { colonnes: COLONNES_LISTE });
-    expect([v.realise, v.marge, v.pct_marge].map(String)).toEqual(['400', '90', '25']);
+    expect([v.realise, v.marge, v.pct_marge, v.marge_engagee].map(String)).toEqual(['400', '90', '25', '30']);
     expect(valeursColonnes(faits, COUT.PA, { colonnes: COLONNES_LISTE }).marge.toString()).toBe('160');
     expect(valeursColonnes(faits.slice(2), COUT.PR, { colonnes: COLONNES_LISTE }).pct_marge).toBeNull();
   });

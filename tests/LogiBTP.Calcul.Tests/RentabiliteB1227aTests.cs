@@ -59,6 +59,13 @@ public class RentabiliteB1227aTests
             Assert.Equal((avant.Nombre + 1, avant.Montant + 1234.5m), (apres.Nombre, apres.Montant));
             var synthese = await s.ReussirAsync(HttpMethod.Get, $"/api/structure/chantiers/{chantier}/synthese-essai");
             Assert.Contains(synthese["indicateurs"]!.AsArray(), i => i!["code"]!.GetValue<string>() == "sans_commande");
+
+            // Q1 : budget de coût à 0, montant du marché à facturer ; Q2 : marges sur la fiche.
+            var faits = (await new SpecialisationRentabiliteBtp().CalculerAsync(db, chantier, DateOnly.FromDateTime(DateTime.Today), default))
+                .Where(f => f.MarId == marche && f.Indicateur == Indicateur.Budget).ToList();
+            var fait = Assert.Single(faits);
+            Assert.Equal((0m, 0m, 1234.5m, SourceFait.Marche), (fait.MontantPa, fait.MontantPr, fait.MontantPv, fait.SourceType));
+            Assert.Equal("Marché modifié", await ServeurDocumentsEssai.ScalaireAsync<string>("SELECT arq_raison FROM rentabilite_a_recalculer WHERE arq_cha_id = @c", ("c", chantier)));
         }
         finally { await ServeurDocumentsEssai.ExecuterAsync("DELETE FROM marche WHERE mar_id = @m", ("m", marche)); }
     }

@@ -52,7 +52,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
     public const string NoeudPrevisions = "rentabilite/previsions";
     public const string NoeudFacturation = "rentabilite/facturation";
 
-    public override int VersionRegles => 14;
+    public override int VersionRegles => 15;
 
     /// <summary>Règles appliquées (afa_regle), affichées dans la page des faits.</summary>
     public static class Regles
@@ -65,6 +65,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
         public const string OeReprise = "OE_REPRISE";
         public const string OeAjout = "OE_AJOUT";
         public const string FactureSansCommande = "FACTURE_SANS_COMMANDE";
+        public const string BudgetMarche = "BUDGET_MARCHE";
         public const string FactureLigne = "FACTURE_LIGNE";
         public const string CommandeAchat = "COMMANDE_ACHAT";
         public const string CommandeSt = "COMMANDE_ST";
@@ -147,20 +148,25 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
     public override IReadOnlyList<string> ReglesHeuresSansCout { get; } = [Regles.PointageNonValorise, Regles.MaterielSansCout];
 
     /// <summary>
-    /// Marchés de vente sans commande valable (B1227A-M11) : leur montant entre dans le reste à facturer de la fiche du
-    /// chantier, pas dans le budget de la Rentabilité, qui part des commandes.
+    /// Marchés de vente sans commande valable (B1227A-M11) : comptés avec un budget de coût à 0 (aucun chiffrage connu) et leur
+    /// montant en prix de vente, signalés sur la page du chantier.
     /// </summary>
     public override async Task<MarchesSansCommande> MarchesSansCommandeAsync(RentabiliteDbContext db, int chantier, CancellationToken ct) =>
         await db.Database.SqlQueryRaw<MarchesSansCommande>(SqlMarchesSansCommande, new NpgsqlParameter("c", chantier)).FirstAsync(ct);
 
-    /// <summary>Nombre et montant HT des marchés de vente d'un chantier (@c) sans commande client valable.</summary>
-    public const string SqlMarchesSansCommande = $"""
-        SELECT count(*)::int AS nombre, coalesce(sum(m.mar_montant_ht), 0) AS montant FROM marche m
+    /// <summary>Marchés de vente d'un chantier (@c) sans commande client valable.</summary>
+    private const string SqlListeMarchesSansCommande = $"""
+        SELECT m.mar_id, m.mar_date AS date, m.mar_montant_ht AS montant, concat_ws(' ', m.mar_code, m.mar_libelle) AS libelle FROM marche m
         WHERE m.mar_cha_id = @c AND m.mar_sens = 'V' AND coalesce(m.mar_montant_ht, 0) <> 0
           AND NOT EXISTS (SELECT 1 FROM document d JOIN type_document t ON t.tyd_id = d.ent_tyd_id
                           WHERE (d.ent_id = m.mar_ent_id OR d.ent_marche_id = m.mar_id) AND t.tyd_code = '{TypesDocument.VCommande}'
                             AND f_document_valable(d.ent_id, FALSE))
         """;
+
+    /// <summary>Nombre et montant HT des marchés de vente d'un chantier (@c) sans commande client valable.</summary>
+    public const string SqlMarchesSansCommande = $"SELECT count(*)::int AS nombre, coalesce(sum(montant), 0) AS montant FROM ({SqlListeMarchesSansCommande}) x";
+
+    private sealed record MarcheSql(int MarId, DateOnly Date, decimal Montant, string? Libelle);
 
     public override bool DependDuJour(Fait f) => f.SourceType == SourceFait.Tache;
 
@@ -264,6 +270,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
             SELECT ele_id AS "Value" FROM element WHERE ele_id = ANY({articles}) AND ele_gestion = 'STOCK'
             """).ToListAsync(ct)).ToHashSet();
 
+        c.MarchesSansCommande = await db.Database.SqlQueryRaw<MarcheSql>(SqlListeMarchesSansCommande, new NpgsqlParameter("c", chantier)).ToListAsync(ct);
         c.Budget();
         c.BudgetExecution();
         c.Facture();
@@ -438,6 +445,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
         private readonly Dictionary<long, List<LigneSql>> vendues = [];
         private readonly Dictionary<long, List<LigneSql>> fraisAnnexes = [];
         private readonly Dictionary<long, List<LigneSql>> pieds = [];
+        public List<MarcheSql> MarchesSansCommande = [];
         private readonly Dictionary<long, decimal> parts = [];
         private ILookup<long, LienSql> liensSource = Array.Empty<LienSql>().ToLookup(x => x.Source);
         private ILookup<long, LienSql> liensCible = Array.Empty<LienSql>().ToLookup(x => x.Cible);
@@ -624,9 +632,25 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
             }
             foreach (var p in Pieces.Values.Where(p => p.Role == RolesRentabilite.CommandeVente)) PiedEtFrais(Indicateur.Budget, p, 1, p.Date, Composante.Vente, true);
             // Factures et avoirs de vente sans commande d'origine (Q5).
-            foreach (var (p, l) in VenduesDuChantier(RolesRentabilite.FactureVente, RolesRentabilite.AvoirVente).Where(x => x.P.SansCommande))
-                LignesBudget(Indicateur.Budget, p, l, Signe(p), p.Date, Regles.FactureSansCommande, [(null, 1)]);
-            foreach (var p in Pieces.Values.Where(p => p.SansCommande)) PiedEtFrais(Indicateur.Budget, p, Signe(p), p.Date, Composante.Vente, true);
+            FacturesSansCommande(Indicateur.Budget);
+            BudgetMarches(Indicateur.Budget);
+        }
+
+        /// <summary>Factures qui font leur propre budget : sans commande d'origine, et sans marché compté par <see cref="BudgetMarches"/>.</summary>
+        private void FacturesSansCommande(string indicateur)
+        {
+            bool Retenue(PieceSql p) => p.SansCommande && !MarchesSansCommande.Any(m => m.MarId == p.Marche);
+            foreach (var (p, l) in VenduesDuChantier(RolesRentabilite.FactureVente, RolesRentabilite.AvoirVente).Where(x => Retenue(x.P)))
+                LignesBudget(indicateur, p, l, Signe(p), p.Date, Regles.FactureSansCommande, [(null, 1)]);
+            foreach (var p in Pieces.Values.Where(Retenue)) PiedEtFrais(indicateur, p, Signe(p), p.Date, Composante.Vente, true);
+        }
+
+        /// <summary>Marché sans commande (B1227A, Q1) : budget de coût à 0, montant du marché en prix de vente (reste à facturer).</summary>
+        private void BudgetMarches(string indicateur)
+        {
+            foreach (var m in MarchesSansCommande)
+                Faits.Add(new Fait(chantier, null, m.MarId, indicateur, Composante.Vente, m.Date, null, null, null, 0, 0, m.Montant, null, SourceFait.Marche, null,
+                    null, null, m.MarId, Regles.BudgetMarche, m.Libelle));
         }
 
         public void BudgetExecution()
@@ -638,9 +662,8 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
                     LignesBudget(Indicateur.BudgetExecution, p, l, -part, Pieces[oe].Date, Regles.RepriseOe, [(null, 1)]);
             }
             foreach (var p in Pieces.Values.Where(p => p.Role == RolesRentabilite.CommandeVente)) PiedEtFrais(Indicateur.BudgetExecution, p, 1, p.Date, Composante.Vente, true);
-            foreach (var (p, l) in VenduesDuChantier(RolesRentabilite.FactureVente, RolesRentabilite.AvoirVente).Where(x => x.P.SansCommande))
-                LignesBudget(Indicateur.BudgetExecution, p, l, Signe(p), p.Date, Regles.FactureSansCommande, [(null, 1)]);
-            foreach (var p in Pieces.Values.Where(p => p.SansCommande)) PiedEtFrais(Indicateur.BudgetExecution, p, Signe(p), p.Date, Composante.Vente, true);
+            FacturesSansCommande(Indicateur.BudgetExecution);
+            BudgetMarches(Indicateur.BudgetExecution);
             // Lignes des OE : reprises (PV de la commande au prorata repris) ou ajoutées (PV nul).
             foreach (var (p, l) in VenduesDuChantier(RolesRentabilite.OrdreExecution))
             {

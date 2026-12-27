@@ -29,7 +29,7 @@
     "colonnes": {
       "budget": {
         "libelle": "Budget",
-        "info": "Commandes clients valables (et factures sans commande), au coût choisi"
+        "info": "Commandes clients valables (et factures sans commande), au coût choisi ; 0 pour un marché sans commande"
       },
       "budget_execution": {
         "libelle": "Budget d'exécution",
@@ -53,7 +53,7 @@
       },
       "budget_pv": {
         "libelle": "Budget PV",
-        "info": "Prix de vente des commandes (HT des lignes vendues)"
+        "info": "Prix de vente des commandes (HT des lignes vendues) et montant des marchés sans commande"
       },
       "facture": {
         "libelle": "Facturé",
@@ -109,11 +109,15 @@
       },
       "marge": {
         "libelle": "Marge à ce jour",
-        "info": "Facturé − déboursé, postes de pied compris ; les commandes engagées ne sont pas déduites"
+        "info": "Facturé − déboursé, postes de pied compris ; les commandes engagées ne sont pas déduites (voir Marge après engagé)"
       },
       "pct_marge": {
         "libelle": "% marge",
         "info": "Marge à ce jour / facturé"
+      },
+      "marge_engagee": {
+        "libelle": "Marge après engagé",
+        "info": "Facturé − déboursé − engagé : ce qui reste une fois les commandes en cours et le planning réalisés"
       },
       "realise": {
         "libelle": "Réalisé hors postes de pied",
@@ -233,7 +237,8 @@
       "MOUVEMENT": "Mouvements de stock",
       "REGLEMENT": "Règlements",
       "POINTAGE_MATERIEL": "Pointages du matériel",
-      "PREVISION": "Saisies prévisionnelles"
+      "PREVISION": "Saisies prévisionnelles",
+      "MARCHE": "Marché"
     },
     "liste": {
       "total": "Total",
