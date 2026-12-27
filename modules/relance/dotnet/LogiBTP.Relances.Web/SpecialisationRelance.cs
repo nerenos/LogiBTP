@@ -72,6 +72,10 @@ public class SpecialisationRelance
     public virtual Task<Dictionary<long, SurchargeTiers>> RegleDuTiersAsync(RelanceDbContext db, IReadOnlyCollection<long> tiers, CancellationToken ct) =>
         Task.FromResult(new Dictionary<long, SurchargeTiers>());
 
+    /// <summary>Sommes reçues des tiers listés et rattachées à aucune pièce (absent : rien) : signalées avant de relancer une facture.</summary>
+    public virtual Task<Dictionary<long, decimal>> EncaisseNonPointeAsync(RelanceDbContext db, IReadOnlyCollection<long> tiers, CancellationToken ct) =>
+        Task.FromResult(new Dictionary<long, decimal>());
+
     /// <summary>Portée de l'utilisateur sur les pièces (par chargé) ; TOUT par défaut.</summary>
     public virtual Task<PorteeRelance> PorteeAsync(RelanceDbContext db, Utilisateur utilisateur, CancellationToken ct) =>
         Task.FromResult(PorteeRelance.Toutes);

@@ -125,6 +125,10 @@ SELECT d.ent_id                                   AS id,
          WHEN d.ent_rejete_le IS NOT NULL OR s.std_code = 'NON_RETENU' THEN 'REFUSE'
          WHEN d.ent_date_validite < current_date AND s.std_code IN ('APPROUVE', 'ENVOYE')
               AND coalesce(f_regle_document('VALIDITE_ALERTE', t.tyd_id) = 'true'::jsonb, false) THEN 'EXPIRE'
+         -- Payé hors retenue de garantie, qui reste à régler (B1227A) : dit, car la liste montre alors un reste dû.
+         WHEN s.std_code = 'PAYE' AND EXISTS (SELECT 1 FROM document_echeance e WHERE e.ech_ent_id = d.ent_id AND e.ech_nature = 'RETENUE'
+              AND abs(e.ech_montant * sg.signe - coalesce((SELECT sum(p.poi_montant) FROM pointage p WHERE p.poi_echeance_id = e.ech_id AND p.poi_cau_id IS NULL), 0)) >= 0.005)
+              THEN 'PAYE_RETENUE'
          ELSE s.std_code
        END::text                                  AS etat,
        -- Indicateurs des listes (L4) : âge du document en jours ; jours depuis l'envoi d'un document envoyé sans réponse,

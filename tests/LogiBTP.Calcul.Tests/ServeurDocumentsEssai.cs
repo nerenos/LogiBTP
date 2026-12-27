@@ -42,6 +42,10 @@ public sealed class ServeurDocumentsEssai : IAsyncDisposable
 
     private ServeurDocumentsEssai(WebApplication app, HttpClient http, StrongBox<string> profil) => (_app, _http, _profil) = (app, http, profil);
 
+    /// <summary>Contexte sur la base d'essai, hors des requêtes du serveur.</summary>
+    public static T Contexte<T>() where T : DbContext =>
+        (T)Activator.CreateInstance(typeof(T), new DbContextOptionsBuilder<T>().UseNpgsql(Connexion).UseSnakeCaseNamingConvention().Options)!;
+
     /// <summary>Profil de l'utilisateur des appels suivants (administrateur par défaut).</summary>
     public string Profil { get => _profil.Value!; set => _profil.Value = value; }
 

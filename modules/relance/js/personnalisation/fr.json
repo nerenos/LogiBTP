@@ -35,6 +35,7 @@
       "groupe_suspensions": "Relances (suspensions)",
       "nouvelle_suspension": "Nouvelle suspension"
     },
+    "encaisse": "{{montant}} € déjà reçus de ce client et pas encore pointés : vérifiez qu'ils ne règlent pas ces pièces avant de relancer.",
     "liste": {
       "titre": "Relances à faire",
       "date": "Relances dues au",

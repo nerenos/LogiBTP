@@ -843,6 +843,10 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     /// avoir d'avancement, documents précédents déduits figés (13.7, document_deduction) ; facture reçue par la plateforme :
     /// Approuvée (205, <see cref="StatutsReceptionBtp"/>).
     /// </summary>
+    /// <summary>Échéancier changé : « Payé » ne survit pas à une échéance qui redevient due, et inversement (B1227A).</summary>
+    public override async Task ApresEcheancierAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, CancellationToken ct) =>
+        await SpecialisationReglementBtp.EtatPaiementAsync(db, await db.Echeances.Where(e => e.EchEntId == entId).Select(e => e.EchId).ToArrayAsync(ct), ct);
+
     public override async Task ApresValidationAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, TypeDocument type, CancellationToken ct)
     {
         // Demandes de validation (CRM, campagne T1223a, lot 7) : terminées avec la validation de la pièce.

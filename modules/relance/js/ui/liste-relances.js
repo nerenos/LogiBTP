@@ -36,6 +36,9 @@ export function htmlApercu(a) {
  * preparer(date, pieces) rend le lot ou null s'il n'y a rien ; pieces : ces pièces seulement), libelleTiers(id), libellePiece(id), ouvrirPiece(id, nouvelleFenetre), suspendre(pieceId) (facultatif),
  * apresEcriture(), erreur(e) }.
  */
+/** Somme reçue du tiers sans être rattachée à une pièce : à pointer avant de relancer. */
+const htmlEncaisse = (v) => (Number(v) > 0 ? `<p class="avertissement">${texteHtml('relance.encaisse', { montant: montant(v) })}</p>` : '');
+
 export class ListeRelances {
   #zone;
   #o;
@@ -109,6 +112,7 @@ export class ListeRelances {
       return `<section class="relance-groupe" data-groupe-bloc="${g.groupe}"><h3><label><input type="checkbox" data-groupe-coche="${g.groupe}" ${s.coche ? 'checked' : ''}>
           ${echapper(this.#o.libelleTiers(g.tiers_id))} <span class="relance-nature">${echapper(texte(`relance.natures.${g.nature}`))}</span>
           <span class="relance-niveau">${echapper(texte('relance.niveau_n', { niveau: g.niveau }))}</span></label></h3>
+        ${htmlEncaisse(g.encaisse)}
         <p class="relance-champs"><label>${texteHtml('relance.lot.mode')} <span data-combo-mode="${g.groupe}"></span></label>
           <label>${texteHtml('relance.lot.commentaire')} <input type="text" data-commentaire="${g.groupe}" value="${echapper(s.commentaire)}"></label>
           ${this.#o.api.apercu ? `<button type="button" data-apercu="${g.groupe}" ${s.retenues.size ? '' : 'disabled'} title="${echapper(texte('relance.apercu.bouton_titre'))}">${iconeHtml('relance_apercu')} ${texteHtml('relance.apercu.bouton')}</button>` : ''}</p>
@@ -132,7 +136,7 @@ export class ListeRelances {
         ${this.#o.suspendre ? `<button type="button" data-suspendre="${p.id}" title="${echapper(texte('relance.liste.suspendre_titre'))}">${iconeHtml('relance_suspendre')}</button>` : ''}</td></tr>`;
     return `<section class="relance-dues"><h3>${echapper(texte('relance.liste.dues', { nombre: this.#dues.reduce((t, g) => t + g.pieces.length, 0) }))}</h3>
       ${tiers.map((t) => `<details open><summary>${echapper(t.tiers ?? this.#o.libelleTiers(t.tiers_id))} <span class="montant">${montant(t.montant)}</span></summary>
-        ${t.groupes.map((g) => `<table class="relance-table"><caption>${echapper(g.charge ?? texte('relance.liste.sans_charge'))} · ${echapper(texte(`relance.natures.${g.nature}`))} ·
+        ${htmlEncaisse(t.encaisse)}${t.groupes.map((g) => `<table class="relance-table"><caption>${echapper(g.charge ?? texte('relance.liste.sans_charge'))} · ${echapper(texte(`relance.natures.${g.nature}`))} ·
           ${echapper(texte(`relance.modes.${g.mode}`))} · ${echapper(texte('relance.niveau_n', { niveau: g.niveau }))}</caption><tbody>${g.pieces.map(piece).join('')}</tbody></table>`).join('')}</details>`).join('')}</section>`;
   }
 

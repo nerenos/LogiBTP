@@ -7,6 +7,7 @@ import { MODES_REGLEMENT } from '@logibtp/document';
 import { proposerPointage, nonPointe, MODE_REGLEMENT_SYSTEME, ERREUR_REGLEMENT } from '@logibtp/reglement';
 import { api } from '../api.js';
 import { aRepartir, mentionPriseEnCharge, retenueNonExigible } from '../documents/exigibilite.js';
+import { sommeARattacher } from '../annuaire/solde-tiers.js';
 
 /**
  * Répartition d'un montant (T1223a, lot 14, Q26) : d'abord les échéances de la pièce d'où la page est ouverte, puis les
@@ -155,9 +156,11 @@ export class PageReglements extends PageBase {
       return [id, m ? `${m.code}${m.libelle ? ` – ${m.libelle}` : ''}` : texte('reglements_btp.marche_id', { id })];
     }));
     const echeances = this.toutes ? toutes : toutes.filter((e) => !e.reglee);
+    const aRattacher = sommeARattacher(toutes, reglements, this.sens);
     const lien = (e) => `<a href="${urlDocument(Number(e.piece_id))}">${echapper(e.piece ?? `#${e.piece_id}`)}</a>`;
     corps.innerHTML = `
       <h2>${texteHtml('reglements_btp.echeances')}</h2>
+      ${aRattacher ? `<p class="avertissement" data-a-rattacher>${texteHtml(`reglements_btp.a_rattacher.${this.sens}`, { montant: f(aRattacher) })}</p>` : ''}
       ${echeances.length ? `<table data-outils="echeances"><thead><tr><th>${texteHtml('reglements_btp.colonnes.piece')}</th><th>${texteHtml('reglements_btp.colonnes.type')}</th><th>${texteHtml('reglements_btp.colonnes.echeance')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.montant')}</th><th class="nombre" title="${texteHtml('reglements_btp.colonnes.cautionne_aide')}">${texteHtml('reglements_btp.colonnes.cautionne')}</th>
         <th class="nombre">${texteHtml('reglements_btp.colonnes.pointe')}</th><th class="nombre">${texteHtml('reglements_btp.colonnes.reste')}</th><th class="nombre" data-sans-tri>${texteHtml('reglements_btp.colonnes.a_pointer')}</th></tr></thead><tbody>${echeances.map((e) => `<tr${e.reglee ? ' class="discret"' : ''}>
         <td>${lien(e)}</td><td>${echapper(e.type)}</td><td data-tri-valeur="${e.date ? formatDate(e.date) : ''}">${e.nature === 'RETENUE' ? `${texteHtml('reglements_btp.retenue')}${e.date ? ` · ${formatDate(e.date)}` : ''}` : formatDate(e.date)}</td>

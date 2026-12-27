@@ -47,6 +47,16 @@ export function soldeNet(solde, reglements, sens) {
   return { ...solde, non_pointe: nonPointe.toString(), net: Dz(solde.du).minus(nonPointe).toString() };
 }
 
+/**
+ * Somme à rattacher (B1227A) : règlements d'un sens non pointés alors que des échéances restent dues, en chaîne ; null :
+ * rien à signaler (tout est pointé, ou plus rien n'est dû : avance).
+ */
+export function sommeARattacher(echeances, reglements, sens) {
+  const du = echeances.some((e) => e.sens === sens && !e.reglee && Dz(e.reste).gt(0));
+  const somme = Dz(soldeNet({ du: 0 }, reglements, sens).non_pointe);
+  return du && somme.gt(0) ? somme.toString() : null;
+}
+
 const f = (v) => formatNombre(v ?? 0, 2);
 
 function htmlSolde(s, sens, tiers) {

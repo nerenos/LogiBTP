@@ -516,6 +516,11 @@ export class EditeurDevisBtp extends EditeurDocument {
       valeur: (r) => (estChiffree(r.calcule) ? `${r.item.lig_pv_affiche_fixe ? `${icone('verrou')} ` : ''}${formatNombre(r.calcule.lig_pv_remise, r.calcule.lig_precision_pv ?? 2)}` : ''),
       titreCellule: (r) => (estChiffree(r.calcule) && r.item.lig_pv_affiche_fixe ? texte('document_btp.editeur.pv_affiche_fixe', { icone: icone('verrou') }) : ''),
     });
+    // Achat et sous-traitance : le prix de la ligne est celui du fournisseur, pas un prix de vente (B1227A).
+    if (this.prixSaisiEnPa()) {
+      modifierColonne(colonnes, 'pv', { titre: texte('document_btp.colonnes.pu') });
+      modifierColonne(colonnes, 'pvnet', { titre: texte('document_btp.colonnes.pu_net') });
+    }
     // Frais annexes et coefficient de prorata réservés aux ventes (règle FRAIS_ANNEXES, P11).
     if (this.definition.regles && this.definition.regles.FRAIS_ANNEXES === false) {
       return colonnes.filter((c) => !['prorata', 'coef_fa', 'fa_recus'].includes(c.cle));

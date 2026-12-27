@@ -101,6 +101,16 @@ public class SpecialisationRelanceBtp(IHttpContextAccessor http, ILogger<Special
     public override async Task<List<PieceEnAttente>> PiecesEnAttenteAsync(RelanceDbContext db, FiltrePieces filtre, CancellationToken ct) =>
         await PiecesAsync(db, filtre, Aujourdhui, await EcheancesReglementAsync(Services, ct), ct);
 
+    private sealed record EncaisseSql(long TiersId, decimal Montant);
+
+    /// <summary>Encaissements du tiers non pointés, en tout ou en partie (B1227A) : le client a peut-être déjà payé ; module Règlements actif.</summary>
+    public override async Task<Dictionary<long, decimal>> EncaisseNonPointeAsync(RelanceDbContext db, IReadOnlyCollection<long> tiers, CancellationToken ct) =>
+        (await db.Database.SqlQueryRaw<EncaisseSql>("""
+            SELECT r.reg_tiers_id::bigint AS tiers_id, sum(r.reg_montant - coalesce((SELECT sum(p.poi_montant) FROM pointage p WHERE p.poi_reg_id = r.reg_id), 0)) AS montant
+            FROM reglement r WHERE r.reg_sens = 'E' AND r.reg_tiers_id = ANY(@tiers) AND f_module_actif('reglement')
+            GROUP BY 1 HAVING sum(r.reg_montant - coalesce((SELECT sum(p.poi_montant) FROM pointage p WHERE p.poi_reg_id = r.reg_id), 0)) >= 0.01
+            """, P("tiers", tiers.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Bigint)).ToListAsync(ct)).ToDictionary(x => x.TiersId, x => x.Montant);
+
     /// <summary>Lecture des échéances ouvertes du module Règlements s'il est actif pour la société ; null sinon.</summary>
     public static async Task<Func<IReadOnlyCollection<long>, CancellationToken, Task<List<EcheanceDto>>>?> EcheancesReglementAsync(IServiceProvider? s, CancellationToken ct)
     {

@@ -763,6 +763,8 @@
     "colonnes": {
       "recu": "Reçu",
       "a_recevoir": "À recevoir",
+      "pu": "PU",
+      "pu_net": "PU net",
       "pa": "PA",
       "fg": "FG",
       "benef": "Bénéf.",
@@ -6684,7 +6686,7 @@
       "mois": "Mois",
       "voir_sans": "Afficher aussi les marchés sans avancement",
       "creer_coches": "Créer les pièces cochées",
-      "aide": "Marchés de vente en cours, non soldés, sans situation ni facture d'avancement validée dans le mois. « Pas d'avancement » écarte le marché pour ce mois sans créer de pièce ni consommer de numéro de situation.",
+      "aide": "Marchés de vente en cours, non soldés, sans situation ni facture d'avancement validée dans le mois, ou dont la dernière situation validée n'est pas encore facturée. « Pas d'avancement » écarte le marché pour ce mois sans créer de pièce ni consommer de numéro de situation.",
       "aucun": "Aucun marché à facturer en {{mois}}{{masques}}.",
       "tout": "Tout cocher",
       "col": {
@@ -6700,6 +6702,8 @@
       "pas_avancement": "Pas d'avancement",
       "en_cours": "{{piece}} en cours {{numero}}",
       "a_facturer": "À facturer",
+      "situation": "Situation {{numero}} du {{date}} validée, pas encore facturée",
+      "situation_aide": "Ouvrir la situation, puis « Transformer… » pour en faire la facture",
       "du": "du {{date}}",
       "aucune": "aucune",
       "retablir": "Retirer « pas d'avancement » pour ce mois",
@@ -6968,6 +6972,10 @@
     "choisir_tiers": "Choisissez un tiers.",
     "aucune_echeance": "Aucune échéance.",
     "aucune_echeance_ouverte": "Aucune échéance ouverte.",
+    "a_rattacher": {
+      "E": "{{montant}} € encaissés ne sont rattachés à aucune pièce, alors que des échéances restent dues. Pointez-les, ou imputez-les depuis l'onglet Règlements de la pièce.",
+      "D": "{{montant}} € payés ne sont rattachés à aucune pièce, alors que des échéances restent dues. Pointez-les, ou imputez-les depuis l'onglet Règlements de la pièce."
+    },
     "colonnes": {
       "tiers": "Tiers",
       "piece": "Pièce",

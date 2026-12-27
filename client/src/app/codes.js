@@ -511,7 +511,7 @@ export const ETAT_RESERVE = Object.freeze({ OUVERTE: 'OUVERTE', LEVEE: 'LEVEE' }
 export const ERREUR_TERRAIN = Object.freeze({ ORDRE_INCONNU: 'ORDRE_INCONNU' });
 
 /** États affichés d'un document dans les listes, calculés par v_liste_documents (db/253, Q3 : jamais de statut posé). */
-export const ETAT_LISTE_DOCUMENT = Object.freeze({ EXPIRE: 'EXPIRE', REFUSE: 'REFUSE', AVOIR_ANNULATION: 'AVOIR_ANNULATION' });
+export const ETAT_LISTE_DOCUMENT = Object.freeze({ EXPIRE: 'EXPIRE', REFUSE: 'REFUSE', AVOIR_ANNULATION: 'AVOIR_ANNULATION', PAYE_RETENUE: 'PAYE_RETENUE' });
 
 /**
  * Erreurs de validation d'un document qui désignent un champ hors des lignes (I2) : émises par le module Document
@@ -557,6 +557,7 @@ export const PASTILLES_ETAT_DOCUMENT = Object.freeze([
   { valeur: 'SOLDE', libelle: 'Soldé', teinte: 'termine' },
   { valeur: 'PAYE_PARTIEL', libelle: 'Payé partiellement', teinte: 'succes' },
   { valeur: 'PAYE', libelle: 'Payé', teinte: 'succes' },
+  { valeur: ETAT_LISTE_DOCUMENT.PAYE_RETENUE, libelle: 'Payé, retenue due', teinte: 'succes' },
   { valeur: ETAT_LISTE_DOCUMENT.EXPIRE, libelle: 'Expiré', teinte: 'attention' },
   { valeur: ETAT_LISTE_DOCUMENT.REFUSE, libelle: 'Refusé', teinte: 'erreur' },
   { valeur: 'NON_RETENU', libelle: 'Non retenu', teinte: 'erreur' },
