@@ -15,7 +15,7 @@ public sealed record AgregatListe(int ChaId, long? OrdreId, string Indicateur, s
 
 /// <summary>Fraîcheur d'un chantier de la Liste : dernier calcul, attente, erreur ; changements depuis le dernier contrôle de l'utilisateur.</summary>
 public sealed record EtatChantierListe(int ChaId, DateTimeOffset? CalculeLe, string? Etat, bool EnAttente, string? Erreur, DateTimeOffset? ControleLe,
-    int Changements, int PrevisionsEchues);
+    int Changements, int PrevisionsEchues, decimal HeuresSansCout);
 
 public sealed record ListeRentabilite(DateOnly? Du, DateOnly? Au, bool VoirCouts, IReadOnlyList<ChantierListe> Chantiers, IReadOnlyList<OrdreChantier> Ordres,
     IReadOnlyList<AgregatListe> Agregats, IReadOnlyList<EtatChantierListe> Etats);
@@ -67,12 +67,15 @@ public partial class ServiceRentabilite
             GROUP BY 1, 2, 3, 4
             """).ToListAsync(ct);
         if (!p.VoirCouts) agregats = agregats.Select(a => a with { Pa = 0, Pr = 0, PaPeriode = 0, PrPeriode = 0 }).ToList();
+        var sansCout = spec.ReglesHeuresSansCout.ToArray();
         var etats = await db.Database.SqlQuery<EtatChantierListe>($"""
             SELECT c AS cha_id, k.rca_fin AS calcule_le, k.rca_etat AS etat, (q.arq_cha_id IS NOT NULL) AS en_attente, q.arq_erreur AS erreur,
                    r.rco_le AS controle_le,
                    CASE WHEN r.rco_rca_id IS NULL THEN 0 ELSE f_rentabilite_changements(c, r.rco_rca_id) END AS changements,
                    (SELECT count(*)::int FROM rentabilite_prevision p WHERE p.rpr_cha_id = c AND p.rpr_supprimee_le IS NULL AND p.rpr_soldee_le IS NULL
-                      AND p.rpr_echeance < {Aujourdhui}) AS previsions_echues
+                      AND p.rpr_echeance < {Aujourdhui}) AS previsions_echues,
+                   (SELECT coalesce(sum(f.afa_heures), 0) FROM rentabilite_fait f WHERE f.afa_cha_id = c AND f.afa_calcul_fin IS NULL AND f.afa_regle = ANY({sansCout})
+                      AND ({f.Au}::date IS NULL OR f.afa_date <= {f.Au})) AS heures_sans_cout
             FROM unnest({ids}) c
             LEFT JOIN LATERAL (SELECT rca_fin, rca_etat FROM rentabilite_calcul WHERE rca_cha_id = c ORDER BY rca_id DESC LIMIT 1) k ON TRUE
             LEFT JOIN rentabilite_a_recalculer q ON q.arq_cha_id = c

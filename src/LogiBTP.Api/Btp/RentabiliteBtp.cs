@@ -5,6 +5,7 @@ using LogiBTP.Rentabilite.Web;
 using LogiBTP.Socle;
 using LogiBTP.Socle.Web;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace LogiBTP.Api.Btp;
 
@@ -51,7 +52,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
     public const string NoeudPrevisions = "rentabilite/previsions";
     public const string NoeudFacturation = "rentabilite/facturation";
 
-    public override int VersionRegles => 13;
+    public override int VersionRegles => 14;
 
     /// <summary>Règles appliquées (afa_regle), affichées dans la page des faits.</summary>
     public static class Regles
@@ -143,6 +144,24 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
     public override IReadOnlyList<string> ReglesControle { get; } =
         [Regles.PointageNonValorise, Regles.PointageTauxService, Regles.StockNonValorise, Regles.TacheSansTaux, Regles.MaterielSansCout];
 
+    public override IReadOnlyList<string> ReglesHeuresSansCout { get; } = [Regles.PointageNonValorise, Regles.MaterielSansCout];
+
+    /// <summary>
+    /// Marchés de vente sans commande valable (B1227A-M11) : leur montant entre dans le reste à facturer de la fiche du
+    /// chantier, pas dans le budget de la Rentabilité, qui part des commandes.
+    /// </summary>
+    public override async Task<MarchesSansCommande> MarchesSansCommandeAsync(RentabiliteDbContext db, int chantier, CancellationToken ct) =>
+        await db.Database.SqlQueryRaw<MarchesSansCommande>(SqlMarchesSansCommande, new NpgsqlParameter("c", chantier)).FirstAsync(ct);
+
+    /// <summary>Nombre et montant HT des marchés de vente d'un chantier (@c) sans commande client valable.</summary>
+    public const string SqlMarchesSansCommande = $"""
+        SELECT count(*)::int AS nombre, coalesce(sum(m.mar_montant_ht), 0) AS montant FROM marche m
+        WHERE m.mar_cha_id = @c AND m.mar_sens = 'V' AND coalesce(m.mar_montant_ht, 0) <> 0
+          AND NOT EXISTS (SELECT 1 FROM document d JOIN type_document t ON t.tyd_id = d.ent_tyd_id
+                          WHERE (d.ent_id = m.mar_ent_id OR d.ent_marche_id = m.mar_id) AND t.tyd_code = '{TypesDocument.VCommande}'
+                            AND f_document_valable(d.ent_id, FALSE))
+        """;
+
     public override bool DependDuJour(Fait f) => f.SourceType == SourceFait.Tache;
 
     public override async Task<bool> ActifAsync(RentabiliteDbContext db, CancellationToken ct) =>
@@ -154,7 +173,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
         string? NatureAvoir, bool Annule, decimal TotalHt, long? Ordre, bool SansCommande, string? Numero);
 
     private sealed record LigneSql(long LigId, long EntId, long? ParentId, int Ordre, short Tyl, string TypePrix, decimal Ht, decimal Pa, decimal Pr,
-        decimal Qte, string? Unite, int? NatId, int? ChaId, long? ArtId, string? Libelle, long? AvtSource, bool Solde, bool Heures, decimal QteVendue,
+        decimal Qte, string? Unite, int? NatId, int? ChaId, long? ArtId, string? Libelle, long? AvtSource, bool Heures, decimal QteVendue,
         bool EcartReprise = false, string? Acompte = null);
 
     private sealed record LienSql(long Source, long Cible, decimal Qte);
@@ -225,7 +244,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
                         WHERE a.mac_id::text = substr(l.lig_proprietes ->> 'poste_marche', 2)) END AS acompte,
                    l.lig_unt_code AS unite, l.lig_nat_id AS nat_id,
                    l.lig_cha_id AS cha_id, l.lig_art_id AS art_id, left(coalesce(l.lig_libelle_brut, l.lig_libelle_affiche), 200) AS libelle,
-                   l.lig_avt_source_lig_id AS avt_source, coalesce(l.lig_solde, FALSE) AS solde,
+                   l.lig_avt_source_lig_id AS avt_source,
                    (lower(coalesce(l.lig_unt_code, '')) IN ('h', 'heure', 'heures')
                     AND EXISTS (SELECT 1 FROM nature_element n WHERE n.nat_id = l.lig_nat_id AND n.nat_rgn_code = 'MO')) AS heures
             FROM document_ligne l WHERE l.lig_ent_id = ANY({ents}) AND l.lig_tyl_id IN (1, 2, 3, 8, 11)
@@ -742,7 +761,9 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
                     foreach (var x in Lignes.Values.Where(x => (x.AvtSource == l.LigId || liensSource[l.LigId].Any(k => k.Cible == x.LigId))
                                                                && Pieces[x.EntId] is { Role: RolesRentabilite.FactureSt or RolesRentabilite.AvoirSt, Annule: false }))
                         evenements.Add((DatePiece(Pieces[x.EntId]), Signe(Pieces[x.EntId]) * x.Ht, Pieces[x.EntId], x));
-                DateOnly? solde = Soldes.TryGetValue(l.LigId, out var ds) ? ds : l.Solde ? p.Date : null;
+                // Ligne soldée par une pièce suivante (document_ligne_solde) ; lig_solde dit que la ligne solde celle de son
+                // parent (commande issue d'un appel d'offres), pas qu'elle est soldée (B1227A-B1).
+                DateOnly? solde = Soldes.TryGetValue(l.LigId, out var ds) ? ds : null;
                 var reste = l.Ht;
                 var soldee = false;
                 foreach (var e in evenements.OrderBy(e => e.Date).ThenBy(e => e.L.LigId))

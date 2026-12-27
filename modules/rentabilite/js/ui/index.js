@@ -234,6 +234,9 @@ export class TableauListe {
     const marques = [];
     if (e.en_attente) marques.push(`<span class="rentabilite-marque" title="${echapper(texte('rentabilite.liste.en_attente'))}">${iconeHtml('rentabilite_attente')}</span>`);
     if (e.erreur || e.etat === 'ERREUR') marques.push(`<span class="rentabilite-marque rentabilite-anomalie" title="${echapper(texte('rentabilite.liste.erreur', { erreur: e.erreur ?? '' }))}">${iconeHtml('rentabilite_anomalie')}</span>`);
+    if (Number(e.heures_sans_cout) > 0) {
+      marques.push(`<a href="#" class="rentabilite-marque rentabilite-anomalie" data-detail="${l.chantier}" title="${echapper(texte('rentabilite.liste.heures_sans_cout', { heures: formatNombre(e.heures_sans_cout, 2) }))}">${iconeHtml('rentabilite_heures_sans_cout')}</a>`);
+    }
     if (e.previsions_echues > 0) {
       marques.push(`<a href="#" class="rentabilite-marque rentabilite-anomalie" data-detail="${l.chantier}" title="${echapper(texte(e.previsions_echues > 1 ? 'rentabilite.liste.previsions_echues_autre' : 'rentabilite.liste.previsions_echues_un', { nombre: e.previsions_echues }))}">${iconeHtml('rentabilite_prevision')}</a>`);
     }

@@ -92,6 +92,12 @@ public abstract class SpecialisationRentabilite
     /// <summary>Règles de contrôle (montant ou nombre anormal dès qu'il n'est pas nul : pointages non valorisés…), comptées dans le Détail.</summary>
     public virtual IReadOnlyList<string> ReglesControle => [];
 
+    /// <summary>Règles des heures comptées sans coût : la marge les ignore, la Liste et le Détail le signalent.</summary>
+    public virtual IReadOnlyList<string> ReglesHeuresSansCout => [];
+
+    /// <summary>Marchés du chantier sans commande : absents du budget et du reste à facturer calculés.</summary>
+    public virtual Task<MarchesSansCommande> MarchesSansCommandeAsync(RentabiliteDbContext db, int chantier, CancellationToken ct) => Task.FromResult(new MarchesSansCommande(0, 0));
+
     /// <summary>Fait qui change avec le jour qui passe (engagé planifié) : exclu des écarts du recalcul de nuit.</summary>
     public virtual bool DependDuJour(Fait f) => false;
 

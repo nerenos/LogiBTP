@@ -1,3 +1,4 @@
+using LogiBTP.Rentabilite.Web;
 using System.Globalization;
 using LogiBTP.Domaine;
 using LogiBTP.Domaine.Ressources;
@@ -202,6 +203,8 @@ public static class SynthesesFiches
             FROM v_liste_chantiers v WHERE v.id = @i
             """, new NpgsqlParameter("i", id), new NpgsqlParameter("t", TypesFiche.Chantier)).ToListAsync(ct)).FirstOrDefault();
         if (c is null) return null;
+        // Marchés sans commande (B1227A-M11) : dans le reste à facturer d'ici, absents de celui de la Rentabilité.
+        var sans = await db.Database.SqlQueryRaw<MarchesSansCommande>(SpecialisationRentabiliteBtp.SqlMarchesSansCommande, new NpgsqlParameter("c", id)).FirstAsync(ct);
         return new SyntheseFiche(
         [
             new("marches", "Marchés", c.Marches.ToString(Fr)),
@@ -209,6 +212,7 @@ public static class SynthesesFiches
             .. c.Realise is { } fait ? new IndicateurFiche[] { new("realise", "Réalisé HT", Euros(fait)) } : [],
             new("facture", "Facturé HT", Euros(c.Facture)),
             new("reste", "Reste à facturer", Euros(c.Montant is null ? null : c.Montant - (c.Facture ?? 0))),
+            .. sans.Nombre > 0 ? new IndicateurFiche[] { new("sans_commande", "Dont marchés sans commande", $"{Euros(sans.Montant)} ({sans.Nombre})", "attention") } : [],
             // Réception des marchés (B1226B-M55) : date de la dernière, nombre s'il en manque, réserves encore ouvertes.
             .. c.RecuLe is { } recu ? new IndicateurFiche[] { new("reception", "Réception", recu.ToString("dd/MM/yyyy", Fr) + (c.Recus < c.ARecevoir ? $" ({c.Recus} marché(s) sur {c.ARecevoir})" : "")) } : [],
             .. c.Reserves > 0 ? new IndicateurFiche[] { new("reserves", "Réserves à lever", c.Reserves.ToString(Fr), "attention") } : [],

@@ -38,7 +38,11 @@ public sealed record ControleFaits(string Regle, int Nb, decimal Pa, decimal? He
 /// </summary>
 public sealed record DetailChantier(ChantierRentabilite Chantier, DateOnly? Du, DateOnly? Au, bool VoirCouts, FraicheurChantier Fraicheur,
     IReadOnlyList<OrdreRentabilite> Ordres, IReadOnlyList<NatureRentabilite> Natures, IReadOnlyList<AgregatFaits> Agregats, IReadOnlyList<ControleFaits> Controles,
-    ControleLu? Controle, IReadOnlyList<PhotoLue> Photos, ReferenceDetail? Reference, IReadOnlyList<PosteFaits> Postes);
+    ControleLu? Controle, IReadOnlyList<PhotoLue> Photos, ReferenceDetail? Reference, IReadOnlyList<PosteFaits> Postes,
+    decimal HeuresSansCout, MarchesSansCommande SansCommande);
+
+/// <summary>Marchés sans commande d'un chantier : nombre et montant HT.</summary>
+public sealed record MarchesSansCommande(int Nombre, decimal Montant);
 
 /// <summary>
 /// Filtre de la page des faits (un chiffre du Détail) : indicateurs et natures en listes (nature 0 = « Non ventilé »),
@@ -331,7 +335,8 @@ public partial class ServiceRentabilite(RentabiliteDbContext db, SpecialisationR
         var natures = await spec.NaturesAsync(db, ct);
         var utilisees = agregats.Concat(reference_?.Agregats ?? []).Where(a => a.NatId is not null).Select(a => a.NatId!.Value).ToHashSet();
         return new DetailChantier(c, du, au, p.VoirCouts, await FraicheurAsync(chantier, ct), await spec.OrdresAsync(db, chantier, ct),
-            natures.Where(n => utilisees.Contains(n.Id)).ToList(), agregats, controles, controle, photos, reference_, postes);
+            natures.Where(n => utilisees.Contains(n.Id)).ToList(), agregats, controles, controle, photos, reference_, postes,
+            controles.Where(x => spec.ReglesHeuresSansCout.Contains(x.Regle)).Sum(x => x.Heures ?? 0), await spec.MarchesSansCommandeAsync(db, chantier, ct));
     }
 
     private static AgregatFaits SansCouts(AgregatFaits a) => a with { Pa = 0, Pr = 0, PaPeriode = 0, PrPeriode = 0 };
