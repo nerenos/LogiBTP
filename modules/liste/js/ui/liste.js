@@ -1080,7 +1080,7 @@ export class ListeDonnees {
   /** Colonnes visibles à total (lues dans la source). */
   #colonnesTotal() { return this.modele ? this.#visibles().filter((c) => c.total && !c.calcul) : []; }
 
-  #agregatsTotal(colonnes = this.#colonnesTotal()) { return colonnes.map((c) => ({ code: c.code, calcul: c.total, colonne: c.code })); }
+  #agregatsTotal(colonnes = this.#colonnesTotal()) { return colonnes.map((c) => ({ code: c.code, calcul: c.total, colonne: c.code, filtres: c.total_filtres ?? [] })); }
 
   #indicateurs() { return this.modele ? this.definition.indicateurs ?? [] : []; }
 

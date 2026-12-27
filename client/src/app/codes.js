@@ -281,6 +281,7 @@ export const MOTIF_EMISSION_FE = Object.freeze({
   INCOMPLETE: 'INCOMPLETE',
   PRODUCTION: 'PRODUCTION',
   AVOIR_INTERNE: 'AVOIR_INTERNE',
+  SANS_OBJET: 'SANS_OBJET',
 });
 
 /**
@@ -434,6 +435,7 @@ export const ERREUR_EMISSION_FE = Object.freeze({
   DEJA_EMISE: 'FE_DEJA_EMISE',
   NON_EMETTABLE: 'FE_NON_EMETTABLE',
   ANNULATION_IMPOSSIBLE: 'FE_ANNULATION_IMPOSSIBLE',
+  ENGAGEMENT: 'FE_ENGAGEMENT',
 });
 
 /** Signaux de notification de la facturation électronique (db/295, types du module « facture_electronique »). */
@@ -508,7 +510,7 @@ export const ETAT_RESERVE = Object.freeze({ OUVERTE: 'OUVERTE', LEVEE: 'LEVEE' }
 export const ERREUR_TERRAIN = Object.freeze({ ORDRE_INCONNU: 'ORDRE_INCONNU' });
 
 /** États affichés d'un document dans les listes, calculés par v_liste_documents (db/253, Q3 : jamais de statut posé). */
-export const ETAT_LISTE_DOCUMENT = Object.freeze({ EXPIRE: 'EXPIRE', REFUSE: 'REFUSE' });
+export const ETAT_LISTE_DOCUMENT = Object.freeze({ EXPIRE: 'EXPIRE', REFUSE: 'REFUSE', AVOIR_ANNULATION: 'AVOIR_ANNULATION' });
 
 /**
  * Erreurs de validation d'un document qui désignent un champ hors des lignes (I2) : émises par le module Document
@@ -558,6 +560,7 @@ export const PASTILLES_ETAT_DOCUMENT = Object.freeze([
   { valeur: ETAT_LISTE_DOCUMENT.REFUSE, libelle: 'Refusé', teinte: 'erreur' },
   { valeur: 'NON_RETENU', libelle: 'Non retenu', teinte: 'erreur' },
   { valeur: 'ANNULE', libelle: 'Annulé', teinte: 'barre' },
+  { valeur: ETAT_LISTE_DOCUMENT.AVOIR_ANNULATION, libelle: "Avoir d'annulation", teinte: 'termine' },
   { valeur: 'REMPLACE', libelle: 'Remplacé', teinte: 'barre' },
 ].map(Object.freeze));
 

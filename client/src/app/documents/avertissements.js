@@ -115,30 +115,35 @@ export function resumeValidationOrdre({ code, chantier = null, lignes = [], beso
  * document : entête calculée ; situation : bloc du moteur (precedent, periode) ; retenue : montant retenu
  * (positif) ; acompte : déductions d'acompte du pied (positif).
  */
-export function resumeValidationAvancement({ code, document: d, situation = null, marche = null, rang = null, retenuePct = null, retenue = null, acompte = null, precision = 2 }) {
+export function resumeValidationAvancement({ code, document: d, situation = null, client = null, marche = null, rang = null, retenuePct = null, retenue = null, acompte = null, acompteHt = null, precision = 2 }) {
   const estSituation = code === TYPE_DOCUMENT.V_SITUATION;
   if (!estSituation && code !== TYPE_DOCUMENT.V_FACTURE_AVT) return null;
   const t = (cle, params) => texte(`documents_btp.avertissements.avancement.${cle}`, params);
   const montant = (cle, v) => t(cle, { montant: formatNombre(v ?? 0, precision) });
   const taux = Number(retenuePct) > 0 ? formatNombre(retenuePct, 2) : null;
   const lignes = [];
+  if (client) lignes.push(t('client', { client }));
   if (marche) lignes.push(t('marche', { marche }));
   if (estSituation) {
     lignes.push(rang ? t('numero', { rang }) : t('numero_provisoire'), montant('cumul', d.ent_total_ht));
     if (situation) lignes.push(montant('deja_facture', situation.precedent), montant('reste', situation.periode));
     if (taux) lignes.push(t('retenue_situation', { taux }));
   } else {
-    lignes.push(montant('periode', d.ent_total_ht), montant('tva', d.ent_total_tva), montant('ttc', d.ent_total_ttc));
+    // Acompte déduit en HT : la période, l'acompte, puis le HT de la pièce (B1226B-M12 : la période s'affichait acompte déduit).
+    const deduit = !D(acompteHt ?? 0).isZero();
+    if (deduit) lignes.push(montant('periode', D(d.ent_total_ht ?? 0).plus(D(acompteHt)).toString()), montant('acompte', acompteHt), montant('ht_net', d.ent_total_ht));
+    else lignes.push(montant('periode', d.ent_total_ht));
+    lignes.push(montant('tva', d.ent_total_tva), montant('ttc', d.ent_total_ttc));
     if (!D(retenue ?? 0).isZero()) lignes.push(taux ? t('retenue_taux', { taux, montant: formatNombre(retenue, precision) }) : montant('retenue', retenue));
-    if (!D(acompte ?? 0).isZero()) lignes.push(montant('acompte', acompte));
+    if (!deduit && !D(acompte ?? 0).isZero()) lignes.push(montant('acompte', acompte));
     lignes.push(montant('net', d.ent_net_a_payer));
   }
   return lignes;
 }
 
 /** Déductions d'acompte posées par le serveur au pied d'une facture d'avancement (lignes système « A… » de Acomptes.cs) : montant positif. */
-export const acompteDeduit = (lignes) => (lignes ?? [])
-  .filter((l) => String(l.lig_proprietes?.poste_marche ?? '').startsWith('A'))
+export const acompteDeduit = (lignes, { horsTaxe = false } = {}) => (lignes ?? [])
+  .filter((l) => String(l.lig_proprietes?.poste_marche ?? '').startsWith('A') && !(horsTaxe && l.lig_tyl_id === TL.PIED_TTC))
   .reduce((t, l) => t.minus(D(l.lig_montant_ht ?? 0)), D(0)).toString();
 
 /** Types d'achat dont la validation a un effet propre décrit (sinon l'effet générique). */

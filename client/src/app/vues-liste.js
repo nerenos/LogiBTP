@@ -453,10 +453,12 @@ const COLONNE_RESTE_DU = col('reste_du', 'Reste\ndû', { ...nombre(), ...fixe(10
   bulle: 'Reste à régler, retenue de garantie comprise (négatif : avoir à imputer) ; vide sans échéancier' });
 // Pièces reçues (factures de fournisseurs et de sous-traitants) : numéro du tiers, cherché comme le nôtre (B1226B-M40).
 const COLONNE_REFERENCE_EXTERNE = col('reference_externe', 'Réf.\ntiers', { ...fixe(110), bulle: 'Numéro de la pièce chez le fournisseur ou le sous-traitant' });
+// Totaux sans les versions remplacées par un nouvel indice : la même pièce comptait deux fois (B1226B-M45).
+const HORS_REMPLACES = [{ colonne: 'etat', op: '<>', valeur: 'REMPLACE' }];
 const vueDocuments = (vli_id, vli_nom, theme, indicateurs = []) => {
   const definition = { ...structuredClone(documents.definition), theme, segments: [{ colonne: 'etat', titre: 'Statut' }], indicateurs };
   // Ligne de total (L3) : montants d'un même type de pièces (pas dans la vue Documents, qui mélange les familles).
-  for (const c of definition.colonnes) if (['total_ht', 'net_a_payer'].includes(c.code)) c.total = 'somme';
+  for (const c of definition.colonnes) if (['total_ht', 'net_a_payer'].includes(c.code)) Object.assign(c, { total: 'somme', total_filtres: HORS_REMPLACES });
   if (['situations', 'factures'].includes(theme)) {
     const i = definition.colonnes.findIndex((c) => c.code === 'numero');
     definition.colonnes.splice(i + 1, 0, ...structuredClone(COLONNES_AVANCEMENT));

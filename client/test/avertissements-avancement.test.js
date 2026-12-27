@@ -1,3 +1,4 @@
+import { TL } from '@logibtp/document';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { texte } from '@logibtp/socle/dictionnaire';
 import { formatNombre } from '@logibtp/socle/ui';
@@ -45,6 +46,17 @@ describe('rappel de la validation d\'une pièce d\'avancement', () => {
     const document = { ent_total_ht: '4000', ent_total_tva: '800', ent_total_ttc: '4800', ent_net_a_payer: '3760' };
     expect(resumeValidationAvancement({ code: 'V_FACTURE_AVT', document, retenue: '240', acompte: acompteDeduit(lignes) }).slice(-2))
       .toEqual([t('acompte', { montant: n('800') }), t('net', { montant: n('3760') })]);
+  });
+
+  // B1226B-M12 : acompte déduit en HT, la période s'affiche avant sa déduction ; client rappelé.
+  it('facture d\'avancement : période avant acompte, acompte HT, HT de la facture', () => {
+    const lignes = [{ lig_tyl_id: 5, lig_montant_ht: '-800', lig_proprietes: { poste_marche: 'A12' } }, { lig_tyl_id: TL.PIED_TTC, lig_montant_ht: '-10', lig_proprietes: { poste_marche: 'A13' } }];
+    expect(acompteDeduit(lignes, { horsTaxe: true })).toBe('800');
+    const document = { ent_total_ht: '3200', ent_total_tva: '640', ent_total_ttc: '3840', ent_net_a_payer: '3840' };
+    expect(resumeValidationAvancement({ code: 'V_FACTURE_AVT', client: 'Mairie', document, acompte: '800', acompteHt: '800' })).toEqual([
+      t('client', { client: 'Mairie' }), t('periode', { montant: n('4000') }), t('acompte', { montant: n('800') }), t('ht_net', { montant: n('3200') }),
+      t('tva', { montant: n('640') }), t('ttc', { montant: n('3840') }), t('net', { montant: n('3840') }),
+    ]);
   });
 
   it('autre type : pas de rappel', () => {

@@ -81,10 +81,12 @@ export function demanderAnnulationFe(ouvrirDialogue, statut) {
 }
 
 /** Contenu de la zone (vide : rien à afficher). */
-export function envoiFeHtml(etat, { peutModifier = false, bloquants = 0 } = {}) {
+export function envoiFeHtml(etat, { peutModifier = false, bloquants = 0, enCours = false } = {}) {
   if (!etat?.applicable) return '';
+  // Envoi automatique suivi après la validation : « envoi en cours », sans le bouton « Émettre » (B1226B-M11).
+  const part = enCours && etat.pastille === PASTILLE_EMISSION_FE.A_EMETTRE;
   const pastille = etat.pastille
-    ? `<span class="liste-pastille teinte-${echapper(teintePastilleFe(etat.pastille))}" data-pastille-fe="${echapper(etat.pastille)}">${echapper(libellePastilleFe(etat.pastille))}</span>`
+    ? `<span class="liste-pastille teinte-${echapper(teintePastilleFe(etat.pastille))}" data-pastille-fe="${echapper(etat.pastille)}">${part ? texteHtml('document_btp.page.envoi_fe.en_cours') : echapper(libellePastilleFe(etat.pastille))}</span>`
     : `<span class="aide">${texteHtml('document_btp.page.envoi_fe.non_emise')}</span>`;
   const motif = etat.motif ? ` <span class="aide">${texteHtml(`document_btp.page.envoi_fe.motifs.${etat.motif}`)}</span>` : '';
   const syntaxe = etat.syntaxe ? ` <span class="aide">${texteHtml('document_btp.page.envoi_fe.syntaxe', { syntaxe: etat.syntaxe })}</span>` : '';
@@ -93,11 +95,14 @@ export function envoiFeHtml(etat, { peutModifier = false, bloquants = 0 } = {}) 
   const controle = bloquants > 0
     ? ` <span class="aide" data-bloquants-fe>${texteHtml('document_btp.page.completude_fe.bloquants', { nombre: bloquants })}</span> <button type="button" class="lien" data-action-fe="detail">${texteHtml('document_btp.page.envoi_fe.voir_detail')}</button>`
     : '';
-  const bouton = etat.emettable && peutModifier
+  const engagement = etat.engagement_modifiable && !part
+    ? ` ${etat.engagement_manquant ? `<span class="aide" data-engagement-fe>${iconeHtml('fe_avertissement')} ${texteHtml('document_btp.page.envoi_fe.engagement.manquant')}</span> ` : ''}${peutModifier ? `<button type="button" data-action-fe="engagement" title="${texteHtml('document_btp.page.envoi_fe.engagement.aide')}">${texteHtml('document_btp.page.envoi_fe.engagement.bouton')}</button>` : ''}`
+    : '';
+  const bouton = etat.emettable && peutModifier && !part
     ? ` <button type="button" data-action-fe="emettre" title="${texteHtml('document_btp.page.envoi_fe.emettre_aide')}">${iconeHtml('facture_electronique_btp_emettre')} ${texteHtml('document_btp.page.envoi_fe.emettre')}</button>`
     : '';
   return `<div class="envoi-fe" title="${texteHtml('document_btp.page.envoi_fe.aide')}">${iconeHtml('facture_electronique_btp_page')}
-    <b>${texteHtml('document_btp.page.envoi_fe.titre')}</b> ${pastille}${motif}${syntaxe}${erreur}${controle}${bouton}${annulationFeHtml(etat.annulation, { peutModifier })}</div>`;
+    <b>${texteHtml('document_btp.page.envoi_fe.titre')}</b> ${pastille}${motif}${syntaxe}${erreur}${controle}${engagement}${bouton}${annulationFeHtml(etat.annulation, { peutModifier })}</div>`;
 }
 
 /**
@@ -105,7 +110,7 @@ export function envoiFeHtml(etat, { peutModifier = false, bloquants = 0 } = {}) 
  * demande confirmation (fenêtre du socle fournie par l'appelant) puis relit l'état.
  */
 export async function rendreEnvoiFe(page, options) {
-  const { zone, moduleActif, peutConsulter, peutModifier, types, lire, emettre, confirmer, erreur, annuler, dialogue, ouvrir, apresAnnulation, controler, voirControle } = options;
+  const { zone, moduleActif, peutConsulter, peutModifier, types, lire, emettre, confirmer, erreur, annuler, dialogue, ouvrir, apresAnnulation, controler, voirControle, enCours, saisir, engagement } = options;
   if (!zone) return;
   const d = page.editeur?.saisie.document;
   const code = page.editeur?.definition.type?.tyd_code;
@@ -127,13 +132,14 @@ export async function rendreEnvoiFe(page, options) {
     return;
   }
   if (page.envoiFeCle !== cle) return;
+  page.envoiFeEtat = etat;
   let bloquants = 0;
   if (controler && etat?.pastille === PASTILLE_EMISSION_FE.ERREUR && etat.motif === MOTIF_EMISSION_FE.INCOMPLETE) {
     const c = await controler(d.ent_id).catch(() => null);
     if (page.envoiFeCle !== cle) return;
     bloquants = [...(c?.completude ?? []), ...(c?.emission ?? [])].filter((e) => e.niveau === NIVEAU_COMPLETUDE.BLOQUANT).length;
   }
-  const html = envoiFeHtml(etat, { peutModifier, bloquants });
+  const html = envoiFeHtml(etat, { peutModifier, bloquants, enCours: Boolean(enCours?.(d.ent_id)) });
   zone.innerHTML = html;
   zone.hidden = html === '';
   zone.querySelector('[data-action-fe="detail"]')?.addEventListener('click', () => voirControle?.());
@@ -146,6 +152,17 @@ export async function rendreEnvoiFe(page, options) {
     }
     page.envoiFeCle = null;
     await rendreEnvoiFe(page, options);
+  });
+  zone.querySelector('[data-action-fe="engagement"]')?.addEventListener('click', async () => {
+    const numero = await saisir(texte('document_btp.page.envoi_fe.engagement.saisie'), etat.reference ?? '', { obligatoire: true });
+    if (!numero?.trim()) return;
+    try {
+      page.envoiFeCle = null;
+      await engagement(d.ent_id, numero.trim());
+    } catch (x) {
+      erreur(x);
+      await rendreEnvoiFe(page, options);
+    }
   });
   zone.querySelector('[data-action-fe="annuler"]')?.addEventListener('click', async () => {
     const transmission = await demanderAnnulationFe(dialogue, etat.annulation?.statut);

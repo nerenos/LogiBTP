@@ -102,6 +102,8 @@ SELECT d.ent_id                                   AS id,
        -- État affiché (pastille) : refusé si rejeté ou non retenu, expiré si la validité est dépassée (comme l'alerte),
        -- sinon le code du statut. Jamais de changement de statut (Q3).
        CASE
+         -- Avoir d'annulation : validé, il se compense avec sa facture ; ce n'est pas lui qui est annulé (B1226B-M46).
+         WHEN s.std_code = 'ANNULE' AND d.ent_nature_avoir = 'ANNULATION' THEN 'AVOIR_ANNULATION'
          WHEN s.std_code IN ('ANNULE', 'REMPLACE') THEN s.std_code
          WHEN d.ent_rejete_le IS NOT NULL OR s.std_code = 'NON_RETENU' THEN 'REFUSE'
          WHEN d.ent_date_validite < current_date AND s.std_code IN ('APPROUVE', 'ENVOYE')
@@ -121,7 +123,8 @@ SELECT d.ent_id                                   AS id,
          WHERE r.rel_etat IN ('ENVOYEE', 'ATTENTE_NUMERO')
            AND (r.rel_ent_id = d.ent_id OR (d.ent_groupe_id IS NOT NULL AND r.rel_ent_groupe_id = d.ent_groupe_id))) AS derniere_relance,
        -- Colonne « Facture électronique » des listes de factures (lot 24) : statut du cycle de vie affiché, sinon état.
-       (SELECT CASE WHEN e.dfe_statut IS NOT NULL THEN e.dfe_statut
+       (SELECT CASE WHEN e.dfe_motif = 'SANS_OBJET' THEN NULL
+                    WHEN e.dfe_statut IS NOT NULL THEN e.dfe_statut
                     WHEN e.dfe_etat = 'ECHEC' OR f.ffl_etat = 'ERREUR' THEN 'ERREUR'
                     WHEN e.dfe_etat = 'EMISE' THEN 'EN_FILE'
                     ELSE e.dfe_etat END
@@ -142,7 +145,12 @@ SELECT d.ent_id                                   AS id,
        d.ent_reference_externe::text              AS reference_externe
 FROM document d
 JOIN type_document t ON t.tyd_id = d.ent_tyd_id
-JOIN statut_document s ON s.std_id = d.ent_std_id
+JOIN statut_document s0 ON s0.std_id = d.ent_std_id
+-- Version remplacée par un nouvel indice (validée, plus de référence ; règle de v_document_valable) : « Remplacé », comme
+-- l'ancienne version d'une pièce dévalidée (B1226B-M45 : l'ancien indice restait « Validé » et comptait dans les totaux).
+CROSS JOIN LATERAL (SELECT (CASE WHEN r.remplace THEN 'REMPLACE' ELSE s0.std_code END)::varchar(20) AS std_code,
+                           (CASE WHEN r.remplace THEN 'Remplacé' ELSE s0.std_libelle END)::varchar(50) AS std_libelle
+                      FROM (SELECT d.ent_verrouille AND NOT d.ent_is_reference AND s0.std_code NOT IN ('ANNULE', 'REMPLACE', 'NON_RETENU') AS remplace) r) s
 LEFT JOIN personne pe ON pe.per_id = d.ent_tiers_id
 LEFT JOIN projet pr ON pr.prj_id = coalesce(d.ent_projet_id, (SELECT cha_prj_id FROM chantier WHERE cha_id = d.ent_chantier_id))
 LEFT JOIN affaire af ON af.aff_id = coalesce(d.ent_affaire_id, (SELECT cha_aff_id FROM chantier WHERE cha_id = d.ent_chantier_id))

@@ -361,6 +361,8 @@ public static class MotifsEmissionFe
     public const string Production = "PRODUCTION";
     /// <summary>Avoir interne d'annulation d'une facture rejetée ou refusée, non déposé (lot 25).</summary>
     public const string AvoirInterne = "AVOIR_INTERNE";
+    /// <summary>Facture annulée avant son envoi, ou son avoir d'annulation : rien à transmettre (B1226B-N4).</summary>
+    public const string SansObjet = "SANS_OBJET";
 }
 
 /// <summary>
@@ -551,6 +553,8 @@ public static class ErreursEmissionFe
     public const string NonEmettable = "FE_NON_EMETTABLE";
     /// <summary>Avoir interne refusé : statut non rejeté ni refusé, pièce déjà annulée, pièces d'avancement suivantes (lot 25).</summary>
     public const string AnnulationImpossible = "FE_ANNULATION_IMPOSSIBLE";
+    /// <summary>Numéro d'engagement refusé : vide, trop long, ou facture déjà partie (B1226B-N4).</summary>
+    public const string Engagement = "FE_ENGAGEMENT";
 }
 
 /// <summary>

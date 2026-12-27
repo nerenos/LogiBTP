@@ -1030,6 +1030,14 @@
       "autoliquidation_un": "Ce tiers est en autoliquidation : {{nombre}} ligne porte une autre TVA. La passer au taux autoliquidé ?",
       "autoliquidation_autre": "Ce tiers est en autoliquidation : {{nombre}} lignes portent une autre TVA. Les passer au taux autoliquidé ?",
       "autoliquidation_ok": "Passer en autoliquidation",
+      "indices": {
+        "transformer": "Version remplacée par un nouvel indice : transformez l'indice de référence",
+        "edition": "{{numero}} indice {{indice}} a été remplacé par un nouvel indice. Imprimer quand même cette ancienne version ?",
+        "courriel": "{{numero}} indice {{indice}} a été remplacé par un nouvel indice. Envoyer quand même cette ancienne version ?",
+        "statut_remplace": "Remplacé",
+        "statut_avoir": "Avoir d'annulation",
+        "jamais_envoyee": "Validée, mais aucun courriel n'est parti de LogiBTP pour cette pièce"
+      },
       "copie_de": {
         "numero": "Copie de {{numero}}",
         "sans_numero": "Copie d'une autre pièce"
@@ -1204,6 +1212,13 @@
       "envoi_fe": {
         "voir_detail": "Voir le détail du contrôle",
         "titre": "Facture électronique",
+        "en_cours": "Envoi en cours",
+        "engagement": {
+          "manquant": "numéro d'engagement absent, la facture ne partira pas sans lui",
+          "bouton": "Numéro d'engagement…",
+          "aide": "Compléter le numéro d'engagement exigé par ce client, possible tant que la facture n'est pas partie",
+          "saisie": "Numéro d'engagement"
+        },
         "aide": "Émission de la pièce validée vers la plateforme agréée : statut du cycle de vie reçu, sinon état de l'émission (détail dans l'onglet Chronologie)",
         "non_emise": "non émise",
         "syntaxe": "({{syntaxe}})",
@@ -1225,7 +1240,8 @@
           "HORS_ANNUAIRE": "client absent de l'annuaire",
           "INCOMPLETE": "données à compléter",
           "PRODUCTION": "production du fichier impossible",
-          "AVOIR_INTERNE": "avoir interne non déposé"
+          "AVOIR_INTERNE": "avoir interne non déposé",
+          "SANS_OBJET": "sans objet : facture annulée avant son envoi"
         },
         "annulation": {
           "proposee": "Facture {{statut}} : à annuler par un avoir interne puis à refaire",
@@ -1318,6 +1334,9 @@
         "client": "Client : {{client}}",
         "sans_client": "aucun client",
         "montant": "Montant HT : {{montant}}",
+        "chantier": "Chantier : {{chantier}}",
+        "ttc": "Montant TTC : {{montant}}",
+        "recu_acompte": "Le reçu ne vaut pas encaissement : enregistrez aussi le règlement du client (onglet Règlements)",
         "fe_automatique": "Facture électronique : la pièce partira aussitôt vers la plateforme (cochez « Envoyer plus tard » dans l'entête pour la retenir).",
         "fe_manuelle": "Facture électronique : la pièce ne partira qu'avec le bouton « Émettre » de la pièce validée.",
         "fe_differee": "Facture électronique : « Envoyer plus tard » est coché, la pièce ne partira qu'avec le bouton « Émettre »."
@@ -6681,7 +6700,9 @@
         "deja_facture": "Déjà facturé HT : {{montant}}",
         "reste": "À facturer sur cette situation HT : {{montant}}",
         "retenue_situation": "Retenue de garantie {{taux}} % du TTC : appliquée à la facture d'avancement",
+        "client": "Client : {{client}}",
         "periode": "Montant HT de la période : {{montant}}",
+        "ht_net": "Montant HT de la facture : {{montant}}",
         "tva": "TVA : {{montant}}",
         "ttc": "TTC : {{montant}}",
         "retenue_taux": "Retenue de garantie {{taux}} % du TTC : {{montant}}",
@@ -6719,7 +6740,27 @@
       },
       "liens": {
         "TRANSFORMATION": "Transformation",
-        "COPIE": "Copie"
+        "COPIE": "Copie",
+        "ANNULATION": "Avoir d'annulation",
+        "FACTURE_ANNULEE": "Facture annulée par cet avoir",
+        "REMPLACEE_PAR": "Remplacée par",
+        "REMPLACE": "Remplace"
+      },
+      "indices": {
+        "titre": "Indices",
+        "indice": "Indice {{indice}}",
+        "reference": "référence",
+        "total": "{{montant}} HT",
+        "motif": "Motif : {{motif}}",
+        "changements": "Lignes changées depuis l'indice précédent : {{nombre}}",
+        "autres": "et {{nombre}} autre(s)",
+        "ajoutee": "Ajoutée : {{ligne}} ({{montant}} HT)",
+        "retiree": "Retirée : {{ligne}} ({{montant}} HT)",
+        "modifiee": "{{ligne}} : {{ecarts}}",
+        "libelle": "libellé « {{avant}} » remplacé",
+        "quantite": "quantité {{avant}} remplacée par {{apres}}",
+        "prix": "prix {{avant}} remplacé par {{apres}}",
+        "montant": "montant {{avant}} remplacé par {{apres}}"
       },
       "chargement": "Chargement…",
       "origine": "Origine",

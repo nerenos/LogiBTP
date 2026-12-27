@@ -857,6 +857,7 @@ export const api = {
   emettreFeDocument: (id) => appel('POST', `/facture-electronique/documents/${id}/envoi`),
   // Factures validées pas encore parties, avec leurs anomalies (onglet « À émettre »).
   facturesAEmettreFe: () => appel('GET', '/facture-electronique/emission/a-emettre'),
+  engagementFeDocument: (id, numero) => appel('PUT', `/facture-electronique/documents/${id}/engagement`, { numero }),
   annulerFeDocument: (id, transmission) => appel('POST', `/facture-electronique/documents/${id}/annulation`, { transmission }),
   // Lot 26 : statuts Encaissée (212) à valider (pointages des règlements reçus non déclarés), envoyés ou écartés.
   encaissementsFe: (piece) => appel('GET', `/facture-electronique/encaissements${piece ? `?piece=${piece}` : ''}`),

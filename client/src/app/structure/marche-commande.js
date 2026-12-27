@@ -30,6 +30,26 @@ export function adresseChantierInitiale(doc, projet) {
   return { adresse: source?.adresse ?? '', code_postal: source?.code_postal ?? '', ville: source?.ville ?? '' };
 }
 
+/** Identifiant provisoire d'un chantier décrit mais pas encore créé. */
+const PROVISOIRE = -1;
+
+/**
+ * Création différée du chantier et du marché (B1226B-N6) : creerChantier et creerMarche retiennent les valeurs saisies ;
+ * creer() crée le chantier (s'il est nouveau) puis le marché, et rend l'ID du marché.
+ */
+export function creationDifferee({ creerChantier, creerMarche }) {
+  let chantier = null;
+  let marche = null;
+  return {
+    creerChantier: async (valeurs) => { chantier = valeurs; return { id: PROVISOIRE }; },
+    creerMarche: async (valeurs) => { marche = valeurs; return { id: PROVISOIRE }; },
+    creer: async () => {
+      const cha = marche.cha_id === PROVISOIRE ? Number((await creerChantier(chantier)).id) : marche.cha_id;
+      return Number((await creerMarche({ ...marche, cha_id: cha })).id);
+    },
+  };
+}
+
 /**
  * Ouvre le dialogue ; résout { ent_marche_id, cree, avenant } ou null (abandon).
  * refs : référentiels de la structure ; doc : entête de la commande ; totalHt : total HT ;
