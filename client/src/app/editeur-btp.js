@@ -7,6 +7,7 @@ import { estFamilleAchat, FAMILLE_DOCUMENT } from '@logibtp/document';
 import { provenanceLigne } from './documents/provenance.js';
 import { ETAPE_TRANSFORMATION } from './codes.js';
 import { texteSolde } from './documents/solde-commande.js';
+import { recuValide } from './documents/receptions.js';
 import { DictionnaireMetre } from '@logibtp/metre/ui';
 import { scriptDepuisDefinitions } from '@logibtp/metre';
 import { calculerDocument, TL, estChiffree, natureObligatoire } from '../calcul/index.js';
@@ -328,14 +329,14 @@ export class EditeurDevisBtp extends EditeurDocument {
 
   /**
    * Reçu et reste à recevoir d'une commande fournisseur validée (T1223a, lot 11, Q19), d'après le suivi des
-   * transformations (GET /documents/{id}/suivi, étape RECEPTION : transformé et reliquat) : lecture seule, rien n'est
-   * écrit. Renvoie le nombre de lignes qui restent à recevoir.
+   * transformations (GET /documents/{id}/suivi, étape RECEPTION : transformé et reliquat) : pièces validées seulement, les
+   * brouillons (réception ou retour en cours) sont signalés à part (B1226B-N7). Lecture seule, rien n'est écrit. Renvoie le nombre de lignes qui restent à recevoir.
    */
   definirReceptions(suivi) {
     this.receptions = new Map();
     for (const l of suivi ?? []) {
       const e = (l.etapes ?? []).find((x) => x.etape === ETAPE_TRANSFORMATION.RECEPTION);
-      if (e) this.receptions.set(l.lig_id, { recu: e.transforme, reste: e.reliquat ?? e.reste, ...(l.solde_manuel ? { solde: l.solde_manuel } : {}) });
+      if (e) this.receptions.set(l.lig_id, { ...recuValide(e), ...(l.solde_manuel ? { solde: l.solde_manuel } : {}) });
     }
     this.grille?.definirColonnes(this.colonnesAffichees());
     return [...this.receptions.values()].filter((q) => Number(q.reste) > 0).length;
@@ -382,8 +383,13 @@ export class EditeurDevisBtp extends EditeurDocument {
       insererColonnes(colonnes, 'qte', [
         {
           cle: COLONNE_RECU, titre: texte('document_btp.colonnes.recu'), classe: 'col-nombre',
-          valeur: (r) => { const q = qtes(r); return q ? formatNombre(q.recu, precision(r)) : ''; },
-          titreCellule: (r) => (qtes(r) ? texte('document_btp.editeur.aide_recu') : ''),
+          valeur: (r) => {
+            const q = qtes(r);
+            if (!q) return '';
+            const recu = formatNombre(q.recu, precision(r));
+            return q.brouillon ? { html: `${echapper(recu)} <small class="aide">${texteHtml('document_btp.editeur.recu_brouillon', { quantite: formatNombre(q.brouillon, precision(r)) })}</small>` } : recu;
+          },
+          titreCellule: (r) => { const q = qtes(r); return !q ? '' : texte(q.brouillon ? 'document_btp.editeur.aide_recu_brouillon' : 'document_btp.editeur.aide_recu'); },
         },
         {
           cle: COLONNE_A_RECEVOIR, titre: texte('document_btp.colonnes.a_recevoir'), classe: 'col-nombre',
@@ -549,7 +555,7 @@ export class EditeurDevisBtp extends EditeurDocument {
     if (!refs.refs.has(id)) {
       refs.refs.set(id, null);
       refs.demandes.add(id);
-      refs.minuterie ??= setTimeout(() => this.#lirePaReferences(refs), 0);
+      refs.minuterie ??= setTimeout(() => { refs.lecture = this.#lirePaReferences(refs); }, 0);
       return null;
     }
     return ecartPa(l, this.elements?.get(id) ?? null, refs.refs.get(id));
@@ -661,11 +667,20 @@ export class EditeurDevisBtp extends EditeurDocument {
    */
   /**
    * Lignes à écart de PA avec la bibliothèque, partagées par sens (B1226A-M27, Q8) : { plusCher, moinsCher } (lig_id).
-   * Références non encore lues : lignes ignorées.
+   * Références pas encore lues (validation aussitôt après la saisie) : attendues, sinon la question ne se posait pas
+   * (B1226B-M27).
    */
-  lignesEcartPa() {
+  async lignesEcartPa() {
+    const lignes = this.saisie?.lignes ?? [];
+    for (const l of lignes) this.ecartLigne(l);
+    const refs = this.refsPa;
+    if (refs?.minuterie) {
+      clearTimeout(refs.minuterie);
+      refs.lecture = this.#lirePaReferences(refs);
+    }
+    await refs?.lecture;
     const r = { plusCher: [], moinsCher: [] };
-    for (const l of this.saisie?.lignes ?? []) {
+    for (const l of lignes) {
       const e = this.ecartLigne(l);
       if (e) (e.sens === SENS_ECART_PA.PLUS_CHER ? r.plusCher : r.moinsCher).push(l.lig_id);
     }
@@ -698,10 +713,11 @@ export class EditeurDevisBtp extends EditeurDocument {
     const lignes = items.map((x) => {
       const ok = aMettre.includes(x);
       return `<tr${ok ? '' : ' class="refus"'}><td>${echapper(`${x.l.lig_code ?? ''} ${x.l.lig_libelle_brut ?? ''}`.trim())}</td>
+        <td class="nombre">${echapper(formatNombre(x.ecart.reference.pa, 4))}<br><small>${texteHtml(`document_btp.editeur.ecart_pa.source_${x.ecart.reference.source}`)}</small></td>
         <td class="nombre">${echapper(formatNombre(x.ecart.pa_stock, 4))}</td><td>${echapper(ok ? action(x) : motif(x))}</td></tr>`;
     }).join('');
     const tableau = `<table class="tableau-compact ecart-pa-liste"><thead><tr><th>${texteHtml('document_btp.editeur.ecart_pa.col_element')}</th>
-      <th>${texteHtml('document_btp.editeur.ecart_pa.col_pa')}</th><th>${texteHtml('document_btp.editeur.ecart_pa.col_maj')}</th></tr></thead><tbody>${lignes}</tbody></table>`;
+      <th>${texteHtml('document_btp.editeur.ecart_pa.col_reference')}</th><th>${texteHtml('document_btp.editeur.ecart_pa.col_pa')}</th><th>${texteHtml('document_btp.editeur.ecart_pa.col_maj')}</th></tr></thead><tbody>${lignes}</tbody></table>`;
     if (!aMettre.length) { if (demander) await alerter('', { titre: texte('document_btp.editeur.ecart_pa.titre'), html: tableau }); return 0; }
     if (demander && !await confirmer('', { titre, html: tableau, ok: texte('document_btp.editeur.ecart_pa.ok') })) return 0;
     const faits = await this.mettreAJourPa(demandes.filter((d) => aMettre.some((x) => x.id === d.ele_id)), false);

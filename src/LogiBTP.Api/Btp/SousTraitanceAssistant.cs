@@ -35,7 +35,7 @@ public static class SousTraitanceAssistant
         """;
 
     private sealed record LigneOffre(long EntId, long LigId, int LigOrdre, string? Code, string Libelle, decimal Qte, string? Unite, decimal Montant);
-    private sealed record DocumentOffre(long Id, string? Numero, string? Tiers, decimal TotalHt, string Statut, bool Valide, string TypeCode, bool Terminal, int? Delai);
+    private sealed record DocumentOffre(long Id, string? Numero, string? Tiers, decimal TotalHt, string Statut, bool Valide, string TypeCode, bool Terminal, int? Delai, DateOnly? Livraison);
 
     /// <summary>Comparatif des offres du lot : une rangée par ligne rapprochée, une offre par document (quantité, PU, montant), totaux.</summary>
     public static async Task<object> ComparatifAsync(LogiBtpContext db, long id, CancellationToken ct)
@@ -45,8 +45,10 @@ public static class SousTraitanceAssistant
         var docs = await db.Database.SqlQueryRaw<DocumentOffre>($"""
             SELECT d.ent_id AS id, d.ent_numero AS numero, p.per_raison_sociale AS tiers, coalesce(d.ent_total_ht, 0) AS total_ht, s.std_libelle AS statut, d.ent_verrouille AS valide,
                    t.tyd_code AS type_code, s.std_terminal AS terminal,
-                   -- Délai répondu par l'offre (date de livraison), sinon celui de la fiche du fournisseur (B1226A-M21).
-                   coalesce(d.ent_date_livraison - d.ent_date, p.per_fou_delai_livraison) AS delai
+                   -- Délai habituel de la fiche du fournisseur ; livraison promise par l'offre : la dernière de ses lignes, sinon celle
+                   -- de l'entête, même règle que f_date_livraison_ligne (B1226A et B1226B-M21).
+                   p.per_fou_delai_livraison AS delai,
+                   f_date_livraison_ligne((SELECT max(l.lig_date_livraison) FROM document_ligne l WHERE l.lig_ent_id = d.ent_id), d.ent_arc_livraison, d.ent_date_livraison, NULL) AS livraison
             FROM document d JOIN statut_document s ON s.std_id = d.ent_std_id JOIN type_document t ON t.tyd_id = d.ent_tyd_id
             LEFT JOIN personne p ON p.per_id = d.ent_tiers_id
             WHERE d.ent_consultation = @c AND d.ent_is_reference AND s.std_code NOT IN ({SqlBtp.HorsVigueur})

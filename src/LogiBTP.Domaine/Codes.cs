@@ -159,6 +159,8 @@ public static class AvertissementsGestion
     public const string RetourEnCours = "RETOUR_EN_COURS";
     /// <summary>Pièce comptable d'un tiers sans compte auxiliaire : l'export comptable l'écartera (B1226A-M42).</summary>
     public const string TiersSansCompte = "TIERS_SANS_COMPTE";
+    /// <summary>Article ajouté à la main sur une facture fournisseur alors qu'une réception l'attend encore (B1226B-M25).</summary>
+    public const string ReceptionNonFacturee = "RECEPTION_NON_FACTUREE";
 }
 
 /// <summary>Modules facultatifs d'une société (module_societe) : <c>EstActifAsync</c>, <c>ExigeModule</c>.</summary>

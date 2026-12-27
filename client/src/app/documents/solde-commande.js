@@ -14,7 +14,7 @@ export const soldable = ({ definition, document, statut }) => definition.type?.t
 
 /** Actions du menu d'une ligne : « Solder la ligne… » s'il reste à recevoir, « Annuler le solde » si elle est soldée à la main. */
 export function actionsSolde(recu) {
-  return { solder: Number(recu?.reste ?? 0) > 0, annuler: Boolean(recu?.solde) };
+  return { solder: Number(recu?.reliquat ?? recu?.reste ?? 0) > 0, annuler: Boolean(recu?.solde) };
 }
 
 /** « Soldée le 24/12/2026 par marie : article arrêté » (infobulle de la ligne et résumé du reçu). */

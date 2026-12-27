@@ -377,6 +377,7 @@ public class TransformationService<TDoc, TLigne, TComplet>(
             }
         }
         await db.SaveChangesAsync(ct);
+        if (EstNegative(p.Regle.TraEtape)) await specialisation.ApresLiensNegatifsAsync(db, cibleId, ct);
 
         // Source envoyée transformée : validée par le tiers d'office (P17), statut recalculé ensuite.
         await db.Documents.Where(d => d.EntId == sourceId && d.EntEnvoyeLe != null && d.EntValideTiersLe == null)

@@ -108,6 +108,9 @@ public class SpecialisationDocument<TDoc, TLigne, TComplet>
     /// </summary>
     public virtual Task ApresRecalculLiensAsync(DocumentDbContext<TDoc, TLigne> db, long entId, CancellationToken ct) => Task.CompletedTask;
 
+    /// <summary>Après la création d'un retour ou d'un avoir par transformation : quantités négatives de ses liens déjà écrites.</summary>
+    public virtual Task ApresLiensNegatifsAsync(DocumentDbContext<TDoc, TLigne> db, long entId, CancellationToken ct) => Task.CompletedTask;
+
     /// <summary>
     /// Après l'écriture d'une ligne de l'historique (document_historique), dans la transaction de l'appelant : origine de
     /// l'utilisateur de la requête (agent IA <see cref="Utilisateur.Agent"/>…) recopiée par le cœur dans ses colonnes

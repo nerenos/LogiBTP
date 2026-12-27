@@ -734,12 +734,13 @@ public class DocumentService<TDoc, TLigne, TComplet>(
 
     /// <summary>
     /// Lignes transformées au-delà du reste de leur parent (R17) : quantité du parent moins celles des autres documents
-    /// validés non annulés à la même étape et les soldes écrits ailleurs (valeurs absolues : retours et avoirs).
+    /// validés non annulés à la même étape et les soldes écrits ailleurs (valeurs absolues : retours et avoirs). Quantité du
+    /// lien : dans l'unité du parent, et sans la part rattachée à d'autres parents par la spécialisation.
     /// </summary>
     public async Task<List<MessageCalcul>> Depassements(long entId, string code, CancellationToken ct)
     {
         var lignes = await db.Database.SqlQuery<DepassementSql>($"""
-            SELECT DISTINCT ON (l.lig_id) l.lig_id AS lig_id, l.lig_numerotation AS numero, abs(coalesce(l.lig_qte_vendue, 0)) AS qte,
+            SELECT DISTINCT ON (l.lig_id) l.lig_id AS lig_id, l.lig_numerotation AS numero, abs(x.lil_qte) AS qte,
                    abs(coalesce(p.lig_qte_vendue, 0))
                    - coalesce((SELECT abs(sum(x2.lil_qte)) FROM document_ligne_lien x2
                                JOIN document_ligne l2 ON l2.lig_id = x2.lil_cible_lig_id

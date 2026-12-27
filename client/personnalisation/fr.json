@@ -666,7 +666,9 @@
       "variable": "Variable {{variable}}"
     },
     "editeur": {
-      "aide_recu": "Quantité déjà reçue (réceptions validées et en brouillon)",
+      "aide_recu": "Quantité déjà reçue (réceptions et retours validés)",
+      "aide_recu_brouillon": "Quantité déjà reçue (réceptions et retours validés) ; les pièces en brouillon ne comptent qu'à leur validation",
+      "recu_brouillon": "(en brouillon : {{quantite}})",
       "aide_a_recevoir": "Quantité commandée qui reste à recevoir",
       "excedent_recu": "Reçu en trop : {{quantite}}",
       "ventile": "ventilé {{pct}} %",
@@ -721,7 +723,8 @@
         "action_NOUVEAU_TARIF": "nouveau tarif pour {{fournisseur}}",
         "action_AUCUNE": "non mis à jour",
         "col_element": "Élément",
-        "col_pa": "PA (unité de stock)",
+        "col_reference": "Prix connu",
+        "col_pa": "PA de la pièce (unité de stock)",
         "col_maj": "Mise à jour",
         "message": "{{n}} élément(s) de la bibliothèque mis à jour.",
         "refus": "Éléments non mis à jour",
@@ -836,6 +839,9 @@
       "A_COMMANDE": "Livraison prévue"
     },
     "panneaux": {
+      "offre": "Offre du fournisseur",
+      "offre_livraison": "Livraison promise",
+      "offre_aide": "Reprise dans le comparatif des offres et dans la commande ; une date saisie sur une ligne l'emporte pour cette ligne.",
       "payeur_a_choisir": "Payeur à choisir dans l'annuaire du document",
       "tiers_a_choisir": "Tiers à choisir dans l'annuaire du document",
       "payeur_identique": "Payeur identique au client",
@@ -1336,6 +1342,9 @@
         "ligne": "{{ligne}} : reçu {{recu}} / {{commande}} {{unite}} · reste {{reste}}",
         "ligne_excedent": "{{ligne}} : reçu {{recu}} / {{commande}} {{unite}} · excédent {{reste}}",
         "tout_recu": "Tout est reçu",
+        "close_manquantes_un": "Commande close : {{nombre}} ligne sur {{total}} pas entièrement reçue",
+        "close_manquantes_autre": "Commande close : {{nombre}} lignes sur {{total}} pas entièrement reçues",
+        "engage": "Engagé : {{engage}} € HT (soldé, ne viendra pas : {{solde}} €)",
         "soldees_un": "{{nombre}} ligne soldée",
         "soldees_autre": "{{nombre}} lignes soldées"
       },
@@ -3869,7 +3878,8 @@
       "autres_autre": " et les {{nombre}} autres offres du lot passeront « Non retenue »",
       "non_retenues_un": "{{nombre}} offre non retenue",
       "non_retenues_autre": "{{nombre}} offres non retenues",
-      "delai": "livré en {{jours}} j",
+      "delai": "délai habituel {{jours}} j",
+      "livraison": "livraison le {{date}}",
       "sans_lot": "En ligne seulement, depuis un document du lot.",
       "titre": "Comparatif {{code}}",
       "aide": "Lot {{code}} : {{offres}}, {{lignes}} par leur code, sinon leur libellé. L'offre la moins chère de chaque ligne est en gras ; ouvrez l'offre retenue pour la transformer en commande.",

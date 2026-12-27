@@ -1622,7 +1622,7 @@ export class PageDocument extends PageBase {
     }
     // Facture d'achat : son prix devient le dernier PA de la bibliothèque, quel que soit le lieu de livraison ; un prix
     // plus bas (remise ponctuelle ?) est d'abord demandé à l'utilisateur (B1226A-M27, Q8).
-    const ecartsPa = ed.definition.type?.tyd_code === TYPE_DOCUMENT.A_FACTURE && ed.mettreAJourPa ? ed.lignesEcartPa() : null;
+    const ecartsPa = ed.definition.type?.tyd_code === TYPE_DOCUMENT.A_FACTURE && ed.mettreAJourPa ? await ed.lignesEcartPa() : null;
     let rep;
     try {
       rep = await api.valider(ed.saisie.document.ent_id, ed.saisie.document.ent_version);
@@ -1809,7 +1809,7 @@ export class PageDocument extends PageBase {
 
   /** « Clore la commande » : tant qu'une ligne reste à recevoir (suivi lu par chargerReceptions). */
   rendreCloture() {
-    const reste = [...(this.editeur.receptions?.values() ?? [])].some((q) => Number(q.reste) > 0);
+    const reste = [...(this.editeur.receptions?.values() ?? [])].some((q) => Number(q.reliquat ?? q.reste) > 0);
     this.$('[data-action="clore"]').hidden = !reste || !this.lignesSoldables();
   }
 

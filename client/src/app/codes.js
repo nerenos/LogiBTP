@@ -165,6 +165,7 @@ export const AVERTISSEMENT_GESTION = Object.freeze({
   AVOIR_SANS_ORIGINE: 'AVOIR_SANS_ORIGINE',
   RETOUR_EN_COURS: 'RETOUR_EN_COURS',
   TIERS_SANS_COMPTE: 'TIERS_SANS_COMPTE',
+  RECEPTION_NON_FACTUREE: 'RECEPTION_NON_FACTUREE',
 });
 
 /** Modèles d'édition connus du code (editions/modeles.js) ; FRAIS_ANNEXES (interne) n'est jamais le dernier imprimé du document. */

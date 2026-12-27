@@ -239,8 +239,14 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     }
 
     /// <summary>Quantités des liens de transformation converties dans l'unité de la ligne d'origine (UnitesLignesBtp).</summary>
-    public override Task ApresRecalculLiensAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, CancellationToken ct) =>
-        UnitesLignesBtp.ConvertirLiensAsync(db, entId, ct);
+    public override async Task ApresRecalculLiensAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, CancellationToken ct)
+    {
+        await UnitesLignesBtp.ConvertirLiensAsync(db, entId, ct);
+        await ReceptionsFactureesBtp.RepartirAsync(db, entId, ct);
+    }
+
+    public override Task ApresLiensNegatifsAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, CancellationToken ct) =>
+        ReceptionsFactureesBtp.RepartirAsync(db, entId, ct);
 
     /// <summary>
     /// Situation (S, D) validée avec un numéro saisi (reprise d'un autre logiciel) : refusée si une autre pièce valable du
@@ -532,6 +538,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         await AvertirClientAsync(db, d, type, avertissements, ct);
         await SpecialisationSousTraitanceBtp.AvertirConformiteAsync(db, requete?.RequestServices, type, d, avertissements, ct);
         await AvertirReceptionDepasseeAsync(db, document, type, avertissements, ct);
+        await ReceptionsFactureesBtp.AvertirAsync(db, d.EntId, d.EntTiersId, type, avertissements, ct);
         await AvertirCopieEnBrouillonAsync(db, d, type, avertissements, ct);
         await AvertirAvoirSansOrigineAsync(db, d, type, avertissements, ct);
         await AvertirTiersSansCompteAsync(db, d, type, avertissements, ct);

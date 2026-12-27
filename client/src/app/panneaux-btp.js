@@ -48,6 +48,8 @@ function lieuxStock(spec) {
 const DATE_PREVUE_STOCK = { S_RESERVATION: 'ent_date_besoin', A_COMMANDE: 'ent_date_livraison' };
 /** Fonctions d'un tiers commercial (client, fournisseur, sous-traitant) : une pièce d'achat ne garde que le sien. */
 const TIERS_COMMERCIAUX = ['CLIENT', 'FOURNISSEUR', 'SOUS_TRAITANT'];
+/** Offres reçues d'un fournisseur ou d'un sous-traitant : livraison promise dans l'entête (B1226B-M21). */
+const TYPES_OFFRE = [TYPE_DOCUMENT.A_DEVIS, TYPE_DOCUMENT.T_AO];
 /** Types qui reçoivent un accusé de réception de commande (↔ Structure.TypesArc). */
 
 /** Repli : individus actifs rattachés à la seule société de base (annuaire) ; une lecture en échec est rejetée. */
@@ -490,6 +492,7 @@ export class PanneauxBtp extends PanneauxDocument {
       ${this.estOrdre() ? `<fieldset class="execution-document"><legend>${texteHtml('document_btp.panneaux.sections.execution')}</legend><div data-execution></div></fieldset>` : ''}
       ${this.estOrdre() && this.editeur.definition.type?.tyd_code === TYPE_DOCUMENT.E_ENT ? `<fieldset class="entretien-document"><legend>${texteHtml('document_btp.panneaux.sections.entretien')}</legend><div data-entretien></div></fieldset>` : ''}
       ${this.editeur.definition.type?.tyd_code === TYPE_DOCUMENT.T_FACTURE_AVT ? `<fieldset class="facture-st"><legend>${texteHtml('document_btp.panneaux.sections.facture_st')}</legend><div data-facture-st></div></fieldset>` : ''}
+      ${TYPES_OFFRE.includes(this.editeur.definition.type?.tyd_code) ? `<fieldset class="offre-document"><legend>${texteHtml('document_btp.panneaux.offre')}</legend><div data-offre></div></fieldset>` : ''}
       ${this.stock && LIEUX_STOCK[this.editeur.definition.type?.tyd_code] ? `<fieldset class="stock-document"><legend>${texteHtml('document_btp.panneaux.sections.stock')}</legend><div data-stock></div></fieldset>` : ''}
       ${this.arc && TYPES_ARC.includes(this.editeur.definition.type?.tyd_code) ? `<fieldset class="arc-document"><legend>${texteHtml('document_btp.panneaux.sections.arc')}</legend><div data-arc></div></fieldset>` : ''}`;
   }
@@ -537,6 +540,19 @@ export class PanneauxBtp extends PanneauxDocument {
       span.append(c);
     });
     if (!this.lieuxStock) this.stock.lieux().then((l) => { this.lieuxStock = l; if (bloc.isConnected) this.rendreStock(bloc); }).catch(() => { this.lieuxStock = []; });
+  }
+
+  /** Offre du fournisseur : livraison promise, lue par le comparatif et reprise par la commande. */
+  rendreOffre(bloc) {
+    const ed = this.editeur;
+    const lecture = Boolean(ed.magasin.lectureSeule || ed.fige);
+    const libelle = texte('document_btp.panneaux.offre_livraison');
+    bloc.innerHTML = `<p class="ligne"><label>${echapper(libelle)} <input type="date" data-livraison-offre value="${echapper(ed.saisie.document.ent_date_livraison ?? '')}" ${lecture ? 'disabled' : ''}></label>
+      <small class="aide">${texteHtml('document_btp.panneaux.offre_aide')}</small></p>`;
+    bloc.querySelector('[data-livraison-offre]').addEventListener('change', (e) => {
+      const v = e.target.value;
+      ed.magasin.modifier((b) => { b.document.ent_date_livraison = v || null; }, libelle);
+    });
   }
 
   /**
@@ -674,6 +690,8 @@ export class PanneauxBtp extends PanneauxDocument {
     if (stk) this.rendreStock(stk);
     const arc = zone.querySelector('[data-arc]');
     if (arc) this.rendreArc(arc);
+    const offre = zone.querySelector('[data-offre]');
+    if (offre) this.rendreOffre(offre);
     this.lierRedacteur(zone).catch(() => {});
     const moisRevision = zone.querySelector('[data-mois-revision]');
     if (moisRevision) {
