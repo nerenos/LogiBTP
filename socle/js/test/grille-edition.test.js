@@ -286,4 +286,21 @@ describe('grille : flèches et signe moins (B1225B, M12 et M13)', () => {
     expect(grille.edition?.texteInitial).toBe('-');
     expect(champ(grille).value).toBe('-');
   });
+
+  it('premier clic dans une saisie ouverte : sélection gardée ; second clic, ou texte déjà tapé : curseur (B1226B-N1)', () => {
+    const { grille } = monter();
+    grille.selectionner(-2);
+    grille.editer(1);
+    const c = champ(grille);
+    c.select = vi.fn();
+    const clic = () => { const e = Object.assign(new Event('mousedown', { cancelable: true }), { button: 0, shiftKey: false }); c.dispatchEvent(e); return e.defaultPrevented; };
+    expect(clic()).toBe(true);
+    expect(c.select).toHaveBeenCalledTimes(1);
+    expect(clic()).toBe(false);
+    grille.editer(1);
+    champ(grille).value = '12';
+    const e = Object.assign(new Event('mousedown', { cancelable: true }), { button: 0, shiftKey: false });
+    champ(grille).dispatchEvent(e);
+    expect(e.defaultPrevented).toBe(false);
+  });
 });
