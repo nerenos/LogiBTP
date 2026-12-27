@@ -331,13 +331,13 @@ export async function creerDevis(page: Page, { objet, projet, ligne }: { objet: 
   return { id: idDocument(page), numero: (await numeroDocument(page)).numero, objet };
 }
 
-/** Devis enregistré puis validé (envoyé) et accepté par le client (statut Validé). */
+/** Devis enregistré puis validé et accepté par le client (statut Accepté). */
 export async function creerDevisValide(page: Page, options: { objet: string; projet?: string; ligne: LignePrix }) {
   const devis = await creerDevis(page, options);
   await valider(page);
-  await attendreStatut(page, 'Envoyé');
+  await attendreStatut(page, 'Validé');
   await actionDocument(page, 'Accepté par le client');
   await attendreMessage(page, /accepté par le client/i);
-  await attendreStatut(page, 'Validé');
+  await attendreStatut(page, 'Accepté');
   return devis;
 }

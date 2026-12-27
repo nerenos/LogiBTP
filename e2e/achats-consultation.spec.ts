@@ -37,7 +37,7 @@ test.describe.serial('Achats : lot de consultation multi-fournisseurs', { tag: T
     return lot;
   }
 
-  /** Ouvre une offre, change le PU d'une ligne (sauf null), enregistre et valide (statut Envoyé, sans approbation). */
+  /** Ouvre une offre, change le PU d'une ligne (sauf null), enregistre et valide (statut Validé, sans approbation). */
   async function validerOffre(offre: PieceAchat, pv: string | null) {
     await page.goto(`/document/${offre.id}`);
     await attendreDocument(page);
@@ -48,7 +48,7 @@ test.describe.serial('Achats : lot de consultation multi-fournisseurs', { tag: T
     }
     // Fenêtre de validation d'un achat (fournisseur, montant : T1223a, lot 11) acceptée par `valider`.
     await valider(page);
-    await attendreStatut(page, 'Envoyé');
+    await attendreStatut(page, 'Validé');
   }
 
   test.beforeAll(async ({ browser }) => {

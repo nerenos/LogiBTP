@@ -105,6 +105,8 @@ public sealed class FileFlux(ServiceFactureElectronique service)
             EtatAvant = avant, EtatApres = f.FflEtat,
             Detail = new { id_flux = depose.IdFlux, essai = f.FflEssais, connecteur = connecteur.Code, manuel = !connecteur.TransmetAutomatiquement, depose_le = depose.DeposeLe },
         }, ct);
+        // Transmis à la plateforme : l'application le note sur la pièce (dépôt à la main : à sa confirmation).
+        if (connecteur.TransmetAutomatiquement) await service.Specialisation.SignalerAsync(new SignalementFe(EvenementFe.Depot, f, f.FflEtat), ct);
         return f.FflEtat;
     }
 

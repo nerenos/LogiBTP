@@ -1,6 +1,6 @@
 import { texte, texteHtml, icone, iconeHtml, pluriel, nouveau } from '@logibtp/socle/dictionnaire';
 import { urlDocument, TYPE_FICHE, TYPE_DOCUMENT, TYPES_AVANCEMENT_MARCHE, TYPES_SOUS_TRAITABLES, MODULE_FACULTATIF, SUJET_FENETRE, CHAMPS_ERREUR_DOCUMENT, MODELE_EDITION, AVERTISSEMENT_GESTION, PASTILLES_ETAT_DOCUMENT, ETAT_EMISSION_FE } from '../codes.js';
-import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat, libelleValidationTiers, montantRetenue, referenceAjout, MODE_PIED, AVERTISSEMENT_DOCUMENT } from '@logibtp/document';
+import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat, envoiDistinct, etatAffiche, libelleValidationTiers, montantRetenue, referenceAjout, MODE_PIED, AVERTISSEMENT_DOCUMENT } from '@logibtp/document';
 import { PageBase } from '@logibtp/navigation';
 import { ExplorateurGed } from '@logibtp/ged/ui';
 import { ArborescenceBtp } from '../ged/arborescence.js';
@@ -568,7 +568,7 @@ export class PageDocument extends PageBase {
 
   async charger(definition, complet) {
     // Statut de l'entête : pastille de la même teinte que dans les listes (T1223d, R13).
-    for (const s of definition.statuts ?? []) s.teinte = PASTILLES_ETAT_DOCUMENT.find((p) => p.valeur === s.std_code)?.teinte;
+    for (const s of definition.statuts ?? []) s.teinte = PASTILLES_ETAT_DOCUMENT.find((p) => p.valeur === etatAffiche(definition, s.std_code))?.teinte;
     definition.statutsType ??= definition.statuts;
     definition.statuts = statutsAffiches(definition.statutsType, complet?.document);
     // Rechargement : conteneur neuf, sinon la grille précédente y garde ses écouteurs (menu et clavier en double).
@@ -857,13 +857,16 @@ export class PageDocument extends PageBase {
     this.rendreValidation();
     // Cycle de vie (CONCEPTION-REGLES-DOCUMENTS.md, P17) : envoi, validation du tiers.
     const enCours = !STATUTS_HORS_VIGUEUR.includes(statut?.std_code);
-    this.$('[data-action="envoyer"]').hidden = !doc.ent_approuve_le || Boolean(doc.ent_envoye_le) || !enCours;
-    this.$('[data-action="valider-tiers"]').hidden = !doc.ent_envoye_le || Boolean(doc.ent_valide_tiers_le) || !enCours;
+    // Envoi distinct de la validation : « Marquer envoyé » (remise en main propre, poste) ; l'accord du tiers n'attend pas l'envoi.
+    const distinct = envoiDistinct(ed.definition);
+    this.$('[data-action="envoyer"]').hidden = !doc.ent_approuve_le || Boolean(doc.ent_envoye_le) || (distinct && Boolean(doc.ent_valide_tiers_le)) || !enCours;
+    this.$('[data-action="envoyer"]').textContent = texte(distinct ? 'document_btp.page.actions.marquer_envoye' : 'document_btp.page.actions.envoyer');
+    this.$('[data-action="valider-tiers"]').hidden = !(doc.ent_envoye_le || (distinct && doc.ent_approuve_le)) || Boolean(doc.ent_valide_tiers_le) || !enCours;
     this.$('[data-action="valider-tiers"]').textContent = this.libelleTiers('action', texte('document_btp.page.actions.valider_tiers'));
     this.$('[data-action="rejeter"]').hidden = this.$('[data-action="valider-tiers"]').hidden;
     // Étapes du cycle de vie : droit VALIDER, comme sur le serveur ; sans lui, grisées avec le motif (T1223d, D3).
     const etapes = peutValider(ed.definition);
-    for (const [action, aide] of [['envoyer', 'envoyer_aide'], ['valider-tiers', 'valider_tiers_aide'], ['rejeter', 'rejeter_aide']]) {
+    for (const [action, aide] of [['envoyer', distinct ? 'marquer_envoye_aide' : 'envoyer_aide'], ['valider-tiers', 'valider_tiers_aide'], ['rejeter', 'rejeter_aide']]) {
       this.$(`[data-action="${action}"]`).disabled = !etapes;
       this.$(`[data-action="${action}"]`).title = texte(etapes ? `document_btp.page.actions.${aide}` : 'document_btp.page.demande_validation.sans_droit');
     }

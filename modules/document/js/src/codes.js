@@ -45,6 +45,7 @@ export const MODE_PIED = Object.freeze({
 export const STATUT_DOCUMENT = Object.freeze({
   BROUILLON: 'BROUILLON',
   VALIDE: 'VALIDE',
+  APPROUVE: 'APPROUVE',
   ENVOYE: 'ENVOYE',
   ACCEPTE: 'ACCEPTE',
   NON_RETENU: 'NON_RETENU',

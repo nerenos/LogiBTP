@@ -41,7 +41,7 @@ export type MarcheSousTraitance = { venteLiee?: string; venteAttendue?: string; 
 
 /**
  * Validation d'une commande de sous-traitance : fenêtre du marché (nouveau marché toujours, marché de vente lié, garantie,
- * montant agréé, autoliquidation), puis validation par l'entreprise (Envoyé).
+ * montant agréé, autoliquidation), puis validation par l'entreprise (Validé).
  */
 export async function validerCommandeDansMarche(page: Page, { venteLiee, venteAttendue, garantie, agree, autoliquidation = true }: MarcheSousTraitance = {}) {
   await actionDocument(page, 'Valider');

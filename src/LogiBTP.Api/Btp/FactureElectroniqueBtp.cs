@@ -1,4 +1,5 @@
 using System.Globalization;
+using LogiBTP.Documents.Web;
 using LogiBTP.Domaine;
 using LogiBTP.FactureElectronique;
 using LogiBTP.FactureElectronique.Web;
@@ -242,11 +243,27 @@ public sealed class SpecialisationFactureElectroniqueBtp(IServiceProvider servic
     /// <summary>Suffixe du libellé d'une facture reçue rattachée à sa pièce (brouillon à vérifier).</summary>
     private const string PieceCreee = ":piece";
 
-    public override Task SignalerAsync(SignalementFe s, CancellationToken ct) =>
-        SignalDe(s) is { } signal
-            ? PublierAsync(signal, s.Flux, s.Flux.FflNumero, s.Code, s.Message, $"fe:{signal}:{s.Flux.FflId}:{s.Flux.FflEssais}", ct,
-                signal == SignauxFe.Recue && PieceDu(s.Flux) is not null ? signal + PieceCreee : signal)
-            : Task.CompletedTask;
+    public override async Task SignalerAsync(SignalementFe s, CancellationToken ct)
+    {
+        if (s is { Evenement: EvenementFe.Depot, Flux: { FflSens: SensFlux.Sortant, FflType: TypeFlux.FactureClient } } && PieceDu(s.Flux) is long ent) await NoterEnvoiAsync(ent, ct);
+        if (SignalDe(s) is { } signal)
+            await PublierAsync(signal, s.Flux, s.Flux.FflNumero, s.Code, s.Message, $"fe:{signal}:{s.Flux.FflId}:{s.Flux.FflEssais}", ct,
+                signal == SignauxFe.Recue && PieceDu(s.Flux) is not null ? signal + PieceCreee : signal);
+    }
+
+    /// <summary>Facture transmise à la plateforme : la pièce passe « Envoyé » (B1227A, Q3) ; un échec ne bloque pas la file.</summary>
+    private async Task NoterEnvoiAsync(long ent, CancellationToken ct)
+    {
+        try
+        {
+            await services.GetRequiredService<UniteEcriture>().ExecuterAsync(c =>
+                services.GetRequiredService<DocumentService<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp>>().NoterEnvoi(ent, Service, c), ct);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            journal.LogWarning("Facturation électronique : envoi non noté sur la pièce {Piece} ({Erreur})", ent, Masquage.Texte(e.Message));
+        }
+    }
 
     /// <summary>
     /// Statut reçu : demande de paiement direct (224, lot 15) enregistrée pour la facture du sous-traitant

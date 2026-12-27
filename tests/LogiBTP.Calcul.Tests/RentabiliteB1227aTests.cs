@@ -48,7 +48,8 @@ public class RentabiliteB1227aTests
         await using var s = await ServeurDocumentsEssai.DemarrerAsync(api =>
             api.MapGet("/structure/chantiers/{id}/synthese-essai", (string id, LogiBtpContext db, CancellationToken ct) => SynthesesFiches.CalculerAsync(db, TypesFiche.Chantier, id, ct)));
         if (s is null) return;
-        var chantier = await ServeurDocumentsEssai.ScalaireAsync<int>("SELECT cha_id FROM chantier ORDER BY cha_id LIMIT 1");
+        // Chantier propre au test : la file de recalcul des chantiers de démonstration sert aux autres tests joués en même temps.
+        var chantier = await ServeurDocumentsEssai.ScalaireAsync<int>("INSERT INTO chantier (cha_code, cha_libelle) VALUES ('ZZSANSCDE', 'Essai sans commande') RETURNING cha_id");
         await using var db = new RentabiliteDbContext(new DbContextOptionsBuilder<RentabiliteDbContext>().UseNpgsql(ServeurDocumentsEssai.Connexion).UseSnakeCaseNamingConvention().Options);
         var avant = await new SpecialisationRentabiliteBtp().MarchesSansCommandeAsync(db, chantier, default);
         var marche = await ServeurDocumentsEssai.ScalaireAsync<int>(
@@ -67,6 +68,6 @@ public class RentabiliteB1227aTests
             Assert.Equal((0m, 0m, 1234.5m, SourceFait.Marche), (fait.MontantPa, fait.MontantPr, fait.MontantPv, fait.SourceType));
             Assert.Equal("Marché modifié", await ServeurDocumentsEssai.ScalaireAsync<string>("SELECT arq_raison FROM rentabilite_a_recalculer WHERE arq_cha_id = @c", ("c", chantier)));
         }
-        finally { await ServeurDocumentsEssai.ExecuterAsync("DELETE FROM marche WHERE mar_id = @m", ("m", marche)); }
+        finally { await ServeurDocumentsEssai.ExecuterAsync("DELETE FROM marche WHERE mar_id = @m; DELETE FROM chantier WHERE cha_id = @c", ("m", marche), ("c", chantier)); }
     }
 }

@@ -81,14 +81,16 @@ test.describe.serial('Cycle commercial : demande, projet et devis', { tag: TAG_A
     await expect(page.getByRole('group', { name: 'Rattachement' }).getByRole('textbox', { name: 'Projet', exact: true })).toHaveValue(projet);
   });
 
-  test('Passage du devis à « Envoyé »', async () => {
-    // Sans approbation interne, la validation du devis l'envoie au client
+  test('Passage du devis à « Validé », puis « Envoyé »', async () => {
+    // Valider n'envoie pas : le client peut déjà accepter, « Marquer envoyé » note une remise en main propre
     await valider(page);
-    await attendreStatut(page, 'Envoyé');
+    await attendreStatut(page, 'Validé');
     await page.locator('[data-ouvrir-actions]').click();
     await expect(page.getByRole('menuitem', { name: 'Accepté par le client', exact: true })).toBeVisible();
     await expect(page.getByRole('menuitem', { name: 'Nouvel indice (dévalider)…', exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
+    await actionDocument(page, 'Marquer envoyé');
+    await attendreStatut(page, 'Envoyé');
   });
 
   test('Création d’une révision du devis (indice B)', async () => {
@@ -150,10 +152,10 @@ test.describe.serial('Cycle commercial : demande, projet et devis', { tag: TAG_A
 
   test('Validation du devis par le client', async () => {
     await valider(page);
-    await attendreStatut(page, 'Envoyé');
+    await attendreStatut(page, 'Validé');
     await actionDocument(page, 'Accepté par le client');
     await attendreMessage(page, 'Document accepté par le client');
-    await attendreStatut(page, 'Validé');
+    await attendreStatut(page, 'Accepté');
     expect(await numeroDocument(page)).toEqual({ numero: devis.numero, indice: 'B' });
     // Un devis validé ne s'enregistre plus
     await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
@@ -242,6 +244,6 @@ test.describe.serial('Cycle commercial : demander la validation, marge nette', {
     await expect(d).toContainText('Marge nette');
     await expect(d).toContainText(sansPa);
     await d.getByRole('button', { name: 'Valider', exact: true }).click();
-    await attendreStatut(page, 'Envoyé');
+    await attendreStatut(page, 'Validé');
   });
 });

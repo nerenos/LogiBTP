@@ -140,6 +140,7 @@ public sealed class ServiceFactureElectroniqueTests : IAsyncLifetime
         Assert.Equal((409, ErreurFe.DemandeInvalide), (e.Statut, e.Code));
 
         Assert.Equal(new ResultatFile(1, 0, 0), await new FileFlux(s).TraiterAsync(10, default));
+        Assert.Single(specialisation.Signalements, x => x.Evenement == EvenementFe.Depot);
         Assert.Equal(new ResultatFile(0, 0, 0), await new FileFlux(s).TraiterAsync(10, default));
         var d = await s.Detail(f.Id, default);
         Assert.Equal((EtatFlux.Envoye, 1, EtatAccuse.EnAttente), (d.Flux.Etat, d.Flux.Essais, d.Flux.Accuse));
@@ -422,7 +423,10 @@ public sealed class ServiceFactureElectroniqueTests : IAsyncLifetime
         Assert.Equal((EtatAccuse.EnAttente, envoye.Empreinte), (relu!.Flux.Accuse.Etat, relu.Flux.Empreinte));
         Assert.Equal(Facture(), relu.Original);
 
+        // Fichier à déposer à la main : signalé transmis à la confirmation du dépôt seulement.
+        Assert.DoesNotContain(specialisation.Signalements, x => x.Flux.FflId == f.Id && x.Evenement == EvenementFe.Depot);
         var c = await s.ConfirmerDepotManuel(f.Id, new ConfirmationDepot(EtatAccuse.Ok), Admin, default);
+        Assert.Single(specialisation.Signalements, x => x.Flux.FflId == f.Id && x.Evenement == EvenementFe.Depot);
         Assert.Equal(EtatFlux.Acquitte, c.Etat);
         Assert.Equal(["PRODUCTION:>A_ENVOYER", "DEPOT:A_ENVOYER>ENVOYE", "ACCUSE:ENVOYE>ACQUITTE"], await Etapes(db, f.Id));
         var dernier = (await s.Chronologie(f.Id, null, null, default))[^1];

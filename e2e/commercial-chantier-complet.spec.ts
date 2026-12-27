@@ -90,7 +90,7 @@ test.describe.serial('Cycle commercial : chantier complet, acompte, avenant, avo
     await attendreTotalHt(page, '7 828,00');
     await valider(page);
     await actionDocument(page, 'Accepté par le client');
-    await attendreStatut(page, 'Validé');
+    await attendreStatut(page, 'Accepté');
     await transformer(page, /Commande client/);
     await actionDocument(page, 'Valider');
     const d = dialogue(page);
@@ -149,9 +149,9 @@ test.describe.serial('Cycle commercial : chantier complet, acompte, avenant, avo
     await saisirCelluleVerifiee(page, await ajouterLigne(page, avenant), 'TVA', 'T10');
     await enregistrer(page);
     await attendreTotalHt(page, '520,00');
-    // Commande sans devis accepté : envoyée au client, déjà comptée au marché
+    // Commande sans devis accepté : validée, déjà comptée au marché
     await valider(page);
-    await attendreStatut(page, 'Envoyé');
+    await attendreStatut(page, 'Validé');
     await gestion();
     await expect(page.locator('table.tableau-gestion').first().locator('tfoot')).toContainText(/8\s348,00/);
   });

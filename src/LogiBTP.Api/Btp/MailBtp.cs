@@ -275,12 +275,8 @@ public sealed class SpecialisationMailBtp(LogiBtpContext db, IServiceProvider se
         }
         if (entId is long ent)
         {
-            await Tenter("document envoyé", async () =>
-            {
-                var etat = await db.Documents.AsNoTracking().Where(x => x.EntId == ent).Select(x => new { x.EntVerrouille, x.EntApprouveLe, x.EntEnvoyeLe }).FirstAsync(ct);
-                if (etat.EntVerrouille && etat.EntApprouveLe is not null && etat.EntEnvoyeLe is null)
-                    await services.GetRequiredService<DocumentService<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp>>().Envoyer(ent, new Utilisateur(c.Auteur, Profils.Admin), ct);
-            });
+            await Tenter("document envoyé", () =>
+                services.GetRequiredService<DocumentService<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp>>().NoterEnvoi(ent, new Utilisateur(c.Auteur, Profils.Admin), ct));
         }
         if (c.TypeElement is not null && c.IdElement is not null && await modules.EstActifAsync(ModulesFacultatifs.Crm, ct))
         {

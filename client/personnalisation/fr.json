@@ -1047,7 +1047,7 @@
         "courriel": "{{numero}} indice {{indice}} a été remplacé par un nouvel indice. Envoyer quand même cette ancienne version ?",
         "statut_remplace": "Remplacé",
         "statut_avoir": "Avoir d'annulation",
-        "jamais_envoyee": "Validée, mais aucun courriel n'est parti de LogiBTP pour cette pièce"
+        "jamais_envoyee": "Marquée envoyée, sans courriel ni facture électronique partis de LogiBTP"
       },
       "copie_de": {
         "numero": "Copie de {{numero}}",
@@ -1080,6 +1080,8 @@
         "demander_validation": "{{icone}} Demander la validation",
         "envoyer_aide": "Envoyer le document approuvé (validation de l'entreprise)",
         "envoyer": "Envoyer",
+        "marquer_envoye": "Marquer envoyé",
+        "marquer_envoye_aide": "Pièce remise en main propre, postée ou envoyée par un autre outil ; un courriel ou une facture électronique partis de LogiBTP la marquent d'office",
         "valider_tiers_aide": "Document accepté par le client ou le fournisseur (devis accepté, situation visée, facture acceptée…)",
         "valider_tiers": "Validé par le tiers",
         "rejeter_aide": "Document rejeté par le tiers ou la plateforme : le motif est noté, la pièce s'annule ensuite par un avoir",
@@ -6789,8 +6791,8 @@
         "sans_tiers": "non renseigné",
         "montant": "Montant HT : {{montant}}",
         "effet": "La pièce sera figée : elle ne se modifiera plus.",
-        "effet_A_COMMANDE": "Envoyé : la commande sera marquée comme transmise au fournisseur.",
-        "effet_T_COMMANDE": "Envoyé : la commande sera marquée comme transmise au sous-traitant.",
+        "effet_A_COMMANDE": "Validé : elle passera à « Envoyé » quand elle partira au fournisseur (courriel ou « Marquer envoyé »).",
+        "effet_T_COMMANDE": "Validé : elle passera à « Envoyé » quand elle partira au sous-traitant (courriel ou « Marquer envoyé »).",
         "effet_A_RECEPTION": "Reçu : les quantités entrent en stock (articles gérés en stock).",
         "effet_A_FACTURE": "Approuvée : la facture est prête pour la comptabilité et le règlement.",
         "chantier": "Chantier : {{chantier}}",

@@ -5,7 +5,7 @@ import { validerCommandeDansMarche, SOUS_TRAITANCE } from './outils/sous-traitan
 import { depotE2e, quantiteDepot, motifQuantite, pieceStockValidee, quantiteEnStock, choisirLieu, STOCK, type Lieu } from './outils/stock';
 import {
   vendre, lancerOrdreExecution, transformerVers, garderLignes, libellesLignes, ouvrir, validerEtape, controlerEtape, celluleEtape,
-  nomAffiche, attendreEtatExecution, choisirTiers, validerEtAccepterPiece, accepterSiEnvoyee, type Vente, type Piece,
+  nomAffiche, attendreEtatExecution, choisirTiers, validerEtAccepterPiece, accepterSiAttendu, type Vente, type Piece,
 } from './outils/execution';
 import { ACHATS } from './outils/achats';
 
@@ -160,7 +160,7 @@ test.describe.serial('Ordres : devis, ordre d’exécution et ses branches', { t
     expect(cst.numero).toMatch(/^CST\d{4}-\d+$/);
     await choisirTiers(page, SOUS_TRAITANCE.SOUS_TRAITANT);
     await validerCommandeDansMarche(page, { venteLiee: vente.marche.code });
-    await accepterSiEnvoyee(page);
+    await accepterSiAttendu(page);
 
     // Attribution : contrôle du N+1 bloquant, fait par l'administrateur
     await ouvrir(page, ost.id);

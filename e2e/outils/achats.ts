@@ -52,13 +52,13 @@ export async function saisirReferenceExterne(page: Page, reference: string) {
   await expect(page.getByRole('textbox', { name: 'Référence externe', exact: true })).toHaveValue(reference);
 }
 
-/** Pièce validée puis acceptée par le fournisseur (devis, commande : statut Validé). */
+/** Pièce validée puis acceptée par le fournisseur (devis, commande : statut Accepté). */
 export async function validerEtAccepter(page: Page) {
   await valider(page);
-  await attendreStatut(page, 'Envoyé');
+  await attendreStatut(page, 'Validé');
   await actionDocument(page, 'Confirmé par le fournisseur');
   await attendreMessage(page, /confirmé par le fournisseur/i);
-  await attendreStatut(page, 'Validé');
+  await attendreStatut(page, 'Accepté');
 }
 
 /**

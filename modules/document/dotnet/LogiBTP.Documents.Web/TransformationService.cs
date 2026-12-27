@@ -387,8 +387,11 @@ public class TransformationService<TDoc, TLigne, TComplet>(
         await db.SaveChangesAsync(ct);
         if (EstNegative(p.Regle.TraEtape)) await specialisation.ApresLiensNegatifsAsync(db, cibleId, ct);
 
-        // Source envoyée transformée : validée par le tiers d'office (P17), statut recalculé ensuite.
-        await db.Documents.Where(d => d.EntId == sourceId && d.EntEnvoyeLe != null && d.EntValideTiersLe == null)
+        // Source soumise au tiers et transformée : validée par le tiers d'office (P17), même si son envoi n'a pas été noté
+        // (ENVOI_DISTINCT) ; statut recalculé ensuite.
+        var typeSource = await db.Documents.Where(d => d.EntId == sourceId).Join(db.TypesDocument, d => d.EntTydId, t => t.TydId, (_, t) => t).AsNoTracking().FirstAsync(ct);
+        var distinct = await documents.EnvoiDistinct(typeSource, ct);
+        await db.Documents.Where(d => d.EntId == sourceId && d.EntValideTiersLe == null && (d.EntEnvoyeLe != null || (distinct && d.EntVerrouille && d.EntApprouveLe != null)))
             .ExecuteUpdateAsync(s => s.SetProperty(d => d.EntValideTiersLe, DateTimeOffset.UtcNow), ct);
         await documents.RecalculerStatuts([sourceId], ct);
     }

@@ -267,7 +267,7 @@ test.describe.serial('Cycle commercial : remise de pied, retenue de garantie et 
     await attendreTotalHt(page, '380,00');
     await valider(page);
     await actionDocument(page, 'Accepté par le client');
-    await attendreStatut(page, 'Validé');
+    await attendreStatut(page, 'Accepté');
     await transformer(page, /Commande client/);
     await actionDocument(page, 'Valider');
     const d = dialogue(page);

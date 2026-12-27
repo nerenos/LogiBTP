@@ -3,7 +3,7 @@
 // défaut du catalogue). Valeur absente : `defaut`.
 
 import { texte, pairesParCode } from '@logibtp/socle/dictionnaire';
-import { FAMILLE_DOCUMENT } from './codes.js';
+import { FAMILLE_DOCUMENT, STATUT_DOCUMENT } from './codes.js';
 
 /** Valeur d'une règle pour le type d'une définition. */
 export function regle(definition, code, defaut = null) {
@@ -16,6 +16,15 @@ export const FAMILLES_REGLE = pairesParCode('document.familles', ['V', 'A', 'S',
 
 /** Famille d'achat : achats et sous-traitance (tiers fournisseur, comptes d'achat, décaissement). */
 export const estFamilleAchat = (famille) => famille === FAMILLE_DOCUMENT.ACHAT || famille === FAMILLE_DOCUMENT.SOUS_TRAITANCE;
+
+/** Validation sans envoi (règle ENVOI_DISTINCT ; DocumentService.EnvoiDistinct) : « Envoyé » vient d'un envoi réel. */
+export const envoiDistinct = (definition) => regle(definition, 'ENVOI_DISTINCT', false) === true && regle(definition, 'VALIDATION_TIERS', true) === true && regle(definition, 'APPROBATION', false) !== true;
+
+/** Code de la pastille d'un statut : VALIDE avant l'envoi, ACCEPTE quand le tiers a accepté (comme `etat` des listes). */
+export function etatAffiche(definition, code) {
+  if (!envoiDistinct(definition)) return code;
+  return code === STATUT_DOCUMENT.APPROUVE ? STATUT_DOCUMENT.VALIDE : code === STATUT_DOCUMENT.VALIDE ? STATUT_DOCUMENT.ACCEPTE : code;
+}
 
 /**
  * Libellé de la validation du tiers selon la famille du type (`action` : bouton ; `fait` : message) : client en vente,

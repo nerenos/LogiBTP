@@ -49,9 +49,9 @@ test.describe.serial('Cycle commercial : facture directe avec tiers payeur et r�
     await enregistrer(page);
     await attendreTotalHt(page, '300,00');
 
-    // Une facture validée est envoyée au client (statut « Envoyé »)
+    // Valider n'envoie pas la facture : « Envoyé » vient du courriel, de la plateforme ou de « Marquer envoyé »
     await valider(page);
-    await attendreStatut(page, 'Envoyé');
+    await attendreStatut(page, 'Validé');
     facture = { id: idDocument(page), numero: (await numeroDocument(page)).numero };
     expect(facture.numero).toMatch(/^FA\d{4}-\d+$/);
 

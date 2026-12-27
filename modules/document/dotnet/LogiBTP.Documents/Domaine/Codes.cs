@@ -68,6 +68,7 @@ public static class StatutsDocument
 {
     public const string Brouillon = "BROUILLON";
     public const string Valide = "VALIDE";
+    public const string Approuve = "APPROUVE";
     public const string Envoye = "ENVOYE";
     public const string Accepte = "ACCEPTE";
     public const string NonRetenu = "NON_RETENU";

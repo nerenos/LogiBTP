@@ -46,6 +46,9 @@ public sealed class ServeurDocumentsEssai : IAsyncDisposable
     public static T Contexte<T>() where T : DbContext =>
         (T)Activator.CreateInstance(typeof(T), new DbContextOptionsBuilder<T>().UseNpgsql(Connexion).UseSnakeCaseNamingConvention().Options)!;
 
+    /// <summary>Portée de services du serveur (comme une tâche de fond), pour ce qui ne passe pas par une route.</summary>
+    public AsyncServiceScope Portee() => _app.Services.CreateAsyncScope();
+
     /// <summary>Profil de l'utilisateur des appels suivants (administrateur par défaut).</summary>
     public string Profil { get => _profil.Value!; set => _profil.Value = value; }
 
