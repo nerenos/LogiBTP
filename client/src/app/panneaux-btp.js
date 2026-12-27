@@ -364,6 +364,14 @@ export class PanneauxBtp extends PanneauxDocument {
     const liste = this.intervenantsDocument();
     let ajoutes = 0;
     const achat = this.fonctionTiers() !== 'CLIENT';
+    // Ordre de sous-traitance : le sous-traitant de son marché, jamais les autres du chantier (B1226B-M32).
+    const marche = (this.structure?.marches ?? []).find((m) => m.id === Number(d.ent_marche_id));
+    const ordreSt = this.editeur.definition.type?.tyd_code === TYPE_DOCUMENT.E_OST;
+    const tiersSt = marche?.sens === 'ST' ? Number(marche.tiers_id) || null : null;
+    if (ordreSt && tiersSt && !liste.some((y) => Number(y.per_id) === tiersSt)) { liste.push({ fonction: 'SOUS_TRAITANT', per_id: tiersSt, principal: true }); ajoutes++; }
+    // Paiement direct : marché public seulement (B1226B-M37 ; en marché privé, délégation choisie sur le marché).
+    const vente = marche?.sens === 'ST' ? (this.structure?.marches ?? []).find((m) => m.id === Number(marche.marche_vente_id)) : marche;
+    const prive = Boolean(vente) && vente.nature !== 'U';
     // Pièce de vente sans client : celui du chantier (T1225a, N3).
     const client = this.fonctionTiers() === 'CLIENT' && !liste.some((y) => y.fonction === 'CLIENT')
       ? (this.structure?.chantiers ?? []).find((c) => c.id === Number(d.ent_chantier_id))?.tiers_id : null;
@@ -375,8 +383,9 @@ export class PanneauxBtp extends PanneauxDocument {
         // Pièce d'achat ou de sous-traitance : ni le client ni les autres fournisseurs ou sous-traitants du chantier, le
         // tiers de la pièce seul (B1226A-M32 ; cause du courriel de commande adressé au client, M20).
         if (achat && TIERS_COMMERCIAUX.includes(x.fonction) && Number(x.per_id) !== Number(d.ent_tiers_id)) continue;
+        if (ordreSt && ['FOURNISSEUR', 'SOUS_TRAITANT'].includes(x.fonction) && Number(x.per_id) !== tiersSt) continue;
         if (liste.some((y) => y.fonction === x.fonction && (f.unique || (y.per_id === x.per_id && y.ind_id === x.ind_id)))) continue;
-        liste.push({ ...x });
+        liste.push(prive ? { ...x, paiement_direct: false } : { ...x });
         ajoutes++;
       }
     }
@@ -602,6 +611,12 @@ export class PanneauxBtp extends PanneauxDocument {
     const recue = d.ent_st_saisie === 'RECUE';
     const total = ed.resultat?.document?.ent_total_ht ?? null;
     const ecart = recue && d.ent_st_recu_ht !== null && d.ent_st_recu_ht !== undefined && total !== null ? D(d.ent_st_recu_ht).minus(D(total)) : null;
+    // TVA et TTC reçus comparés à la pièce (B1226B-N9) : TVA facturée alors que la pièce est en autoliquidation.
+    const res = ed.resultat?.document;
+    const saisi = (v) => v !== null && v !== undefined && v !== '';
+    const ecartsTaxes = !recue || !res ? '' : [['tva', d.ent_st_recu_tva, res.ent_total_tva], ['ttc', d.ent_st_recu_ttc, res.ent_total_ttc]]
+      .filter(([, v, attendu]) => saisi(v) && !D(v).equals(D(attendu ?? 0)))
+      .map(([cle, v, attendu]) => `<p class="avertissement">${texteHtml(`document_btp.panneaux.${cle === 'tva' && D(attendu ?? 0).isZero() ? 'st_ecart_autoliquidation' : `st_ecart_${cle}`}`, { recu: formatNombre(v, 2), attendu: formatNombre(attendu ?? 0, 2) })}</p>`).join('');
     bloc.innerHTML = `<p class="ligne"><label><input type="radio" name="st-saisie" value="AVANCEMENT" ${recue ? '' : 'checked'} ${lecture ? 'disabled' : ''}> ${texteHtml('document_btp.panneaux.st_avancement')}
         <small class="aide">${texteHtml('document_btp.panneaux.st_avancement_aide')}</small></label>
       <label><input type="radio" name="st-saisie" value="RECUE" ${recue ? 'checked' : ''} ${lecture ? 'disabled' : ''}> ${texteHtml('document_btp.panneaux.st_recue')}</label></p>
@@ -611,7 +626,7 @@ export class PanneauxBtp extends PanneauxDocument {
         <label>${texteHtml('document_btp.panneaux.st_ttc')} <input data-st="ent_st_recu_ttc" size="12" value="${echapper(d.ent_st_recu_ttc ?? '')}" ${lecture ? 'disabled' : ''}></label>
         ${lecture ? '' : `<button type="button" data-ventiler title="${texteHtml('document_btp.panneaux.st_ventiler_aide')}">${icone('document_btp_ventiler')} ${texteHtml('document_btp.panneaux.st_ventiler')}</button>`}</p>
       ${ecart !== null ? `<p class="${ecart.isZero() ? 'aide' : 'avertissement'}">${ecart.isZero() ? texteHtml('document_btp.panneaux.st_ventile_egal', { total: formatNombre(Number(total), 2) })
-        : texteHtml('document_btp.panneaux.st_ventile_ecart', { total: formatNombre(Number(total), 2), ecart: formatNombre(Number(ecart), 2) })}</p>` : ''}` : ''}`;
+        : texteHtml('document_btp.panneaux.st_ventile_ecart', { total: formatNombre(Number(total), 2), ecart: formatNombre(Number(ecart), 2) })}</p>` : ''}${ecartsTaxes}` : ''}`;
     bloc.querySelectorAll('input[name="st-saisie"]').forEach((r) => r.addEventListener('change', () => {
       m.modifier((b) => { b.document.ent_st_saisie = r.value; }, texte('document_btp.etapes.saisie_facture'));
       this.rendreFactureSt(bloc);
@@ -619,6 +634,7 @@ export class PanneauxBtp extends PanneauxDocument {
     bloc.querySelectorAll('[data-st]').forEach((i) => i.addEventListener('change', () => {
       const v = i.value.trim().replace(/\s/g, '').replace(',', '.');
       m.modifier((b) => { b.document[i.dataset.st] = v === '' ? null : S(D(v)); }, texte('document_btp.etapes.facture_recue'));
+      this.rendreFactureSt(bloc);
     }));
     bloc.querySelector('[data-ventiler]')?.addEventListener('click', () => {
       const lignes = ed.saisie.lignes.filter((l) => l.lig_avt_montant_marche !== null && l.lig_avt_montant_marche !== undefined && !l._virtuelle);

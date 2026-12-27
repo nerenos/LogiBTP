@@ -646,6 +646,9 @@ export class PageDocument extends PageBase {
     this.editeur.regleVentilation = this.regleVentilation;
     // Compte de produit ou de charge du tiers (avant les clés de la ventilation).
     this.editeur.chargerComptesTiers = this.regleVentilation ? (id) => api.comptabilite.comptesLignesTiers(id).catch(() => null) : null;
+    // Tiers d'un achat : autoliquidation et pièces en défaut, annoncées dès son choix (B1226B, M30 et M31).
+    this.editeur.chargerReglesTiers = (id) => api.reglesTiersAchat(id).catch(() => null);
+    this.editeur.surReglesTiers = (id, r) => { this.#annoncerReglesTiers(id, r).catch((x) => this.app.erreur(x)); };
     this.editeur.surFiltre = () => this.afficherFiltre();
     // Mode débogage de la vue : rapport d'import (bandeau, traçabilité).
     this.editeur.surVue = () => {
@@ -792,9 +795,27 @@ export class PageDocument extends PageBase {
     return { vues: (type) => api.vuesDocument(type), enregistrer: (v) => api.enregistrerVueDocument(v), supprimer: (id) => api.supprimerVueDocument(id) };
   }
 
+  /**
+   * Règles du tiers d'achat arrivées (choix du tiers, ouverture) : pièces du sous-traitant en défaut signalées, puis TVA
+   * autoliquidée proposée sur les lignes déjà posées. Document modifiable seulement, une fois par tiers.
+   */
+  async #annoncerReglesTiers(id, r) {
+    const ed = this.editeur;
+    if (!ed || ed.fige || ed.magasin.lectureSeule || Number(ed.saisie.document.ent_tiers_id) !== id) return;
+    if (r.pieces?.length && ed.definition.type?.tyd_famille === FAMILLE_DOCUMENT.SOUS_TRAITANCE) {
+      this.app.message(texte('document_btp.page.tiers_pieces', { pieces: r.pieces.join(', ') }), 'avertissement');
+    }
+    const lignes = ed.lignesHorsAutoliquidation();
+    if (!lignes.length) return;
+    if (await confirmer(pluriel('document_btp.page.autoliquidation', lignes.length, { nombre: lignes.length }), { ok: texte('document_btp.page.autoliquidation_ok') }) && this.editeur === ed) {
+      ed.autoliquiderLignes(ed.lignesHorsAutoliquidation());
+    }
+  }
+
   rafraichir() {
     const ed = this.editeur;
     if (!ed) return;
+    ed.reglesTiersAchat();
     // Modèle du document changé : vue mémorisée ou par défaut de ce modèle.
     const modele = ed.saisie.document.ent_modele ?? null;
     if (this.vues && modele !== this.modeleAffiche) {
@@ -2035,7 +2056,10 @@ export class PageDocument extends PageBase {
     if (!this.servicesStructure || !this.servicesFiche) { this.app.message(texte('document_btp.page.marche.indisponible'), 'avertissement'); return differer ? null : false; }
     this.structure = await this.servicesStructure.referentiels();
     const doc = this.editeur.saisie.document;
-    const creer = async (valeurs) => creerFicheCodeLibre(this.servicesFiche, TYPE_FICHE.MARCHE, { valeurs: { ...valeurs, intervenants: [] }, proprietes: {} });
+    const creer = async (valeurs) => creerFicheCodeLibre(this.servicesFiche, TYPE_FICHE.MARCHE, {
+      // Sous-traitant du marché parmi ses intervenants ; paiement direct selon la garantie (B1226B-M37).
+      valeurs: { ...valeurs, intervenants: [{ fonction: 'SOUS_TRAITANT', per_id: Number(valeurs.tiers_id), ind_id: null, principal: true, paiement_direct: valeurs.garantie === 'PAIEMENT_DIRECT' }] }, proprietes: {},
+    });
     let aCreer = null;
     const r = await proposerMarcheSousTraitance({
       refs: this.structure, doc, totalHt: this.editeur.resultat.document?.ent_total_ht ?? null,

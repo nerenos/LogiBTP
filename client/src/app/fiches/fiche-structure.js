@@ -285,7 +285,9 @@ export class FicheStructure extends FicheLogiBTP {
   /** Liens vers les éléments rattachés et raccourcis vers les listes filtrées par le code de la fiche (en tête de fiche). */
   rendreInformations(v) {
     const liens = this.liens(v).filter((l) => l.elements.length);
-    const raccourcis = this.id !== null && v.code ? [...(RACCOURCIS[this.type] ?? []), ...this.raccourcisModules()] : [];
+    // Marché de sous-traitance : ses pièces sont des commandes et factures de sous-traitants (B1226B-M40).
+    const propres = this.type === TYPE_FICHE.MARCHE && v.sens === 'ST' ? pairesParCode('fiches_btp.structure.listes', ['documents', 'st_commandes', 'st_factures']) : RACCOURCIS[this.type];
+    const raccourcis = this.id !== null && v.code ? [...(propres ?? []), ...this.raccourcisModules()] : [];
     return liens.map((l) => `<div class="fiche-info"><span>${echapper(l.titre)}</span>
       <b>${l.elements.map((x) => `<a href="${urlFiche(l.type, x.id)}">${echapper(x.code)}</a> ${echapper(x.libelle ?? '')}${x.extra ? ` <small>${echapper(x.extra)}</small>` : ''}`).join(' · ')}</b></div>`).join('')
       + (raccourcis.length ? `<div class="fiche-info fiche-raccourcis"><span>${texteHtml('fiches_btp.structure.listes_titre')}</span><b>${raccourcis.map(([theme, libelle]) =>

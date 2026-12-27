@@ -5,7 +5,7 @@ import { MODE_REGLEMENT_SYSTEME, SOURCE_POINTAGE, maximumImputation } from '@log
 import { echapper, formatNombre, formatDate, lireNombre, creerCombo, confirmer, ouvrirDialogue } from '@logibtp/socle/ui';
 import { D, aujourdhui } from '@logibtp/socle';
 import { api } from '../api.js';
-import { retenueNonExigible } from './exigibilite.js';
+import { mentionPriseEnCharge, retenueNonExigible } from './exigibilite.js';
 
 // Onglet Règlements de la page document (décisions du 31/10/2026) :
 // - échéancier d'une pièce validée : proposition calculée à la validation, « ⟳ Rafraîchir » la recalcule, modifiable à la
@@ -118,7 +118,7 @@ export async function afficherReglements(racine, { app, page, modes }) {
             ${dateMarche && !e.date ? `<a href="${urlFiche(TYPE_FICHE.MARCHE, doc.ent_marche_id)}?onglet=${sens === 'D' ? 'paiements' : 'retenue'}" data-lien>${texteHtml('reglements_btp.document.retenue_marche')}</a>` : ''}</td>
           <td class="nombre"><input data-champ="montant" size="12" inputmode="decimal" value="${echapper(formatNombre(e.montant, pm))}" ${modifiable ? '' : 'disabled'}></td>
           <td><span data-mode="${i}"></span></td>
-          ${moduleReglement ? `<td class="nombre">${x && !D(x.cautionne ?? 0).isZero() ? f(x.cautionne) : ''}</td><td class="nombre">${x ? f(x.pointe) : ''}</td><td class="nombre">${x ? f(x.reste) : ''}</td>` : ''}
+          ${moduleReglement ? `<td class="nombre">${x && !D(x.cautionne ?? 0).isZero() ? f(x.cautionne) : ''}</td><td class="nombre">${x ? f(x.pointe) : ''}</td><td class="nombre">${x ? `${f(x.reste)}${mentionPriseEnCharge(x)}` : ''}</td>` : ''}
           <td class="cellule-boutons">${modifiable && !(x && !D(x.pointe ?? 0).isZero()) ? `<button type="button" data-supprimer="${i}" title="${texteHtml('reglements_btp.document.retirer')}">${iconeHtml('retirer')}</button>` : ''}</td></tr>`;
       }).join('')}</tbody></table>
       ${ecarts.map((e) => `<p class="avertissement">${iconeHtml('avertissement')} ${e.nature === NATURE.NORMALE ? texteHtml('reglements_btp.document.ecart_normal', { net: f(netAPayer), ecart: f(e.ecart) })

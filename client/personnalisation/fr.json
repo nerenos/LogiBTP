@@ -785,6 +785,7 @@
       "lieu_stock": "Lieu de stock",
       "saisie_facture": "Saisie de la facture",
       "facture_recue": "Facture reçue",
+      "autoliquidation": "TVA autoliquidée",
       "ventilation_facture": "Ventilation de la facture reçue",
       "frais_reste": "Répartir le reste des frais",
       "frais_figer": "Figer la ventilation",
@@ -921,6 +922,9 @@
       "st_ventiler": "Ventiler au prorata",
       "st_ventile_egal": "Ventilé sur les lignes : {{total}} € HT (égal au reçu)",
       "st_ventile_ecart": "Ventilé sur les lignes : {{total}} € HT — écart {{ecart}} €",
+      "st_ecart_autoliquidation": "TVA reçue : {{recu}} €. Ce sous-traitant est en autoliquidation : sa facture ne doit pas porter de TVA, demandez-lui une facture corrigée",
+      "st_ecart_tva": "TVA reçue : {{recu}} €, attendue : {{attendu}} €",
+      "st_ecart_ttc": "TTC reçu : {{recu}} €, attendu : {{attendu}} €",
       "reprendre_intervenants": "Reprendre du marché / chantier",
       "reprendre_intervenants_aide": "Ajoute les intervenants du marché, du chantier et du projet (client, payeur, sous-traitants…)",
       "intervenants_repris": "{{nombre}} intervenant(s) repris",
@@ -1016,6 +1020,10 @@
       }
     },
     "page": {
+      "tiers_pieces": "Pièces du sous-traitant à régulariser : {{pieces}}",
+      "autoliquidation_un": "Ce tiers est en autoliquidation : {{nombre}} ligne porte une autre TVA. La passer au taux autoliquidé ?",
+      "autoliquidation_autre": "Ce tiers est en autoliquidation : {{nombre}} lignes portent une autre TVA. Les passer au taux autoliquidé ?",
+      "autoliquidation_ok": "Passer en autoliquidation",
       "copie_de": {
         "numero": "Copie de {{numero}}",
         "sans_numero": "Copie d'une autre pièce"
@@ -6888,6 +6896,7 @@
     "enregistrer": "Enregistrer le règlement",
     "reglements": "Règlements",
     "echeance_id": "échéance {{id}}",
+    "paye_par_client": "payé par le client : {{montant}}",
     "dont_non_exigible": "dont retenue non exigible : {{montant}}",
     "supprimer_aide": "Supprimer le règlement et ses pointages",
     "aucun": "Aucun règlement.",

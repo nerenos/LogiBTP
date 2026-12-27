@@ -134,7 +134,12 @@ SELECT d.ent_id                                   AS id,
        CASE WHEN f_document_valable(d.ent_id, FALSE) THEN
             (SELECT sum(e.ech_montant * sg.signe
                         - coalesce((SELECT sum(p.poi_montant) FROM pointage p WHERE p.poi_echeance_id = e.ech_id AND p.poi_cau_id IS NULL), 0))
-               FROM document_echeance e WHERE e.ech_ent_id = d.ent_id) END AS reste_du
+               FROM document_echeance e WHERE e.ech_ent_id = d.ent_id)
+            -- Part payée au sous-traitant par le client (paiement direct, délégation acceptés) : plus à notre charge (B1226B-N8).
+            - coalesce((SELECT z.spd_montant_accepte FROM stt_paiement_direct z
+                         WHERE z.spd_facture_id = d.ent_id AND z.spd_etat IN ('ACCEPTEE', 'PARTIELLE', 'TRANSMISE', 'PAYEE')), 0) END AS reste_du,
+       -- Référence de la pièce chez le tiers (n° de la facture reçue) : recherche des listes (B1226B-M40).
+       d.ent_reference_externe::text              AS reference_externe
 FROM document d
 JOIN type_document t ON t.tyd_id = d.ent_tyd_id
 JOIN statut_document s ON s.std_id = d.ent_std_id

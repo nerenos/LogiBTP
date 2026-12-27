@@ -227,15 +227,44 @@ export class EditeurDevisBtp extends EditeurDocument {
     return regles;
   }
 
-  /** Taux autoliqué par défaut des nouvelles lignes (fournisseur intracommunautaire, Comptabilité active) ou null. */
+  /** Taux autoliqué par défaut des nouvelles lignes (fournisseur intracommunautaire, sous-traitant autoliquidé) ou null. */
   tvaAutoliqueeDefaut() {
-    this.compteTiersDocument();
-    const id = Number(this.saisie?.document?.ent_tiers_id) || null;
+    const r = this.reglesTiersAchat();
     return tvaAutoliqueeParDefaut({
-      famille: this.definition?.type?.tyd_famille ?? 'V', comptabiliteActive: !!this.regleVentilation,
-      tvaIntracom: !!id && this.comptesTiers?.get(id)?.TVA_INTRACOM === '1', tauxTva: this.definition?.taux_tva ?? [],
-      stAutoliquidation: !!id && this.comptesTiers?.get(id)?.ST_AUTOLIQUIDATION === '1',
+      famille: this.definition?.type?.tyd_famille ?? 'V', tvaIntracom: !!r?.tva_intracom, stAutoliquidation: !!r?.st_autoliquidation, tauxTva: this.definition?.taux_tva ?? [],
     });
+  }
+
+  /**
+   * Règles du tiers d'une pièce d'achat ou de sous-traitance (TVA autoliquidée, pièces en défaut), lues une fois par tiers
+   * par `chargerReglesTiers(id)` posé par la page, prévenue par `surReglesTiers(id, regles)`. null : inconnues ou vente.
+   */
+  reglesTiersAchat() {
+    const id = Number(this.saisie?.document?.ent_tiers_id) || null;
+    if (!id || !this.chargerReglesTiers || relationTiers(this.definition?.type?.tyd_famille ?? 'V') === 'CLIENT') return null;
+    this.reglesTiers ??= new Map();
+    if (!this.reglesTiers.has(id)) {
+      this.reglesTiers.set(id, null);
+      Promise.resolve(this.chargerReglesTiers(id)).then((r) => {
+        this.reglesTiers.set(id, r ?? null);
+        if (r) this.surReglesTiers?.(id, r);
+      }).catch(() => {});
+    }
+    return this.reglesTiers.get(id);
+  }
+
+  /** Lignes de prix vendues dont la TVA n'est pas le taux autoliqué attendu du tiers ; [] sans autoliquidation. */
+  lignesHorsAutoliquidation() {
+    if (this.tvaAutoliqueeDefaut() === null) return [];
+    const autoliques = new Set((this.definition?.taux_tva ?? []).filter((t) => t.ttv_categorie === 'A').map((t) => t.ttv_id));
+    return this.saisie.lignes.filter((l) => estChiffree(l) && (l.lig_type_prix ?? 'V') === 'V' && !autoliques.has(Number(l.lig_tva_id)));
+  }
+
+  /** Taux autoliqué posé sur ces lignes, en une étape annulable. */
+  autoliquiderLignes(lignes) {
+    const taux = this.tvaAutoliqueeDefaut();
+    const ids = new Set(lignes.map((l) => l.lig_id));
+    this.magasin.modifier((b) => { for (const l of b.lignes) if (ids.has(l.lig_id)) l.lig_tva_id = taux; }, texte('document_btp.etapes.autoliquidation'));
   }
   creerPressePapiers() { return new PressePapiersBtp(); }
   calculer(entree) { return calculerDocument(entree); }

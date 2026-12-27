@@ -22,6 +22,9 @@ public sealed record DocumentMarche(string Type, DateOnly? Mois = null);
 /// <summary>Rattachement d'un document à la structure des affaires (champs facultatifs).</summary>
 public sealed record RattachementDocument(int? EntProjetId, int? EntAffaireId, int? EntChantierId, int? EntMarcheId);
 
+/// <summary>Règles d'achat d'un tiers lues dans sa fiche.</summary>
+internal sealed record ReglesTiersSql(bool TvaIntracom, bool StAutoliquidation, bool SousTraitant);
+
 /// <summary>Accusé de réception d'une commande (lot 9, A24e) : numéro, date, livraison confirmée.</summary>
 public sealed record ArcDocument(string? EntArcNumero, DateOnly? EntArcDate, DateOnly? EntArcLivraison);
 
@@ -279,6 +282,18 @@ public static class Structure
                   AND NOT EXISTS (SELECT 1 FROM document_lien l WHERE l.lie_source_ent_id = x.mdo_ent_id AND l.lie_cible_ent_id = d.ent_id)
                 ORDER BY x.mdo_rang
                 """).ToListAsync(ct));
+        // Tiers d'une pièce d'achat ou de sous-traitance : TVA autoliquidée et pièces en défaut du sous-traitant, dès le choix
+        // du tiers et sans droit sur la comptabilité (B1226B, M30 et M31).
+        g.MapGet("/tiers-achat/{id:long}/regles", async (long id, LogiBtpContext db, HttpContext http, CancellationToken ct) =>
+        {
+            var r = await db.Database.SqlQuery<ReglesTiersSql>($"""
+                SELECT coalesce(per_fou_tva_intracom, FALSE) AS tva_intracom, coalesce(per_st_autoliquidation, FALSE) AS st_autoliquidation,
+                       per_casquettes ? 'SOUS_TRAITANT' AS sous_traitant
+                FROM personne WHERE per_id = {id}
+                """).FirstOrDefaultAsync(ct) ?? throw ExceptionMetier.Introuvable($"Tiers {id}");
+            var pieces = r.SousTraitant ? await SpecialisationSousTraitanceBtp.PiecesEnDefautAsync(http.RequestServices, id, ct) : [];
+            return new { r.TvaIntracom, r.StAutoliquidation, pieces };
+        });
         // Bloc de déduction d'un document d'avancement (13.7) : numéro de situation, documents précédents du marché (figés
         // à la validation d'une facture, sinon lus), à déduire du cumul ; montants des travaux, avant déduction HT des acomptes
         // (B1226B-M44 : deux « déjà facturé » différents sur la même situation).

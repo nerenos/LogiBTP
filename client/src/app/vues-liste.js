@@ -24,7 +24,7 @@ export const SOURCES_LISTE = {
       // db/300 : facture électronique de la pièce (statut du cycle de vie affiché, sinon état de l'émission).
       ['statut_fe', 'text'],
       // db/300 : code du lot de consultation (demandes de prix, appels d'offres) ; reste à régler (T1223d).
-      ['lot', 'text'], ['reste_du', 'numeric'],
+      ['lot', 'text'], ['reste_du', 'numeric'], ['reference_externe', 'text'],
     ],
   },
   // Ordres du module Exécution (db/197 : v_liste_ordres = documents de la famille E + exécution ; db/1.8 : v_liste_ordres_zones
@@ -451,6 +451,8 @@ const COLONNE_DERNIERE_RELANCE = col('derniere_relance', 'Dernière\nrelance', {
 // Factures (ventes, achats, sous-traitance) : reste à régler, après le net à payer (T1223d, S10-4).
 const COLONNE_RESTE_DU = col('reste_du', 'Reste\ndû', { ...nombre(), ...fixe(100), recherche: false, total: 'somme',
   bulle: 'Reste à régler, retenue de garantie comprise (négatif : avoir à imputer) ; vide sans échéancier' });
+// Pièces reçues (factures de fournisseurs et de sous-traitants) : numéro du tiers, cherché comme le nôtre (B1226B-M40).
+const COLONNE_REFERENCE_EXTERNE = col('reference_externe', 'Réf.\ntiers', { ...fixe(110), bulle: 'Numéro de la pièce chez le fournisseur ou le sous-traitant' });
 const vueDocuments = (vli_id, vli_nom, theme, indicateurs = []) => {
   const definition = { ...structuredClone(documents.definition), theme, segments: [{ colonne: 'etat', titre: 'Statut' }], indicateurs };
   // Ligne de total (L3) : montants d'un même type de pièces (pas dans la vue Documents, qui mélange les familles).
@@ -462,6 +464,10 @@ const vueDocuments = (vli_id, vli_nom, theme, indicateurs = []) => {
   if (['achats_ddp', 'st_ao'].includes(theme)) {
     const i = definition.colonnes.findIndex((c) => c.code === 'indice');
     definition.colonnes.splice(i + 1, 0, structuredClone(COLONNE_LOT));
+  }
+  if (['achats_factures', 'st_factures'].includes(theme)) {
+    const i = definition.colonnes.findIndex((c) => c.code === 'indice');
+    definition.colonnes.splice(i + 1, 0, structuredClone(COLONNE_REFERENCE_EXTERNE));
   }
   if (['devis', 'factures'].includes(theme)) {
     const i = definition.colonnes.findIndex((c) => c.code === 'etat');

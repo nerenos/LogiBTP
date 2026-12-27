@@ -283,6 +283,16 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
                 erreurs.Add(new MessageCalcul(null, "ST_ECART_FACTURE",
                     $"Facture reçue : {Euros(d.EntStRecuHt.Value)} HT saisis, {Euros(document.Document.EntTotalHt)} ventilés sur les lignes (« Ventiler au prorata »)"));
             }
+            // TVA et TTC reçus (B1226B-N9) : une TVA facturée en autoliquidation passait sans alerte.
+            else if (tolerance >= 0)
+            {
+                var autoliquidee = document.Document.EntTotalTva == 0 && d.EntStRecuTva is > 0;
+                if (d.EntStRecuTva is decimal tva && Math.Abs(tva - document.Document.EntTotalTva) > tolerance)
+                    erreurs.Add(new MessageCalcul(null, "ST_ECART_TVA", $"Facture reçue : {Euros(tva)} de TVA saisis, {Euros(document.Document.EntTotalTva)} attendus"
+                        + (autoliquidee ? " (autoliquidation : le sous-traitant facture sans TVA, demandez-lui une facture corrigée)" : "")));
+                else if (d.EntStRecuTtc is decimal ttc && Math.Abs(ttc - document.Document.EntTotalTtc) > tolerance)
+                    erreurs.Add(new MessageCalcul(null, "ST_ECART_TTC", $"Facture reçue : {Euros(ttc)} TTC saisis, {Euros(document.Document.EntTotalTtc)} attendus"));
+            }
         }
         // Pièces exigées du sous-traitant (module Sous-traitance, ST13) : commande et facture de sous-traitance.
         await SpecialisationSousTraitanceBtp.ControlerPiecesAsync(Http?.HttpContext?.RequestServices, type.TydCode, d.EntMarcheId, erreurs, ct);

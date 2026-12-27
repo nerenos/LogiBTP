@@ -7,14 +7,13 @@ const taux = [
   { ttv_id: 1, ttv_code: 'T20', ttv_categorie: 'N', ttv_defaut: true },
   { ttv_id: 4, ttv_code: 'AL20', ttv_categorie: 'A' },
 ];
-const base = { famille: 'A', tvaIntracom: true, comptabiliteActive: true, tauxTva: taux };
+const base = { famille: 'A', tvaIntracom: true, tauxTva: taux };
 
 describe('taux autoliqué par défaut', () => {
-  it('fournisseur intracommunautaire, Comptabilité active : taux autoliqué', () => {
+  it('fournisseur intracommunautaire : taux autoliqué', () => {
     expect(tvaAutoliqueeParDefaut(base)).toBe(4);
   });
-  it('Comptabilité inactive, fournisseur ordinaire ou pièce de vente : rien', () => {
-    expect(tvaAutoliqueeParDefaut({ ...base, comptabiliteActive: false })).toBeNull();
+  it('fournisseur ordinaire ou pièce de vente : rien', () => {
     expect(tvaAutoliqueeParDefaut({ ...base, tvaIntracom: false })).toBeNull();
     expect(tvaAutoliqueeParDefaut({ ...base, famille: 'V' })).toBeNull();
   });
