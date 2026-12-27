@@ -244,12 +244,15 @@ export class PagePlanning extends PageBase {
     masquer.addEventListener('change', () => { ecrirePreferences({ planningMasquer: masquer.checked }); this.planning.regler({ masque: this.#masque() }); });
     this.planning.services = new Map(this.ref.services.map((s) => [s.id, s.libelle]));
     if (!this.consultation) this.#preparerPanneau();
-    this.du = this.requete.du ?? null;
+    // Tâche demandée par l'adresse (?tache=, relevé d'avancement depuis la fiche du marché) : le planning s'ouvre à sa date.
+    const demandee = Number(this.requete.tache) ? await api.planning.tache(Number(this.requete.tache)).catch(() => null) : null;
+    this.du = this.requete.du ?? demandee?.debut?.slice(0, 10) ?? null;
     this.#definition();
     await this.#charger();
     await this.#aPlanifier();
     if (!this.consultation) this.#rendreCreer();
     if (!this.consultation) rendreOngletRessources(c.querySelector('[data-panneau="ressources"]'), await this.#toutesRessources(), this.ref.services, this.ref.equipes);
+    if (demandee && !this.consultation) this.#afficherTache(demandee.id);
   }
 
   /** Menus déroulants de la barre (options d'affichage, services) : un seul ouvert, fermés par un clic ailleurs ou Échap. */

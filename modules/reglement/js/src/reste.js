@@ -35,7 +35,8 @@ export function nonPointe(montant, pointages) {
 
 /**
  * Répartition d'un montant disponible (positif : échéances positives ; négatif : échéances négatives) sur les
- * échéances ouvertes [{ id, date, reste }] : [{ id, montant }] (pointages non nuls).
+ * échéances ouvertes [{ id, date, reste }] : [{ id, montant }] (pointages non nuls). Une échéance du montant exact est
+ * soldée seule (B1226B) ; sinon, de la plus ancienne à la plus récente.
  */
 export function proposerPointage(disponible, echeances) {
   let reste = Dz(disponible);
@@ -43,6 +44,8 @@ export function proposerPointage(disponible, echeances) {
   const ordre = [...echeances]
     .filter((e) => Dz(e.reste).times(signe).gt(ZERO))
     .sort((a, b) => (a.date ?? '9999-12-31').localeCompare(b.date ?? '9999-12-31') || String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
+  const exacte = ordre.find((e) => Dz(e.reste).equals(reste));
+  if (exacte) return [{ id: exacte.id, montant: S(reste) }];
   const res = [];
   for (const e of ordre) {
     if (!reste.times(signe).gt(ZERO)) break;

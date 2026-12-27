@@ -25,7 +25,7 @@ public static class SynthesesFiches
     private sealed record MaterielSql(string Mode, string? Affecte, int Heures, int? Kilometres, string Compteurs, decimal? CoutMois,
         int Affectations, int Evenements, int Etats, int Pieces, int Pointages30);
     private sealed record MarcheSql(decimal? Montant, decimal? Facture, decimal? Reste, int Avenants, int Pieces, decimal Acomptes, decimal AcomptesReste, decimal? Realise);
-    private sealed record ChantierSql(decimal? Montant, decimal? Facture, int Marches, int Pieces, decimal? Realise);
+    private sealed record ChantierSql(decimal? Montant, decimal? Facture, int Marches, int Pieces, decimal? Realise, int Recus, int ARecevoir, DateOnly? RecuLe, int Reserves);
 
     /// <summary>
     /// Réalisé (B1226B-M57) : cumul de la dernière situation de production valable de chaque marché de vente, à part du
@@ -193,7 +193,12 @@ public static class SynthesesFiches
     {
         var c = (await db.Database.SqlQueryRaw<ChantierSql>($"""
             SELECT v.montant_marches AS montant, v.facture_ht AS facture, coalesce(v.nb_marches, 0)::int AS marches, {SqlPieces} AS pieces,
-                   (SELECT sum(r.ht) FROM ({SqlRealise}) r JOIN marche m ON m.mar_id = r.mar_id WHERE m.mar_cha_id = v.id) AS realise
+                   (SELECT sum(r.ht) FROM ({SqlRealise}) r JOIN marche m ON m.mar_id = r.mar_id WHERE m.mar_cha_id = v.id) AS realise,
+                   (SELECT count(*)::int FROM marche m WHERE m.mar_cha_id = v.id AND m.mar_sens <> 'ST' AND m.mar_date_reception IS NOT NULL) AS recus,
+                   (SELECT count(*)::int FROM marche m WHERE m.mar_cha_id = v.id AND m.mar_sens <> 'ST') AS a_recevoir,
+                   (SELECT max(m.mar_date_reception) FROM marche m WHERE m.mar_cha_id = v.id AND m.mar_sens <> 'ST') AS recu_le,
+                   (SELECT count(*)::int FROM reception_reserve r LEFT JOIN document d ON d.ent_id = r.rre_ent_id LEFT JOIN marche m ON m.mar_id = r.rre_mar_id
+                    WHERE r.rre_etat = 'OUVERTE' AND (m.mar_cha_id = v.id OR d.ent_chantier_id = v.id)) AS reserves
             FROM v_liste_chantiers v WHERE v.id = @i
             """, new NpgsqlParameter("i", id), new NpgsqlParameter("t", TypesFiche.Chantier)).ToListAsync(ct)).FirstOrDefault();
         if (c is null) return null;
@@ -204,6 +209,9 @@ public static class SynthesesFiches
             .. c.Realise is { } fait ? new IndicateurFiche[] { new("realise", "Réalisé HT", Euros(fait)) } : [],
             new("facture", "Facturé HT", Euros(c.Facture)),
             new("reste", "Reste à facturer", Euros(c.Montant is null ? null : c.Montant - (c.Facture ?? 0))),
+            // Réception des marchés (B1226B-M55) : date de la dernière, nombre s'il en manque, réserves encore ouvertes.
+            .. c.RecuLe is { } recu ? new IndicateurFiche[] { new("reception", "Réception", recu.ToString("dd/MM/yyyy", Fr) + (c.Recus < c.ARecevoir ? $" ({c.Recus} marché(s) sur {c.ARecevoir})" : "")) } : [],
+            .. c.Reserves > 0 ? new IndicateurFiche[] { new("reserves", "Réserves à lever", c.Reserves.ToString(Fr), "attention") } : [],
         ], new Dictionary<string, CompteOnglet> { ["pieces"] = new(c.Pieces) });
     }
 }

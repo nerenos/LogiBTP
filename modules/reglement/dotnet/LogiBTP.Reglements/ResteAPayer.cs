@@ -38,7 +38,7 @@ public sealed record ConsommationCautions(List<AllocationCaution> Allocations, L
 
 /// <summary>
 /// Reste à payer et pointage (reste.js côté client, jeu modules/reglement/tests/cas/01_reste.json) : reste d'une
-/// échéance et d'une pièce, non pointé d'un règlement, proposition de pointage (plus ancienne d'abord, même signe).
+/// échéance et d'une pièce, non pointé d'un règlement, proposition de pointage (échéance du montant exact, sinon plus ancienne d'abord, même signe).
 /// </summary>
 public static class ResteAPayer
 {
@@ -65,7 +65,9 @@ public static class ResteAPayer
         var reste = disponible;
         var signe = reste < 0 ? -1 : 1;
         var res = new List<PointagePropose>();
-        foreach (var e in echeances.Where(e => e.Reste * signe > 0).OrderBy(e => e.Date ?? DateOnly.MaxValue).ThenBy(e => e.Id))
+        var ordre = echeances.Where(e => e.Reste * signe > 0).OrderBy(e => e.Date ?? DateOnly.MaxValue).ThenBy(e => e.Id).ToList();
+        if (ordre.Find(e => e.Reste == reste) is { } exacte) return [new PointagePropose(exacte.Id, reste)];
+        foreach (var e in ordre)
         {
             if (reste * signe <= 0) break;
             var m = Math.Abs(e.Reste) < Math.Abs(reste) ? e.Reste : reste;

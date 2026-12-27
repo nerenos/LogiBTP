@@ -1,6 +1,6 @@
 import { ACTION_DROIT } from '@logibtp/socle';
 import { texte, texteHtml, icone, iconeHtml, nouveau, existe } from '@logibtp/socle/dictionnaire';
-import { echapper } from '@logibtp/socle/ui';
+import { echapper, formatNombre } from '@logibtp/socle/ui';
 import { urlDocument, urlFiche, TYPE_FICHE, TYPE_DOCUMENT, TYPES_AVANCEMENT_MARCHE, MODULE_FACULTATIF, SUJET_FENETRE } from '../codes.js';
 import { PageBase } from '@logibtp/navigation';
 import { ListeDonnees } from '@logibtp/liste/ui';
@@ -102,6 +102,12 @@ export function peutSupprimerDocuments(app) {
   return noeuds.some((n) => app.peut(n, ACTION_DROIT.SUPPRIMER) || app.peut(n, ACTION_DROIT.CREER));
 }
 
+/** Document à supprimer, tel que le nomme la confirmation : numéro, tiers et montant HT de la vue, quand elle les porte (B1226B). */
+export const decrireDocument = (l) => [
+  l.numero ?? `#${l._id}`, l.client ?? l.fournisseur ?? l.tiers,
+  l.total_ht === null || l.total_ht === undefined ? null : texte('document_btp.page.montant_ht', { montant: formatNombre(l.total_ht, 2) }),
+].filter(Boolean).join(' · ');
+
 /**
  * Consulter, copier, supprimer les éléments sélectionnés : thème d'un seul type de fiche, ou documents (en ligne).
  * Suppression : fiches au profil ADMIN (droit SUPPRIMER) ; documents à qui a SUPPRIMER sur au moins un type (T1223c, Q11),
@@ -124,6 +130,7 @@ function actionsDepuisVue(vue, app, services, themes = []) {
         await app.naviguer(urlDocument(id));
       },
       supprimer: peutSupprimerDocuments(app) ? (l) => api.supprimerDocument(l._id) : null,
+      decrire: decrireDocument,
       // Transformation d'un document validé (même fenêtre de choix que la page document) ; le document créé s'ouvre.
       autres: [{
         code: 'transformer', icone: icone('pages_btp_transformer'), libelle: texte('pages_btp.liste.transformer'), titre: texte('pages_btp.liste.transformer_aide'),

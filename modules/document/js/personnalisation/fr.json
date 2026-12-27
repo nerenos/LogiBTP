@@ -400,6 +400,7 @@
       "aide_seuil": "Reste sous le seuil des paramètres : la ligne sera soldée à la validation",
       "aide_solder": "Choisir « Soldée » pour clore le reste sans attendre",
       "aide_avt_pct_prec": "% cumulé du dernier document d'avancement validé (facture ou reprise)",
+      "avancement_tranche": "{{pourcent}} % appliqué aux {{nombre}} ligne(s) de la tranche (Ctrl+Z pour annuler)",
       "aide_avt_tranche": "Saisir un % pour l'appliquer à toutes les lignes de la tranche",
       "aide_avt_pct": "Avancement cumulé en % du montant de la ligne du marché",
       "aide_avt_periode": "Avancement de la période : % cumulé − % précédent",

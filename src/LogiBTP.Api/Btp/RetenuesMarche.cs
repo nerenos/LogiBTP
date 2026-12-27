@@ -39,8 +39,8 @@ public static class RetenuesMarche
     private static async Task<EtatMarche> EtatAsync(LogiBtpContext db, int id, CancellationToken ct) =>
         await db.Database.SqlQueryRaw<EtatMarche>("""
             SELECT mar_date_reception AS reception, mar_reserves AS reserves, mar_reserves_levees_le AS levees_le, mar_retenue_liberee_le AS liberee_le, mar_retenue_pct AS retenue_pct,
-                   (SELECT count(*)::int FROM reception_reserve r JOIN document d ON d.ent_id = r.rre_ent_id
-                    WHERE r.rre_etat = @ouverte AND (d.ent_marche_id = mar_id OR (mar_sens <> 'ST' AND d.ent_marche_id IS NULL AND d.ent_chantier_id = mar_cha_id))) AS reserves_ouvertes
+                   (SELECT count(*)::int FROM reception_reserve r LEFT JOIN document d ON d.ent_id = r.rre_ent_id
+                    WHERE r.rre_etat = @ouverte AND (r.rre_mar_id = mar_id OR d.ent_marche_id = mar_id OR (mar_sens <> 'ST' AND d.ent_marche_id IS NULL AND d.ent_chantier_id = mar_cha_id))) AS reserves_ouvertes
             FROM marche WHERE mar_id = @id
             """, new NpgsqlParameter("id", id), new NpgsqlParameter("ouverte", EtatsReserve.Ouverte)).FirstOrDefaultAsync(ct) ?? throw ExceptionMetier.Introuvable($"Marché {id}");
 
@@ -104,7 +104,7 @@ public static class RetenuesMarche
         var le = s.Le ?? DateOnly.FromDateTime(DateTime.Today);
         if (m.ReservesOuvertes > 0)
         {
-            throw ExceptionMetier.Invalide("RET_RESERVES", $"Retenue bloquée : {m.ReservesOuvertes} réserve{(m.ReservesOuvertes > 1 ? "s" : "")} de la réception reste{(m.ReservesOuvertes > 1 ? "nt" : "")} à lever sur le chantier");
+            throw ExceptionMetier.Invalide("RET_RESERVES", $"Retenue bloquée : {m.ReservesOuvertes} réserve{(m.ReservesOuvertes > 1 ? "s" : "")} de la réception reste{(m.ReservesOuvertes > 1 ? "nt" : "")} à lever");
         }
         var levees = m.Reserves ? m.LeveesLe ?? s.ReservesLeveesLe : m.LeveesLe;
         if (levees < m.Reception) throw ExceptionMetier.Invalide("RET_RESERVES", "La levée des réserves ne précède pas la réception");

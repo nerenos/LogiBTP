@@ -1177,6 +1177,7 @@ export class PageDocument extends PageBase {
       return;
     }
     const saisieEnvoyee = structuredClone(ed.entree(ed.saisie));
+    const etapeEnvoyee = ed.magasin.pile.at(-1);
     let rep;
     try {
       rep = await api.enregistrer(id, envoi);
@@ -1195,11 +1196,13 @@ export class PageDocument extends PageBase {
       this.app.publier(SUJET_ATTENTE, {});
     }
     this.creee = null;
-    this.#appliquerReponse(rep, false);
+    // Champ de l'entête modifié pendant l'envoi : gardé, et encore à enregistrer (B1226B-M14 : la réponse l'effaçait).
+    const continuee = ed.magasin.pile.at(-1) !== etapeEnvoyee;
+    this.#appliquerReponse(rep, continuee);
     this.avertissementsServeur = (rep.avertissements ?? []).filter((m) => m.code === AVERTISSEMENT_DOCUMENT.QUANTITE_DEPASSEE);
     if (this.notifications) { this.notifications.cache = null; this.notifications.rendre(); }
     this.dernierEnvoi = { entree: saisieEnvoyee, client: envoi, serveur: rep.document };
-    this.marque = ed.magasin.pile.at(-1);
+    this.marque = continuee ? etapeEnvoyee : ed.magasin.pile.at(-1);
     this.rafraichir();
     // Rafraîchissement ciblé de la ligne du document dans les listes (cette fenêtre et les autres).
     this.app.publier(SUJET_FENETRE.ENREGISTRE, { type: rep.document.document.ent_tyd_id, ids: [rep.document.document.ent_id] });
@@ -1228,11 +1231,15 @@ export class PageDocument extends PageBase {
   /** Réponse de l'enregistrement appliquée à l'éditeur ; `identiteSeule` : l'entête saisi depuis l'envoi est gardé. */
   #appliquerReponse(rep, identiteSeule) {
     const ed = this.editeur;
-    let map = (x) => x;
-    ed.magasin.appliquerServeur((d) => { map = appliquerReponse(d, rep, { identiteSeule }); });
-    if (this.selection !== null) this.selection = map(this.selection);
-    ed.grille.courant = map(ed.grille.courant);
-    ed.grille.selection = ed.grille.selection.map(map);
+    // Correspondance appliquée avant le rendu : la grille ne trouvait plus sa ligne courante (identifiant provisoire),
+    // sélectionnait le titre, et le métré ouvert se fermait (B1226B-M4).
+    ed.magasin.appliquerServeur((d) => {
+      const map = appliquerReponse(d, rep, { identiteSeule });
+      if (this.selection !== null) this.selection = map(this.selection);
+      ed.grille.courant = map(ed.grille.courant);
+      ed.grille.selection = ed.grille.selection.map(map);
+      this.metre?.correspondre(map, map.metre);
+    });
     this.ecarts = rep.ecarts?.length ? rep.ecarts : null;
   }
 
@@ -1963,7 +1970,10 @@ export class PageDocument extends PageBase {
     if (!this.peutSupprimer()) return;
     if (this.app.apiPerdue) { this.app.message(texte('document_btp.page.suppression.hors_ligne'), 'avertissement'); return; }
     const piece = `${ed.definition.type?.tyd_libelle ?? ''} ${d.ent_numero ?? ''}`.trim();
-    if (!await confirmer(texte('document_btp.page.suppression.confirmer', { piece }))) return;
+    // Tiers et montant : le numéro seul ne dit pas quelle pièce part (B1226B).
+    const total = ed.resultat?.document?.ent_total_ht;
+    const detail = [piece, await this.nomTiersPiece(d), total === null || total === undefined ? null : texte('document_btp.page.montant_ht', { montant: formatNombre(total, d.ent_precision_montant ?? 2) })].filter(Boolean).join(' · ');
+    if (!await confirmer(texte('document_btp.page.suppression.confirmer', { piece: detail }))) return;
     await api.supprimerDocument(d.ent_id);
     // Plus rien à garder : ni saisie sur ce poste, ni avertissement de modifications en quittant.
     await retirerAttente(this.app.utilisateur(), d.ent_id).catch(() => {});
@@ -1983,7 +1993,8 @@ export class PageDocument extends PageBase {
     const pieces = await api.piecesAnnulation(d.ent_id);
     if (!pieces.length) { this.app.message(texte('document_btp.page.annulation.rien'), 'avertissement'); return; }
     const liste = pieces.map((x) => `${icone('document_puce')} ${x.rang ? `${texte('document_btp.page.rang', { rang: x.rang })} · ` : ''}${x.type} ${x.numero ?? ''} (${texte('document_btp.page.montant_ht', { montant: formatNombre(x.total_ht, 2) })})`).join('\n');
-    if (!await confirmer(texte(pieces.length > 1 ? 'document_btp.page.annulation.confirmer_plusieurs' : 'document_btp.page.annulation.confirmer_une', { nombre: pieces.length, liste }))) return;
+    if (!await confirmer(texte(pieces.length > 1 ? 'document_btp.page.annulation.confirmer_plusieurs' : 'document_btp.page.annulation.confirmer_une', { nombre: pieces.length, liste })
+      + (this.emissionFe?.types?.[this.editeur.definition.type?.tyd_code] ? `\n\n${texte('document_btp.page.annulation.emission')}` : ''))) return;
     const r = await api.annulerParAvoir(d.ent_id);
     this.app.publier(SUJET_FENETRE.ENREGISTRE, { ids: [d.ent_id, ...r.avoirs] });
     await this.chargerDocument(d.ent_id);

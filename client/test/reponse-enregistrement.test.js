@@ -22,6 +22,13 @@ describe('réponse de l\'enregistrement : lignes système du pied', () => {
     expect(appliquer([acompte()], [prix(), acompte()]).map((l) => l.lig_id)).toEqual([9]);
   });
 
+  it('correspondance rendue pour les lignes et les métrés (B1226B-M4)', () => {
+    const d = { document: { ent_id: 7 }, lignes: [prix({ lig_id: -2, lig_mtr_id: -5 })], metres: [{ mtr_id: -5, mtr_lig_id: -2 }], variables: [], ventilations: [] };
+    const map = appliquerReponse(d, { document: { document: { ent_id: 7 }, lignes: [] }, correspondance_lignes: { '-2': 12 }, correspondances: { metres: { '-5': 30 } } });
+    expect([map(-2), map(4), map(null), map.metre(-5), map.metre(null)]).toEqual([12, 4, null, 30, null]);
+    expect(d.metres[0]).toEqual({ mtr_id: 30, mtr_lig_id: 12 });
+  });
+
   it('saisie continuée depuis l\'envoi : lignes inchangées', () => {
     expect(appliquer([prix()], [prix(), acompte()], { identiteSeule: true })).toHaveLength(1);
   });

@@ -54,6 +54,9 @@ public class DroitsBrouillonB1226bTests
         Assert.Equal("2027-01-20", commande["lignes"]![0]!["lig_date_livraison"]!.GetValue<string>());
         Assert.Equal("Délai tenu", await ServeurDocumentsEssai.ScalaireAsync<string>("SELECT his_motif FROM document_historique WHERE his_ent_id = @e AND his_action = 'CREATION'", ("e", id)));
         Assert.Equal(1L, await ServeurDocumentsEssai.ScalaireAsync<long>("SELECT count(*) FROM document_lien WHERE lie_source_ent_id = @a AND lie_cible_ent_id = @e", ("a", a), ("e", id)));
+        // Seconde transformation de la même offre : la commande encore en brouillon est signalée.
+        var alertes = await s.ReussirAsync(HttpMethod.Get, $"/api/documents/{a}/avertissements?action=transformer");
+        Assert.Contains(alertes.AsArray(), m => m!["code"]!.GetValue<string>() == AvertissementsGestion.SuiteEnBrouillon);
         // La commande reste à valider par une personne habilitée.
         var (valide, _) = await s.EnvoyerAsync(HttpMethod.Post, $"/api/documents/{id}/valider", new { ent_version = commande["document"]!["ent_version"]!.GetValue<long>() });
         Assert.Equal(403, valide);

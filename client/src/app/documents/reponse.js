@@ -12,7 +12,8 @@ export const correspondre = (table, id) => (id === null || id === undefined ? id
 
 /**
  * Applique la réponse au brouillon `d` (Immer) ; `identiteSeule` : l'entête saisi depuis l'envoi est gardé, seuls ses
- * champs d'identité (numéro, version…) sont repris. Renvoie la fonction de correspondance des lignes.
+ * champs d'identité (numéro, version…) sont repris. Renvoie la fonction de correspondance des lignes, avec celle des
+ * métrés (`metre`).
  */
 export function appliquerReponse(d, rep, { identiteSeule = false } = {}) {
   const serveur = rep.document.document;
@@ -39,7 +40,7 @@ export function appliquerReponse(d, rep, { identiteSeule = false } = {}) {
     k.vfr_ent_id = d.document.ent_id;
   }
   if (!identiteSeule) reprendreLignesSysteme(d, rep.document.lignes ?? []);
-  return (id) => map(cl, id);
+  return Object.assign((id) => map(cl, id), { metre: (id) => map(cm, id) });
 }
 
 /** Ligne posée par le serveur au pied d'une pièce de marché : retenue, poste, acompte, révision (PostesMarche.Marqueur). */

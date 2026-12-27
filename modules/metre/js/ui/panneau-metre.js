@@ -163,6 +163,12 @@ export class PanneauMetre {
     this.rendre();
   }
 
+  /** Identifiants définitifs donnés par un enregistrement (fonctions de correspondance) : le panneau reste sur sa ligne. */
+  correspondre(ligne, metre) {
+    this.ligId = ligne(this.ligId);
+    this.mtrId = metre(this.mtrId);
+  }
+
   fermer() {
     this.enregistrerScript();
     // Script en erreur : la ligne garde son ancienne quantité ; le dire en quittant le métré (T1223d, S7-4).

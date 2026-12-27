@@ -4,6 +4,7 @@ import { MODES } from '@logibtp/fiche';
 import { echapper, formatDate, formatNombre, formatLibre, lireNombre, creerCombo, lirePreferences, ecrirePreferences, confirmer, actionDe, formatJour } from '@logibtp/socle/ui';
 import { rendrePieces, enDefaut } from '../sous-traitance/pieces.js';
 import { rendrePaiements, rendreRetenue } from '../sous-traitance/paiements.js';
+import { rendreReceptionChantier } from '../structure/reserves.js';
 import { rendreRevision } from '../structure/revision-marche.js';
 import { D, Dz, aujourdhui } from '@logibtp/socle';
 import { FicheLogiBTP } from './fiches.js';
@@ -399,6 +400,17 @@ export class FicheChantier extends FicheStructure {
     if (prj && (this.valeur('zone') ?? null) === null && prj.zone != null) this.definirValeur('zone', prj.zone);
   }
 
+  /** Réception des marchés du chantier et réserves (B1226B, M55 et M56), en ligne. */
+  ongletsSpecifiques() {
+    const reception = this.id !== null && this.valeur('sens') !== 'ST' && this.services.structure.gestion
+      ? [{
+        code: 'reception', titre: texte('fiches_btp.structure.onglets.reception'),
+        rendre: (corps) => rendreReceptionChantier(corps, { chantier: Number(this.id), message: this.message }).catch((e) => this.message(e.message, 'erreur')),
+      }]
+      : [];
+    return [...reception, ...super.ongletsSpecifiques()];
+  }
+
   /** Zones de déplacement du Pointage (par agence, lot 6 : A26), lues une fois par fiche. */
   rendreInformations(v) {
     if (this.id !== null && this.zones === undefined && this.moduleActif(MODULE_FACULTATIF.POINTAGE)) {
@@ -548,8 +560,10 @@ export class FicheMarche extends FicheStructure {
         <span class="aide">${texteHtml('fiches_btp.structure.avancement.aide')}${a.plusieurs ? ` ${texteHtml('fiches_btp.structure.avancement.aide_plusieurs')}` : ''}</span></p>
       ${exclues.length ? `<p class="aide">${texteHtml('fiches_btp.structure.avancement.exclues', { nombre: exclues.length, liste: exclues.map((t) => t.libelle).join(', ') })}</p>` : ''}
       <table class="tableau-gestion"><thead><tr><th>${texteHtml('fiches_btp.structure.colonnes.tache')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.heures')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.planning')}</th><th class="nombre">${texteHtml('fiches_btp.structure.colonnes.reel')}</th><th>${texteHtml('fiches_btp.structure.colonnes.releve')}</th></tr></thead>
-      <tbody>${a.taches.map((t) => `<tr><td>${echapper(t.libelle)}</td><td class="nombre">${formatNombre(t.heures / 60, 1)}</td><td class="nombre">${n(t.planning)}</td><td class="nombre">${n(t.pourcent)}</td><td>${t.le ? formatDate(t.le) : ''}</td></tr>`).join('')}</tbody></table>
+      <tbody>${a.taches.map((t) => `<tr><td>${echapper(t.libelle)}</td><td class="nombre">${formatNombre(t.heures / 60, 1)}</td><td class="nombre">${n(t.planning)}</td><td class="nombre">${n(t.pourcent)}</td><td>${t.le ? formatDate(t.le) : ''} <button type="button" class="lien" data-releve="${t.id}" title="${texteHtml('fiches_btp.structure.avancement.releve_aide')}">${texteHtml('fiches_btp.structure.avancement.releve')}</button></td></tr>`).join('')}</tbody></table>
       ${a.taches.some((t) => Number(t.planning ?? 0) !== Number(t.pourcent ?? 0)) ? `<p class="aide">${texteHtml('fiches_btp.structure.avancement.planning_aide')}</p>` : ''}`;
+    // Où saisir le relevé qui fait avancer le réel (B1226B-M34) : la tâche dans le planning.
+    bloc.querySelectorAll('[data-releve]').forEach((b) => b.addEventListener('click', (e) => this.ouvrirUrl(`/planning?tache=${b.dataset.releve}`, e)));
     corps.querySelector('[data-groupe="recapitulatif"]')?.after(bloc);
   }
 

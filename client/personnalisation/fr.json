@@ -1379,7 +1379,8 @@
         "confirmer_une": "La pièce suivante sera annulée par avoir (pièces comptables : un avoir chacune) :\n\n{{liste}}\n\nAnnuler ?",
         "creees_situation": "{{nombre}} avoir(s) d'annulation créé(s) ; dernière situation remise en cours (nouvel indice)",
         "creees": "{{nombre}} avoir(s) d'annulation créé(s)",
-        "ouvrir_situation": "Ouvrir la situation remise en cours ?"
+        "ouvrir_situation": "Ouvrir la situation remise en cours ?",
+        "emission": "L'avoir est validé aussitôt et, si l'émission automatique est réglée, transmis au client par la plateforme sans autre confirmation."
       },
       "montant_ht": "{{montant}} € HT",
       "rang": "n° {{rang}}",
@@ -6349,6 +6350,7 @@
         "paiements": "Paiements",
         "retenue": "Retenue",
         "gestion": "Gestion",
+        "reception": "Réception",
         "revision": "Révision"
       },
       "graphe_nouvelle": "Enregistrez la fiche pour voir ses liens et ses documents.",
@@ -6381,6 +6383,8 @@
         "aide": "Réel = moyenne des tâches pondérée par leurs heures, une tâche sans relevé comptant pour 0.",
         "aide_plusieurs": "Chantier à plusieurs marchés : seules les tâches de ce marché, par leur ordre ou leur ligne d'origine, sont comptées.",
         "exclues": "{{nombre}} tâche(s) de niveau chantier, sans marché d'origine, exclue(s) de la moyenne : {{liste}}.",
+        "releve": "Saisir un relevé",
+        "releve_aide": "Ouvrir la tâche dans le planning pour y saisir l'avancement constaté",
         "planning_aide": "Le pourcentage du planning est théorique : seul un relevé d'avancement (détail de la tâche du planning ou terrain) fait avancer le marché."
       },
       "gestion": {
@@ -6462,6 +6466,42 @@
     }
   },
   "structure_btp": {
+    "reserves": {
+      "titre": "Réserves",
+      "receptions": "Réception des marchés",
+      "aucune": "Aucune réserve.",
+      "sans_marche": "Aucun marché de vente sur ce chantier.",
+      "reserve": "Réserve",
+      "marche": "Marché",
+      "recue": "Notée le",
+      "delai": "À lever pour le",
+      "responsable": "Responsable",
+      "responsable_aide": "Vide : le conducteur du chantier, sinon le chargé d'affaires, sinon vous",
+      "etat": "État",
+      "ouverte": "À lever",
+      "en_retard": "À lever, délai dépassé",
+      "levee": "Levée le {{date}} par {{par}}",
+      "terrain": "Signée sur le terrain, ordre {{ordre}}",
+      "non_recu": "pas encore réceptionné",
+      "recu": "réceptionné le {{date}}",
+      "sans_reserve": "sans réserve",
+      "avec_reserves": "avec réserves à lever",
+      "levees": "réserves levées le {{date}}",
+      "chantier_aide": "Une réserve s'ajoute depuis la fiche du marché, onglet Retenue.",
+      "reception_dabord": "Saisissez d'abord la date de réception du marché, puis enregistrez.",
+      "ajouter": "Ajouter une réserve",
+      "ajouter_titre": "Nouvelle réserve",
+      "tache_aide": "Une tâche est créée pour le responsable et se termine avec la levée. La retenue de garantie reste bloquée tant qu'une réserve est ouverte.",
+      "ajoutee": "Réserve ajoutée",
+      "lever": "Lever",
+      "lever_titre": "Lever la réserve",
+      "levee_le": "Levée le",
+      "commentaire": "Commentaire",
+      "levee_faite": "Réserve levée",
+      "supprimer": "Supprimer la réserve",
+      "supprimer_confirmer": "Supprimer la réserve « {{reserve}} » ? Sa tâche sera terminée.",
+      "supprimee": "Réserve supprimée"
+    },
     "adresses": {
       "origines": {
         "CHANTIER": "Chantier",

@@ -465,6 +465,20 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
             """).ToListAsync(ct);
     }
 
+    /// <summary>Transformation d'une source qui a déjà une suite en brouillon : la reprendre plutôt qu'en créer une seconde (B1226B).</summary>
+    private static async Task AvertirSuiteEnBrouillonAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long entId, List<MessageCalcul> avertissements, CancellationToken ct)
+    {
+        var suites = await db.Database.SqlQuery<string>($"""
+            SELECT DISTINCT t.tyd_libelle || ' ' || coalesce(d.ent_numero, '#' || d.ent_id) AS "Value"
+            FROM document_lien l JOIN document d ON d.ent_id = l.lie_cible_ent_id JOIN type_document t ON t.tyd_id = d.ent_tyd_id JOIN statut_document s ON s.std_id = d.ent_std_id
+            WHERE l.lie_source_ent_id = {entId} AND l.lie_type = 'TRANSFORMATION' AND NOT d.ent_verrouille AND s.std_code NOT IN ('ANNULE', 'REMPLACE')
+            ORDER BY 1
+            """).ToListAsync(ct);
+        if (suites.Count > 0)
+            avertissements.Add(new MessageCalcul(null, AvertissementsGestion.SuiteEnBrouillon,
+                $"Déjà créé depuis cette pièce et encore en brouillon : {string.Join(", ", suites)} (reprenez-le plutôt que d'en créer un second)"));
+    }
+
     /// <summary>Numéros des autres devis en brouillon réputés copies de <paramref name="d"/> (voir AvertirCopieEnBrouillonAsync).</summary>
     public static async Task<List<string>> CopiesEnBrouillonAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp d, TypeDocument type, CancellationToken ct)
     {
@@ -525,6 +539,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     public override async Task AvertissementsAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentCompletBtp document, TypeDocument type,
         IReadOnlyDictionary<string, System.Text.Json.Nodes.JsonNode?> regles, string action, List<MessageCalcul> avertissements, CancellationToken ct)
     {
+        if (action == "TRANSFORMER") await AvertirSuiteEnBrouillonAsync(db, document.Document.EntId, avertissements, ct);
         if (action != "VALIDER") return;
         // Facturation électronique (lots 20 et 24) : tiers hors annuaire ou jamais vérifié, écarts passés par forçage.
         var requete = Http?.HttpContext;

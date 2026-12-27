@@ -1,3 +1,4 @@
+import { rendreReserves } from '../structure/reserves.js';
 import { texte, texteHtml, iconeHtml, pluriel } from '@logibtp/socle/dictionnaire';
 import { urlDocument } from '../codes.js';
 import { D, aujourdhui } from '@logibtp/socle';
@@ -145,6 +146,7 @@ export async function rendreRetenue(zone, { marche, message, surLiberee = null }
       ${nonDatees.length ? `<button type="button" data-liberer title="${texteHtml('sous_traitance_btp.retenue.liberer_titre')}">${iconeHtml('sous_traitance_btp_liberable')} ${texteHtml('sous_traitance_btp.retenue.liberer')}</button>` : ''}</p>
     ${r.reserves_ouvertes > 0 ? `<p class="avertissement">${iconeHtml('avertissement')} ${echapper(pluriel('sous_traitance_btp.retenue.reserves_ouvertes', r.reserves_ouvertes))}</p>` : ''}
     ${Number(r.retenue_pct) > 0 ? `<p class="ligne">${texteHtml('sous_traitance_btp.retenue.base', { taux: formatNombre(r.retenue_pct, 2) })}</p>` : ''}
+    <div data-reserves></div>
     <p class="aide">${texteHtml('sous_traitance_btp.retenue.aide')}</p>
     <table class="tableau-compact"><thead><tr><th>${texteHtml('sous_traitance_btp.retenue.piece')}</th><th>${texteHtml('sous_traitance_btp.paiements.date')}</th><th class="nombre">${texteHtml('sous_traitance_btp.retenue.retenue')}</th><th class="nombre" title="${texteHtml('sous_traitance_btp.retenue.cautionne_aide')}">${texteHtml('sous_traitance_btp.retenue.cautionne')}</th><th>${texteHtml('sous_traitance_btp.retenue.echeance_titre')}</th></tr></thead><tbody>
     ${r.retenues.length ? r.retenues.map((x) => `<tr><td><a href="${urlDocument(Number(x.ent_id))}">${echapper(x.numero ?? `#${x.ent_id}`)}</a> <small class="aide">${echapper(x.type)}</small></td>
@@ -156,6 +158,7 @@ export async function rendreRetenue(zone, { marche, message, surLiberee = null }
       ${r.cautions.map((c) => `<tr><td>${echapper(c.organisme)}</td><td>${echapper(c.reference ?? '')}</td><td class="nombre">${f(c.montant)}</td><td class="nombre">${f(c.consomme)}</td>
         <td>${c.objet_id ? texteHtml('sous_traitance_btp.retenue.portee_marche') : texteHtml('sous_traitance_btp.retenue.portee_tiers')}</td><td>${formatJour(c.date)}</td>
         <td>${formatJour(c.date_fin)}</td><td>${formatJour(c.mainlevee)}</td></tr>`).join('')}</tbody></table>` : ''}`;
+  await rendreReserves(zone.querySelector('[data-reserves]'), { marche, receptionne: Boolean(r.reception), message, surChange: surLiberee ?? (() => rendreRetenue(zone, { marche, message })) });
   zone.querySelector('[data-liberer]')?.addEventListener('click', async () => {
     const demande = await demanderLiberation(r);
     if (!demande) return;

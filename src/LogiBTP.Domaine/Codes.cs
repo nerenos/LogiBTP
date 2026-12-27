@@ -149,6 +149,8 @@ public static class AvertissementsGestion
     public const string ReceptionDepassee = "RECEPTION_DEPASSEE";
     /// <summary>Autre devis en brouillon du même tiers et du même projet, de montant voisin (T1223a, lot 14).</summary>
     public const string CopieEnBrouillon = "COPIE_EN_BROUILLON";
+    /// <summary>Pièce encore en brouillon déjà créée depuis la source à transformer (B1226B).</summary>
+    public const string SuiteEnBrouillon = "SUITE_EN_BROUILLON";
     /// <summary>Pièces obligatoires du sous-traitant manquantes ou expirées (T1223d, S9-1).</summary>
     public const string SousTraitantNonConforme = "ST_NON_CONFORME";
     /// <summary>Sortie ou transfert au-delà du disponible du lieu : en stock moins réservé (T1223d, plan 4 lot 3).</summary>

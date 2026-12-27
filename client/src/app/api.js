@@ -715,6 +715,12 @@ export const api = {
   marchesAFacturer: (mois) => appel('GET', `/structure/marches/a-facturer?mois=${mois}-01`),
   sansAvancementMarche: (marche, v) => appel('PUT', `/structure/marches/${marche}/sans-avancement`, v),
   gestionMarche: (marche) => appel('GET', `/structure/marches/${marche}/gestion`),
+  // Réserves de réception (B1226B-M56) : d'un marché, ou de tout un chantier avec les réceptions de ses marchés.
+  reservesMarche: (marche) => appel('GET', `/structure/marches/${marche}/reserves`),
+  reservesChantier: (chantier) => appel('GET', `/structure/chantiers/${chantier}/reserves`),
+  ajouterReserve: (marche, reserve) => appel('POST', `/structure/marches/${marche}/reserves`, reserve),
+  leverReserve: (marche, id, levee) => appel('POST', `/structure/marches/${marche}/reserves/${id}/lever`, levee),
+  supprimerReserve: (marche, id) => appel('DELETE', `/structure/marches/${marche}/reserves/${id}`),
   // Réception et retenue de garantie d'un marché (vente ou sous-traitance).
   retenueMarche: (marche) => appel('GET', `/structure/marches/${marche}/retenue`),
   libererRetenue: (marche, { le = null, reservesLeveesLe = null } = {}) => appel('POST', `/structure/marches/${marche}/retenue/liberer`, { le, reserves_levees_le: reservesLeveesLe }),

@@ -300,6 +300,7 @@ api.MapGroup("").ExigeModule(ModulesFacultatifs.Planning, "Planning").MapTerrain
 api.MapStructure();
 api.MapConsultations();
 api.MapRetenuesMarche();
+api.MapReservesMarche();
 api.MapSousTraitanceAssistant();
 api.MapIndividusStructure();
 api.MapComptes();
