@@ -32,3 +32,27 @@ Version testée : main `af1ef15`, PR #95 comprise.
 
 ## Réalisé
 
+Lots 1 à 9 faits le 27/12/2026 (un commit par lot) ; restes et reports au [TODO](../../../TODO.md) § B1226B. Écrans et e2e non rejoués.
+
+- **Lot 1** : premier clic dans une cellule d'une grille ouverte garde la ligne sélectionnée (N1).
+- **Lot 2** : acompte déduit hors du facturé et du reste (N2, N3, B3), retenue de garantie avant l'acompte (Q1), marge brute et
+  marge nette séparées (Q2, M5).
+- **Lot 3** : prix unitaire imprimé à 2 décimales, réglage du modèle pour davantage (Q3), quantités non coupées, composantes
+  sans prix (Q4), quantitatif sans totaux, reçu d'acompte.
+- **Lot 4** : autoliquidation dès le choix du sous-traitant (M30), part « payée par le client » hors du « à payer » (Q8, N8),
+  écarts de TVA reçue, intervenants, références.
+- **Lot 5** : une facture pour plusieurs réceptions (M25), engagé d'une commande soldée (M24), livraison promise, quantité visible
+  dans la ventilation (M23, `db/1.23`), prix comparé au tarif du fournisseur (Q7, M27).
+- **Lot 6** : versions remplacées, numéro d'engagement complétable (Q6, N4), marché créé après la confirmation (N5), suivi des
+  indices (M9), « Remplacée par » / « Remplace » (M46), envoi en cours.
+- **Lot 7** : solde net, remboursement client (N13), retour rappelé (M26), ligne sans compte visible, réalisé à part du facturé
+  (M57), aperçu de relance (M59), expéditeur et pièce jointe du courriel direct (M20).
+- **Lot 8** : prix fixe affiché en bibliothèque (M1), « Retenir » une offre en brouillon avec motif et livraison (Q9, M22),
+  brouillon numéroté supprimé par son auteur (Q5, M17), destinataires de la demande d'indice (M7).
+- **Lot 9** : ligne courante et métré gardés après Ctrl+S (M4), champ saisi pendant l'enregistrement gardé (M14), relevé
+  d'avancement ouvert depuis la tâche (M34), réserves du marché et du chantier avec tâche du CRM (M55, M56, `db/1.24`,
+  `ReservesMarcheBtp.cs`) ; gênes : « Répartir » prend l'échéance du montant exact (`ResteAPayer.Proposer` ↔ `proposerPointage`),
+  suite déjà en brouillon signalée (`SUITE_EN_BROUILLON`), tiers et montant dans la confirmation de suppression, avoir transmis
+  annoncé, % d'un titre annoncé avec le nombre de lignes.
+
+SQL à appliquer : `db/1.23`, `db/1.24` ; rejouer `db/255`, `db/176`, `db/191`, `db/300`, `db/121`. Installation complète vérifiée sur base neuve.

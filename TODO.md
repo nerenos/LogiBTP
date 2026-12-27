@@ -389,23 +389,21 @@ Campagne B1225B (autre poste, [corrections](documentation/conception/plans/usage
 - [ ] Gênes G1–G26 et idées I1–I9 de l'analyse : par écran, après la prochaine campagne.
 
 Campagne B1226A (autre poste, [corrections](documentation/conception/plans/usage-b1226a.md)) : lots 1 à 9 faits le 26/12/2026, restes ci-dessous.
-- [ ] M22 + Q5 : « Retenir » une offre non validée crée la commande en brouillon avec le lien ; reporté : le module Document ne
-  transforme que des pièces validées (SOURCE_NON_VALIDEE), une source en brouillon modifiable fausserait les restes des liens.
-- [ ] M24 : ligne de commande soldée qui garde son montant engagé (engagé = reçu, « Abandonné » affiché, Rentabilité à vérifier).
 - [ ] B5 + Q3 (reste) : statut « Validé » de l'avoir d'annulation ; gardé « Annulé » car les sommes `NOT annule` (v_document_valable)
   compensent la facture et son avoir ensemble ; il part maintenant en FE quand la facture y est partie.
-- [ ] M46 : « Remplacée par… » / « Remplace… » entre une facture annulée et sa nouvelle facture (liste, traçabilité).
 - [ ] M10 + Q7 : « Envoyé » posé par un envoi réel (courriel, impression, FE), « Validé » avant : cycle P17 du module Document
   (la validation pose `ent_envoye_le`) et statuts des types à revoir ensemble.
-- [ ] M7 + Q5 : demande de nouvel indice, dire à l'écran qui la traitera (service et personnes de `DemandesValidationBtp`).
-- [ ] M9 : indices « Remplace / remplacé par », motif et lignes changées ; M4 : métré « absent » après Ctrl+S (à reproduire).
-- [ ] M12 (reste) : marché rejoint par l'avenant dans la fenêtre de validation.
-- [ ] M25 : réception facturable deux fois (facture de plusieurs réceptions, QUANTITE_DEPASSEE sur le cumul facturé de la commande).
-- [ ] M55 + M56 + Q11 : réception et réserves du marché dans la liste `reception_reserve`, visibles du marché et du chantier
-  (texte, délai, levée, tâche) ; M57 : « Réalisé » distinct de « Facturé » sur la fiche marché.
 - [ ] M35 : constat de sous-traitance préparé depuis la commande (quantité, précédent, période, montant, alerte au dépassement).
 - [ ] M31 : décennale expirée signalée dès le choix du tiers (consultation, commande), une seule source « expirée / manquante ».
 - [ ] M40 (reste) : recherche des factures par n° du fournisseur, lien « Factures » du marché ; M44 (reste) : période par ligne et en TTC.
+
+Campagne B1226B (retest de B1226A, [corrections](documentation/conception/plans/usage-b1226b.md)) : lots 1 à 9 faits le 27/12/2026, restes ci-dessous.
+- [ ] Après fusion : appliquer `db/1.23` et `db/1.24`, rejouer `db/255`, `176`, `191`, `300`, `121` (accord écrit), relancer API + client,
+  rejouer les écrans et les e2e (dont `achats-consultation.spec.ts`, fenêtre « Retenir »).
+- [ ] Pièces validées avant le lot 2 (RF2026-00055, FF2026-00032 de la base testée) : non corrigées, montants à reprendre par avoir.
+- [ ] Délégation de paiement : part prise en charge par le client sans écriture comptable ; `EditionsBtp.ResteAPayer` ne la déduit pas.
+- [ ] Commande soldée : l'engagé est juste, son total dans les listes et le chantier reste celui de la commande.
+- [ ] Champ d'acompte sur le devis et la commande ; droit du magasinier de valider un retour (aujourd'hui « Demander la validation »).
 
 Unité de l'interface (relevé § « Écarts par critère » de l'audit) : gabarit commun des pages « maison », chantier à analyser à part.
 - [ ] R3 Boutons : création nommée d'après la pièce (« Document ▾ », « Ordre ▾ », « + » sans texte) ; un seul « Enregistrer » en haut
