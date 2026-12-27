@@ -1,5 +1,6 @@
 import { texte, texteHtml, icone, iconeHtml, textesParCode } from '@logibtp/socle/dictionnaire';
-import { echapper, htmlSur, formatDateHeure } from '@logibtp/socle/ui';
+import { echapper, htmlSur, formatDateHeure, formatHeure, ouvrirDialogue } from '@logibtp/socle/ui';
+import { dateLocale, ajouterJours } from '@logibtp/socle';
 import { NATURES_NOTE, ETATS_NOTE, ETATS_CLOS, NATURE_NOTE, ETAT_NOTE, LONGUEUR_OBJET } from '@logibtp/crm';
 import { lireMail } from '@logibtp/ged';
 import { api } from '../api.js';
@@ -51,11 +52,24 @@ export function versChampDate(iso) {
 /** Date ISO (UTC) d'un champ datetime-local ; vide → null. */
 export const depuisChampDate = (v) => (v ? new Date(v).toISOString() : null);
 
-/** Échéance d'une note : texte et classe (en retard si dépassée et note ouverte). */
+/** Échéance d'une note, ou début et fin d'un rendez-vous (« 02/11/2026 09:00 – 10:30 », jour répété s'il change). */
+export function plageNote(note) {
+  if (!note.echeance) return '';
+  const debut = formatDateHeure(note.echeance);
+  if (!note.fin) return debut;
+  const memeJour = dateLocale(new Date(note.echeance)) === dateLocale(new Date(note.fin));
+  return texte('crm_btp.liste.plage', { debut, fin: memeJour ? formatHeure(note.fin) : formatDateHeure(note.fin) });
+}
+
+/** Fin d'un rendez-vous dont le début est déplacé : la durée est gardée. */
+export const finDecalee = (note, echeance) => (note.fin && note.echeance && echeance
+  ? new Date(new Date(echeance).getTime() + new Date(note.fin).getTime() - new Date(note.echeance).getTime()).toISOString() : note.fin);
+
+/** Échéance d'une note : texte et classe (en retard si dépassée, ou rendez-vous fini, et note ouverte). */
 export function echeanceNote(note) {
   if (!note.echeance) return { texte: '', classe: '', html: '' };
-  const retard = !estClose(note) && new Date(note.echeance) < new Date();
-  const t = formatDateHeure(note.echeance);
+  const retard = !estClose(note) && new Date(note.fin ?? note.echeance) < new Date();
+  const t = plageNote(note);
   return { texte: t, classe: retard ? 'crm-retard' : '', html: `${retard ? marqueRetard() : ''}${echapper(t)}` };
 }
 
@@ -78,6 +92,54 @@ export function libelleRappel(r, seuils = null) {
   return texte('crm_btp.rappel.echeance', { avant, reference: r.reference ? ` (${formatDateHeure(r.reference)})` : '' });
 }
 
+/** Nouvelle date proposée d'un rappel reporté : demain, à l'heure du rappel à date, sinon à 9 h. */
+export function reportPropose(rappel, maintenant = new Date()) {
+  const quand = rappel.type === 'DATE' && rappel.quand ? new Date(rappel.quand) : null;
+  const demain = new Date(`${ajouterJours(dateLocale(maintenant), 1)}T00:00:00`);
+  demain.setHours(quand?.getHours() ?? 9, quand?.getMinutes() ?? 0, 0, 0);
+  return demain.toISOString();
+}
+
+/**
+ * « Reporter » un rappel (B1227A) : demande la nouvelle date et heure, et le remet à cette date (un rappel avant
+ * échéance devient un rappel à date ; la note n'est pas modifiée). Renvoie les rappels de la note, ou null (annulé).
+ */
+export async function reporterRappel(rappel) {
+  const quand = await ouvrirDialogue({
+    titre: texte('crm_btp.rappels.reporter'), valeurAnnulation: null, focus: '[data-report]',
+    html: `<label class="dialogue-saisie">${texteHtml('crm_btp.rappels.reporter_au')} <input type="datetime-local" data-avenir data-report value="${versChampDate(reportPropose(rappel))}"></label>`,
+    boutons: [{ libelle: texte('commun.annuler'), valeur: null }, { libelle: texte('crm_btp.rappels.reporter'), valeur: (d) => depuisChampDate(d.querySelector('[data-report]').value), principal: true }],
+  });
+  return quand ? api.crm.modifierRappel(rappel.id, { type: 'DATE', quand, delai_jours: null, ind_id: null }) : null;
+}
+
+/**
+ * Résultat à viser d'après la touche (B1227A) : rang du résultat, -1 pour le champ de recherche, null si la touche ne
+ * concerne pas le parcours. `rang` : résultat qui a le focus (-1 : le champ). ↓ entre dans les résultats puis descend,
+ * ↑ remonte (jusqu'au champ), Échap revient au champ.
+ */
+export function rangVise(touche, rang, nombre) {
+  if (!nombre) return null;
+  if (touche === 'ArrowDown') return Math.min(rang + 1, nombre - 1);
+  if (rang >= 0 && touche === 'ArrowUp') return rang - 1;
+  return rang >= 0 && touche === 'Escape' ? -1 : null;
+}
+
+/** Clavier d'une zone de recherche (`data-recherche`) et de ses résultats (`data-choix`, des boutons : Entrée choisit). */
+export function parcourirResultats(zone) {
+  zone.addEventListener('keydown', (e) => {
+    const champ = zone.querySelector('[data-recherche]');
+    const boutons = [...zone.querySelectorAll('[data-choix]')];
+    const rang = boutons.indexOf(e.target);
+    if (rang < 0 && e.target !== champ) return;
+    const vise = rangVise(e.key, rang, boutons.length);
+    if (vise === null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    (vise < 0 ? champ : boutons[vise]).focus();
+  });
+}
+
 /** Lien HTML vers l'élément principal d'une note. */
 export function lienElement(e) {
   if (!e) return '';
@@ -86,9 +148,9 @@ export function lienElement(e) {
 }
 
 /** Note à créer : valeurs par défaut (lien vers l'élément de départ, objet, service et échéance proposés). */
-export function nouvelleSaisie({ nature = NATURE_NOTE.ACTION, etat = ETAT_NOTE.A_FAIRE, element = null, parent = null, objet = '', srv = null, echeance = null } = {}) {
+export function nouvelleSaisie({ nature = NATURE_NOTE.ACTION, etat = ETAT_NOTE.A_FAIRE, element = null, parent = null, objet = '', srv = null, echeance = null, fin = null } = {}) {
   return {
-    nature, etat, tno_id: null, srv_id: srv, objet, message_html: null, responsable_id: null, echeance, parent_id: parent,
+    nature, etat, tno_id: null, srv_id: srv, objet, message_html: null, responsable_id: null, echeance, fin, parent_id: parent,
     prive: false, rgpd: false, dans_fil: false, liens: element ? [{ type_element: element.type, id_element: String(element.id), principal: true }] : [], destinataires: [],
   };
 }
@@ -99,14 +161,15 @@ export function nouvelleSaisie({ nature = NATURE_NOTE.ACTION, etat = ETAT_NOTE.A
  * ignorés.
  */
 export function saisieDepuisAdresse(r, ctx) {
-  const echeance = new Date(r.echeance ?? NaN);
+  const instantIso = (v) => { const d = new Date(v ?? NaN); return Number.isNaN(d.getTime()) ? null : d.toISOString(); };
   const s = nouvelleSaisie({
     nature: NATURES_NOTE.some((n) => n.valeur === r.nature) ? r.nature : NATURE_NOTE.ACTION,
     element: r.type_element && r.id_element ? { type: r.type_element, id: r.id_element } : null,
     parent: r.parent ? Number(r.parent) : null,
     objet: (r.objet ?? '').slice(0, LONGUEUR_OBJET),
     srv: ctx.tous_services.find((x) => x.id === Number(r.srv))?.id ?? null,
-    echeance: Number.isNaN(echeance.getTime()) ? null : echeance.toISOString(),
+    echeance: instantIso(r.echeance),
+    fin: instantIso(r.fin),
   });
   if (s.nature === NATURE_NOTE.TACHE && !r.a_prendre) s.responsable_id = ctx.individu_id;
   if (r.type) s.tno_id = (ctx.types ?? []).find((t) => t.code === r.type && t.actif !== false)?.id ?? null;
@@ -148,7 +211,7 @@ export function saisieDeNote(d) {
   const n = d.note;
   return {
     nature: n.nature, etat: n.etat, tno_id: n.tno_id, srv_id: n.srv_id, objet: n.objet, message_html: n.message_html, responsable_id: n.responsable_id,
-    echeance: n.echeance, parent_id: n.parent_id, prive: n.prive, rgpd: n.rgpd, dans_fil: n.dans_fil,
+    echeance: n.echeance, fin: n.fin ?? null, parent_id: n.parent_id, prive: n.prive, rgpd: n.rgpd, dans_fil: n.dans_fil,
     liens: d.liens.map((l, i) => ({ type_element: l.type, id_element: l.id, principal: i === 0 })),
     destinataires: d.destinataires.map((x) => x.ind_id), maj_le: n.maj_le,
   };

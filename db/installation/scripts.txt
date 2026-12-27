@@ -309,6 +309,7 @@ db/1.2_consultation_demandes_prix.sql
 db/1.3_pointages_ressource.sql
 modules/comptabilite/db/1.1_encaissements.sql
 modules/crm/db/1.1_recherche_sans_accent.sql
+modules/crm/db/1.2_fin_rendez_vous.sql
 modules/document/db/1.1_styles_lignes.sql
 modules/document/db/1.2_zones_entete.sql
 modules/document/db/1.3_zones_entete_crochet.sql

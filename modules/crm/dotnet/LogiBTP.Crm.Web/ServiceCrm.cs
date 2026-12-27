@@ -19,7 +19,7 @@ public sealed record LienSaisi(string TypeElement, string IdElement, bool Princi
 /// <summary>Note saisie (création ou modification ; maj_le : contrôle des modifications concurrentes).</summary>
 public sealed record NoteSaisie(string Nature, string Etat, int? TnoId, int? SrvId, string Objet, string? MessageHtml, long? ResponsableId,
     DateTimeOffset? Echeance, long? ParentId, bool Prive, bool Rgpd, bool DansFil, List<LienSaisi>? Liens, List<long>? Destinataires,
-    DateTimeOffset? MajLe = null);
+    DateTimeOffset? MajLe = null, DateTimeOffset? Fin = null);
 
 /// <summary>Filtre des listes : vue (mes, a_prendre, creees, recues, toutes), élément, nature, état (ouvertes ou code), service, recherche, page.</summary>
 public sealed record FiltreNotes(string? Vue = null, string? TypeElement = null, string? IdElement = null, string? Nature = null, string? Etat = null,
@@ -29,7 +29,7 @@ public sealed record FiltreNotes(string? Vue = null, string? TypeElement = null,
 public sealed record NoteListe(long Id, string Nature, string Etat, int? TnoId, string? Type, string? Icone, int? SrvId, string? Service, string Objet,
     long? ResponsableId, string? Responsable, DateTimeOffset? Echeance, bool Prive, bool Rgpd, bool DansFil, string? Masquee, string CreePar,
     DateTimeOffset CreeLe, DateTimeOffset MajLe, ElementDecrit? Element, int NbLiens, int NbReponses, bool APrendre, bool NonLue, long? ParentId,
-    string? MessageHtml);
+    string? MessageHtml, DateTimeOffset? Fin = null);
 
 /// <summary>Page d'une liste de notes.</summary>
 public sealed record PageNotes(List<NoteListe> Notes, int Total, int Page, int Taille);
@@ -191,9 +191,11 @@ public partial class ServiceCrm(CrmDbContext db, SpecialisationCrm specialisatio
         var services = c.Services.ToList();
         q = (f.Vue ?? "toutes") switch
         {
-            // Une tâche sans responsable est aussi à ceux à qui elle est adressée.
+            // Une tâche sans responsable est aussi à ceux à qui elle est adressée ; une action (appel, visite) ouverte sans
+            // responsable ni service reste à son auteur, sinon personne ne la verrait (B1227A).
             "mes" => q.Where(n => !clos.Contains(n.NotEtat) && (n.NotResponsableId == ind
-                || (n.NotResponsableId == null && n.NotNature == NatureNote.Tache && db.Destinataires.Any(d => d.NdeNotId == n.NotId && d.NdeIndId == ind)))),
+                || (n.NotResponsableId == null && n.NotNature == NatureNote.Tache && db.Destinataires.Any(d => d.NdeNotId == n.NotId && d.NdeIndId == ind))
+                || (n.NotResponsableId == null && n.NotSrvId == null && n.NotNature != NatureNote.Message && n.NotCreePar == u.Code))),
             "a_prendre" => q.Where(n => n.NotResponsableId == null && n.NotSrvId != null && services.Contains(n.NotSrvId.Value) && !clos.Contains(n.NotEtat)),
             "creees" => q.Where(n => n.NotCreePar == u.Code),
             "recues" => q.Where(n => db.Destinataires.Any(d => d.NdeNotId == n.NotId && d.NdeIndId == ind)),
@@ -224,6 +226,29 @@ public partial class ServiceCrm(CrmDbContext db, SpecialisationCrm specialisatio
         return new PageNotes(await EnListe(notes, c, false, ct), total, page, taille);
     }
 
+    /// <summary>Étendue maximale de l'agenda demandé, en jours.</summary>
+    public const int JoursAgenda = 62;
+
+    /// <summary>
+    /// Mon agenda (B1227A, M10) : notes datées de la période [du, au[ dont je suis responsable ou destinataire, ou que
+    /// j'ai créées sans responsable ni service ; annulées exclues, terminées comprises. Un rendez-vous (début et fin)
+    /// commencé avant la période y paraît tant qu'il n'est pas fini. Par début.
+    /// </summary>
+    public async Task<List<NoteListe>> Agenda(DateTimeOffset du, DateTimeOffset au, Utilisateur u, CancellationToken ct)
+    {
+        if (au <= du || (au - du).TotalDays > JoursAgenda) throw ExceptionMetier.Invalide("AGENDA_PERIODE", $"Période de l'agenda : {JoursAgenda} jours au plus");
+        var (debut, fin) = (du.ToUniversalTime(), au.ToUniversalTime());
+        var c = await CourantAsync(u, ct);
+        var ind = c.Ind ?? -1;
+        var notes = await db.Notes.AsNoTracking()
+            .Where(n => n.NotArchiveeLe == null && n.NotEtat != EtatNote.Annulee && n.NotEcheance < fin
+                && (n.NotEcheance >= debut || n.NotFin > debut)
+                && (n.NotResponsableId == ind || db.Destinataires.Any(d => d.NdeNotId == n.NotId && d.NdeIndId == ind)
+                    || (n.NotResponsableId == null && n.NotSrvId == null && n.NotCreePar == u.Code)))
+            .OrderBy(n => n.NotEcheance).ThenBy(n => n.NotId).Take(1000).ToListAsync(ct);
+        return await EnListe(notes, c, false, ct);
+    }
+
     /// <summary>Notes mises en forme de liste : types, services, responsables, élément principal, réponses, masquage.</summary>
     private async Task<List<NoteListe>> EnListe(List<CrmNote> notes, Courant c, bool avecMessage, CancellationToken ct)
     {
@@ -252,7 +277,7 @@ public partial class ServiceCrm(CrmDbContext db, SpecialisationCrm specialisatio
                 masque, n.NotCreePar, n.NotCreeLe, n.NotMajLe, element, liens.Count(x => x.NliNotId == n.NotId), reponses.GetValueOrDefault(n.NotId),
                 n.NotResponsableId is null && n.NotSrvId is int ss && c.Services.Contains(ss) && !Close(n),
                 mesDestinations.TryGetValue(n.NotId, out var d) && d.NdeLuLe is null, n.NotParentId,
-                avecMessage && masque is null ? n.NotMessageHtml : null);
+                avecMessage && masque is null ? n.NotMessageHtml : null, n.NotFin);
         }).ToList();
     }
 
@@ -333,7 +358,7 @@ public partial class ServiceCrm(CrmDbContext db, SpecialisationCrm specialisatio
             destinataires.Add(individuAuteur);
         }
         var erreurs = LogiBTP.Crm.ReglesNote.Controler(new LogiBTP.Crm.NoteAControler(s.Nature, s.Etat, s.Objet, s.ResponsableId, s.SrvId, s.Echeance,
-            destinataires, s.ParentId, s.Prive, s.Rgpd, s.DansFil));
+            destinataires, s.ParentId, s.Prive, s.Rgpd, s.DansFil, s.Fin));
         if (erreurs.Count > 0)
         {
             throw ExceptionMetier.Invalide("NOTE", string.Join(" ; ", erreurs.Select(e => LogiBTP.Crm.ReglesNote.Messages.GetValueOrDefault(e, e))), erreurs);
@@ -370,6 +395,7 @@ public partial class ServiceCrm(CrmDbContext db, SpecialisationCrm specialisatio
         n.NotMessageHtml = nettoyage.Nettoyer(s.MessageHtml);
         n.NotResponsableId = s.ResponsableId;
         n.NotEcheance = s.Echeance;
+        n.NotFin = s.Fin;
         n.NotPrive = s.Prive;
         n.NotRgpd = s.Rgpd;
         n.NotDansFil = s.DansFil;

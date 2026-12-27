@@ -3,7 +3,7 @@ import { SUJET_FENETRE } from '../codes.js';
 import { PageBase } from '@logibtp/navigation';
 import { echapper } from '@logibtp/socle/ui';
 import { api } from '../api.js';
-import { pastilleRappel, libelleRappel, lienElement, pastilleEtat } from '../crm/crm.js';
+import { pastilleRappel, libelleRappel, reporterRappel, lienElement, pastilleEtat } from '../crm/crm.js';
 
 /**
  * Mes rappels (module CRM) : `/crm/rappels?tous=1`. Rappels actifs pour moi (rouge : échu ou imminent, orange :
@@ -42,7 +42,11 @@ export class PageRappelsCrm extends PageBase {
       ${rappels.map((r) => `<tr><td>${pastilleRappel(r)}</td><td>${echapper(libelleRappel(r))}</td>
         <td><a href="/crm/note/${r.note_id}">${r.note?.masquee ? `${iconeHtml('verrou')} ` : ''}${echapper(r.note?.objet ?? texte('crm_btp.rappels.note_numero', { id: r.note_id }))}</a></td>
         <td>${lienElement(r.note?.element)}</td><td>${r.note ? pastilleEtat(r.note) : ''}</td>
-        <td><button type="button" data-traiter="${r.id}" title="${texteHtml('crm_btp.rappels.fait_titre')}">${texteHtml('crm_btp.rappels.fait')}</button></td></tr>`).join('')}</tbody></table>`;
+        <td><button type="button" data-traiter="${r.id}" title="${texteHtml('crm_btp.rappels.fait_titre')}">${texteHtml('crm_btp.rappels.fait')}</button>
+          <button type="button" data-reporter="${r.id}" title="${texteHtml('crm_btp.rappels.reporter_titre')}">${texteHtml('crm_btp.rappels.reporter')}</button></td></tr>`).join('')}</tbody></table>`;
+    corps.querySelectorAll('[data-reporter]').forEach((b) => b.addEventListener('click', async () => {
+      try { if (await reporterRappel(rappels.find((r) => r.id === Number(b.dataset.reporter)))) this.app.publier(SUJET_FENETRE.CRM, { rappels: true }); } catch (e) { this.app.erreur(e); }
+    }));
     corps.querySelectorAll('[data-traiter]').forEach((b) => b.addEventListener('click', async () => {
       try { await api.crm.traiterRappel(Number(b.dataset.traiter)); this.app.publier(SUJET_FENETRE.CRM, { rappels: true }); } catch (e) { this.app.erreur(e); }
     }));

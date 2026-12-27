@@ -30,7 +30,7 @@ async function elementsNotes(vue) {
   // Dernières reçues d'abord, et le nombre total quand il en reste (B1225B, M5 : les nouvelles demandes n'apparaissaient pas).
   const { notes, total } = await api.crm.notes({ vue, taille: 8, tri: 'recentes' });
   const elements = notes.slice(0, 8).map((n) => ({
-    niveau: n.echeance && new Date(n.echeance) < new Date() ? 'erreur' : 'info', texte: n.objet,
+    niveau: n.echeance && new Date(n.fin ?? n.echeance) < new Date() ? 'erreur' : 'info', texte: n.objet,
     detail: [n.service, n.echeance ? texte('navigation_btp.widgets.rappels.echeance_le', { date: formatDateHeure(n.echeance) }) : null, n.element?.libelle].filter(Boolean).join(' · '),
     url: `/crm/note/${n.id}`,
   }));

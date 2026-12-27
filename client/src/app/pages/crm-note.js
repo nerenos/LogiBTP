@@ -1,18 +1,20 @@
 import { texte, texteHtml, icone, iconeHtml, textesParCode } from '@logibtp/socle/dictionnaire';
-import { urlFiche, SUJET_FENETRE, HISTORIQUE_NOTE, TYPE_NOTE } from '../codes.js';
+import { urlFiche, TYPE_FICHE, SUJET_FENETRE, HISTORIQUE_NOTE, TYPE_NOTE } from '../codes.js';
 import { PageBase } from '@logibtp/navigation';
 import { echapper, creerCombo, htmlSur, confirmer, saisir, formatDateHeure, nomCompte } from '@logibtp/socle/ui';
 import { ExplorateurGed } from '@logibtp/ged/ui';
 import { NATURES_NOTE, ETATS_NOTE, ETATS_CLOS, controlerNote, MESSAGES_NOTE, LONGUEUR_OBJET, TYPES_RAPPEL, controlerRappel, MESSAGES_RAPPEL, NATURE_NOTE, ETAT_NOTE } from '@logibtp/crm';
 import { api } from '../api.js';
 import { choisirRattachement } from '../structure/selection.js';
-import { contexteCrm, individusCrm, nouvelleSaisie, saisieDepuisAdresse, saisieDeNote, versChampDate, depuisChampDate, zoneRiche, lienElement, pastilleEtat, iconeNature, libelleEtat, pastilleRappel, libelleRappel, appliquerDemande, confierAuService, quiRecoit } from '../crm/crm.js';
+import { contexteCrm, individusCrm, nouvelleSaisie, saisieDepuisAdresse, saisieDeNote, finDecalee, reporterRappel, versChampDate, depuisChampDate, zoneRiche, lienElement, pastilleEtat, iconeNature, libelleEtat, parcourirResultats, pastilleRappel, libelleRappel, appliquerDemande, confierAuService, quiRecoit } from '../crm/crm.js';
+import { lireBrouillonNote, ecrireBrouillonNote, effacerBrouillonNote } from '../crm/brouillon-note.js';
 
 const QUOI = textesParCode('crm_btp.historique', ['CREATION', 'ETAT', 'RESPONSABLE', 'SERVICE', 'ECHEANCE', HISTORIQUE_NOTE.SUPPRESSION]);
 const STRUCTURE = { projet: 'projets', affaire: 'affaires', chantier: 'chantiers', marche: 'marches' };
+const DATES = ['echeance', 'fin'];
 
 /**
- * Note du CRM : `/crm/note/<id>` ou `/crm/note/nouveau?type_element=&id_element=&nature=&parent=&objet=&srv=&echeance=&a_prendre=`. Nature, état,
+ * Note du CRM : `/crm/note/<id>` ou `/crm/note/nouveau?type_element=&id_element=&nature=&parent=&objet=&srv=&echeance=&fin=&a_prendre=`. Nature, état,
  * type, service, responsable (ou à prendre par le service), échéance, objet, message mis en forme, éléments rattachés,
  * destinataires, confidentialité (privée, données personnelles), fil d'actualité, pièces jointes (GED), réponses,
  * historique ; prise en charge, rendu au service, levée du masquage journalisée.
@@ -33,6 +35,10 @@ export class PageNoteCrm extends PageBase {
       if (this.demande) appliquerDemande(this.saisie, this.demande);
       this.liens = [];
       if (this.saisie.liens.length) this.liens = await this.decrire(this.saisie.liens);
+      // Saisie non enregistrée de la même adresse (rechargement, onglet fermé) : reprise.
+      this.adresse = new URLSearchParams(this.requete).toString();
+      this.brouillon = lireBrouillonNote(this.app.utilisateur(), this.adresse);
+      if (this.brouillon) { Object.assign(this.saisie, this.brouillon.saisie); this.liens = this.brouillon.liens ?? []; this.modifie = true; }
       this.titre = texte('crm_btp.note.nouvelle');
     } else await this.charger(Number(this.params.id));
     this.rendre();
@@ -54,7 +60,19 @@ export class PageNoteCrm extends PageBase {
 
   urlCourante() { return this.detail ? `/crm/note/${this.detail.note.id}` : null; }
 
-  marquer() { this.modifie = true; this.app.majPage?.(); }
+  marquer() { this.modifie = true; this.#garderBrouillon(); this.app.majPage?.(); }
+
+  /** Nouvelle note : saisie gardée sur l'appareil à chaque modification. */
+  #garderBrouillon() {
+    if (this.detail || this.adresse === undefined) return;
+    if (this.message) this.saisie.message_html = this.message.valeur();
+    ecrireBrouillonNote(this.app.utilisateur(), this.adresse, { saisie: this.saisie, liens: this.liens });
+  }
+
+  #effacerBrouillon() {
+    if (this.adresse !== undefined) effacerBrouillonNote(this.app.utilisateur(), this.adresse);
+    this.brouillon = null;
+  }
 
   rendre() {
     const d = this.detail;
@@ -78,6 +96,7 @@ export class PageNoteCrm extends PageBase {
       ${masquee ? `<p class="aide">${iconeHtml('verrou')} ${masquee === 'PRIVEE' ? texteHtml('crm_btp.note.privee_aide') : texteHtml('crm_btp.note.rgpd_aide')}</p>` : ''}
       <div class="crm-note-grille">
         <section class="crm-note-principal">
+          ${this.brouillon && !d ? `<p class="aide" data-brouillon>${iconeHtml('info')} ${texteHtml('crm_btp.note.brouillon', { date: formatDateHeure(this.brouillon.le) })} <button type="button" data-brouillon-effacer>${texteHtml('crm_btp.note.brouillon_effacer')}</button></p>` : ''}
           ${this.demande && !d ? this.rendreDemande() : ''}
           <div class="formulaire crm-formulaire">
             <label>${texteHtml('crm_btp.liste.nature')} <span data-c="nature"></span></label>
@@ -85,7 +104,8 @@ export class PageNoteCrm extends PageBase {
             <label>${texteHtml('crm_btp.note.type')} <span data-c="tno_id"></span></label>
             <label>${texteHtml('crm_btp.liste.service')} <span data-c="srv_id"></span></label>
             <label>${texteHtml('crm_btp.liste.responsable')} <span data-c="responsable_id"></span></label>
-            <label>${texteHtml('crm_btp.liste.echeance')} <input type="datetime-local" data-avenir data-c="echeance" value="${versChampDate(n.echeance)}" ${lecture ? 'disabled' : ''}></label>
+            <label>${texteHtml('crm_btp.note.echeance')} <input type="datetime-local" data-avenir data-c="echeance" value="${versChampDate(n.echeance)}" ${lecture ? 'disabled' : ''}></label>
+            <label title="${texteHtml('crm_btp.note.fin_titre')}">${texteHtml('crm_btp.note.fin')} <input type="datetime-local" data-avenir data-c="fin" value="${versChampDate(n.fin)}" ${lecture ? 'disabled' : ''}></label>
           </div>
           <label class="crm-objet">${texteHtml('crm_btp.liste.objet')} <input data-c="objet" maxlength="${LONGUEUR_OBJET}" value="${echapper(masquee ? '' : n.objet)}" ${lecture ? 'disabled' : ''} placeholder="${texteHtml('crm_btp.note.objet_aide')}"></label>
           <div data-message></div>
@@ -142,9 +162,17 @@ export class PageNoteCrm extends PageBase {
       responsable.definirValeur('');
       this.controler();
     });
+    let debutConnu = n.echeance;
     this.conteneur.querySelectorAll('input[data-c]').forEach((i) => i.addEventListener('input', () => {
       const c = i.dataset.c;
-      n[c] = i.type === 'checkbox' ? i.checked : c === 'echeance' ? depuisChampDate(i.value) : i.value;
+      const avant = { echeance: debutConnu, fin: n.fin };
+      n[c] = i.type === 'checkbox' ? i.checked : DATES.includes(c) ? depuisChampDate(i.value) : i.value;
+      // Début déplacé : la fin suit, la durée du rendez-vous est gardée.
+      if (c === 'echeance' && n.echeance) {
+        n.fin = finDecalee(avant, n.echeance);
+        if (n.fin !== avant.fin) $('[data-c="fin"]').value = versChampDate(n.fin);
+        debutConnu = n.echeance;
+      }
       this.marquer();
       this.controler();
     }));
@@ -156,6 +184,12 @@ export class PageNoteCrm extends PageBase {
     this.rendreLiens(lecture);
     this.rendreDestinataires(lecture);
     if (this.detail && !masquee) { this.rendrePieces(lecture); this.rendreRappels(); }
+    $('[data-brouillon-effacer]')?.addEventListener('click', async () => {
+      this.#effacerBrouillon();
+      this.modifie = false;
+      await this.ouvrir();
+      this.app.majPage?.();
+    });
     $('[data-enregistrer]')?.addEventListener('click', () => this.enregistrer());
     $('[data-prendre]')?.addEventListener('click', () => this.action(() => api.crm.prendre(this.detail.note.id), texte('crm_btp.liste.prise')));
     $('[data-rendre]')?.addEventListener('click', () => this.action(() => api.crm.rendre(this.detail.note.id), texte('crm_btp.note.rendue')));
@@ -192,12 +226,14 @@ export class PageNoteCrm extends PageBase {
     zone.innerHTML = `${this.liens.length ? `<ul class="crm-liens">${this.liens.map((l, i) => `<li>${lienElement(l)}${i === 0 && this.liens.length > 1 ? ` <span class="aide">${texteHtml('crm_btp.note.principal')}</span>` : ''}
       ${lecture ? '' : `${i > 0 ? `<button type="button" data-principal="${i}" title="${texteHtml('crm_btp.note.principal_titre')}">${iconeHtml('crm_btp_principal')}</button>` : ''}<button type="button" data-retirer="${i}" title="${texteHtml('commun.retirer')}">${iconeHtml('retirer')}</button>`}</li>`).join('')}</ul>` : `<p class="aide">${texteHtml('crm_btp.note.aucun_lien')}</p>`}
       ${lecture ? '' : `<div class="crm-ajout-lien"><span data-type></span> <input data-recherche placeholder="${texteHtml('crm_btp.note.rechercher')}" size="16"> <button type="button" data-ajouter title="${texteHtml('commun.ajouter')}">${iconeHtml('ajouter')}</button><div data-resultats></div></div>`}`;
-    const maj = () => { this.saisie.liens = this.liens.map((l, i) => ({ type_element: l.type, id_element: String(l.id), principal: i === 0 })); this.marquer(); this.rendreLiens(lecture); };
+    // Après un ajout ou un retrait, le curseur revient dans la recherche et le type choisi reste : les rattachements s'enchaînent.
+    const maj = () => { this.saisie.liens = this.liens.map((l, i) => ({ type_element: l.type, id_element: String(l.id), principal: i === 0 })); this.marquer(); this.rendreLiens(lecture); this.conteneur.querySelector('[data-liens] [data-recherche]')?.focus(); };
     zone.querySelectorAll('[data-retirer]').forEach((b) => b.addEventListener('click', () => { this.liens.splice(Number(b.dataset.retirer), 1); maj(); }));
     zone.querySelectorAll('[data-principal]').forEach((b) => b.addEventListener('click', () => { const [x] = this.liens.splice(Number(b.dataset.principal), 1); this.liens.unshift(x); maj(); }));
     if (lecture) return;
     const types = this.ctx.types_elements;
-    const type = creerCombo({ options: types.map((t) => ({ valeur: t.code, libelle: `${t.icone ?? ''} ${t.libelle}` })), valeur: 'personne', vide: false });
+    const type = creerCombo({ options: types.map((t) => ({ valeur: t.code, libelle: `${t.icone ?? ''} ${t.libelle}` })), valeur: this.typeLien ?? TYPE_FICHE.PERSONNE, vide: false });
+    type.addEventListener('change', () => { this.typeLien = type.valeurCombo; });
     zone.querySelector('[data-type]').replaceWith(type);
     const ajouter = (t, id, libelle, url = null) => {
       if (this.liens.some((l) => l.type === t && String(l.id) === String(id))) return;
@@ -212,7 +248,7 @@ export class PageNoteCrm extends PageBase {
       const { annuaire, structure } = await this.app.services();
       if (STRUCTURE[t]) {
         const refs = await structure.referentiels();
-        const choix = await choisirRattachement({ type: t, titre: texte('crm_btp.note.rattacher', { type: this.ctx.types_elements.find((x) => x.code === t)?.libelle }), liste: refs[STRUCTURE[t]] ?? [], refs });
+        const choix = await choisirRattachement({ type: t, titre: texte('crm_btp.note.rattacher', { type: this.ctx.types_elements.find((x) => x.code === t)?.libelle }), liste: refs[STRUCTURE[t]] ?? [], refs, recherche });
         if (choix?.id) ajouter(t, choix.id, `${choix.code} – ${choix.libelle ?? ''}`);
         return;
       }
@@ -222,6 +258,7 @@ export class PageNoteCrm extends PageBase {
       res.innerHTML = trouves.length ? `<ul class="crm-resultats">${trouves.map((x, i) => `<li><button type="button" data-choix="${i}">${echapper(x.libelle)}</button> <span class="aide">${echapper(x.detail)}</span></li>`).join('')}</ul>` : `<p class="aide">${texteHtml('crm_btp.note.aucun_resultat')}</p>`;
       res.querySelectorAll('[data-choix]').forEach((b) => b.addEventListener('click', () => { const x = trouves[Number(b.dataset.choix)]; ajouter(t, x.id, x.libelle, x.url); }));
     };
+    parcourirResultats(zone.querySelector('.crm-ajout-lien'));
     zone.querySelector('[data-ajouter]').addEventListener('click', () => chercher().catch((e) => this.app.erreur(e)));
     zone.querySelector('[data-recherche]').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); chercher().catch((x) => this.app.erreur(x)); } });
   }
@@ -246,6 +283,7 @@ export class PageNoteCrm extends PageBase {
       this.marquer();
       this.rendreDestinataires(lecture);
       this.controler();
+      this.conteneur.querySelector('[data-destinataires] input')?.focus();
     });
   }
 
@@ -256,7 +294,7 @@ export class PageNoteCrm extends PageBase {
     const rappels = this.detail.rappels ?? [];
     zone.innerHTML = `${rappels.length ? `<ul class="crm-liens">${rappels.map((r) => `<li class="${r.actif ? '' : 'discret'}">${pastilleRappel(r)} ${echapper(libelleRappel(r))}
       <span class="aide">${echapper(r.individu ?? nomCompte(r.cree_par))}${r.traite_le ? ` · ${texteHtml('crm_btp.note.rappel_fait')}` : ''}</span>
-      ${r.actif ? `<button type="button" data-traiter="${r.id}" title="${texteHtml('crm_btp.note.traiter_titre')}">${texteHtml('crm_btp.rappels.fait')}</button>` : ''}<button type="button" data-supprimer-rappel="${r.id}" title="${texteHtml('crm_btp.note.supprimer_rappel')}">${iconeHtml('retirer')}</button></li>`).join('')}</ul>` : `<p class="aide">${texteHtml('crm_btp.rappels.aucun')}</p>`}
+      ${r.actif ? `<button type="button" data-traiter="${r.id}" title="${texteHtml('crm_btp.note.traiter_titre')}">${texteHtml('crm_btp.rappels.fait')}</button><button type="button" data-reporter="${r.id}" title="${texteHtml('crm_btp.rappels.reporter_titre')}">${texteHtml('crm_btp.rappels.reporter')}</button>` : ''}<button type="button" data-supprimer-rappel="${r.id}" title="${texteHtml('crm_btp.note.supprimer_rappel')}">${iconeHtml('retirer')}</button></li>`).join('')}</ul>` : `<p class="aide">${texteHtml('crm_btp.rappels.aucun')}</p>`}
       <div class="crm-ajout-rappel"><span data-type-rappel></span> <input type="datetime-local" data-avenir data-quand> <input data-delai size="3" inputmode="numeric" placeholder="${texteHtml('crm_btp.note.jours')}" hidden>
         <span data-pour></span> <button type="button" data-ajouter-rappel title="${texteHtml('crm_btp.note.ajouter_rappel')}">${iconeHtml('ajouter')}</button></div>`;
     const type = creerCombo({ options: TYPES_RAPPEL, valeur: this.saisie.echeance ? 'AVANT' : 'DATE', vide: false });
@@ -277,6 +315,7 @@ export class PageNoteCrm extends PageBase {
       if (erreurs.length) { this.app.message(erreurs.map((e) => MESSAGES_RAPPEL[e] ?? e).join(' ; '), 'avertissement'); return; }
       appliquer(() => api.crm.ajouterRappel(this.detail.note.id, r));
     });
+    zone.querySelectorAll('[data-reporter]').forEach((b) => b.addEventListener('click', () => appliquer(async () => await reporterRappel(rappels.find((r) => r.id === Number(b.dataset.reporter))) ?? this.detail.rappels)));
     zone.querySelectorAll('[data-traiter]').forEach((b) => b.addEventListener('click', () => appliquer(() => api.crm.traiterRappel(Number(b.dataset.traiter)))));
     zone.querySelectorAll('[data-supprimer-rappel]').forEach((b) => b.addEventListener('click', () => appliquer(() => api.crm.supprimerRappel(Number(b.dataset.supprimerRappel)))));
   }
@@ -303,6 +342,7 @@ export class PageNoteCrm extends PageBase {
       this.liens = this.detail.liens;
       this.titre = this.detail.note.objet;
       this.modifie = false;
+      if (nouveau) this.#effacerBrouillon();
       if (nouveau) this.app.routeur.remplacerUrl(`/crm/note/${this.detail.note.id}`);
       if (nouveau) await this.#clorePrecedente();
       this.app.publier(SUJET_FENETRE.CRM, { id: this.detail.note.id });

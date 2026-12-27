@@ -773,6 +773,7 @@ export const api = {
     typesNotes: () => appel('GET', '/crm/types-notes'),
     enregistrerTypesNotes: (liste) => appel('PUT', '/crm/types-notes', liste),
     notes: (filtre = {}) => appel('GET', `/crm/notes?${new URLSearchParams(Object.entries(filtre).filter(([, v]) => v !== undefined && v !== null && v !== ''))}`),
+    agenda: ({ du, au }) => appel('GET', `/crm/agenda?${new URLSearchParams({ du, au })}`),
     note: (id, { reveler = false } = {}) => appel('GET', `/crm/notes/${id}${reveler ? '?reveler=true' : ''}`),
     creer: (n) => appel('POST', '/crm/notes', n),
     enregistrer: (id, n) => appel('PUT', `/crm/notes/${id}`, n),

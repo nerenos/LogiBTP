@@ -1632,7 +1632,8 @@
       "diffusions": "Bordereaux de diffusion",
       "diffusion": "Bordereau de diffusion",
       "fil": "Fil d'actualité",
-      "crm": "Suivi"
+      "crm": "Suivi",
+      "agenda": "Mon agenda"
     },
     "page_suivi": {
       "titre": "Suivi : {{libelle}}",
@@ -1644,7 +1645,7 @@
     "vues": {
       "mes": {
         "libelle": "Mes tâches",
-        "aide": "Notes dont je suis responsable, ouvertes"
+        "aide": "Notes ouvertes dont je suis responsable, et celles que j'ai créées sans responsable ni service"
       },
       "a_prendre": {
         "libelle": "À prendre",
@@ -1689,7 +1690,8 @@
       "nb_notes_un": "{{nombre}} note",
       "nb_notes_autre": "{{nombre}} notes",
       "page": "page {{page}} / {{pages}}",
-      "prise": "Note prise en charge"
+      "prise": "Note prise en charge",
+      "plage": "{{debut}} – {{fin}}"
     },
     "rappels": {
       "tous": "À venir aussi (avant leur délai)",
@@ -1701,7 +1703,10 @@
       "note": "Note",
       "note_numero": "Note {{id}}",
       "fait_titre": "Rappel traité : il ne paraît plus (la note reste ouverte)",
-      "fait": "Fait"
+      "fait": "Fait",
+      "reporter": "Reporter",
+      "reporter_titre": "Me le rappeler plus tard, à la date choisie (la note n'est pas modifiée)",
+      "reporter_au": "Me le rappeler le"
     },
     "demandes": {
       "vues": {
@@ -1911,7 +1916,12 @@
         "personne": "Personne ne peut traiter cette demande : choisissez un responsable.",
         "en_cours": "Une demande est déjà ouverte pour cette pièce ; elle sera close à l'enregistrement de celle-ci :",
         "precedente_ouverte": "L'ancienne demande de validation n'a pas pu être close : fermez-la depuis la note"
-      }
+      },
+      "echeance": "Échéance (ou début)",
+      "fin": "Fin (rendez-vous)",
+      "fin_titre": "Heure de fin d'un rendez-vous ou d'une réunion ; l'échéance en est le début",
+      "brouillon": "Brouillon du {{date}} repris : cette note n'est pas encore enregistrée.",
+      "brouillon_effacer": "Repartir d'une note vide"
     },
     "plan": {
       "indice": "Indice {{indice}}",
@@ -2006,6 +2016,19 @@
       "enregistrer_types": "Enregistrer les types",
       "type_global": "Vide : type global",
       "types_enregistres": "Types de notes enregistrés"
+    },
+    "agenda": {
+      "jour": "Jour",
+      "semaine": "Semaine",
+      "aujourdhui": "Aujourd'hui",
+      "precedent": "Période précédente",
+      "suivant": "Période suivante",
+      "date": "Aller à la date",
+      "rien": "Rien de prévu",
+      "suite": "suite",
+      "fin_a": "jusqu'à {{heure}}",
+      "nouveau": "Nouveau rendez-vous le {{jour}}",
+      "etendue": "Étendue affichée"
     }
   },
   "mail_btp": {
@@ -5515,6 +5538,10 @@
         "parametrage_crm": {
           "libelle": "Paramétrage du suivi (CRM)…",
           "info": "Types de notes, rappels, statuts de visa"
+        },
+        "crm_agenda": {
+          "libelle": "Mon agenda",
+          "info": "Rendez-vous et échéances, par jour ou par semaine"
         }
       },
       "documents_ged": {

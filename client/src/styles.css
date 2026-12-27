@@ -519,6 +519,18 @@ iframe.edition-impression { position: fixed; width: 0; height: 0; border: 0; vis
 .crm-pastille-rouge { background: var(--crm-rappel-rouge); }
 .crm-pastille-orange { background: var(--crm-rappel-orange); }
 .crm-pastille-vert { background: var(--crm-rappel-vert); }
+.crm-agenda-barre { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }
+.crm-agenda-barre button.actif { font-weight: 600; border-color: var(--accent); }
+.crm-agenda { display: grid; grid-template-columns: repeat(7, minmax(8.5rem, 1fr)); gap: .4rem; overflow-x: auto; }
+.crm-agenda.crm-agenda-jour-seul { grid-template-columns: minmax(0, 48rem); }
+@media (max-width: 900px) { .crm-agenda { grid-template-columns: 1fr; } }
+.crm-agenda-jour { border: 1px solid var(--bord); border-radius: .3rem; padding: .4rem; min-width: 0; }
+.crm-agenda-jour h2 { display: flex; justify-content: space-between; margin: 0 0 .4rem; font-size: 1em; }
+.crm-agenda-ici { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.crm-agenda-jour ul { list-style: none; margin: 0; padding: 0; }
+.crm-agenda-note { display: flex; flex-direction: column; gap: .1rem; padding: .3rem .4rem; margin-bottom: .3rem; border-left: 3px solid var(--bord); overflow-wrap: anywhere; }
+.crm-agenda-rdv { border-left-color: var(--accent); background: var(--accent-clair); }
+.crm-agenda-heure { font-size: .9em; font-variant-numeric: tabular-nums; }
 .crm-ajout-rappel { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; margin-top: .4rem; }
 .crm-tiers { display: flex; gap: .3rem; align-items: center; min-height: 1.8rem; }
 .crm-dem-veille { font-style: italic; }

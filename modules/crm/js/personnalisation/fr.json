@@ -21,7 +21,8 @@
         "NOTE_ECHEANCE": "Une tâche a une échéance",
         "NOTE_DESTINATAIRE": "Un message a au moins un destinataire",
         "NOTE_PRIVEE_FIL": "Une note privée ne paraît pas dans le fil d'actualité",
-        "NOTE_RGPD_FIL": "Une note de données personnelles ne paraît pas dans le fil d'actualité"
+        "NOTE_RGPD_FIL": "Une note de données personnelles ne paraît pas dans le fil d'actualité",
+        "NOTE_FIN": "La fin d'un rendez-vous suit son début (l'échéance)"
       }
     },
     "etats_demande": {

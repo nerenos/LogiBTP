@@ -11,6 +11,9 @@
     { "nom": "réponse dans un fil sans destinataire", "note": { "nature": "MESSAGE", "etat": "MEMO", "objet": "Re: Info", "parent_id": 12 }, "attendu": [] },
     { "nom": "message avec destinataires", "note": { "nature": "MESSAGE", "etat": "A_FAIRE", "objet": "Info", "destinataires": [3, 4] }, "attendu": [] },
     { "nom": "privée et RGPD dans le fil", "note": { "nature": "ACTION", "etat": "MEMO", "objet": "Arrêt", "prive": true, "rgpd": true, "dans_fil": true }, "attendu": ["NOTE_PRIVEE_FIL", "NOTE_RGPD_FIL"] },
-    { "nom": "dans le fil", "note": { "nature": "ACTION", "etat": "MEMO", "objet": "Visite de chantier", "dans_fil": true }, "attendu": [] }
+    { "nom": "dans le fil", "note": { "nature": "ACTION", "etat": "MEMO", "objet": "Visite de chantier", "dans_fil": true }, "attendu": [] },
+    { "nom": "rendez-vous", "note": { "nature": "ACTION", "etat": "A_FAIRE", "objet": "Visite", "echeance": "2026-11-02T09:00:00Z", "fin": "2026-11-02T10:30:00Z" }, "attendu": [] },
+    { "nom": "fin avant le début", "note": { "nature": "ACTION", "etat": "A_FAIRE", "objet": "Visite", "echeance": "2026-11-02T09:00:00Z", "fin": "2026-11-02T09:00:00Z" }, "attendu": ["NOTE_FIN"] },
+    { "nom": "fin sans début", "note": { "nature": "ACTION", "etat": "A_FAIRE", "objet": "Visite", "fin": "2026-11-02T10:30:00Z" }, "attendu": ["NOTE_FIN"] }
   ]
 }
