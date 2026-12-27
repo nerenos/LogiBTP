@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seConnecter, TAG_API } from './outils/connexion';
 import {
-  TIERS, suffixe, patienterSurLimiteDebit, attendreDocument, attendreStatut, attendreTotalHt, attendreMessage, actionDocument, dialogue, transformer,
-  enregistrer, valider, onglet, ligneGrille, saisirCellule, creerDevisValide, idDocument,
+  TIERS, suffixe, patienterSurLimiteDebit, fermerAlertesSousTraitant, attendreDocument, attendreStatut, attendreTotalHt, attendreMessage, actionDocument, dialogue, transformer,
+  enregistrer, valider, confirmerValidation, onglet, ligneGrille, saisirCellule, creerDevisValide, idDocument,
 } from './outils/documents';
 import { pieceOuverte, type PieceAchat } from './outils/achats';
 import { validerCommandeDansMarche, marcheDuDocument, saisirAvancement, approuver, choisirOption, SOUS_TRAITANCE } from './outils/sous-traitance';
@@ -31,6 +31,7 @@ test.describe.serial('Sous-traitance : paiement direct dans un marché public', 
   test.beforeAll(async ({ browser }) => {
     page = await browser.newPage();
     await patienterSurLimiteDebit(page);
+    await fermerAlertesSousTraitant(page);
     await seConnecter(page, 'admin');
   });
 
@@ -46,7 +47,7 @@ test.describe.serial('Sous-traitance : paiement direct dans un marché public', 
     await d.getByRole('group', { name: 'Nouveau chantier' }).getByRole('textbox', { name: 'Libellé', exact: true }).fill(`Chantier ${objet}`);
     await choisirOption(page, d.getByRole('group', { name: 'Marché', exact: true }).getByRole('combobox'), 'Marché public');
     await d.getByRole('button', { name: 'Valider la commande', exact: true }).click();
-    await attendreMessage(page, /Document validé/);
+    await confirmerValidation(page);
     vente = await marcheDuDocument(page);
   });
 

@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { seConnecter, TAG_API } from './outils/connexion';
 import {
   suffixe, patienterSurLimiteDebit, attendreMessage, confirmer, dialogue, attendreDocument, idDocument, numeroDocument,
-  attendreStatut, attendreTotalHt, onglet, enregistrer, actionDocument, valider, transformer, ligneGrille, saisirCellule,
+  attendreStatut, attendreTotalHt, onglet, enregistrer, actionDocument, valider, confirmerValidation, transformer, ligneGrille, saisirCellule,
   saisirCelluleVerifiee, texteCellule, ajouterLigne, creerDevis, totalEntete, vueColonnes,
 } from './outils/documents';
 
@@ -90,13 +90,13 @@ test.describe.serial('Cycle commercial : chantier complet, acompte, avenant, avo
     await attendreTotalHt(page, '7 828,00');
     await valider(page);
     await actionDocument(page, 'Accepté par le client');
-    await attendreStatut(page, 'Validé');
+    await attendreStatut(page, 'Accepté');
     await transformer(page, /Commande client/);
     await actionDocument(page, 'Valider');
     const d = dialogue(page);
     await d.getByRole('group', { name: 'Nouveau chantier' }).getByRole('textbox', { name: 'Libellé', exact: true }).fill(`Chantier complet e2e ${s}`);
     await d.getByRole('button', { name: 'Valider la commande', exact: true }).click();
-    await attendreMessage(page, /Document validé : CC\d{4}-\d+/);
+    await confirmerValidation(page);
     await attendreStatut(page, 'Validé');
     const ratt = page.getByRole('group', { name: 'Rattachement' });
     marche = {
@@ -149,9 +149,9 @@ test.describe.serial('Cycle commercial : chantier complet, acompte, avenant, avo
     await saisirCelluleVerifiee(page, await ajouterLigne(page, avenant), 'TVA', 'T10');
     await enregistrer(page);
     await attendreTotalHt(page, '520,00');
-    // Commande sans devis accepté : envoyée au client, déjà comptée au marché
+    // Commande sans devis accepté : validée, déjà comptée au marché
     await valider(page);
-    await attendreStatut(page, 'Envoyé');
+    await attendreStatut(page, 'Validé');
     await gestion();
     await expect(page.locator('table.tableau-gestion').first().locator('tfoot')).toContainText(/8\s348,00/);
   });

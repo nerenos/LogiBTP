@@ -667,10 +667,11 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         }
         r.Document.EntStdId = (await Statut(type.TydId, "VALIDE", ct)).StdId;
         r.Document.EntVerrouille = true;
-        // Cycle de vie (P17) : approbation interne si la règle l'active, sinon envoi (validation de l'entreprise) ; sans
-        // validation du tiers attendue, le document est aussitôt validé. Statut calculé après l'enregistrement.
+        // Cycle de vie (P17) : approbation interne si la règle l'active, ou validation sans envoi (ENVOI_DISTINCT : « Envoyé »
+        // viendra d'un envoi réel) ; sinon envoi. Sans validation du tiers attendue, le document est aussitôt validé.
+        // Statut calculé après l'enregistrement.
         var maintenant = DateTimeOffset.UtcNow;
-        if (await Regles.Booleen("APPROBATION", type, ct)) r.Document.EntApprouveLe = maintenant;
+        if (await Regles.Booleen("APPROBATION", type, ct) || await EnvoiDistinct(type, ct)) r.Document.EntApprouveLe = maintenant;
         else
         {
             r.Document.EntEnvoyeLe = maintenant;
@@ -884,11 +885,6 @@ public class DocumentService<TDoc, TLigne, TComplet>(
             d.EntGroupeId = avant.Document.EntGroupeId;
             d.EntNumero = avant.Document.EntNumero;
             d.EntRangAvancement = avant.Document.EntRangAvancement;
-            d.EntApprouveLe = null;
-            d.EntEnvoyeLe = null;
-            d.EntValideTiersLe = null;
-            d.EntRejeteLe = null;
-            d.EntRejetMotif = null;
         }, u, ct, contenu =>
         {
             foreach (var l in contenu.Lignes.Where(l => l.LigOrigineId is long))
@@ -927,32 +923,47 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE document_echeance SET ech_ent_id = {nouveau} WHERE ech_ent_id = {ancien}", ct);
     }
 
+    /// <summary>Type validé sans être envoyé (règle ENVOI_DISTINCT) : le tiers peut l'accepter sans envoi noté.</summary>
+    public async Task<bool> EnvoiDistinct(TypeDocument type, CancellationToken ct) =>
+        await Regles.Booleen("ENVOI_DISTINCT", type, ct) && await Regles.Booleen("VALIDATION_TIERS", type, ct) && !await Regles.Booleen("APPROBATION", type, ct);
+
+    /// <summary>Document soumis au tiers et pas encore accepté : envoyé, ou validé quand l'envoi en est distinct.</summary>
+    private async Task ExigerSoumis(TDoc d, TypeDocument type, string message, CancellationToken ct)
+    {
+        if (d.EntValideTiersLe is not null || (d.EntEnvoyeLe is null && !(d.EntApprouveLe is not null && await EnvoiDistinct(type, ct))))
+            throw ExceptionMetier.Invalide("CYCLE", message);
+    }
+
+    /// <summary>Envoi réel noté après coup (courriel, facture électronique) : sans effet si la pièce n'est pas validée ou déjà envoyée.</summary>
+    public async Task NoterEnvoi(long id, Utilisateur u, CancellationToken ct)
+    {
+        if (await db.Documents.AnyAsync(d => d.EntId == id && d.EntVerrouille && d.EntApprouveLe != null && d.EntEnvoyeLe == null, ct)) await Envoyer(id, u, ct);
+    }
+
     /// <summary>Envoi d'un document approuvé (validation de l'entreprise) ; sans validation du tiers : validé aussitôt.</summary>
     public Task<ReponseEnregistrement<TComplet>> Envoyer(long id, Utilisateur u, CancellationToken ct) => Etape(id, u, "ENVOI", async (d, type) =>
     {
-        if (!d.EntVerrouille || d.EntApprouveLe is null || d.EntEnvoyeLe is not null) throw ExceptionMetier.Invalide("CYCLE", "Seul un document approuvé, pas encore envoyé, s'envoie");
+        if (!d.EntVerrouille || d.EntApprouveLe is null || d.EntEnvoyeLe is not null) throw ExceptionMetier.Invalide("CYCLE", "Seul un document validé, pas encore envoyé, s'envoie");
         d.EntEnvoyeLe = DateTimeOffset.UtcNow;
         if (!await Regles.Booleen("VALIDATION_TIERS", type, ct)) d.EntValideTiersLe = d.EntEnvoyeLe;
     }, ct);
 
     /// <summary>Validation du tiers (devis accepté, situation visée, facture acceptée…) d'un document envoyé.</summary>
-    public Task<ReponseEnregistrement<TComplet>> ValiderTiers(long id, Utilisateur u, CancellationToken ct) => Etape(id, u, "VALIDATION_TIERS", (d, _) =>
+    public Task<ReponseEnregistrement<TComplet>> ValiderTiers(long id, Utilisateur u, CancellationToken ct) => Etape(id, u, "VALIDATION_TIERS", async (d, type) =>
     {
-        if (d.EntEnvoyeLe is null || d.EntValideTiersLe is not null) throw ExceptionMetier.Invalide("CYCLE", "Seul un document envoyé, pas encore validé par le tiers, se valide");
+        await ExigerSoumis(d, type, "Seul un document envoyé, pas encore accepté par le tiers, s'accepte", ct);
         d.EntValideTiersLe = DateTimeOffset.UtcNow;
         d.EntRejeteLe = null;
         d.EntRejetMotif = null;
-        return Task.CompletedTask;
     }, ct);
 
     /// <summary>Rejet d'un document envoyé (plateforme, tiers) : noté avec son motif ; il reste ENVOYE jusqu'à l'avoir.</summary>
-    public Task<ReponseEnregistrement<TComplet>> Rejeter(long id, string motif, Utilisateur u, CancellationToken ct) => Etape(id, u, "REJET", (d, _) =>
+    public Task<ReponseEnregistrement<TComplet>> Rejeter(long id, string motif, Utilisateur u, CancellationToken ct) => Etape(id, u, "REJET", async (d, type) =>
     {
-        if (d.EntEnvoyeLe is null || d.EntValideTiersLe is not null) throw ExceptionMetier.Invalide("CYCLE", "Seul un document envoyé, pas encore validé par le tiers, se rejette");
+        await ExigerSoumis(d, type, "Seul un document envoyé, pas encore accepté par le tiers, se rejette", ct);
         if (string.IsNullOrWhiteSpace(motif)) throw ExceptionMetier.Invalide("CYCLE", "Motif du rejet obligatoire");
         d.EntRejeteLe = DateTimeOffset.UtcNow;
         d.EntRejetMotif = motif.Trim()[..Math.Min(300, motif.Trim().Length)];
-        return Task.CompletedTask;
     }, ct);
 
     // ------------------------------------------------------------------ liens de transformation et soldes
@@ -1314,6 +1325,12 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         doc.EntCopieDeId = null;
         doc.EntIntermediaire = false;
         doc.EntDateValidite = null;
+        // Cycle de vie propre à la nouvelle pièce : elle n'est ni validée, ni envoyée, ni acceptée parce que sa source l'est.
+        doc.EntApprouveLe = null;
+        doc.EntEnvoyeLe = null;
+        doc.EntValideTiersLe = null;
+        doc.EntRejeteLe = null;
+        doc.EntRejetMotif = null;
         doc.EntCreeLe = DateTimeOffset.UtcNow;
         doc.EntCreePar = u.Code;
         doc.EntModifieLe = null;

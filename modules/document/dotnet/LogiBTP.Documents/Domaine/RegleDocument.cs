@@ -34,6 +34,7 @@ public static class CatalogueRegles
         new("PIECE_COMPTABLE", "Pièce comptable", "État comptable, échéancier (ventes, achats), suppression impossible.", "BOOLEEN", false),
         new("ECHEANCIER", "Échéancier", "Échéance à régler écrite à la validation sans être une pièce comptable (reçu d'acompte).", "BOOLEEN", false),
         new("APPROBATION", "Approbation interne", "Validation interne (APPROUVE) avant l'envoi.", "BOOLEEN", false),
+        new("ENVOI_DISTINCT", "Envoi distinct de la validation", "Valider n'envoie pas : « Envoyé » vient d'un courriel, d'une facture électronique ou de « Marquer envoyé » (sans effet sans validation du tiers).", "BOOLEEN", false),
         new("VALIDATION_TIERS", "Validation du tiers", "Après l'envoi, le document attend la validation du tiers (VALIDE).", "BOOLEEN", true),
         new("INDICE", "Indices", "Création d'indices (versions) permise.", "BOOLEEN", true),
         new("LIGNES_AUTORISEES", "Lignes ajoutables", "Lignes ajoutables à la saisie : toutes, ou texte et pied seulement.", "CHOIX", "TOUTES", ["TOUTES", "TEXTE_PIED"]),

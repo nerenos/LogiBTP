@@ -1,11 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seConnecter, TAG_API, identifiantCompte } from './outils/connexion';
-import { suffixe, patienterSurLimiteDebit, attendreStatut, attendreTotalHt, enregistrer, valider } from './outils/documents';
+import { suffixe, patienterSurLimiteDebit, fermerAlertesSousTraitant, attendreStatut, attendreTotalHt, enregistrer, valider } from './outils/documents';
 import { ACHATS } from './outils/achats';
 import { validerCommandeDansMarche, SOUS_TRAITANCE } from './outils/sous-traitance';
 import { depotE2e, quantiteDepot, motifQuantite, pieceStockValidee, quantiteEnStock, choisirLieu, STOCK, type Lieu } from './outils/stock';
 import {
-  creerOrdre, transformerVers, garderLignes, ouvrir, validerEtape, controlerEtape, attendreEtatExecution, choisirTiers, saisirPrix, transmettreEtPrendreEnCharge, validerEtAccepterPiece, accepterSiEnvoyee,
+  creerOrdre, transformerVers, garderLignes, ouvrir, validerEtape, controlerEtape, attendreEtatExecution, choisirTiers, saisirPrix, transmettreEtPrendreEnCharge, validerEtAccepterPiece, accepterSiAttendu,
   type Piece,
 } from './outils/execution';
 
@@ -38,6 +38,7 @@ test.describe.serial('Ordres : demandes sans devis', { tag: TAG_API }, () => {
   test.beforeAll(async ({ browser }) => {
     page = await browser.newPage();
     await patienterSurLimiteDebit(page);
+    await fermerAlertesSousTraitant(page);
     await seConnecter(page, 'admin');
   });
 
@@ -133,7 +134,7 @@ test.describe.serial('Ordres : demandes sans devis', { tag: TAG_API }, () => {
     const cst = await transformerVers(page, /Commande de sous-traitance/);
     expect(cst.numero).toMatch(/^CST\d{4}-\d+$/);
     await validerCommandeDansMarche(page, { venteLiee: SOUS_TRAITANCE.MARCHE_VENTE });
-    await accepterSiEnvoyee(page);
+    await accepterSiAttendu(page);
     pieces.push(cst);
 
     await ouvrir(page, ost.id);

@@ -1,5 +1,5 @@
 // Indices d'un document (B1226B, M8, M9, M45) : version remplacée par un nouvel indice, et mention d'une pièce « Envoyé »
-// que LogiBTP n'a pas envoyée (M10 : la validation vaut envoi, aucun courriel n'est parti).
+// que LogiBTP n'a pas envoyée (marquée à la main, ou validée quand la validation valait envoi).
 
 import { STATUT_DOCUMENT } from '@logibtp/document';
 import { texte, texteHtml } from '@logibtp/socle/dictionnaire';

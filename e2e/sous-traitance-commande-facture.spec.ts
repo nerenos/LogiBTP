@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seConnecter, TAG_API } from './outils/connexion';
 import {
-  suffixe, patienterSurLimiteDebit, attendreDocument, attendreStatut, attendreTotalHt, actionDocument, transformer,
+  suffixe, patienterSurLimiteDebit, fermerAlertesSousTraitant, attendreDocument, attendreStatut, attendreTotalHt, actionDocument, transformer,
   numeroDocument, onglet, ligneGrille, texteCellule,
 } from './outils/documents';
 import { pieceOuverte, validerEtAccepter, reglerEcheance, echeanceOuverte, type PieceAchat } from './outils/achats';
@@ -30,6 +30,7 @@ test.describe.serial('Sous-traitance : appel d’offres, commande, marché et fa
   test.beforeAll(async ({ browser }) => {
     page = await browser.newPage();
     await patienterSurLimiteDebit(page);
+    await fermerAlertesSousTraitant(page);
     await seConnecter(page, 'admin');
   });
 

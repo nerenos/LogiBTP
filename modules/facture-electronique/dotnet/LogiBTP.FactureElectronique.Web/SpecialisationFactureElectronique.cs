@@ -72,7 +72,7 @@ public class SpecialisationFactureElectronique
     /// <summary>Fichier d'un document de la GED quand il n'est pas gardé par le module ; null : introuvable.</summary>
     public virtual Task<FichierFlux?> LireFichierAsync(long gedId, CancellationToken ct) => Task.FromResult<FichierFlux?>(null);
 
-    /// <summary>Signalement (erreur d'un dépôt, refus de la plateforme, facture reçue…) : notification de l'application.</summary>
+    /// <summary>Signalement (flux transmis à la plateforme, erreur d'un dépôt, refus de la plateforme, facture reçue…) : notification de l'application.</summary>
     public virtual Task SignalerAsync(SignalementFe signalement, CancellationToken ct) => Task.CompletedTask;
 
     /// <summary>Droit de modifier les paramètres du module (403 sinon).</summary>

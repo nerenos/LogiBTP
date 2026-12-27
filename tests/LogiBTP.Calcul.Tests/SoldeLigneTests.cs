@@ -97,7 +97,7 @@ public class SoldeLigneTests
         var id = await s.CreerAsync(TypesDocument.ACommande);
         var l = await CommandeAsync(s, id, 2);
         var bl = await ReceptionnerAsync(s, id, [new { lig_id = l[0], qte = 6 }]);
-        Assert.Equal("VALIDE", await EtatAsync(id));
+        Assert.Equal("ACCEPTE", await EtatAsync(id));
         await s.ValiderAsync(bl["document"]!["ent_id"]!.GetValue<long>());
         Assert.Equal("LIVREE_PARTIEL", await EtatAsync(id));
         Assert.Equal(100m, await TotalSoldeAsync(id));

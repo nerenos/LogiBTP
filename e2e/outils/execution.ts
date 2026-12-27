@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import {
   attendreDocument, attendreStatut, attendreMessage, actionDocument, dialogue, idDocument, numeroDocument, onglet, enregistrer,
-  ajouterIntervenant, ajouterLigne, rattacher, saisirObjet, valider, choisirDansListe, saisirCellule, saisirCelluleVerifiee, cellule, ligneGrille, statutDocument, TIERS, ouvrirEditeur, LIBELLE_VIDE, type LignePrix,
+  ajouterIntervenant, ajouterLigne, rattacher, saisirObjet, valider, confirmerValidation, choisirDansListe, saisirCellule, saisirCelluleVerifiee, cellule, ligneGrille, statutDocument, TIERS, ouvrirEditeur, LIBELLE_VIDE, type LignePrix,
 } from './documents';
 import { ajouterArticle, type LigneArticle } from './stock';
 import { choisirOption } from './sous-traitance';
@@ -46,7 +46,7 @@ export async function vendre(page: Page, { objet, chantier, lignes, articles = [
   await enregistrer(page);
   await valider(page);
   await actionDocument(page, 'Accepté par le client');
-  await attendreStatut(page, 'Validé');
+  await attendreStatut(page, 'Accepté');
 
   await transformerVers(page, /Commande client/);
   await actionDocument(page, 'Valider');
@@ -54,7 +54,7 @@ export async function vendre(page: Page, { objet, chantier, lignes, articles = [
   await expect(d.getByRole('heading', { name: /Marché de la commande/ })).toBeVisible();
   await d.getByRole('group', { name: 'Nouveau chantier' }).getByRole('textbox', { name: 'Libellé', exact: true }).fill(chantier);
   await d.getByRole('button', { name: 'Valider la commande', exact: true }).click();
-  await attendreMessage(page, /Document validé : CC\d{4}-\d+/);
+  await confirmerValidation(page);
   await attendreStatut(page, 'Validé');
   const commande = await pieceOuverte(page);
   const ratt = page.getByRole('group', { name: 'Rattachement' });
@@ -306,23 +306,20 @@ export async function transmettreEtPrendreEnCharge(page: Page) {
   await attendreStatut(page, 'Pris en charge');
 }
 
-/** Pièce validée puis acceptée par le tiers (demande de prix, appel d'offres : statut Validé). */
+/** Pièce validée puis acceptée par le tiers quand son type l'attend (demande de prix, appel d'offres, commande). */
 export async function validerEtAccepterPiece(page: Page) {
   await valider(page);
-  await accepterSiEnvoyee(page);
+  await accepterSiAttendu(page);
 }
 
-/**
- * Pièce validée : validée d'office ou envoyée au tiers selon le paramétrage de son type (scripts de la base appliqués ou
- * non) ; envoyée, elle est acceptée (« Validé par le tiers »).
- */
-export async function accepterSiEnvoyee(page: Page) {
-  await onglet(page, 'Entête');
-  const statut = statutDocument(page);
-  await expect(statut).toContainText(/^(Envoyé|Validé) · v\d+/);
-  if (/^Envoyé/.test(await statut.innerText())) {
-    await actionDocument(page, 'Validé par le tiers');
-    await attendreMessage(page, /validé par le tiers/i);
-  }
+/** Pièce validée : acceptée par le fournisseur ou le sous-traitant si l'action est proposée (« Accepté »), sinon « Validé » d'office. */
+export async function accepterSiAttendu(page: Page) {
   await attendreStatut(page, 'Validé');
+  await page.locator('[data-ouvrir-actions]').filter({ visible: true }).last().click();
+  const accepter = page.locator('[data-menu-actions]:not([hidden])').getByRole('menuitem', { name: 'Confirmé par le fournisseur', exact: true });
+  const attendu = await accepter.isVisible();
+  if (!attendu) return page.keyboard.press('Escape');
+  await accepter.click();
+  await attendreMessage(page, /confirmé par le fournisseur/i);
+  await attendreStatut(page, 'Accepté');
 }

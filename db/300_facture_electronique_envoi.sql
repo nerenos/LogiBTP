@@ -148,11 +148,16 @@ SELECT d.ent_id                                   AS id,
               AND abs(e.ech_montant * sg.signe - coalesce((SELECT sum(p.poi_montant) FROM pointage p WHERE p.poi_echeance_id = e.ech_id AND p.poi_cau_id IS NULL), 0)) >= 0.005)
               THEN 'PAYE_RETENUE'
          -- Commande dont une partie est livrée (B1225B-M17) : avant, elle restait « Validé » jusqu'à la dernière livraison.
-         WHEN s.std_code IN ('ENVOYE', 'VALIDE') AND t.tyd_code IN ('A_COMMANDE', 'V_COMMANDE', 'T_COMMANDE') AND EXISTS (
+         WHEN s.std_code IN ('APPROUVE', 'ENVOYE', 'VALIDE') AND t.tyd_code IN ('A_COMMANDE', 'V_COMMANDE', 'T_COMMANDE') AND EXISTS (
               SELECT 1 FROM document_ligne y JOIN document_ligne_lien k ON k.lil_source_lig_id = y.lig_id AND k.lil_etape = 'RECEPTION'
                 JOIN document_ligne z ON z.lig_id = k.lil_cible_lig_id
                WHERE y.lig_ent_id = d.ent_id AND f_document_valable(z.lig_ent_id, FALSE)
               HAVING sum(k.lil_qte) > 0) THEN 'LIVREE_PARTIEL'
+         -- Pièces adressées à un tiers (B1227A, Q3) : « Validé » avant l'envoi, « Accepté » par le tiers (libellés de db/1.28).
+         WHEN s.std_code = 'APPROUVE' AND t.tyd_famille IN ('V', 'A', 'T')
+              AND coalesce(f_regle_document('APPROBATION', t.tyd_id), 'false'::jsonb) <> 'true'::jsonb THEN 'VALIDE'
+         WHEN s.std_code = 'VALIDE' AND t.tyd_famille IN ('V', 'A', 'T') AND t.tyd_avancement IS DISTINCT FROM 'D'
+              AND coalesce(f_regle_document('VALIDATION_TIERS', t.tyd_id), 'true'::jsonb) <> 'false'::jsonb THEN 'ACCEPTE'
          ELSE s.std_code
        END::text                                  AS etat,
        -- Indicateurs des listes (L4) : âge du document en jours ; jours depuis l'envoi d'un document envoyé sans réponse,

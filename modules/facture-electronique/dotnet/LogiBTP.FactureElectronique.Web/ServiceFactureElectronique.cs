@@ -861,6 +861,7 @@ public class ServiceFactureElectronique(
         var meta = ConnecteurManuel().Confirmer(f.FflIdFlux, accuse);
         await using var tx = await db.Unite().CommencerAsync(ct);
         await AppliquerAccuseAsync(f, meta, ActeurFe.Utilisateur, u.Code, ct);
+        if (c.Etat == EtatAccuse.Ok) await specialisation.SignalerAsync(new SignalementFe(EvenementFe.Depot, f, f.FflEtat), ct);
         await tx.CommitAsync(ct);
         return await DtoAsync(f, ct);
     }

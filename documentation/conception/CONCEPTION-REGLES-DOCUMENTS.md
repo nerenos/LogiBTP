@@ -546,7 +546,8 @@ Développement lancé le 17/10/2026 (un commit par lot).
   les soldes (règle STATUTS_AUTO).
 - `db/179` : statuts APPROUVE, ENVOYE, REMPLACE (tous les types), FACTURATION (devis, commandes, BL), PAYE_PARTIEL et
   PAYE (pièces à régler) ; terminaux FACTURE, PAYE, ANNULE, REMPLACE ; ACCEPTE retiré ; droits du cycle (ADMIN).
-- Validation : approbation (règle APPROBATION) ou envoi ; sans validation du tiers attendue (règle VALIDATION_TIERS),
+- Validation : approbation (règle APPROBATION), validation sans envoi (règle ENVOI_DISTINCT, `db/1.28` : « Validé », « Envoyé »,
+  « Accepté » distincts pour la vente, l'achat et la sous-traitance) ou envoi ; sans validation du tiers attendue (règle VALIDATION_TIERS),
   validé aussitôt ; statut du document et de ses documents d'origine recalculé (validation, annulation par avoir).
   Routes `POST /documents/{id}/envoyer`, `/valider-tiers`, `/rejeter` ; une source envoyée transformée est validée par
   le tiers d'office.

@@ -504,17 +504,17 @@ const vueDocuments = (vli_id, vli_nom, theme, indicateurs = []) => {
 };
 // Indicateurs des devis (L4, Q5) : relance après 15 jours sans réponse, taux d'acceptation sur 12 mois glissants.
 const JOURS_RELANCE = '15';
-// Devis acceptés : validés par le client (db/179 : ACCEPTE retiré, même sens que VALIDE), puis soldés ou facturés.
-const DEVIS_ACCEPTES = ['VALIDE', 'SOLDE', 'FACTURATION', 'FACTURE'];
+// État affiché (db/300) : VALIDE = validé, pas encore envoyé ; ACCEPTE = accepté par le client, puis soldé ou facturé.
+const DEVIS_ACCEPTES = ['ACCEPTE', 'SOLDE', 'FACTURATION', 'FACTURE'];
 const INDICATEURS_DEVIS = [
   { code: 'en_cours', titre: 'Total HT en cours', calcul: 'somme', colonne: 'total_ht', format: 'montant', teinte: 'info',
-    bulle: 'Devis approuvés ou envoyés, non expirés',
-    filtres: [{ colonne: 'etat', op: 'dans', valeurs: ['APPROUVE', 'ENVOYE'] }] },
+    bulle: 'Devis validés ou envoyés, non expirés',
+    filtres: [{ colonne: 'etat', op: 'dans', valeurs: ['APPROUVE', 'VALIDE', 'ENVOYE'] }] },
   { code: 'a_relancer', titre: 'Devis à relancer', calcul: 'compte', format: 'nombre', teinte: 'attention',
     bulle: `Envoyés depuis plus de ${JOURS_RELANCE} jours, sans réponse`,
     filtres: [{ colonne: 'etat', op: '=', valeur: 'ENVOYE' }, { colonne: 'jours_envoye', op: '>', valeur: JOURS_RELANCE }] },
   { code: 'acceptation', titre: "Taux d'acceptation", calcul: 'ratio', format: 'pourcentage', teinte: 'succes',
-    bulle: 'Acceptés (validés par le client, puis soldés ou facturés) ÷ (acceptés + refusés + expirés), devis des 12 derniers mois',
+    bulle: 'Acceptés (par le client, puis soldés ou facturés) ÷ (acceptés + refusés + expirés), devis des 12 derniers mois',
     filtres: [{ colonne: 'etat', op: 'dans', valeurs: DEVIS_ACCEPTES }, { colonne: 'age_jours', op: '<=', valeur: '365' }],
     denominateur: [{ colonne: 'etat', op: 'dans', valeurs: [...DEVIS_ACCEPTES, ETAT_LISTE_DOCUMENT.REFUSE, ETAT_LISTE_DOCUMENT.EXPIRE] }, { colonne: 'age_jours', op: '<=', valeur: '365' }] },
 ];

@@ -37,6 +37,18 @@ export async function patienterSurLimiteDebit(page: Page | BrowserContext) {
   });
 }
 
+/**
+ * Fenêtres ouvertes d'elles-mêmes sur une pièce de sous-traitance (choix du tiers, ouverture), fermées dès qu'elles gênent
+ * une action du scénario : pièces du sous-traitant à régulariser, passage des lignes en autoliquidation (refusé : la TVA
+ * vient ensuite du marché de sous-traitance).
+ */
+export async function fermerAlertesSousTraitant(page: Page) {
+  const alerte = page.getByRole('dialog', { name: 'Attention', exact: true }).filter({ hasText: 'Pièces du sous-traitant' }).getByRole('button', { name: /^Fermer/ });
+  await page.addLocatorHandler(alerte, async () => { await alerte.click(); });
+  const autoliquidation = page.getByRole('dialog', { name: 'Confirmation', exact: true }).filter({ hasText: 'au taux autoliquidé ?' }).getByRole('button', { name: 'Annuler', exact: true });
+  await page.addLocatorHandler(autoliquidation, async () => { await autoliquidation.click(); });
+}
+
 /** Suffixe unique d'un passage (données distinctes d'un passage à l'autre). */
 export const suffixe = () => Date.now().toString().slice(-6);
 
@@ -143,6 +155,11 @@ export async function actionDocument(page: Page, nom: string) {
  */
 export async function valider(page: Page) {
   await actionDocument(page, 'Valider');
+  await confirmerValidation(page);
+}
+
+/** Dernière fenêtre d'une validation (client, montant, points à vérifier) acceptée, jusqu'à ce que la pièce soit validée. */
+export async function confirmerValidation(page: Page) {
   // Document modifié depuis l'enregistrement (contact repris du tiers choisi…) : « Enregistrer puis valider ? » accepté
   const enregistrerAvant = page.locator('dialog[open]').filter({ hasText: /doit d'abord être enregistré/ }).getByRole('button', { name: 'OK', exact: true });
   // Marge nette d'une vente directe ou avertissements : bouton « Valider » de la fenêtre
@@ -274,7 +291,12 @@ export async function ajouterLigne(page: Page, l: LignePrix) {
   await page.keyboard.press('Control+Shift+Enter');
   await page.keyboard.press('Escape');
   // Ligne insérée repérée par sa position : un libellé tronqué par un essai manqué est remplacé, pas doublé
-  const rang = await grille(page).locator('tbody tr.courante').evaluate((tr) => [...tr.parentElement!.children].indexOf(tr));
+  // (relue si la grille est redessinée pendant la lecture)
+  let rang = -1;
+  await expect(async () => {
+    rang = await grille(page).locator('tbody tr.courante').evaluate((tr) => (tr.parentElement ? [...tr.parentElement.children].indexOf(tr) : -1), undefined, { timeout: 2000 });
+    expect(rang).toBeGreaterThanOrEqual(0);
+  }).toPass({ timeout: 15000 });
   const nouvelle = grille(page).locator('tbody tr').nth(rang);
   const ligne = ligneGrille(page, l.libelle);
   // Libellé remplacé d'un bloc dans l'éditeur (frappe au clavier : premières lettres perdues si la grille est
@@ -331,13 +353,13 @@ export async function creerDevis(page: Page, { objet, projet, ligne }: { objet: 
   return { id: idDocument(page), numero: (await numeroDocument(page)).numero, objet };
 }
 
-/** Devis enregistré puis validé (envoyé) et accepté par le client (statut Validé). */
+/** Devis enregistré puis validé et accepté par le client (statut Accepté). */
 export async function creerDevisValide(page: Page, options: { objet: string; projet?: string; ligne: LignePrix }) {
   const devis = await creerDevis(page, options);
   await valider(page);
-  await attendreStatut(page, 'Envoyé');
+  await attendreStatut(page, 'Validé');
   await actionDocument(page, 'Accepté par le client');
   await attendreMessage(page, /accepté par le client/i);
-  await attendreStatut(page, 'Validé');
+  await attendreStatut(page, 'Accepté');
   return devis;
 }

@@ -67,7 +67,7 @@ test.describe.serial('Cycle achats : retour et avoir fournisseur', { tag: TAG_AP
     // Le retour rouvre le reliquat de la commande : 5 plaques à livrer de nouveau
     await page.goto(`/document/${commande.id}`);
     await attendreDocument(page);
-    await attendreStatut(page, 'Validé');
+    await attendreStatut(page, 'Accepté');
     await actionDocument(page, 'Transformer…');
     await dialogue(page).getByRole('checkbox', { name: 'Choisir les lignes et les quantités' }).check();
     await dialogue(page).getByRole('button', { name: /Bon de livraison fournisseur/ }).click();
