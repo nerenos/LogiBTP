@@ -46,7 +46,10 @@ public sealed record LigneApercu(string Compte, string? Auxiliaire, string Libel
 public sealed record PieceApercu(long Id, string Numero, string TypeDocument, string TypeComptable, string Journal, DateOnly Date, string? Tiers, decimal TotalTtc,
     List<LigneApercu> Lignes, List<string> Erreurs, bool Modifiee);
 
-public sealed record Apercu(List<PieceApercu> Pieces, List<PieceApercu> Modifiees, int Valides, decimal TotalDebit);
+public sealed record Apercu(List<PieceApercu> Pieces, List<PieceApercu> Modifiees, int Valides, decimal TotalDebit, List<TvaPeriode> Tva);
+
+/// <summary>TVA d'une période sur un compte : total des débits et des crédits, solde créditeur (positif : due).</summary>
+public sealed record TvaPeriode(string Compte, string? Libelle, decimal Debit, decimal Credit, decimal Solde);
 
 public sealed record LotExport(long Id, DateTimeOffset Le, string Par, DateOnly? Du, DateOnly? Au, List<string> Types, string Modele, int NbPieces, int NbLignes,
     decimal Total, string NomFichier, DateTimeOffset? AnnuleLe, string? AnnulePar);
@@ -120,7 +123,16 @@ public sealed class ServiceExport(ComptabiliteDbContext db, SpecialisationCompta
             .Where(x => !dernieres.TryGetValue(x.p.Piece.Id, out var empreinte) || empreinte != Empreinte(x.e))
             .Select(x => Vue(x.p, x.e, true)).ToList();
         var valides = vues.Where(v => v.Erreurs.Count == 0).ToList();
-        return new(vues, modifiees, valides.Count, valides.Sum(v => v.Lignes.Sum(l => l.Debit)));
+        return new(vues, modifiees, valides.Count, valides.Sum(v => v.Lignes.Sum(l => l.Debit)), await TvaAsync([.. pieces, .. transferees], ct));
+    }
+
+    /// <summary>TVA de la période (B1227A-M7) : lignes des écritures portées sur les comptes de TVA des pièces, réunies par compte.</summary>
+    private async Task<List<TvaPeriode>> TvaAsync(IReadOnlyList<PieceExportee> pieces, CancellationToken ct)
+    {
+        var comptes = ReglesEcritures.TvaParCompte(pieces.Select(p => p.Piece));
+        var codes = comptes.Select(c => c.Compte).ToList();
+        var libelles = await db.Comptes.AsNoTracking().Where(c => codes.Contains(c.CptCode)).ToDictionaryAsync(c => c.CptCode, c => c.CptLibelle, ct);
+        return comptes.Select(c => new TvaPeriode(c.Compte, libelles.GetValueOrDefault(c.Compte), c.Debit, c.Credit, c.Credit - c.Debit)).ToList();
     }
 
     private static LotExport Lot(ExportEntite x) => new(x.CexId, x.CexLe, x.CexPar, x.CexDu, x.CexAu, x.CexTypes.ToList(),

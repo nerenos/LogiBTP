@@ -42,7 +42,7 @@ function demanderReserve(saisie = {}) {
   return ouvrirDialogue({
     titre: texte(`${cle}.ajouter_titre`), focus: '[data-libelle]',
     html: `<div class="grille-champs"><label class="large">${texteHtml(`${cle}.reserve`)} <textarea data-libelle rows="3"></textarea></label>
-      <label>${texteHtml(`${cle}.delai`)} <input type="date" data-echeance value="${echapper(saisie.echeance ?? '')}"></label>
+      <label>${texteHtml(`${cle}.delai`)} <input type="date" data-avenir data-echeance value="${echapper(saisie.echeance ?? '')}"></label>
       <label>${texteHtml(`${cle}.responsable`)} <span data-responsable></span></label></div><p class="aide">${texteHtml(`${cle}.tache_aide`)}</p>`,
     boutons: [{ libelle: texte('commun.annuler'), valeur: null }, {
       libelle: texte(`${cle}.ajouter`), principal: true,

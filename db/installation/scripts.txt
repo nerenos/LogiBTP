@@ -307,6 +307,7 @@ modules/bibliotheque/db/1.1_bibliotheque_provisoire.sql
 db/1.1_facture_electronique_liste_flux.sql
 db/1.2_consultation_demandes_prix.sql
 db/1.3_pointages_ressource.sql
+modules/crm/db/1.1_recherche_sans_accent.sql
 modules/document/db/1.1_styles_lignes.sql
 modules/document/db/1.2_zones_entete.sql
 modules/document/db/1.3_zones_entete_crochet.sql

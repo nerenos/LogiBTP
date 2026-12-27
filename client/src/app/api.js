@@ -962,6 +962,8 @@ export const api = {
   // Module Comptabilité (base) : paramètres, plan comptable, collectifs, catégories et taux de TVA, comptes des tiers.
   comptabilite: {
     parametres: () => appel('GET', '/comptabilite/parametres'),
+    /** Mêmes réglages, lisibles avec le seul droit du module (pages plan, tiers, ventilation). */
+    reglages: () => appel('GET', '/comptabilite/reglages'),
     enregistrerParametres: (p) => appel('PUT', '/comptabilite/parametres', p),
     plan: () => appel('GET', '/comptabilite/plan'),
     creerCompte: (c) => appel('POST', '/comptabilite/plan', c),

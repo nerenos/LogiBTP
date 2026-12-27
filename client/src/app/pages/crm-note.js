@@ -85,7 +85,7 @@ export class PageNoteCrm extends PageBase {
             <label>${texteHtml('crm_btp.note.type')} <span data-c="tno_id"></span></label>
             <label>${texteHtml('crm_btp.liste.service')} <span data-c="srv_id"></span></label>
             <label>${texteHtml('crm_btp.liste.responsable')} <span data-c="responsable_id"></span></label>
-            <label>${texteHtml('crm_btp.liste.echeance')} <input type="datetime-local" data-c="echeance" value="${versChampDate(n.echeance)}" ${lecture ? 'disabled' : ''}></label>
+            <label>${texteHtml('crm_btp.liste.echeance')} <input type="datetime-local" data-avenir data-c="echeance" value="${versChampDate(n.echeance)}" ${lecture ? 'disabled' : ''}></label>
           </div>
           <label class="crm-objet">${texteHtml('crm_btp.liste.objet')} <input data-c="objet" maxlength="${LONGUEUR_OBJET}" value="${echapper(masquee ? '' : n.objet)}" ${lecture ? 'disabled' : ''} placeholder="${texteHtml('crm_btp.note.objet_aide')}"></label>
           <div data-message></div>
@@ -257,7 +257,7 @@ export class PageNoteCrm extends PageBase {
     zone.innerHTML = `${rappels.length ? `<ul class="crm-liens">${rappels.map((r) => `<li class="${r.actif ? '' : 'discret'}">${pastilleRappel(r)} ${echapper(libelleRappel(r))}
       <span class="aide">${echapper(r.individu ?? nomCompte(r.cree_par))}${r.traite_le ? ` · ${texteHtml('crm_btp.note.rappel_fait')}` : ''}</span>
       ${r.actif ? `<button type="button" data-traiter="${r.id}" title="${texteHtml('crm_btp.note.traiter_titre')}">${texteHtml('crm_btp.rappels.fait')}</button>` : ''}<button type="button" data-supprimer-rappel="${r.id}" title="${texteHtml('crm_btp.note.supprimer_rappel')}">${iconeHtml('retirer')}</button></li>`).join('')}</ul>` : `<p class="aide">${texteHtml('crm_btp.rappels.aucun')}</p>`}
-      <div class="crm-ajout-rappel"><span data-type-rappel></span> <input type="datetime-local" data-quand> <input data-delai size="3" inputmode="numeric" placeholder="${texteHtml('crm_btp.note.jours')}" hidden>
+      <div class="crm-ajout-rappel"><span data-type-rappel></span> <input type="datetime-local" data-avenir data-quand> <input data-delai size="3" inputmode="numeric" placeholder="${texteHtml('crm_btp.note.jours')}" hidden>
         <span data-pour></span> <button type="button" data-ajouter-rappel title="${texteHtml('crm_btp.note.ajouter_rappel')}">${iconeHtml('ajouter')}</button></div>`;
     const type = creerCombo({ options: TYPES_RAPPEL, valeur: this.saisie.echeance ? 'AVANT' : 'DATE', vide: false });
     const quand = zone.querySelector('[data-quand]');

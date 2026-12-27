@@ -31,5 +31,17 @@
     { "nom": "texte", "saisie": "demain", "attendu": null },
     { "nom": "quatre parties", "saisie": "1/2/3/4", "attendu": null },
     { "nom": "année sur cinq chiffres", "saisie": "15/05/20230", "attendu": null }
-  ]
+  ],
+  "avenir": {
+    "reference": "2026-12-27",
+    "cas": [
+      { "nom": "jour et mois passés : année suivante", "saisie": "15/01", "attendu": "2027-01-15" },
+      { "nom": "jour et mois encore à venir", "saisie": "30/12", "attendu": "2026-12-30" },
+      { "nom": "aujourd'hui", "saisie": "27/12", "attendu": "2026-12-27" },
+      { "nom": "jour seul passé : mois suivant", "saisie": "15", "attendu": "2027-01-15" },
+      { "nom": "jour seul à venir", "saisie": "31", "attendu": "2026-12-31" },
+      { "nom": "année saisie : gardée", "saisie": "15/01/26", "attendu": "2026-01-15" },
+      { "nom": "jour absent de l'année suivante", "saisie": "29/02", "attendu": null }
+    ]
+  }
 }

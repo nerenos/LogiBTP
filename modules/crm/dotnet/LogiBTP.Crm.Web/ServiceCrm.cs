@@ -211,7 +211,7 @@ public partial class ServiceCrm(CrmDbContext db, SpecialisationCrm specialisatio
         {
             var motif = $"%{f.Recherche.Trim()}%";
             // Le contenu des notes protégées n'est pas cherché (ni objet ni message).
-            q = q.Where(n => !n.NotRgpd && !n.NotPrive && (EF.Functions.ILike(n.NotObjet, motif) || EF.Functions.ILike(n.NotMessageHtml ?? "", motif)));
+            q = q.Where(n => !n.NotRgpd && !n.NotPrive && (EF.Functions.ILike(EF.Functions.Unaccent(n.NotObjet), EF.Functions.Unaccent(motif)) || EF.Functions.ILike(EF.Functions.Unaccent(n.NotMessageHtml ?? ""), EF.Functions.Unaccent(motif))));
         }
         var taille = Math.Clamp(f.Taille, 1, 200);
         var page = Math.Max(1, f.Page);

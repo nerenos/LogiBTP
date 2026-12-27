@@ -81,6 +81,15 @@ public static class ReglesEcritures
         return parts;
     }
 
+    /// <summary>Débits et crédits des comptes de TVA des écritures de plusieurs pièces, par compte (dans l'ordre des comptes).</summary>
+    public static List<(string Compte, decimal Debit, decimal Credit)> TvaParCompte(IEnumerable<PieceComptable> pieces) =>
+        pieces.SelectMany(p =>
+        {
+            var comptes = p.Tva.SelectMany(t => new[] { t.CompteCollectee, t.CompteEncaissement, t.CompteDeductible, t.CompteAutoliquidee })
+                .Where(c => !string.IsNullOrWhiteSpace(c)).ToHashSet();
+            return Ecrire(p).Lignes.Where(l => comptes.Contains(l.Compte));
+        }).GroupBy(l => l.Compte).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Sum(l => l.Debit), g.Sum(l => l.Credit))).ToList();
+
     public static Ecriture Ecrire(PieceComptable p)
     {
         var lignes = new List<LigneEcriture>();

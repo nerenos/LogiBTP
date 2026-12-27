@@ -49,6 +49,23 @@ CREATE INDEX IF NOT EXISTS ix_dfe_a_emettre ON document_fe_emission (dfe_cree_le
 CREATE INDEX IF NOT EXISTS ix_dfe_flux ON document_fe_emission (dfe_flux_id);
 COMMENT ON TABLE document_fe_emission IS 'Émission en facture électronique d''une pièce de vente validée (lot 24)';
 
+-- Échu d'une pièce (B1227A-M6) : plus ancienne échéance encore à régler et montant des échéances dépassées, signés comme
+-- la pièce ; la part payée au sous-traitant par le client (paiement direct, délégation acceptés) vient en déduction.
+CREATE OR REPLACE FUNCTION f_document_echu(p_ent BIGINT, p_signe INT) RETURNS TABLE (echeance DATE, echu NUMERIC)
+LANGUAGE sql STABLE AS $$
+    WITH e AS (
+        SELECT x.ech_date AS date, x.ech_montant * p_signe
+               - coalesce((SELECT sum(p.poi_montant) FROM pointage p WHERE p.poi_echeance_id = x.ech_id AND p.poi_cau_id IS NULL), 0) AS reste
+        FROM document_echeance x WHERE x.ech_ent_id = p_ent),
+    d AS (
+        SELECT coalesce((SELECT z.spd_montant_accepte FROM stt_paiement_direct z
+                          WHERE z.spd_facture_id = p_ent AND z.spd_etat IN ('ACCEPTEE', 'PARTIELLE', 'TRANSMISE', 'PAYEE')), 0) AS direct)
+    SELECT CASE WHEN abs(sum(e.reste) - d.direct) >= 0.005 THEN min(e.date) FILTER (WHERE abs(e.reste) >= 0.005) END,
+           CASE WHEN d.direct > 0 THEN greatest(coalesce(sum(e.reste) FILTER (WHERE e.date < current_date), 0) - d.direct, 0)
+                ELSE coalesce(sum(e.reste) FILTER (WHERE e.date < current_date), 0) END
+    FROM e CROSS JOIN d GROUP BY d.direct;
+$$;
+
 CREATE OR REPLACE VIEW v_liste_documents AS
 SELECT d.ent_id                                   AS id,
        t.tyd_code                                 AS type_element,
@@ -142,7 +159,11 @@ SELECT d.ent_id                                   AS id,
             - coalesce((SELECT z.spd_montant_accepte FROM stt_paiement_direct z
                          WHERE z.spd_facture_id = d.ent_id AND z.spd_etat IN ('ACCEPTEE', 'PARTIELLE', 'TRANSMISE', 'PAYEE')), 0) END AS reste_du,
        -- Référence de la pièce chez le tiers (n° de la facture reçue) : recherche des listes (B1226B-M40).
-       d.ent_reference_externe::text              AS reference_externe
+       d.ent_reference_externe::text              AS reference_externe,
+       -- Échu (B1227A-M6) : pièces valables, non annulées.
+       CASE WHEN f_document_valable(d.ent_id, FALSE) THEN (SELECT x.echeance FROM f_document_echu(d.ent_id, sg.signe) x) END AS echeance,
+       CASE WHEN f_document_valable(d.ent_id, FALSE) THEN (SELECT greatest(current_date - x.echeance, 0) FROM f_document_echu(d.ent_id, sg.signe) x) END AS retard_jours,
+       CASE WHEN f_document_valable(d.ent_id, FALSE) THEN (SELECT x.echu FROM f_document_echu(d.ent_id, sg.signe) x) END AS echu
 FROM document d
 JOIN type_document t ON t.tyd_id = d.ent_tyd_id
 JOIN statut_document s0 ON s0.std_id = d.ent_std_id
@@ -156,9 +177,10 @@ LEFT JOIN projet pr ON pr.prj_id = coalesce(d.ent_projet_id, (SELECT cha_prj_id 
 LEFT JOIN affaire af ON af.aff_id = coalesce(d.ent_affaire_id, (SELECT cha_aff_id FROM chantier WHERE cha_id = d.ent_chantier_id))
 LEFT JOIN chantier ch ON ch.cha_id = d.ent_chantier_id
 LEFT JOIN marche ma ON ma.mar_id = d.ent_marche_id
--- Types d'avoir (comme f_type_avoir, db/306, créée après) ; avoir d'avancement : déjà négatif.
+-- Types d'avoir (comme f_type_avoir, db/306, créée après) ; avoir d'avancement : déjà négatif. Retours de marchandise :
+-- en moins aussi, ils s'ajoutaient aux livraisons (B1227A-M5).
 LEFT JOIN (SELECT tyd_avoir_tyd_id AS tyd_id FROM type_document WHERE tyd_avoir_tyd_id IS NOT NULL
-           UNION SELECT tra_cible_tyd_id FROM transformation_autorisee WHERE tra_etape = 'AVOIR') av ON av.tyd_id = d.ent_tyd_id
+           UNION SELECT tra_cible_tyd_id FROM transformation_autorisee WHERE tra_etape IN ('AVOIR', 'RETOUR')) av ON av.tyd_id = d.ent_tyd_id
 CROSS JOIN LATERAL (SELECT CASE WHEN av.tyd_id IS NOT NULL AND coalesce(nullif(d.ent_net_a_payer, 0), d.ent_total_ht, 0) > 0 THEN -1 ELSE 1 END AS signe) sg
 WHERE f_type_visible(t.tyd_famille, t.tyd_actif);
 

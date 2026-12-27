@@ -466,6 +466,9 @@ public static class Extensions
     public static RouteGroupBuilder MapModuleComptabilite(this RouteGroupBuilder api)
     {
         var g = api.MapGroup("/comptabilite");
+        // Mêmes réglages en lecture pour les pages de la comptabilité (plan, tiers, ventilation) : le droit du module suffit,
+        // « /parametres » reste au paramétrage (B1227A-M2 : le comptable n'ouvrait pas « Tiers »).
+        g.MapGet("/reglages", (ServiceComptabilite s, CancellationToken ct) => s.ParametresAsync(ct));
         g.MapGet("/parametres", (ServiceComptabilite s, CancellationToken ct) => s.ParametresAsync(ct));
         g.MapPut("/parametres", (ParametresComptabilite p, HttpContext http, ServiceComptabilite s, CancellationToken ct) => s.EnregistrerParametresAsync(p, Utilisateur.Depuis(http), ct));
         g.MapGet("/plan", (ServiceComptabilite s, CancellationToken ct) => s.PlanAsync(ct));

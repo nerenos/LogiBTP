@@ -57,7 +57,7 @@ export class PagePlanComptable extends PageBase {
     q('[data-inactifs]').addEventListener('change', (e) => { this.inactifs = e.target.checked; this.#rendre(); });
     q('[data-ajouter]')?.addEventListener('click', () => { this.nouveau = { code: '', libelle: '', type: 'GENERAL', sens: 'AUCUN', libelle_court: '', lettrable: false, actif: true }; this.#rendre(); });
     try {
-      [this.parametres, this.comptes] = await Promise.all([api.comptabilite.parametres(), api.comptabilite.plan()]);
+      [this.parametres, this.comptes] = await Promise.all([api.comptabilite.reglages(), api.comptabilite.plan()]);
     } catch (e) { q('[data-corps]').innerHTML = `<p class="erreur">${echapper(e.message)}</p>`; return; }
     const p = this.parametres;
     q('[data-regle]').innerHTML = `${p.longueur_comptes_generaux ? (p.completer_zeros ? texteHtml('comptabilite_btp.plan.regle_exacte', { longueur: p.longueur_comptes_generaux }) : texteHtml('comptabilite_btp.plan.regle_max', { longueur: p.longueur_comptes_generaux })) : texteHtml('comptabilite_btp.plan.regle_libre')}
@@ -186,12 +186,12 @@ export class PageTiersComptables extends PageBase {
       <a href="/parametres/comptabilite">${texteHtml('comptabilite_btp.plan.parametres')}</a></p><div data-corps></div></div>`;
     const q = (s) => this.conteneur.querySelector(s);
     poserCombo(this.conteneur, '[data-type]', { options: Object.entries(TYPES_COMPTE_TIERS).map(([valeur, libelle]) => ({ valeur, libelle })), valeur: this.type, titre: texte('comptabilite_btp.tiers.type') },
-      (v) => { this.type = v; this.#rendre(); });
+      (v) => { this.type = v; if (this.tiers) this.#rendre(); });
     poserCombo(this.conteneur, '[data-segment]', {
       options: options('comptabilite_btp.tiers.segments', ['TOUS', 'SANS', 'DOUBLONS', 'SURCHARGES']),
       valeur: this.segment, vide: false,
-    }, (v) => { this.segment = v; this.#rendre(); });
-    q('[data-recherche]').addEventListener('input', (e) => { this.recherche = e.target.value; this.#rendre(); });
+    }, (v) => { this.segment = v; if (this.tiers) this.#rendre(); });
+    q('[data-recherche]').addEventListener('input', (e) => { this.recherche = e.target.value; if (this.tiers) this.#rendre(); });
     q('[data-enregistrer]')?.addEventListener('click', () => this.enregistrer());
     q('[data-generer]')?.addEventListener('click', () => this.#generer());
     await this.#charger();
@@ -208,11 +208,15 @@ export class PageTiersComptables extends PageBase {
   async #charger() {
     try {
       [this.parametres, this.plan, this.collectifs, this.tiers] = await Promise.all([
-        api.comptabilite.parametres(), api.comptabilite.plan(), api.comptabilite.collectifs(), api.comptabilite.tiers()]);
+        api.comptabilite.reglages(), api.comptabilite.plan(), api.comptabilite.collectifs(), api.comptabilite.tiers()]);
       this.#modifies.clear();
+      this.#activer(true);
       this.#rendre();
-    } catch (e) { this.conteneur.querySelector('[data-corps]').innerHTML = `<p class="erreur">${echapper(e.message)}</p>`; }
+    } catch (e) { this.#activer(false); this.conteneur.querySelector('[data-corps]').innerHTML = `<p class="erreur">${echapper(e.message)}</p>`; }
   }
+
+  /** Boutons d'écriture : sans données chargées, ils n'ont rien à traiter. */
+  #activer(oui) { this.conteneur.querySelectorAll('[data-generer], [data-enregistrer]').forEach((b) => { b.disabled = !oui; }); }
 
   async enregistrer() {
     if (!this.#modifies.size) return true;
@@ -672,6 +676,7 @@ export class PageExportComptable extends PageBase {
     q('[data-types]').innerHTML = this.types.filter((t) => t.actif).map((t) => `<label class="fiche-option"><input type="checkbox" data-type="${echapper(t.code)}" checked> ${echapper(t.libelle)}</label>`).join(' ');
     q('[data-types]').querySelectorAll('[data-type]').forEach((c) => c.addEventListener('change', () => {
       if (c.checked) this.choisis.add(c.dataset.type); else this.choisis.delete(c.dataset.type);
+      this.#perimer();
     }));
     poserCombo(this.conteneur, '[data-modele]', { options: this.modeles.map((m) => ({ valeur: m.code, libelle: m.libelle })), valeur: this.modele.code, vide: false, lecture: !ecrire },
       async (v) => {
@@ -680,8 +685,8 @@ export class PageExportComptable extends PageBase {
           this.app.message(texte('comptabilite_btp.export.modele', { modele: this.modele.libelle }), 'succes');
         } catch (e) { this.app.message(e.message, 'erreur'); }
       });
-    q('[data-du]').addEventListener('change', (e) => { this.du = e.target.value; });
-    q('[data-au]').addEventListener('change', (e) => { this.au = e.target.value; });
+    q('[data-du]').addEventListener('change', (e) => { this.du = e.target.value; this.#perimer(); });
+    q('[data-au]').addEventListener('change', (e) => { this.au = e.target.value; this.#perimer(); });
     q('[data-apercu]').addEventListener('click', () => this.#apercu());
     q('[data-exporter]')?.addEventListener('click', () => this.#exporter());
     await this.#lots();
@@ -692,6 +697,24 @@ export class PageExportComptable extends PageBase {
     if (this.du) p.set('du', this.du);
     if (this.au) p.set('au', this.au);
     return `/comptabilite/export${p.size ? `?${p}` : ''}`;
+  }
+
+  /** Période ou types changés : l'aperçu montré n'est plus celui qui serait exporté, il faut le refaire (B1227A-M1). */
+  #perimer() {
+    this.conteneur.querySelector('[data-apercu-zone]').innerHTML = this.apercu ? `<p class="aide">${texteHtml('comptabilite_btp.export.apercu_perime')}</p>` : '';
+    this.apercu = null;
+    const b = this.conteneur.querySelector('[data-exporter]');
+    if (b) { b.disabled = true; b.textContent = `${icone('comptabilite_btp_export')} ${texte('comptabilite_btp.export.exporter')}`; }
+  }
+
+  /** Période saisie : une date impossible n'est pas une date vide (elle exportait tout, sans borne). */
+  #periodeValide() {
+    const invalide = this.conteneur.querySelector('[data-du][aria-invalid="true"], [data-au][aria-invalid="true"]');
+    const erreur = invalide ? 'comptabilite_btp.export.date_impossible' : this.du && this.au && this.du > this.au ? 'comptabilite_btp.export.periode_inversee' : null;
+    if (!erreur) return true;
+    this.app.message(texte(erreur), 'erreur');
+    (invalide ?? this.conteneur.querySelector('[data-au]')).focus();
+    return false;
   }
 
   #demande() { return { du: this.du || null, au: this.au || null, types: [...this.choisis] }; }
@@ -708,6 +731,15 @@ export class PageExportComptable extends PageBase {
       </tbody></table></td></tr>`).join('')}</tbody></table>`;
   }
 
+  /** TVA de la période par compte (B1227A-M7) : pièces à transférer et déjà transférées. */
+  #tableTva(tva) {
+    if (!tva.length) return '';
+    return `<h2>${texteHtml('comptabilite_btp.export.tva')}</h2><p class="aide">${texteHtml('comptabilite_btp.export.tva_aide')}</p>
+      <table class="tableau-compact"><thead><tr><th>${texteHtml('comptabilite_btp.plan.compte')}</th><th>${texteHtml('commun.libelle')}</th><th class="nombre">${texteHtml('comptabilite_btp.export.debit')}</th>
+      <th class="nombre">${texteHtml('comptabilite_btp.export.credit')}</th><th class="nombre">${texteHtml('comptabilite_btp.export.solde')}</th></tr></thead><tbody>${tva.map((l) => `<tr><td>${echapper(l.compte)}</td>
+      <td>${echapper(l.libelle ?? '')}</td><td class="nombre">${montant(l.debit)}</td><td class="nombre">${montant(l.credit)}</td><td class="nombre">${montant(l.solde)}</td></tr>`).join('')}</tbody></table>`;
+  }
+
   #brancherDeplier(zone) {
     zone.querySelectorAll('[data-deplier]').forEach((b) => b.addEventListener('click', () => {
       const tr = b.closest('tr');
@@ -718,6 +750,7 @@ export class PageExportComptable extends PageBase {
   }
 
   async #apercu() {
+    if (!this.#periodeValide()) return;
     const zone = this.conteneur.querySelector('[data-apercu-zone]');
     zone.innerHTML = `<p class="aide">${texteHtml('comptabilite_btp.export.calcul')}</p>`;
     try {
@@ -728,7 +761,8 @@ export class PageExportComptable extends PageBase {
         <p>${texteHtml('comptabilite_btp.export.exportables_total', { exportables: pluriel('comptabilite_btp.export.exportables', a.valides), total: montant(a.total_debit) })}${erreurs ? ` · <span class="erreur">${texteHtml('comptabilite_btp.export.en_erreur', { nombre: erreurs })}</span>` : ''}</p>
         ${a.pieces.length ? `<div data-a>${this.#tablePieces(a.pieces)}</div>` : `<p class="aide">${texteHtml('comptabilite_btp.export.aucune')}</p>`}
         ${a.modifiees.length ? `<h2>${texteHtml('comptabilite_btp.export.modifiees', { nombre: a.modifiees.length })}</h2><p class="aide">${texteHtml('comptabilite_btp.export.modifiees_aide')}</p>
-          <div data-m>${this.#tablePieces(a.modifiees)}</div>` : ''}`;
+          <div data-m>${this.#tablePieces(a.modifiees)}</div>` : ''}
+        ${this.#tableTva(a.tva ?? [])}`;
       this.#brancherDeplier(zone);
       const b = this.conteneur.querySelector('[data-exporter]');
       if (b) { b.disabled = !a.valides; b.textContent = `${icone('comptabilite_btp_export')} ${pluriel('comptabilite_btp.export.exporter_n', a.valides)}`; }
@@ -736,6 +770,7 @@ export class PageExportComptable extends PageBase {
   }
 
   async #exporter() {
+    if (!this.#periodeValide()) return;
     if (!await confirmer(texte('comptabilite_btp.export.confirmer', { modele: this.modele.libelle }))) return;
     try {
       const r = await api.comptabilite.exporter(this.#demande());

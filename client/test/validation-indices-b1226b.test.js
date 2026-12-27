@@ -37,8 +37,17 @@ describe('version remplacée par un nouvel indice', () => {
   });
 
   it('totaux des listes de factures sans les versions remplacées', () => {
-    const vue = VUES_LISTE.find((v) => v.definition.theme === 'situations');
+    const vue = VUES_LISTE.find((v) => v.definition.theme === 'factures');
     expect(vue.definition.colonnes.find((c) => c.code === 'total_ht').total_filtres).toEqual([{ colonne: 'etat', op: '<>', valeur: 'REMPLACE' }]);
+  });
+
+  it('situations : montants cumulés, aucun total (B1227A-M4) ; factures : indicateurs de l\'échu (B1227A-M6)', () => {
+    const vue = (theme) => VUES_LISTE.find((v) => v.definition.theme === theme).definition;
+    expect(vue('situations').colonnes.filter((c) => c.total)).toEqual([]);
+    for (const t of ['factures', 'achats_factures', 'st_factures']) {
+      expect(vue(t).indicateurs.map((i) => i.code)).toEqual(['echu', 'echu_30', 'echu_60', 'echu_plus']);
+      expect(vue(t).colonnes.map((c) => c.code)).toEqual(expect.arrayContaining(['reste_du', 'echeance', 'retard_jours']));
+    }
   });
 });
 

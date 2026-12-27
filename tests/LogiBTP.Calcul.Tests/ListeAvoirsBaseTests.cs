@@ -35,6 +35,39 @@ public sealed class ListeAvoirsBaseTests
         Assert.Equal(-12.60m, await SommeAsync("total_ht", a));
     }
 
+    /// <summary>Un retour se soustrait des livraisons, comme un avoir des factures (B1227A-M5).</summary>
+    [Theory]
+    [InlineData(TypesDocument.AReception, TypesDocument.ARetour)]
+    [InlineData(TypesDocument.VReception, TypesDocument.VRetour)]
+    public async Task Un_retour_se_soustrait_des_livraisons(string livraison, string retour)
+    {
+        await using var s = await ServeurDocumentsEssai.DemarrerAsync();
+        if (s is null) return;
+        var l = await s.CreerAsync(livraison, null, 1m, 100m);
+        var r = await s.CreerAsync(retour, null, 1m, 30m);
+        await ServeurDocumentsEssai.ExecuterAsync("UPDATE document SET ent_total_ht = CASE ent_id WHEN @l THEN 100 ELSE 30 END WHERE ent_id IN (@l, @r)", ("l", l), ("r", r));
+        Assert.Equal(70m, await SommeAsync("total_ht", l, r));
+    }
+
+    /// <summary>Échu (B1227A-M6) : échéances dépassées non réglées seules, plus ancienne d'abord ; rien sur une pièce à échoir.</summary>
+    [Fact]
+    public async Task Echu_et_retard_des_echeances_depassees()
+    {
+        await using var s = await ServeurDocumentsEssai.DemarrerAsync();
+        if (s is null) return;
+        var tiers = await ServeurDocumentsEssai.ScalaireAsync<long>("SELECT per_id::bigint FROM personne WHERE NOT per_societe_base ORDER BY per_id LIMIT 1");
+        var facture = await s.CreerAsync(TypesDocument.VFacture, tiers, 10m, 100m);
+        await s.ValiderAsync(facture);
+        await ServeurDocumentsEssai.ExecuterAsync("""
+            DELETE FROM document_echeance WHERE ech_ent_id = @e;
+            INSERT INTO document_echeance (ech_ent_id, ech_rang, ech_date, ech_montant, ech_nature)
+              VALUES (@e, 1, CURRENT_DATE - 40, 600, 'NORMALE'), (@e, 2, CURRENT_DATE + 20, 350, 'NORMALE'), (@e, 3, NULL, 50, 'RETENUE')
+            """, ("e", facture));
+        Assert.Equal((600m, 40m, 1000m), (await SommeAsync("echu", facture), await SommeAsync("retard_jours::numeric", facture), await SommeAsync("reste_du", facture)));
+        await ServeurDocumentsEssai.ExecuterAsync("UPDATE document_echeance SET ech_date = CURRENT_DATE + 5 WHERE ech_ent_id = @e AND ech_rang = 1", ("e", facture));
+        Assert.Equal((0m, 0m), (await SommeAsync("echu", facture), await SommeAsync("retard_jours::numeric", facture)));
+    }
+
     [Fact]
     public async Task Reste_du_suit_les_reglements()
     {
