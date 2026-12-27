@@ -1869,7 +1869,7 @@
       "type": "Type",
       "objet_aide": "Objet de la note",
       "prive_titre": "Visible de l'auteur, du responsable et des destinataires seulement",
-      "prive": "Privée",
+      "prive": "Privée (auteur, responsable et destinataires)",
       "rgpd_titre": "Données personnelles (santé, situation d'un salarié, litige avec un particulier) : lecture réservée au droit RGPD, journalisée",
       "rgpd_case": "Données personnelles (RGPD)",
       "fil_titre": "La note paraît dans le fil d'actualité de ses éléments",

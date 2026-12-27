@@ -9,6 +9,12 @@ import { SUJET_FENETRE, TYPE_FICHE } from '../codes.js';
 // Outils communs des écrans du CRM (module CRM, ANALYSE-MODULE-CRM.md) : contexte de l'utilisateur, individus de notre
 // structure, libellés, échéances, saisie d'une note, courriel déposé, zone de texte mis en forme.
 
+/** Cadenas des listes : contenu masqué à l'utilisateur, ou note privée ou personnelle qu'il peut lire (qui d'autre la voit, au survol). */
+export function marqueProtegee(n) {
+  const code = n?.masquee === 'PRIVEE' || (n?.prive && !n.masquee) ? 'prive_titre' : n?.masquee || n?.rgpd ? 'rgpd_titre' : null;
+  return code ? `<span title="${texteHtml(`crm_btp.note.${code}`)}">${iconeHtml('verrou')}</span> ` : '';
+}
+
 /** Contexte de l'utilisateur (individu, services, droits, types), lu une fois par fenêtre. */
 export function contexteCrm(app) {
   app.contexteCrm ??= api.crm.contexte().catch((e) => { app.contexteCrm = null; throw e; });

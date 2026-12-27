@@ -76,7 +76,7 @@ export async function saisirNote(page: Page, n: SaisieNote) {
   }
   if (n.tiers) await rattacherTiers(page, n.tiers);
   if (n.destinataire) await ajouterDestinataire(page, n.destinataire);
-  if (n.privee) await p.getByRole('checkbox', { name: 'Privée', exact: true }).check();
+  if (n.privee) await p.getByRole('checkbox', { name: /^Privée/ }).check();
   if (n.fil) await p.getByRole('checkbox', { name: "Dans le fil d'actualité", exact: true }).check();
 }
 
