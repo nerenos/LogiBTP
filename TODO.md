@@ -403,6 +403,19 @@ Campagne B1226B (retest de B1226A, [corrections](documentation/conception/plans/
 - [ ] Commande soldée : l'engagé est juste, son total dans les listes et le chantier reste celui de la commande.
 - [ ] Champ d'acompte sur le devis et la commande ; droit du magasinier de valider un retour (aujourd'hui « Demander la validation »).
 
+Campagne B1227A, partie 1 ([corrections](documentation/conception/plans/usage-b1227a.md)) : faite le 27/12/2026 dans la même PR, restes ci-dessous.
+- [ ] Après fusion : appliquer aussi `modules/crm/db/1.1` (accord écrit) ; vérifier CH-2026-117 (engagé de CST2026-00039) après le recalcul.
+- [ ] M3 : écriture et TVA de l'acompte encaissé, à trancher avec l'expert-comptable.
+- [ ] M7 (suite) : TVA exigible à l'encaissement, à calculer sur les règlements pointés.
+- [ ] M10 : heure de fin des rendez-vous, vue agenda (« ma journée, ma semaine »).
+- [ ] M11 : décider si un marché sans commande doit entrer dans le budget de la Rentabilité (aujourd'hui signalé seulement).
+- [ ] CRM : appel sans responsable ni échéance absent de « Mes tâches » ; rattachement par le code dans une deuxième fenêtre ; flèches
+  dans les résultats ; brouillon d'une nouvelle note ; « Reporter » un rappel ; prospect créé depuis la note.
+- [ ] Rentabilité : trois pertes possibles selon l'écran (la marge à ce jour ignore l'engagé) ; marge sur la fiche chantier et le marché.
+- [ ] Règlements : acompte encaissé non pointé affiché comme dû, sans alerte ; deux situations validées absentes de « Marchés à facturer du
+  mois » (ST2026-00051, ST2026-00030) ; statut « Payé » avec un reste dû ; interventions facturées encore « Brouillon » ; libellés de
+  vente sur des pièces d'achat.
+
 Unité de l'interface (relevé § « Écarts par critère » de l'audit) : gabarit commun des pages « maison », chantier à analyser à part.
 - [ ] R3 Boutons : création nommée d'après la pièce (« Document ▾ », « Ordre ▾ », « + » sans texte) ; un seul « Enregistrer » en haut
   à droite des pages de paramétrage (9 formes aujourd'hui).
