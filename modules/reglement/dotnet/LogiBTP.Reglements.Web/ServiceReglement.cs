@@ -22,8 +22,8 @@ public sealed record PointageSaisi(long EcheanceId, decimal Montant);
 public sealed record ReglementSaisi(long TiersId, string Sens, DateOnly Date, string Mode, decimal Montant, string? Reference, string? Commentaire,
     List<PointageSaisi> Pointages, string? MotifForcage = null);
 
-/// <summary>Blocage du paiement d'un tiers : motifs (vide : aucun), et si l'utilisateur peut le forcer.</summary>
-public sealed record BlocageDto(IReadOnlyList<string> Motifs, bool Forcable);
+/// <summary>Blocage du paiement d'un tiers : motifs (vide : aucun), si l'utilisateur peut le forcer, points à vérifier (non bloquants).</summary>
+public sealed record BlocageDto(IReadOnlyList<string> Motifs, bool Forcable, IReadOnlyList<string> Avertissements);
 
 /// <summary>
 /// Caution saisie (objet : marché, sinon toutes les retenues du tiers). Elle ne pointe plus d'échéance : sa consommation
@@ -136,7 +136,7 @@ public class ServiceReglement(ReglementDbContext db, SpecialisationReglement spe
 
     /// <summary>Blocage du paiement du tiers, lu avant la saisie d'un règlement émis.</summary>
     public async Task<BlocageDto> BlocageAsync(long tiers, Utilisateur u, CancellationToken ct) =>
-        new(await specialisation.PaiementBloqueAsync(db, tiers, ct), await PeutForcerAsync(u, ct));
+        new(await specialisation.PaiementBloqueAsync(db, tiers, ct), await PeutForcerAsync(u, ct), await specialisation.AvertissementsPaiementAsync(db, tiers, ct));
 
     /// <summary>Droit FORCER sur les règlements (module Droits ; sans lui, administrateur).</summary>
     private async Task<bool> PeutForcerAsync(Utilisateur u, CancellationToken ct) =>

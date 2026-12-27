@@ -35,6 +35,9 @@ public static class Extensions
         g.MapPost("/lots", async (DemandePreparation? d, HttpContext http, ServiceRelance s, CancellationToken ct) =>
             await s.Preparer(d ?? new DemandePreparation(), Utilisateur.Depuis(http), ct) is LotDto lot ? Results.Ok(lot) : Results.NoContent());
         g.MapGet("/lots/{id:long}", (long id, ServiceRelance s, CancellationToken ct) => s.Lot(id, ct));
+        g.MapGet("/lots/{id:long}/groupes/{groupe:int}/apercu", (long id, int groupe, string? mode, string? commentaire, long[]? relances, HttpContext http,
+            ServiceRelance s, CancellationToken ct) =>
+            s.Apercu(id, new GroupeValide(groupe, mode, commentaire, relances is { Length: > 0 } ? relances : null), Utilisateur.Depuis(http), ct));
         g.MapPost("/lots/{id:long}/valider", (long id, ValidationLot v, HttpContext http, ServiceRelance s, CancellationToken ct) =>
             s.Valider(id, v, Utilisateur.Depuis(http), ct));
         g.MapPost("/lots/{id:long}/annuler", (long id, DemandeAnnulation? d, HttpContext http, ServiceRelance s, CancellationToken ct) =>

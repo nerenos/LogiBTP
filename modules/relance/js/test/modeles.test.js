@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { controlerRegle, regleParDefaut, NIVEAUX_MAX } from '../src/index.js';
 import {
-  modesAdmis, regrouperParTiers, selectionLot, basculerRelance, basculerGroupe, corpsValidation, nonRetenues, attentesNumero, lotOuvert,
+  modesAdmis, regrouperParTiers, selectionLot, basculerRelance, basculerGroupe, corpsValidation, choixGroupe, nonRetenues, attentesNumero, lotOuvert,
   reglePourEdition, ajouterNiveau, retirerNiveau, modifierNiveau, definirRepetition, suspensionActive, controlerSuspension, corpsSuspension, somme,
 } from '../ui/modeles.js';
+import { htmlApercu } from '../ui/liste-relances.js';
 
 const lot = {
   id: 7, date: '2026-11-08', etat: 'PREPARE',
@@ -106,5 +107,26 @@ describe('suspensions', () => {
     expect(controlerSuspension({ tiers_id: 2, motif: 'LITIGE', jusqu_au: '2026-12-01' })).toEqual([]);
     expect(corpsSuspension({ piece_id: '5', tiers_id: null, motif: 'PROMESSE', jusqu_au: '2026-12-01', commentaire: '  ' }))
       .toEqual({ piece_id: 5, tiers_id: null, jusqu_au: '2026-12-01', motif: 'PROMESSE', commentaire: null });
+  });
+});
+
+describe('aperçu d\'une relance (B1226B-M59)', () => {
+  it('reprend les choix affichés du groupe', () => {
+    const sel = selectionLot(lot);
+    basculerRelance(lot.groupes[0], sel.get(1), 102, false);
+    sel.get(1).commentaire = ' Rappel ';
+    expect(choixGroupe(lot.groupes[0], sel.get(1))).toEqual({ groupe: 1, mode: 'RECOMMANDE', commentaire: 'Rappel', relances: [101] });
+  });
+  it('montre expéditeur, destinataire, objet, texte isolé et pièces', () => {
+    const h = htmlApercu({ mode: 'COURRIEL', expediteur: null, destinataire: 'Claire <c@d.fr>', objet: 'Relance', corps_html: '<p>Bonjour "vous"</p>', pieces: ['Facture F1'] });
+    expect(h).toContain('Claire &lt;c@d.fr&gt;');
+    expect(h).toContain('Facture F1');
+    expect(h).toMatch(/<iframe[^>]* sandbox="" [^>]*srcdoc="&lt;!doctype/);
+    expect(h).toContain('non renseigné');
+  });
+  it('lettre : ni objet ni texte, mais la remarque', () => {
+    const h = htmlApercu({ mode: 'COURRIER', pieces: ['Lettre'], remarque: 'Aucune adresse' });
+    expect(h).toContain('Aucune adresse');
+    expect(h).not.toContain('<iframe');
   });
 });

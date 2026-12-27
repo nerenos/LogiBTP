@@ -97,7 +97,8 @@ public static class ReglesEcritures
                 if (!erreurs.Contains(erreur)) erreurs.Add(erreur);
                 var d = details.TryGetValue(erreur, out var x) ? x : details[erreur] = [];
                 if (!d.Contains(libelle)) d.Add(libelle);
-                return;
+                // Ligne gardée sans compte (B1226B-M43) : l'écriture montrée reste équilibrée ; en erreur, elle n'est pas exportée.
+                compte = "";
             }
             var debit = debitNaturel ^ (m < 0);
             var a = Math.Abs(m);

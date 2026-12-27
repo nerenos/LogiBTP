@@ -66,6 +66,9 @@ export function corpsValidation(lot, sel) {
   return { groupes };
 }
 
+/** Choix affichés d'un groupe pour son aperçu : mode, commentaire et relances retenues. */
+export const choixGroupe = (groupe, s) => ({ groupe: groupe.groupe, mode: s.mode, commentaire: s.commentaire?.trim() || null, relances: [...s.retenues] });
+
 /** Relances proposées non retenues (annulables d'un coup par POST /lots/{id}/annuler). */
 export function nonRetenues(lot, sel) {
   return (lot?.groupes ?? []).flatMap((g) => proposees(g).filter((r) => !sel.get(g.groupe)?.retenues.has(r.id)).map((r) => r.id));

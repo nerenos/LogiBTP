@@ -703,7 +703,7 @@ export class PageExportComptable extends PageBase {
       <td>${echapper(p.tiers ?? '')}</td><td class="nombre">${montant(p.total_ttc)}</td>
       <td>${p.erreurs.length ? `<span class="erreur">${iconeHtml('comptabilite_btp_hors_longueur')} ${echapper(p.erreurs.join(' · '))}</span>` : iconeHtml('comptabilite_btp_piece')}</td></tr>
       <tr data-ecriture="${i}" hidden><td></td><td colspan="7"><table class="tableau-compact"><thead><tr><th>${texteHtml('comptabilite_btp.plan.compte')}</th><th>${texteHtml('comptabilite_btp.tiers.tiers')}</th><th>${texteHtml('commun.libelle')}</th><th>${texteHtml('comptabilite_btp.export.echeance')}</th>
-      <th class="nombre">${texteHtml('comptabilite_btp.export.debit')}</th><th class="nombre">${texteHtml('comptabilite_btp.export.credit')}</th></tr></thead><tbody>${p.lignes.map((l) => `<tr><td>${echapper(l.compte)}</td><td>${echapper(l.auxiliaire ?? '')}</td>
+      <th class="nombre">${texteHtml('comptabilite_btp.export.debit')}</th><th class="nombre">${texteHtml('comptabilite_btp.export.credit')}</th></tr></thead><tbody>${p.lignes.map((l) => `<tr><td>${l.compte ? echapper(l.compte) : `<span class="erreur">${texteHtml('comptabilite_btp.export.compte_a_renseigner')}</span>`}</td><td>${echapper(l.auxiliaire ?? '')}</td>
       <td>${echapper(l.libelle)}</td><td>${formatJour(l.echeance)}</td><td class="nombre">${l.debit ? montant(l.debit) : ''}</td><td class="nombre">${l.credit ? montant(l.credit) : ''}</td></tr>`).join('')}
       </tbody></table></td></tr>`).join('')}</tbody></table>`;
   }

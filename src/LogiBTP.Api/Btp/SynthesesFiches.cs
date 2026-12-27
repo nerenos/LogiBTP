@@ -24,8 +24,19 @@ public static class SynthesesFiches
         bool? CompteActif, int Pieces, int Pointages30);
     private sealed record MaterielSql(string Mode, string? Affecte, int Heures, int? Kilometres, string Compteurs, decimal? CoutMois,
         int Affectations, int Evenements, int Etats, int Pieces, int Pointages30);
-    private sealed record MarcheSql(decimal? Montant, decimal? Facture, decimal? Reste, int Avenants, int Pieces, decimal Acomptes, decimal AcomptesReste);
-    private sealed record ChantierSql(decimal? Montant, decimal? Facture, int Marches, int Pieces);
+    private sealed record MarcheSql(decimal? Montant, decimal? Facture, decimal? Reste, int Avenants, int Pieces, decimal Acomptes, decimal AcomptesReste, decimal? Realise);
+    private sealed record ChantierSql(decimal? Montant, decimal? Facture, int Marches, int Pieces, decimal? Realise);
+
+    /// <summary>
+    /// Réalisé (B1226B-M57) : cumul de la dernière situation de production valable de chaque marché de vente, à part du
+    /// facturé ; sans situation de production, rien n'est affiché.
+    /// </summary>
+    private const string SqlRealise = $"""
+        SELECT DISTINCT ON (d.ent_marche_id) d.ent_marche_id AS mar_id, d.ent_total_ht AS ht
+        FROM document d JOIN type_document t ON t.tyd_id = d.ent_tyd_id
+        WHERE t.tyd_code = '{TypesDocument.VProduction}' AND f_document_valable(d.ent_id, FALSE)
+        ORDER BY d.ent_marche_id, d.ent_rang_avancement DESC NULLS LAST, d.ent_id DESC
+        """;
 
     private static string Heures(int minutes) => minutes % 60 == 0 ? $"{minutes / 60} h" : $"{minutes / 60} h {minutes % 60:00}";
     private static string Euros(decimal? v) => v is null ? "—" : v.Value.ToString("#,##0 €", Fr);
@@ -155,7 +166,8 @@ public static class SynthesesFiches
     {
         var m = (await db.Database.SqlQueryRaw<MarcheSql>($"""
             SELECT v.montant_ht AS montant, v.facture_ht AS facture, v.reste_a_facturer AS reste, coalesce(v.nb_avenants, 0)::int AS avenants, {SqlPieces} AS pieces,
-                   coalesce(a.montant, 0) AS acomptes, coalesce(a.montant - a.deduit, 0) AS acomptes_reste
+                   coalesce(a.montant, 0) AS acomptes, coalesce(a.montant - a.deduit, 0) AS acomptes_reste,
+                   (SELECT r.ht FROM ({SqlRealise}) r WHERE r.mar_id = v.id) AS realise
             FROM v_liste_marches v
             LEFT JOIN LATERAL (SELECT sum(x.mac_montant) AS montant, sum(coalesce((SELECT sum(k.acd_montant) FROM acompte_deduction k JOIN document f ON f.ent_id = k.acd_ent_id
                     JOIN statut_document s ON s.std_id = f.ent_std_id WHERE k.acd_mac_id = x.mac_id AND s.std_code <> 'ANNULE'), 0)) AS deduit
@@ -169,6 +181,7 @@ public static class SynthesesFiches
         return new SyntheseFiche(
         [
             new("montant", "Montant HT", Centimes(m.Montant)),
+            .. m.Realise is { } fait ? new IndicateurFiche[] { new("realise", "Réalisé HT", Centimes(fait)) } : [],
             new("facture", "Facturé HT", Centimes(m.Facture) + avancement),
             new("reste", "Reste à facturer", Centimes(m.Reste), m.Reste is < 0 ? "erreur" : null),
             .. acomptes,
@@ -179,7 +192,8 @@ public static class SynthesesFiches
     private static async Task<SyntheseFiche?> ChantierAsync(LogiBtpContext db, int id, CancellationToken ct)
     {
         var c = (await db.Database.SqlQueryRaw<ChantierSql>($"""
-            SELECT v.montant_marches AS montant, v.facture_ht AS facture, coalesce(v.nb_marches, 0)::int AS marches, {SqlPieces} AS pieces
+            SELECT v.montant_marches AS montant, v.facture_ht AS facture, coalesce(v.nb_marches, 0)::int AS marches, {SqlPieces} AS pieces,
+                   (SELECT sum(r.ht) FROM ({SqlRealise}) r JOIN marche m ON m.mar_id = r.mar_id WHERE m.mar_cha_id = v.id) AS realise
             FROM v_liste_chantiers v WHERE v.id = @i
             """, new NpgsqlParameter("i", id), new NpgsqlParameter("t", TypesFiche.Chantier)).ToListAsync(ct)).FirstOrDefault();
         if (c is null) return null;
@@ -187,6 +201,7 @@ public static class SynthesesFiches
         [
             new("marches", "Marchés", c.Marches.ToString(Fr)),
             new("montant", "Montant des marchés HT", Euros(c.Montant)),
+            .. c.Realise is { } fait ? new IndicateurFiche[] { new("realise", "Réalisé HT", Euros(fait)) } : [],
             new("facture", "Facturé HT", Euros(c.Facture)),
             new("reste", "Reste à facturer", Euros(c.Montant is null ? null : c.Montant - (c.Facture ?? 0))),
         ], new Dictionary<string, CompteOnglet> { ["pieces"] = new(c.Pieces) });

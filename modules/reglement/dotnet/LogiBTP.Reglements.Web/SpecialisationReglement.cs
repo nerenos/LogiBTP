@@ -40,6 +40,10 @@ public class SpecialisationReglement
     public virtual Task<IReadOnlyList<string>> PaiementBloqueAsync(ReglementDbContext db, long tiers, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<string>>([]);
 
+    /// <summary>Points à vérifier avant de payer un tiers (avoir attendu…), rappelés à la saisie sans la bloquer.</summary>
+    public virtual Task<IReadOnlyList<string>> AvertissementsPaiementAsync(ReglementDbContext db, long tiers, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<string>>([]);
+
     /// <summary>Nœud de droits des règlements (droit FORCER d'un paiement bloqué).</summary>
     public virtual string NoeudDroits => "reglement";
 

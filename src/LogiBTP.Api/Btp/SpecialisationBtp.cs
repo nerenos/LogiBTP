@@ -451,7 +451,7 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     }
 
     /// <summary>Numéros des retours validés du fournisseur jamais transformés (en avoir) par une pièce non annulée.</summary>
-    private static async Task<List<string>> RetoursEnAttenteAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, long tiers, CancellationToken ct)
+    public static async Task<List<string>> RetoursEnAttenteAsync(DbContext db, long tiers, CancellationToken ct)
     {
         return await db.Database.SqlQuery<string>($"""
             SELECT coalesce(x.ent_numero, '#' || x.ent_id) AS "Value"

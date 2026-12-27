@@ -127,6 +127,27 @@ public sealed class ServiceRelanceTests : IAsyncLifetime
         Assert.Null(await s.Preparer(new DemandePreparation(Jour), Admin, default));
     }
 
+    /// <summary>B1226B-M59 : lot préparé pour une seule pièce, aperçu des choix en cours sans rien envoyer.</summary>
+    [Fact]
+    public async Task Lot_d_une_seule_piece_et_apercu_sans_envoi()
+    {
+        if (Connexion is null) return;
+        _specialisation.Pieces.AddRange([Facture(1, 100, 20), Facture(2, 100, 20)]);
+        await using var db = Db();
+        var s = Service(db);
+        var lot = (await s.Preparer(new DemandePreparation(Jour, [Id(2)]), Admin, default))!;
+        _lots.Add(lot.Id);
+        var relance = Assert.Single(lot.Groupes.SelectMany(g => g.Relances));
+        Assert.Equal(Id(2), relance.PieceId);
+        var a = await s.Apercu(lot.Id, new GroupeValide(lot.Groupes[0].Groupe, ModeRelance.Courrier, "Rappel"), Admin, default);
+        Assert.Equal(ModeRelance.Courrier, a.Mode);
+        Assert.Empty(_specialisation.Envois);
+        Assert.Equal(EtatLotRelance.Prepare, (await s.Lot(lot.Id, default)).Etat);
+        Assert.Equal(ErreurRelance.GroupeInconnu, (await Assert.ThrowsAsync<ExceptionMetier>(() => s.Apercu(lot.Id, new GroupeValide(99), Admin, default))).Code);
+        _specialisation.Portee = new PorteeRelance(false, []);
+        await Assert.ThrowsAsync<ExceptionMetier>(() => s.Apercu(lot.Id, new GroupeValide(lot.Groupes[0].Groupe), Admin, default));
+    }
+
     [Fact]
     public async Task Validation_partielle_echec_d_envoi_puis_annulation()
     {

@@ -169,6 +169,7 @@ export class PageReglements extends PageBase {
       ${blocage?.motifs?.length ? `<p class="avertissement">${texteHtml('reglements_btp.blocage.annonce', { motifs: blocage.motifs.join(' ; ') })}
         ${texteHtml(blocage.forcable ? 'reglements_btp.blocage.forcable' : 'reglements_btp.blocage.non_forcable')}
         <a href="${urlFiche(TYPE_FICHE.PERSONNE, this.tiers)}?onglet=pieces-st" data-lien>${texteHtml('reglements_btp.blocage.pieces')}</a></p>` : ''}
+      ${blocage?.avertissements?.length ? `<p class="avertissement" data-a-verifier>${echapper(blocage.avertissements.join(' ; '))}</p>` : ''}
       <div class="formulaire">
         <label>${texteHtml('reglements_btp.champs.date')} <input type="date" data-r="date" value="${aujourdhui()}"></label>
         <label>${texteHtml('reglements_btp.champs.mode')} <span data-r="mode"></span></label>

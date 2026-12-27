@@ -441,6 +441,23 @@ public class RelancesBtpTests
         var groupes = lot!.Groupes.Where(g => g.Relances.Any(r => mesPieces.Contains(r.PieceId))).ToList();
         Assert.Equal(3, groupes.Count);
         Assert.All(groupes, g => Assert.Equal((ModeRelance.Courriel, 2), (g.Mode, g.Niveau)));
+        // Aperçu (B1226B-M59) : destinataire, objet, texte et pièces du courriel ; sans adresse, une lettre.
+        async Task<ApercuRelance> Apercu(params long[] pieces)
+        {
+            var envoi = new EnvoiRelance(lot.Id, 1, pieces[0] == d4 ? muet : fige, null, NatureRelance.Devis, ModeRelance.Courriel, 2, null, null,
+                pieces.Select(p => new PieceEnvoi(1, p, 2, 40, 1100m)).ToList(), null, admin, Jour);
+            return await SpecialisationRelanceBtp.ApercuAsync(db, envoi, await specialisation.PiecesEnAttenteAsync(db, new FiltrePieces(Pieces: pieces), default), mail, default);
+        }
+        var apercu = await Apercu(d1, d2);
+        Assert.Equal((ModeRelance.Courriel, "M. Figé <achats@fige.fr>"), (apercu.Mode, apercu.Destinataire));
+        Assert.Contains("DRM1", apercu.Objet);
+        Assert.Contains("<table>", apercu.CorpsHtml);
+        Assert.NotNull(apercu.Expediteur);
+        Assert.All(apercu.Pieces!, p => Assert.Contains("produit à l'envoi", p));
+        apercu = await Apercu(d4);
+        Assert.Equal(ModeRelance.Courrier, apercu.Mode);
+        Assert.Contains("Aucune adresse", apercu.Remarque);
+
         var resultat = await service.Valider(lot.Id, new ValidationLot(groupes.Select(g => new GroupeValide(g.Groupe)).ToList()), admin, default);
         Assert.Empty(resultat.Echecs);
 

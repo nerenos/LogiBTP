@@ -481,6 +481,10 @@ public static class Structure
                     FROM cmd c JOIN facture f ON f.cmd_id = c.ent_id LEFT JOIN travaux w ON w.cmd_id = c.ent_id)
               ELSE (SELECT coalesce(sum(f.facture_ht), 0) FROM v_facturation_document f WHERE f.ent_marche_id = @id) END,
           'derniere_situation', (SELECT ent_id FROM sit),
+          -- Réalisé (B1226B-M57) : cumul de la dernière situation de production valable, à part du situé et du facturé.
+          'realise', (SELECT json_build_object('ent_id', d.ent_id, 'numero', d.ent_numero, 'date', d.ent_date, 'total_ht', d.ent_total_ht)
+              FROM doc d WHERE d.tyd_code = '{TypesDocument.VProduction}' AND f_document_valable(d.ent_id, FALSE)
+              ORDER BY d.ent_rang_avancement DESC NULLS LAST, d.ent_id DESC LIMIT 1),
           'commandes', (SELECT coalesce(json_agg(json_build_object('ent_id', c.ent_id, 'role', c.mdo_role, 'rang', c.mdo_rang,
                 'numero', c.ent_numero, 'date', c.ent_date, 'objet', c.ent_objet, 'prevu_ht', c.ent_total_ht, 'prevu_ttc', c.ent_total_ttc, 'travaux_ht', w.mt,
                 'situe_ht', s.mt, 'facture_ht', coalesce(f.mt, 0),

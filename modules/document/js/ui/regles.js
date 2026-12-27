@@ -104,6 +104,8 @@ export class ReglesDocument {
     const lignes = brouillon.lignes;
     const index = parId(C, lignes);
     const t = index.get(titreId);
+    // Titre sans taux : rien à imposer (B1226B : le réappliquer effaçait la TVA de ses lignes).
+    if (!t?.lig_tva_id) return;
     for (const d of descendants(C, lignes, titreId)) {
       const x = index.get(d);
       if (x.lig_tyl_id === TL.TITRE || this.estLigneDePrix(lignes, x)) { x.lig_tva_id = t.lig_tva_id; x.lig_taux_tva = null; }

@@ -578,7 +578,7 @@ export class PanneauxDocument {
     const champs = [];
     if (l.lig_tyl_id === TL.TITRE) {
       champs.push(f.sel('lig_tva_id', texteHtml('document.panneaux.tva_tranche'), [['', '—'], ...taux.map((t) => [t.ttv_id, t.ttv_libelle])], true));
-      champs.push(`<button data-action="appliquer-tva" title="${texteHtml('document.panneaux.tva_reappliquer_aide')}">${texteHtml('document.panneaux.tva_reappliquer')}</button>`);
+      champs.push(`<button data-action="appliquer-tva" ${l.lig_tva_id ? '' : 'disabled'} title="${texteHtml(l.lig_tva_id ? 'document.panneaux.tva_reappliquer_aide' : 'document.panneaux.tva_reappliquer_vide')}">${texteHtml('document.panneaux.tva_reappliquer')}</button>`);
       champs.push(f.txt('lig_num_depart', texteHtml('document.panneaux.num_depart')));
     }
     // Type de prix d'une tranche : appliqué à toute sa descendance (hérité). Frais annexes : titres seulement.

@@ -230,6 +230,7 @@
       "selectionner": "Sélectionnez une ligne.",
       "tva_tranche": "TVA (imposée à toute la tranche)",
       "tva_reappliquer_aide": "Impose de nouveau le taux du titre à ses sous-titres et à toutes ses lignes de prix",
+      "tva_reappliquer_vide": "Choisissez d'abord un taux : un taux vide effacerait la TVA des lignes",
       "tva_reappliquer": "Réappliquer ce taux aux lignes",
       "num_depart": "Départ de numérotation",
       "type_prix_tranche": "Type de prix (toute la tranche)",

@@ -48,7 +48,9 @@ public sealed class SpecialisationReglementBtp : SpecialisationReglement
               UNION
               SELECT p.per_id, coalesce(p.per_raison_sociale, '#' || p.per_id), s.sens
               FROM personne p JOIN casquette c ON p.per_casquettes @> jsonb_build_array(c.cas_code)
+              -- Un client a les deux sens : son encaissement, et le remboursement d'un trop-perçu ou d'un acompte (B1226B-N14).
               CROSS JOIN LATERAL (VALUES (CASE WHEN c.cas_groupes @> '["client"]'::jsonb THEN 'E' END),
+                                         (CASE WHEN c.cas_groupes @> '["client"]'::jsonb THEN 'D' END),
                                          (CASE WHEN c.cas_groupes @> '["fournisseur"]'::jsonb OR c.cas_groupes @> '["sous_traitant"]'::jsonb THEN 'D' END)) s(sens)
               WHERE p.per_actif AND s.sens IS NOT NULL) x
         """;
@@ -111,6 +113,11 @@ public sealed class SpecialisationReglementBtp : SpecialisationReglement
     /// <summary>Paiement d'un sous-traitant dont une pièce bloquante (Kbis, URSSAF dans le paramétrage livré) est en défaut (T1223d, Q7).</summary>
     public override Task<IReadOnlyList<string>> PaiementBloqueAsync(ReglementDbContext db, long tiers, CancellationToken ct) =>
         SpecialisationSousTraitanceBtp.PaiementBloqueAsync(db, SpecialisationBtp.Http?.HttpContext?.RequestServices, tiers, ct);
+
+    /// <summary>Retours validés du fournisseur qui attendent leur avoir (B1226B-M26) : rappelés avant de le payer.</summary>
+    public override async Task<IReadOnlyList<string>> AvertissementsPaiementAsync(ReglementDbContext db, long tiers, CancellationToken ct) =>
+        await SpecialisationBtp.RetoursEnAttenteAsync(db, tiers, ct) is { Count: > 0 } retours
+            ? [$"Retour en cours chez ce fournisseur, avoir attendu : {string.Join(", ", retours)}"] : [];
 
     public override async Task<List<TiersReglement>> TiersAsync(ReglementDbContext db, CancellationToken ct)
     {

@@ -45,6 +45,8 @@ public sealed class SpecialisationMailBtp(LogiBtpContext db, IServiceProvider se
 
     private sealed record PieceGed(long Id, string Titre, string NomFichier, long Taille);
 
+    private sealed record PieceDocument(long Id, string NomFichier, long Taille, bool Edition);
+
     private sealed record DiffusionMail(long DifId, string DifNumero, DateOnly DifDate, string DifObjet, int DifDelaiVisaJours);
     private sealed record DestinataireDiffusion(long DfdTiersId, long? DfdIndId, bool DfdAttendVisa);
 
@@ -167,12 +169,19 @@ public sealed class SpecialisationMailBtp(LogiBtpContext db, IServiceProvider se
                 destinataires.Count == 0 && (achat ? fonction is "FOURNISSEUR" or "SOUS_TRAITANT" : fonction is "CLIENT"), per.GetInt64(), ind));
         }
         var element = (d.EntGroupeId ?? d.EntId).ToString();
-        var pieces = await db.Database.SqlQueryRaw<PieceGed>("""
-            SELECT g.dge_id AS id, g.dge_titre AS titre, v.vge_nom_fichier AS nom_fichier, v.vge_taille AS taille
+        // Pièces « à envoyer », et la dernière édition (PDF) de la pièce, cochée d'office (B1226B-M59 : la facture partait sans
+        // elle) ; seule compte une édition faite depuis la création de cet indice.
+        var pieces = await db.Database.SqlQueryRaw<PieceDocument>("""
+            SELECT g.dge_id AS id, v.vge_nom_fichier AS nom_fichier, v.vge_taille AS taille, coalesce(g.dge_id = ed.id, FALSE) AS edition
             FROM document_ged g JOIN LATERAL (SELECT * FROM version_ged v WHERE v.vge_document = g.dge_id ORDER BY v.vge_numero DESC LIMIT 1) v ON TRUE
-            WHERE g.dge_type_element = @type AND g.dge_id_element = @id AND g.dge_a_envoyer AND NOT g.dge_supprime AND g.dge_parent_id IS NULL
-            ORDER BY g.dge_id DESC
-            """, new NpgsqlParameter("type", d.TydCode), new NpgsqlParameter("id", element)).ToListAsync(ct);
+            LEFT JOIN (SELECT e.dge_id AS id FROM document_ged e JOIN document x ON x.ent_id = @ent
+                       WHERE e.dge_type_element = @type AND e.dge_id_element = @id AND e.dge_categorie = @edition AND NOT e.dge_supprime
+                         AND e.dge_parent_id IS NULL AND e.dge_cree_le >= x.ent_cree_le
+                       ORDER BY e.dge_cree_le DESC, e.dge_id DESC LIMIT 1) ed ON TRUE
+            WHERE g.dge_type_element = @type AND g.dge_id_element = @id AND (g.dge_a_envoyer OR g.dge_id = ed.id) AND NOT g.dge_supprime AND g.dge_parent_id IS NULL
+            ORDER BY edition DESC, g.dge_id DESC
+            """, new NpgsqlParameter("type", d.TydCode), new NpgsqlParameter("id", element), new NpgsqlParameter("ent", entId),
+            new NpgsqlParameter("edition", CategoriesGed.Edition)).ToListAsync(ct);
         var libelle = $"{d.TydLibelle} {d.EntNumero ?? $"(brouillon {d.EntId})"}";
         var variables = new Dictionary<string, string?>
         {
@@ -182,7 +191,16 @@ public sealed class SpecialisationMailBtp(LogiBtpContext db, IServiceProvider se
             ["document"] = libelle,
         };
         return new ElementMail("document", id, libelle, $"/document/{d.EntId}", FamillesDocument.EstAchat(d.TydFamille) ? "DOCUMENT_ACHAT" : "DOCUMENT_VENTE", d.TydCode, variables,
-            destinataires, pieces.Select(p => new PieceProposee($"ged:{p.Id}", p.NomFichier, p.Taille, true)).ToList());
+            destinataires, pieces.Select(p => new PieceProposee($"ged:{p.Id}", p.NomFichier, p.Taille, true)).ToList(),
+            CorpsParDefaut(libelle, d.EntObjet, d.Redacteur ?? u.Code, pieces.Any(p => p.Edition)));
+    }
+
+    /// <summary>Texte proposé quand aucun modèle ne convient à la pièce : elle y est nommée, jointe ou non.</summary>
+    public static string CorpsParDefaut(string libelle, string? objet, string signataire, bool jointe)
+    {
+        string H(string x) => WebUtility.HtmlEncode(x);
+        var piece = string.IsNullOrWhiteSpace(objet) ? H(libelle) : $"{H(libelle)} – {H(objet.Trim())}";
+        return $"<p>Bonjour,</p><p>{(jointe ? "Veuillez trouver ci-joint la pièce suivante" : "Nous vous écrivons au sujet de la pièce suivante")} : {piece}.</p><p>Cordialement,<br>{H(signataire)}</p>";
     }
 
     public override async Task<List<PieceInfo>> PiecesAsync(IReadOnlyList<string> references, Utilisateur u, CancellationToken ct)

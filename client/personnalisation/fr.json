@@ -2064,7 +2064,8 @@
       "depuis": "Depuis",
       "depuis_suite": ": le courriel envoyé est rangé dans la GED et le suivi de l'élément.",
       "proposes": "Proposés :",
-      "aucune_piece": "Aucune pièce marquée « à envoyer » (📧 dans l’onglet Pièces).",
+      "aucune_piece": "Aucune pièce : éditez d’abord le PDF du document (il sera joint d’office) ou marquez une pièce « à envoyer » (📧 dans l’onglet Pièces).",
+      "sans_adresse": "Aucune adresse de courriel connue pour ce tiers : saisissez-la ci-dessous, ou complétez sa fiche ou le contact de la pièce.",
       "copie": "Copie à moi (Cci)",
       "taille_totale": "Total {{total}} (au plus {{max}} par courriel)",
       "depart_immediat": "Départ immédiat · quota du jour utilisé à {{taux}} %",
@@ -4116,6 +4117,7 @@
       "taux_ok": "Taux de TVA enregistrés"
     },
     "export": {
+      "compte_a_renseigner": "compte à renseigner",
       "pieces_un": "{{nombre}} pièce",
       "pieces_autre": "{{nombre}} pièces",
       "exportables_un": "{{nombre}} pièce exportable",
@@ -6129,6 +6131,11 @@
         "du": "Dû",
         "echu": "Dont échu",
         "non_exigible": "Dont retenues non exigibles",
+        "non_pointe": {
+          "E": "Reçu, pas encore pointé",
+          "D": "Payé, pas encore pointé"
+        },
+        "net": "Solde net",
         "aucun": "Rien à régler : toutes les pièces sont soldées.",
         "relance_due": "{{nombre}} pièce(s) à relancer dès aujourd’hui.",
         "relance_le": "Aucune relance due avant le {{date}}.",
@@ -6379,6 +6386,8 @@
         "a_solder": "Marché réceptionné le {{date}} et entièrement facturé.",
         "solder": "Solder le marché",
         "solder_confirmer": "Solder le marché {{marche}} ? Il ne sera plus proposé à la facturation ni dans les listes de choix. La retenue de garantie se libère toujours depuis son onglet.",
+        "realise_html": "Réalisé (situation de production {{numero}} du {{date}}) : <b>{{montant}}</b> HT, {{avancement}} du marché · facturé : <b>{{facture}}</b> HT",
+        "realise_absent": "Réalisé : aucune situation de production validée. « Situé » vient des situations de travaux, pas du chantier.",
         "recapitulatif_aide": "Travaux HT : lignes de la commande, avant son pied. Situé (dernière situation de référence), facturé (factures et avoirs d'avancement non annulés) et reste à facturer : au net de la commande, remise de pied comprise. Reste = HT net − facturé ; facturé du marché : toutes ses factures et avoirs validés.",
         "situations": "Situations",
         "indices": "({{nombre}} indices)",

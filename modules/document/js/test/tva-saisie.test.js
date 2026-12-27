@@ -26,6 +26,9 @@ describe('TVA de la saisie', () => {
     b.lignes[0].lig_tva_id = null;
     regles.apresModification(b, 1, 'lig_tva_id');
     expect(tva(b)).toMatchObject({ 2: 1, 3: 2, 4: 2 });
+    // « Réappliquer ce taux » d'un titre sans taux : la TVA des lignes reste (B1226B).
+    regles.appliquerTauxTitre(b, 1);
+    expect(tva(b)).toMatchObject({ 2: 1, 3: 2, 4: 2 });
   });
 
   it('taux par défaut : titre, puis document, puis paramétrage, puis le premier', () => {

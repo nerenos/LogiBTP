@@ -88,6 +88,7 @@ export class PageRedactionMail extends PageBase {
       ${el ? `<p class="aide">${texteHtml('mail_btp.redaction.depuis')} <a href="${echapper(el.url ?? '#')}" data-lien>${echapper(el.libelle)}</a> ${texteHtml('mail_btp.redaction.depuis_suite')}</p>` : ''}
       <table class="pleine-largeur"><tbody>
         <tr><th>${texteHtml('mail_btp.champs.de')}</th><td><span data-expediteur></span> <span class="aide" data-estimation></span></td></tr>
+        ${el && !b.destinataires.some((d) => d.par_defaut) ? `<tr data-sans-adresse><th></th><td><span class="avertissement">${texteHtml('mail_btp.redaction.sans_adresse')}</span></td></tr>` : ''}
         ${champ('a', texteHtml('mail_btp.champs.a'))}${champ('cc', texteHtml('mail_btp.champs.cc'))}${champ('cci', texteHtml('mail_btp.champs.cci'))}
         ${b.destinataires.length ? `<tr><th></th><td>${texteHtml('mail_btp.redaction.proposes')} ${b.destinataires.map((d, i) => `<button type="button" class="etiquette" data-propose="${i}"
           title="${echapper(d.adresse)}">${iconeHtml('ajouter')} ${echapper(d.nom ?? d.adresse)}${d.role ? ` <span class="aide">(${echapper(d.role)})</span>` : ''}</button>`).join(' ')}</td></tr>` : ''}
