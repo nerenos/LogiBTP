@@ -280,7 +280,8 @@ public static class Structure
                 ORDER BY x.mdo_rang
                 """).ToListAsync(ct));
         // Bloc de déduction d'un document d'avancement (13.7) : numéro de situation, documents précédents du marché (figés
-        // à la validation d'une facture, sinon lus), à déduire du cumul.
+        // à la validation d'une facture, sinon lus), à déduire du cumul ; montants des travaux, avant déduction HT des acomptes
+        // (B1226B-M44 : deux « déjà facturé » différents sur la même situation).
         g.MapGet("/documents/{id:long}/avancement", async (long id, LogiBtpContext db, CancellationToken ct) =>
         {
             var json = await db.Database.SqlQuery<string>($"""
@@ -288,12 +289,13 @@ public static class Structure
                   'rang', d.ent_rang_avancement,
                   'precedents', CASE WHEN EXISTS (SELECT 1 FROM document_deduction WHERE ded_ent_id = d.ent_id)
                     THEN (SELECT json_agg(json_build_object('ent_id', x.ent_id, 'numero', x.ent_numero, 'type', t.tyd_libelle, 'rang', k.ded_rang,
-                            'date', x.ent_date, 'total_ht', k.ded_montant_ht, 'total_ttc', k.ded_montant_ttc) ORDER BY k.ded_rang NULLS FIRST, x.ent_id)
+                            'date', x.ent_date, 'total_ht', b.ht, 'total_ttc', b.ttc) ORDER BY k.ded_rang NULLS FIRST, x.ent_id)
                           FROM document_deduction k JOIN document x ON x.ent_id = k.ded_deduit_ent_id JOIN type_document t ON t.tyd_id = x.ent_tyd_id
+                          CROSS JOIN LATERAL f_document_avant_acompte(x.ent_id) b
                           WHERE k.ded_ent_id = d.ent_id)
                     ELSE (SELECT coalesce(json_agg(json_build_object('ent_id', x.ent_id, 'numero', x.ent_numero, 'type', tx.tyd_libelle, 'rang', x.ent_rang_avancement,
-                            'date', x.ent_date, 'total_ht', x.ent_total_ht, 'total_ttc', x.ent_total_ttc) ORDER BY x.ent_rang_avancement NULLS FIRST, x.ent_id), '[]')
-                          FROM document x JOIN type_document tx ON tx.tyd_id = x.ent_tyd_id
+                            'date', x.ent_date, 'total_ht', b.ht, 'total_ttc', b.ttc) ORDER BY x.ent_rang_avancement NULLS FIRST, x.ent_id), '[]')
+                          FROM document x JOIN type_document tx ON tx.tyd_id = x.ent_tyd_id CROSS JOIN LATERAL f_document_avant_acompte(x.ent_id) b
                           WHERE x.ent_marche_id = d.ent_marche_id AND x.ent_id <> d.ent_id AND f_document_valable(x.ent_id, FALSE)
                             AND (x.ent_avt_presentation = 'P' OR tx.tyd_avancement = 'R')
                             AND (x.ent_rang_avancement IS NULL OR d.ent_rang_avancement IS NULL OR x.ent_rang_avancement < d.ent_rang_avancement))
@@ -302,6 +304,10 @@ public static class Structure
                   -- encore en brouillon (la saisie part de la dernière validée ; campagne T1223a, lot 6). Facture
                   -- d'avancement, client ou sous-traitant : celles créées avant elle, pas encore déduites (deux brouillons portent le même numéro) (T1223d, S9-5).
                   'retenue_pct', (SELECT m.mar_retenue_pct FROM marche m WHERE m.mar_id = d.ent_marche_id),
+                  -- Acomptes émis du marché encore à déduire : annoncés sur la situation, déduits sur la facture (B1226B).
+                  'acompte_reste', (SELECT coalesce(sum(a.mac_montant - coalesce((SELECT sum(k.acd_montant) FROM acompte_deduction k JOIN document f ON f.ent_id = k.acd_ent_id
+                        JOIN statut_document s ON s.std_id = f.ent_std_id WHERE k.acd_mac_id = a.mac_id AND s.std_code <> {StatutsDocument.Annule}), 0)), 0)
+                      FROM marche_acompte a WHERE a.mac_mar_id = d.ent_marche_id AND f_document_valable(a.mac_piece_ent_id, FALSE)),
                   'brouillons', (SELECT coalesce(json_agg(json_build_object('ent_id', x.ent_id, 'numero', x.ent_numero) ORDER BY x.ent_id), '[]')
                       FROM document x JOIN type_document tx ON tx.tyd_id = x.ent_tyd_id JOIN statut_document s ON s.std_id = x.ent_std_id
                       JOIN type_document td ON td.tyd_id = d.ent_tyd_id

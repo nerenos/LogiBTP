@@ -907,8 +907,16 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         if (AcomptesADeduire(type, brouillon.Document))
         {
             change |= await Acomptes.Appliquer((LogiBtpContext)db, brouillon, new DocumentCompletBtp { Document = calcul.Document, Lignes = calcul.Lignes }, ct);
+            change |= await RetenueAvantAcompteAsync(db, brouillon, ct);
         }
         return change;
+    }
+
+    /// <summary>Retenue de garantie assise sur les travaux avant la déduction HT des acomptes (B1226B, Q1).</summary>
+    private async Task<bool> RetenueAvantAcompteAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentCompletBtp d, CancellationToken ct)
+    {
+        var taux = await db.TauxTva.AsNoTracking().ToListAsync(ct);
+        return await PostesMarche.RetenueAvantAcompteAsync(db, d, x => MoteurDevisBtp.Calculer((EntreeCalcul)CreerEntree(x, taux, new OptionsCalcul())), ct);
     }
 
     /// <summary>Facture d'avancement d'un marché, hors avoir : elle déduit les acomptes émis (Q12, 11.2).</summary>
@@ -950,6 +958,8 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         await RevisionPrix.Appliquer(db, saisie, type, ct);
         // Sous-traitance : marché en autoliquidation, TVA autoliquidée sur les lignes de prix (CGI 283-2 nonies).
         await SpecialisationSousTraitanceBtp.AutoliquiderAsync(db, type, saisie, ct);
+        // Retenue de garantie : base avant déduction des acomptes, une fois les postes HT et la TVA fixés (B1226B, Q1).
+        if (AcomptesADeduire(type, saisie.Document)) await RetenueAvantAcompteAsync(db, saisie, ct);
         // Facture du solde du marché : écart d'arrondi de TVA absorbé (B1226A-M47, Q6), après tout ce qui change le TTC.
         if (type.TydAvancement == "F" && saisie.Document.EntMarcheId is not null)
         {

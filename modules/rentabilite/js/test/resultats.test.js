@@ -24,15 +24,15 @@ const POSTES = [
 describe('Bloc de résultats', () => {
   const r = blocResultats({ agregats: AGREGATS, postes: POSTES });
   const l = Object.fromEntries(r.lignes.map((x) => [x.code, x]));
-  it('budget : lignes, postes, HT net, marges sur le HT des lignes', () => {
+  it('budget : lignes, postes, HT net, marge brute avant les postes, nette après', () => {
     expect(r.libelles).toEqual(["Déduction d'acompte", 'Remise']);
     expect(l.budget.net.toString()).toBe('950');
     expect(l.budget.brute.toString()).toBe('400');
-    expect(l.budget.taux_nette.toString()).toBe('34');
+    expect(l.budget.nette.toString()).toBe('290'); // 950 − 660 : après les postes (B1226B, Q2)
   });
   it('réalisé sans factures d\'acompte, facturé complet, coût = déboursé', () => {
     expect(l.realise.lignes.toString()).toBe('400');
-    expect(l.realise.net.toString()).toBe('400');
+    expect(l.realise.net.toString()).toBe('180');
     expect(l.facture.lignes.toString()).toBe('600');
     expect(l.facture.net.toString()).toBe('380');
     expect(l.facture.pr.toString()).toBe('330');

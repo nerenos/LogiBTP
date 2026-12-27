@@ -40,7 +40,11 @@ public static class SoldeMarche
                              WHERE c.ent_marche_id = {marche} AND tc.tyd_code = {TypesDocument.VCommande}), 0) AS marche,
                    coalesce((SELECT sum(f.ent_total_ttc) FROM document f JOIN v_document_valable v ON v.ent_id = f.ent_id AND NOT v.annule
                              JOIN type_document tf ON tf.tyd_id = f.ent_tyd_id
-                             WHERE f.ent_marche_id = {marche} AND tf.tyd_avancement = 'F' AND coalesce(f.ent_groupe_id, f.ent_id) <> {groupe}), 0) AS precedentes
+                             WHERE f.ent_marche_id = {marche} AND tf.tyd_avancement = 'F' AND coalesce(f.ent_groupe_id, f.ent_id) <> {groupe}), 0)
+                   -- Acomptes déduits en HT (facture, ou reçu soumis à la TVA) : les factures du marché sont nettes de leur TTC (B1226B).
+                   + coalesce((SELECT sum(p.ent_total_ttc) FROM marche_acompte a JOIN document p ON p.ent_id = a.mac_piece_ent_id
+                               JOIN v_document_valable v ON v.ent_id = p.ent_id AND NOT v.annule
+                               WHERE a.mac_mar_id = {marche} AND (a.mac_mode = 'CA' OR p.ent_total_ttc <> p.ent_total_ht)), 0) AS precedentes
             """).FirstAsync(ct);
         var ecart = Ecart(t.Marche, t.Precedentes, r.Document.EntTotalTtc);
         if (ecart is not decimal e) return existantes.Count > 0;

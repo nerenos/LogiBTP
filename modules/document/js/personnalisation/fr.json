@@ -276,7 +276,7 @@
       "sans_echeance_situation": "Situation : état cumulé, sans échéance. La facture d'avancement de la période porte le net à payer et ses échéances.",
       "net": "Net à payer",
       "situation_precedent": "Déjà facturé",
-      "situation_periode": "Reste à facturer",
+      "situation_periode": "À facturer sur cette situation",
       "totaux": "Totaux",
       "tva_base": "{{code}} · base {{base}}",
       "tva_annulation": "Annulation {{code}}",

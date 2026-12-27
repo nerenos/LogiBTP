@@ -9,7 +9,7 @@ import { D, aujourdhui, texteDate, ACTION_DROIT } from '@logibtp/socle';
 import { ONGLETS_DOCUMENT } from '../raccourcis.js';
 import { Disposition, GestionVuesDocument, PlanDocument, RechercheLignes, NotificationsDocument } from '@logibtp/document/ui';
 import { PanneauMetre, messagesMetres } from '@logibtp/metre/ui';
-import { VERSION_MOTEUR, controleClientEntete, controlesSaisie, controlesValidation, LIBELLES_CONTROLE_SAISIE, modeOuvrage } from '../../calcul/index.js';
+import { TL, VERSION_MOTEUR, controleClientEntete, controlesSaisie, controlesValidation, LIBELLES_CONTROLE_SAISIE, modeOuvrage } from '../../calcul/index.js';
 import { api } from '../api.js';
 import { lireAttente, ecrireAttente, retirerAttente, marquerAttente, estHorsLigne, ETATS_ATTENTE, urlAttente, ETAT_ATTENTE } from '../hors-ligne/attente.js';
 import { envoyerDocument, SUJET_ATTENTE } from '../hors-ligne/synchro.js';
@@ -1979,7 +1979,10 @@ export class PageDocument extends PageBase {
     const precedents = a.precedents ?? [];
     const periode = this.editeur.saisie.document.ent_avt_presentation === 'P';
     const deduit = precedents.reduce((s, x) => s.plus(D(x.total_ht ?? 0)), D(0));
-    const cumul = periode ? deduit.plus(D(d.ent_total_ht ?? 0)) : D(d.ent_total_ht ?? 0);
+    // Travaux de la période : HT de la facture avant la déduction HT des acomptes, comme les pièces précédentes (B1226B).
+    const acompteHt = periode ? D(acompteDeduit(this.editeur.resultat.lignes.filter((l) => l.lig_tyl_id === TL.PIED_HT))) : D(0);
+    const travaux = D(d.ent_total_ht ?? 0).plus(acompteHt);
+    const cumul = periode ? deduit.plus(travaux) : travaux;
     const f = (v) => formatNombre(v, pm);
     const bloc = document.createElement('section');
     bloc.className = 'bloc-avancement';
@@ -2000,8 +2003,10 @@ export class PageDocument extends PageBase {
       <table><tbody>
         <tr><th>${texteHtml('document_btp.page.avancement.cumul')}</th><td class="nombre">${f(cumul)}</td></tr>
         ${periode ? `${precedents.map((x) => `<tr><td>${texteHtml('document_btp.page.avancement.a_deduire')} ${rang(x)}${echapper(x.type ?? '')} ${echapper(x.numero ?? '')}</td><td class="nombre">−${f(x.total_ht)}</td></tr>`).join('')}
-        <tr><th>${texteHtml('document_btp.page.avancement.periode')}</th><td class="nombre">${f(d.ent_total_ht)}</td></tr>` : `<tr><td colspan="2"><small>${precedents.length ? texteHtml('document_btp.page.avancement.situation_deduit', { montant: f(deduit) }) : texteHtml('document_btp.page.avancement.situation')}</small></td></tr>`}
-        ${retenue}
+        <tr><th>${texteHtml('document_btp.page.avancement.periode')}</th><td class="nombre">${f(travaux)}</td></tr>${acompteHt.isZero() ? '' : `
+        <tr><td>${texteHtml('document_btp.page.avancement.acompte_deduit')}</td><td class="nombre">−${f(acompteHt)}</td></tr>`}` : `<tr><td colspan="2"><small>${precedents.length ? texteHtml('document_btp.page.avancement.situation_deduit', { montant: f(deduit) }) : texteHtml('document_btp.page.avancement.situation')}</small></td></tr>`}
+        ${retenue}${situation && D(a.acompte_reste ?? 0).gt(0)
+    ? `<tr><td colspan="2"><small>${texteHtml('document_btp.page.avancement.acompte_reste', { montant: f(a.acompte_reste) })}</small></td></tr>` : ''}
       </tbody></table>
       ${(a.annules ?? []).length ? `<label class="coche"><input type="checkbox" data-annules ${this.voirAnnules ? 'checked' : ''}> ${texteHtml('document_btp.page.avancement.annules', { nombre: a.annules.length })}</label>
         ${this.voirAnnules ? `<table class="annules"><tbody>${a.annules.map((x) => `<tr><td>${rang(x)}${echapper(x.type ?? '')} ${echapper(x.numero ?? '')}${x.nature === 'ANNULATION' ? ` ${texteHtml('document_btp.page.avancement.avoir_annulation')}` : ''}</td><td class="nombre">${f(x.total_ht)}</td></tr>`).join('')}</tbody></table>` : ''}` : ''}`;

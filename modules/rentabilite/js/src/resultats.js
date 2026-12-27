@@ -1,7 +1,7 @@
 // Bloc de résultats sur les PV du Détail (ANALYSE-MODULE-ANALYSE.md § 4.8, § 4.12, décisions Q15, Q16) : lignes Budget,
 // Réalisé, Production (situations de production, lot 4 : la marge la plus juste en cours de chantier), Facturé, Reste à
 // facturer, Prévisionnel ; colonnes HT des lignes, postes de pied par libellé, HT net, marge
-// brute (HT des lignes − PA) et nette (HT des lignes − PR) en montant et en %. Chaque ligne met en face de son PV le coût
+// brute (HT des lignes − PA) et nette (HT net, postes de pied compris − PR, B1226B Q2) en montant et en %. Chaque ligne met en face de son PV le coût
 // du § 4.8. En période, les flux (budget, facturé, déboursé) sont ceux de la période, les restes au cumul. Prévisionnel à
 // terminaison (lot 6) : saisies prévisionnelles comprises.
 import { Dz } from '@logibtp/socle';
@@ -63,7 +63,8 @@ export function blocResultats({ agregats, postes = [], ordre, periode = false })
 
   const budgetLignes = flux(sansPoste(INDICATEUR.BUDGET), 'pv');
   const budgetPostes = postesDe(p, INDICATEUR.BUDGET, periode);
-  // Réalisé (Q15) : lignes des factures après déduction du précédent, sans les factures d'acompte ni les postes.
+  // Réalisé (Q15) : lignes des factures après déduction du précédent, sans les factures d'acompte, avec leurs postes de pied
+  // (remise… ; la déduction d'acompte n'est pas un poste, B1226B-N3).
   const realiseLignes = flux(ind(INDICATEUR.FACTURE, COMPOSANTE.VENTE), 'pv');
   const factureLignes = flux(sansPoste(INDICATEUR.FACTURE), 'pv');
   const facturePostes = postesDe(p, INDICATEUR.FACTURE, periode);
@@ -76,7 +77,7 @@ export function blocResultats({ agregats, postes = [], ordre, periode = false })
   // dans les marges des lignes de réalisation (réalisé, production, facturé) ; flux de la période, cumul pour le prévisionnel.
   const produitInterne = (cumule = false) => (cumule ? cumul : flux)((x) => x.composante === COMPOSANTE.PRODUIT_INTERNE, 'pv');
   const ligne = (code, lignes, postesLigne, coutPa, coutPr, interne = Dz(0)) => {
-    const m = margeChantier({ lignes, produitInterne: interne, pa: coutPa, pr: coutPr });
+    const m = margeChantier({ lignes, postes: totalPostes(postesLigne), produitInterne: interne, pa: coutPa, pr: coutPr });
     return {
       code, lignes, postes: postesLigne, net: lignes.plus(totalPostes(postesLigne)), pa: coutPa, pr: coutPr, produit_interne: interne,
       brute: m.brute, taux_brute: m.taux_brute, nette: m.nette, taux_nette: m.taux_nette,
@@ -84,7 +85,7 @@ export function blocResultats({ agregats, postes = [], ordre, periode = false })
   };
   const lignes = [
     ligne('budget', budgetLignes, budgetPostes, pa.budget, pr.budget),
-    ligne('realise', realiseLignes, new Map(), pa.debourse, pr.debourse, produitInterne()),
+    ligne('realise', realiseLignes, facturePostes, pa.debourse, pr.debourse, produitInterne()),
     ...(a.some((x) => x.indicateur === INDICATEUR.PRODUCTION)
       ? [ligne('production', flux(ind(INDICATEUR.PRODUCTION), 'pv'), new Map(), pa.debourse, pr.debourse, produitInterne())] : []),
     ligne('facture', factureLignes, facturePostes, pa.debourse, pr.debourse, produitInterne()),

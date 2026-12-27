@@ -19,8 +19,8 @@ public class MargesTests
         {
             var nom = c!["nom"]!.GetValue<string>();
             var a = c["attendu"]!;
-            var m = Marges.Chantier(D(c["lignes"]), D(c["produit_interne"]), D(c["pa"]), D(c["pr"]));
-            Assert.True(D(a["produit"]) == m.Produit && D(a["brute"]) == m.Brute && D(a["nette"]) == m.Nette, nom);
+            var m = Marges.Chantier(D(c["lignes"]), D(c["produit_interne"]), D(c["pa"]), D(c["pr"]), c["postes"] is { } x ? D(x) : 0);
+            Assert.True(D(a["produit"]) == m.Produit && D(a["brute"]) == m.Brute && D(a["nette"]) == m.Nette && (a["produit_net"] is not { } n || D(n) == m.ProduitNet), nom);
             Assert.True(a["taux_brute"]?.GetValue<string>() == T(m.TauxBrute) && a["taux_nette"]?.GetValue<string>() == T(m.TauxNette), nom);
         }
     }

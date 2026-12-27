@@ -630,16 +630,19 @@ public static class SourceDocumentEdition
             WHERE NOT EXISTS (SELECT 1 FROM document_deduction WHERE ded_ent_id = @id) AND f_document_valable(x.ent_id, FALSE)
               AND (x.ent_avt_presentation = 'P' OR tx.tyd_avancement = 'R')
               AND (x.ent_rang_avancement IS NULL OR d.ent_rang_avancement IS NULL OR x.ent_rang_avancement < d.ent_rang_avancement))
-        SELECT json_build_object('ht', coalesce(sum(x.ent_total_ht), 0), 'tva', coalesce(sum(x.ent_total_tva), 0),
-                 'ttc', coalesce(sum(x.ent_total_ttc), 0), 'net', coalesce(sum(x.ent_net_a_payer), 0), 'nombre', count(*))::text AS "Value"
-        FROM prec p JOIN document x ON x.ent_id = p.ent_id
+        SELECT json_build_object('ht', coalesce(sum(b.ht), 0), 'tva', coalesce(sum(b.tva), 0), 'ttc', coalesce(sum(b.ttc), 0),
+                 'acompte', coalesce(sum(x.ent_total_ttc - b.ttc), 0), 'net', coalesce(sum(x.ent_net_a_payer), 0), 'nombre', count(*),
+                 'piece', (SELECT json_build_object('ht', c.ht, 'tva', c.tva, 'ttc', c.ttc) FROM f_document_avant_acompte(@id) c))::text AS "Value"
+        FROM prec p JOIN document x ON x.ent_id = p.ent_id CROSS JOIN LATERAL f_document_avant_acompte(x.ent_id) b
         """;
 
     /// <summary>
     /// Pied d'avancement (factures et situations) : pour le total HT, la TVA, le total TTC et le net à payer, cumul
     /// précédent (pièces déjà facturées), période et cumul. Facture d'avancement (présentation P) : période = la pièce,
     /// cumul = précédent + période ; situation (C) : cumul = la pièce, période = cumul − précédent (reste à facturer).
-    /// Pourcentage facturé : cumul HT / montant HT du marché.
+    /// Pourcentage facturé : cumul HT / montant HT du marché. HT, TVA et TTC sont ceux des travaux, avant la déduction HT des
+    /// acomptes (B1226B-B3 : la période d'une situation retirait un facturé net d'acompte) ; l'acompte déduit d'une facture a
+    /// sa ligne ; une situation n'a ni net à payer ni retenue (Q9).
     /// </summary>
     private static async Task<JsonObject?> PiedAvancement(LogiBtpContext db, DocumentBtp d, decimal? montantMarche, CancellationToken ct)
     {
@@ -650,9 +653,13 @@ public static class SourceDocumentEdition
         var facture = d.EntAvtPresentation == "P";
         var lignes = new JsonArray();
         decimal cumulHt = 0;
-        foreach (var (cle, libelle, piece) in new[] { ("ht", "Total HT", d.EntTotalHt), ("tva", "TVA", d.EntTotalTva), ("ttc", "Total TTC", d.EntTotalTtc), ("net", "Net à payer", d.EntNetAPayer) })
+        decimal Piece(string k) => prec["piece"]?[k]?.GetValue<decimal>() ?? 0;
+        var acompte = d.EntTotalTtc - Piece("ttc");
+        foreach (var (cle, libelle, piece) in new[] { ("ht", "Total HT", Piece("ht")), ("tva", "TVA", Piece("tva")), ("ttc", "Total TTC", Piece("ttc")),
+                     ("acompte", "Acompte déduit (TTC)", acompte), ("net", "Net à payer", d.EntNetAPayer) })
         {
             var precedent = P(cle);
+            if ((cle == "net" && !facture) || (cle == "acompte" && (!facture || (piece == 0 && precedent == 0)))) continue;
             var periode = facture ? piece : piece - precedent;
             var cumul = facture ? precedent + piece : piece;
             if (cle == "ht") cumulHt = cumul;

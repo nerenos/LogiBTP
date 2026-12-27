@@ -42,12 +42,43 @@ WHERE d.ent_chantier_id IS NOT NULL
 
 COMMENT ON VIEW v_document_chantiers_part IS 'Part de chaque chantier dans le HT d''une pièce (lignes vendues), entête à défaut';
 
--- Facturé (reprise de 174) : pièces valables ; une pièce annulée et son avoir d'annulation se compensent.
+-- Acompte déduit en HT au pied d'une facture d'avancement (lignes système « A<acompte> » de Acomptes.cs), montant positif ;
+-- p_mode : un seul mode d'acompte (TRESORERIE, CA), tous par défaut.
+CREATE OR REPLACE FUNCTION f_acompte_deduit_ht(p_ent BIGINT, p_mode VARCHAR DEFAULT NULL) RETURNS NUMERIC LANGUAGE sql STABLE AS $$
+    SELECT coalesce(-sum(l.lig_montant_ht), 0)
+    FROM document_ligne l
+    WHERE l.lig_ent_id = p_ent AND l.lig_tyl_id = 8 AND l.lig_proprietes ->> 'poste_marche' ~ '^A[0-9]+$'
+      AND (p_mode IS NULL OR EXISTS (SELECT 1 FROM marche_acompte a
+                                     WHERE a.mac_id::text = substr(l.lig_proprietes ->> 'poste_marche', 2) AND a.mac_mode = p_mode))
+$$;
+
+-- Travaux d'une pièce avant la déduction HT des acomptes (B1226B-B3) : HT, TVA (bases de la pièce remontées au HT avant
+-- déduction, au taux de chacune) et TTC. Sans déduction : les totaux de la pièce.
+CREATE OR REPLACE FUNCTION f_document_avant_acompte(p_ent BIGINT) RETURNS TABLE (ht NUMERIC, tva NUMERIC, ttc NUMERIC) LANGUAGE sql STABLE AS $$
+    SELECT x.ht, x.tva, x.ht + x.tva
+    FROM (SELECT d.ent_total_ht + k.ded AS ht,
+                 CASE WHEN k.ded = 0 THEN d.ent_total_tva
+                      WHEN d.ent_total_ht <> 0 THEN (SELECT coalesce(sum(CASE WHEN t.tva_montant_net = 0 THEN 0
+                            ELSE round(t.tva_base_ht * (d.ent_total_ht + k.ded) / d.ent_total_ht * t.tva_taux / 100, 2) END), 0)
+                            FROM document_tva t WHERE t.tva_ent_id = d.ent_id)
+                      -- Pièce entièrement couverte par l'acompte : TVA des pièces d'acompte au prorata.
+                      ELSE (SELECT coalesce(sum(round(-l.lig_montant_ht * p.ent_total_tva / nullif(p.ent_total_ht, 0), 2)), 0)
+                            FROM document_ligne l JOIN marche_acompte a ON a.mac_id::text = substr(l.lig_proprietes ->> 'poste_marche', 2)
+                            JOIN document p ON p.ent_id = a.mac_piece_ent_id
+                            WHERE l.lig_ent_id = d.ent_id AND l.lig_tyl_id = 8 AND l.lig_proprietes ->> 'poste_marche' ~ '^A[0-9]+$') END AS tva
+          FROM document d CROSS JOIN LATERAL (SELECT f_acompte_deduit_ht(d.ent_id) AS ded) k
+          WHERE d.ent_id = p_ent) x
+$$;
+
+-- Facturé (reprise de 174) : pièces valables ; une pièce annulée et son avoir d'annulation se compensent. Avance de
+-- trésorerie déduite en HT (B1226B-N2) : rajoutée au facturé des travaux, son reçu n'étant pas une facture ; une facture
+-- d'acompte (mode CA) est elle-même comptée, sa déduction reste.
 CREATE OR REPLACE VIEW v_facturation_document AS
 SELECT d.ent_id, d.ent_projet_id, d.ent_affaire_id, d.ent_chantier_id, d.ent_marche_id,
-       CASE WHEN t.tyd_code IN ('V_FACTURE','V_FACTURE_AVT','V_FACTURE_ACOMPTE') THEN d.ent_total_ht
-            WHEN t.tyd_code = 'V_AVOIR' AND d.ent_nature_avoir = 'AVANCEMENT' THEN d.ent_total_ht
-            WHEN t.tyd_code = 'V_AVOIR' THEN -d.ent_total_ht ELSE 0 END AS facture_ht
+       CASE WHEN t.tyd_code IN ('V_FACTURE','V_FACTURE_ACOMPTE') THEN d.ent_total_ht
+            WHEN t.tyd_code = 'V_FACTURE_AVT' THEN d.ent_total_ht + f_acompte_deduit_ht(d.ent_id, 'TRESORERIE')
+            WHEN t.tyd_code = 'V_AVOIR' AND d.ent_nature_avoir = 'AVANCEMENT' THEN d.ent_total_ht + f_acompte_deduit_ht(d.ent_id, 'TRESORERIE')
+            WHEN t.tyd_code = 'V_AVOIR' THEN -(d.ent_total_ht + f_acompte_deduit_ht(d.ent_id, 'TRESORERIE')) ELSE 0 END AS facture_ht
 FROM document d
 JOIN v_document_valable v ON v.ent_id = d.ent_id
 JOIN type_document t ON t.tyd_id = d.ent_tyd_id;

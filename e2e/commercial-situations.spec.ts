@@ -300,7 +300,7 @@ test.describe.serial('Cycle commercial : remise de pied, retenue de garantie et 
     await situation('70');
     await attendreTotalHt(page, '266,00');
     await expect(totaux().locator('tr').filter({ hasText: 'Déjà facturé' })).toContainText('152,00');
-    await expect(totaux().locator('tr').filter({ hasText: 'Reste à facturer' })).toContainText('114,00');
+    await expect(totaux().locator('tr').filter({ hasText: 'À facturer sur cette situation' })).toContainText('114,00');
     await actionDocument(page, 'Valider');
     await expect(dialogue(page)).toContainText('Déjà facturé HT : 152,00');
     await dialogue(page).getByRole('button', { name: 'Valider', exact: true }).click();

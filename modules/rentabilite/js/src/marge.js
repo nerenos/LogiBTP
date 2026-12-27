@@ -4,15 +4,18 @@
 // sans pièce ni écriture comptable. Calculs en décimal, jamais en Number.
 import { Dz } from '@logibtp/socle';
 
-const pourcent = (a, b) => (b.isZero() ? null : a.times(100).dividedBy(b));
+/** Taux d'une marge ; null si le produit est nul, ou le coût nul (100 % sans coût saisi ne dit rien, B1226B-M58). */
+const pourcent = (marge, produit, cout) => (produit.isZero() || cout.isZero() ? null : marge.times(100).dividedBy(produit));
 
 /**
- * Marges brute (produit − PA) et nette (produit − PR), en montant et en % du produit ; produit = HT des lignes + produit
- * interne ; taux null si le produit est nul.
+ * Marge brute (HT des lignes avant les postes de pied − PA) et marge nette (HT net, après les postes HT − PR), en montant et
+ * en % de leur produit (B1226B, Q2) ; le produit interne s'ajoute aux deux. produit : celui de la marge brute ; produit_net :
+ * celui de la marge nette.
  */
-export function margeChantier({ lignes, produitInterne = 0, pa, pr }) {
+export function margeChantier({ lignes, postes = 0, produitInterne = 0, pa, pr }) {
   const produit = Dz(lignes).plus(Dz(produitInterne));
+  const produitNet = produit.plus(Dz(postes));
   const brute = produit.minus(Dz(pa));
-  const nette = produit.minus(Dz(pr));
-  return { produit, brute, taux_brute: pourcent(brute, produit), nette, taux_nette: pourcent(nette, produit) };
+  const nette = produitNet.minus(Dz(pr));
+  return { produit, produit_net: produitNet, brute, taux_brute: pourcent(brute, produit, Dz(pa)), nette, taux_nette: pourcent(nette, produitNet, Dz(pr)) };
 }

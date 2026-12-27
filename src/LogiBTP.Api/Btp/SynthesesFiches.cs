@@ -24,7 +24,7 @@ public static class SynthesesFiches
         bool? CompteActif, int Pieces, int Pointages30);
     private sealed record MaterielSql(string Mode, string? Affecte, int Heures, int? Kilometres, string Compteurs, decimal? CoutMois,
         int Affectations, int Evenements, int Etats, int Pieces, int Pointages30);
-    private sealed record MarcheSql(decimal? Montant, decimal? Facture, decimal? Reste, int Avenants, int Pieces);
+    private sealed record MarcheSql(decimal? Montant, decimal? Facture, decimal? Reste, int Avenants, int Pieces, decimal Acomptes, decimal AcomptesReste);
     private sealed record ChantierSql(decimal? Montant, decimal? Facture, int Marches, int Pieces);
 
     private static string Heures(int minutes) => minutes % 60 == 0 ? $"{minutes / 60} h" : $"{minutes / 60} h {minutes % 60:00}";
@@ -154,16 +154,24 @@ public static class SynthesesFiches
     private static async Task<SyntheseFiche?> MarcheAsync(LogiBtpContext db, int id, CancellationToken ct)
     {
         var m = (await db.Database.SqlQueryRaw<MarcheSql>($"""
-            SELECT v.montant_ht AS montant, v.facture_ht AS facture, v.reste_a_facturer AS reste, coalesce(v.nb_avenants, 0)::int AS avenants, {SqlPieces} AS pieces
-            FROM v_liste_marches v WHERE v.id = @i
+            SELECT v.montant_ht AS montant, v.facture_ht AS facture, v.reste_a_facturer AS reste, coalesce(v.nb_avenants, 0)::int AS avenants, {SqlPieces} AS pieces,
+                   coalesce(a.montant, 0) AS acomptes, coalesce(a.montant - a.deduit, 0) AS acomptes_reste
+            FROM v_liste_marches v
+            LEFT JOIN LATERAL (SELECT sum(x.mac_montant) AS montant, sum(coalesce((SELECT sum(k.acd_montant) FROM acompte_deduction k JOIN document f ON f.ent_id = k.acd_ent_id
+                    JOIN statut_document s ON s.std_id = f.ent_std_id WHERE k.acd_mac_id = x.mac_id AND s.std_code <> 'ANNULE'), 0)) AS deduit
+                FROM marche_acompte x WHERE x.mac_mar_id = v.id AND f_document_valable(x.mac_piece_ent_id, FALSE)) a ON TRUE
+            WHERE v.id = @i
             """, new NpgsqlParameter("i", id), new NpgsqlParameter("t", TypesFiche.Marche)).ToListAsync(ct)).FirstOrDefault();
         if (m is null) return null;
         var avancement = m.Montant is > 0 && m.Facture is { } f ? $" ({Math.Round(f / m.Montant.Value * 100, MidpointRounding.AwayFromZero).ToString("0", Fr)} %)" : "";
+        // Acomptes émis (B1226B-M50) : à part du facturé, avec ce qui reste à déduire des factures.
+        IndicateurFiche[] acomptes = m.Acomptes == 0 ? [] : [new("acomptes", "Acomptes", Centimes(m.Acomptes) + (m.AcomptesReste > 0 ? $" (à déduire : {Centimes(m.AcomptesReste)})" : " (déduits)"))];
         return new SyntheseFiche(
         [
             new("montant", "Montant HT", Centimes(m.Montant)),
             new("facture", "Facturé HT", Centimes(m.Facture) + avancement),
             new("reste", "Reste à facturer", Centimes(m.Reste), m.Reste is < 0 ? "erreur" : null),
+            .. acomptes,
             new("avenants", "Avenants", m.Avenants.ToString(Fr)),
         ], new Dictionary<string, CompteOnglet> { ["pieces"] = new(m.Pieces) });
     }

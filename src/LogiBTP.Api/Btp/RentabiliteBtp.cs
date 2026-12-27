@@ -51,7 +51,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
     public const string NoeudPrevisions = "rentabilite/previsions";
     public const string NoeudFacturation = "rentabilite/facturation";
 
-    public override int VersionRegles => 12;
+    public override int VersionRegles => 13;
 
     /// <summary>Règles appliquées (afa_regle), affichées dans la page des faits.</summary>
     public static class Regles
@@ -155,7 +155,7 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
 
     private sealed record LigneSql(long LigId, long EntId, long? ParentId, int Ordre, short Tyl, string TypePrix, decimal Ht, decimal Pa, decimal Pr,
         decimal Qte, string? Unite, int? NatId, int? ChaId, long? ArtId, string? Libelle, long? AvtSource, bool Solde, bool Heures, decimal QteVendue,
-        bool EcartReprise = false);
+        bool EcartReprise = false, string? Acompte = null);
 
     private sealed record LienSql(long Source, long Cible, decimal Qte);
     private sealed record SoldeSql(long LigId, DateOnly Date);
@@ -221,6 +221,8 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
             SELECT l.lig_id, l.lig_ent_id AS ent_id, l.lig_parent_id AS parent_id, l.lig_ordre AS ordre, l.lig_tyl_id AS tyl,
                    coalesce(l.lig_type_prix, 'V') AS type_prix, coalesce(l.lig_montant_ht, 0) AS ht, coalesce(l.lig_montant_pa, 0) AS pa,
                    coalesce(l.lig_montant_pr, 0) AS pr, coalesce(l.lig_qte_totale, l.lig_qte, 0) AS qte, coalesce(l.lig_qte_vendue, l.lig_qte, 0) AS qte_vendue, coalesce((l.lig_proprietes ->> 'reprise_ecart')::boolean, FALSE) AS ecart_reprise,
+                   CASE WHEN l.lig_proprietes ->> 'poste_marche' ~ '^A[0-9]+$' THEN (SELECT a.mac_mode FROM marche_acompte a
+                        WHERE a.mac_id::text = substr(l.lig_proprietes ->> 'poste_marche', 2)) END AS acompte,
                    l.lig_unt_code AS unite, l.lig_nat_id AS nat_id,
                    l.lig_cha_id AS cha_id, l.lig_art_id AS art_id, left(coalesce(l.lig_libelle_brut, l.lig_libelle_affiche), 200) AS libelle,
                    l.lig_avt_source_lig_id AS avt_source, coalesce(l.lig_solde, FALSE) AS solde,
@@ -580,7 +582,11 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
         private void PiedEtFrais(string indicateur, PieceSql p, decimal signe, DateOnly date, string composante, bool frais)
         {
             var part = parts[p.EntId];
-            foreach (var x in pieds[p.EntId])
+            // Déduction d'acompte (B1226B-N3) : ce n'est pas un poste de la vente. Avance de trésorerie : suivie en AcompteUtilise,
+            // hors facturé ; facture d'acompte : retirée de la composante Acompte, où la facture est comptée.
+            foreach (var x in pieds[p.EntId].Where(x => x.Acompte == "CA"))
+                Ajouter(indicateur, Composante.Acompte, date, p, x, null, 0, 0, signe * x.Ht * part, Regles.PostePied, p.Ordre);
+            foreach (var x in pieds[p.EntId].Where(x => x.Acompte is null))
                 Ajouter(indicateur, Composante.Poste, date, p, x, null, 0, 0, signe * x.Ht * part, Regles.PostePied, p.Ordre);
             if (!frais) return;
             foreach (var x in fraisAnnexes[p.EntId].Where(x => ChantierDe(x, p) == chantier))
@@ -857,6 +863,8 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
 
         // Montants d'une pièce pour le rapprochement.
         public decimal Part(long ent) => parts.GetValueOrDefault(ent);
+        /// <summary>Avance de trésorerie déduite en HT au pied de la pièce (négatif) : absente du facturé.</summary>
+        public decimal Avance(long ent) => pieds.GetValueOrDefault(ent, []).Where(x => x.Acompte == "TRESORERIE").Sum(x => x.Ht);
         public decimal TotalPied(long ent) => pieds.GetValueOrDefault(ent, []).Sum(x => x.Ht);
         public decimal Recu(long ent) =>
             vendues.GetValueOrDefault(ent, []).Where(l => ChantierDe(l, Pieces[ent]) == chantier).Sum(l => ValeurRecue(l) ?? 0);
@@ -1181,6 +1189,8 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
             SELECT l.lig_id, l.lig_ent_id AS ent_id, l.lig_parent_id AS parent_id, l.lig_ordre AS ordre, l.lig_tyl_id AS tyl,
                    coalesce(l.lig_type_prix, 'V') AS type_prix, coalesce(l.lig_montant_ht, 0) AS ht, coalesce(l.lig_montant_pa, 0) AS pa,
                    coalesce(l.lig_montant_pr, 0) AS pr, coalesce(l.lig_qte_totale, l.lig_qte, 0) AS qte, coalesce(l.lig_qte_vendue, l.lig_qte, 0) AS qte_vendue, coalesce((l.lig_proprietes ->> 'reprise_ecart')::boolean, FALSE) AS ecart_reprise,
+                   CASE WHEN l.lig_proprietes ->> 'poste_marche' ~ '^A[0-9]+$' THEN (SELECT a.mac_mode FROM marche_acompte a
+                        WHERE a.mac_id::text = substr(l.lig_proprietes ->> 'poste_marche', 2)) END AS acompte,
                    l.lig_unt_code AS unite, l.lig_nat_id AS nat_id,
                    l.lig_cha_id AS cha_id, l.lig_art_id AS art_id, NULL::text AS libelle, l.lig_avt_source_lig_id AS avt_source, FALSE AS solde,
                    (lower(coalesce(l.lig_unt_code, '')) IN ('h', 'heure', 'heures')
@@ -1204,7 +1214,8 @@ public sealed class SpecialisationRentabiliteBtp : SpecialisationRentabilite
                     lignes.Add(new(SourceFait.Document, p.EntId, Indicateur.Budget, "PV", p.TotalHt * part, "Total HT de la commande (part du chantier)"));
                     break;
                 case RolesRentabilite.FactureVente or RolesRentabilite.FactureAcompte or RolesRentabilite.AvoirVente:
-                    lignes.Add(new(SourceFait.Document, p.EntId, Indicateur.Facture, "PV", s * p.TotalHt * part, "Total HT de la pièce (part du chantier)"));
+                    lignes.Add(new(SourceFait.Document, p.EntId, Indicateur.Facture, "PV", s * (p.TotalHt - c.Avance(p.EntId)) * part,
+                        "Total HT de la pièce avant déduction d'avance (part du chantier)"));
                     break;
                 case RolesRentabilite.ReceptionAchat or RolesRentabilite.RetourAchat:
                     var r = p.Role == RolesRentabilite.RetourAchat ? -1 : 1;

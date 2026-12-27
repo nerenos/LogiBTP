@@ -11,9 +11,10 @@ const jeu = JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(i
 describe('marge avec produit interne (jeu partagé)', () => {
   for (const c of jeu.marges) {
     it(c.nom, () => {
-      const m = margeChantier({ lignes: c.lignes, produitInterne: c.produit_interne, pa: c.pa, pr: c.pr });
+      const m = margeChantier({ lignes: c.lignes, postes: c.postes, produitInterne: c.produit_interne, pa: c.pa, pr: c.pr });
       const a = c.attendu;
       expect(m.produit.toString()).toBe(a.produit);
+      if (a.produit_net) expect(m.produit_net.toString()).toBe(a.produit_net);
       expect(m.brute.toString()).toBe(a.brute);
       expect(m.nette.toString()).toBe(a.nette);
       expect(m.taux_brute === null ? null : m.taux_brute.toFixed(2)).toBe(a.taux_brute);

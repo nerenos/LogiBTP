@@ -19,8 +19,8 @@ public sealed class AcompteBrouillonBaseTests
 
     [Theory]
     [InlineData("TRESORERIE", 3760.00, true)] // ancien reçu exonéré : 4 800 TTC, retenue 240, acompte 40 % de 2 000 = 800 déduit du TTC
-    [InlineData("TRESORERIE", 3648.00, false)] // reçu soumis à la TVA (B1226A, Q10) : déduit du HT comme une facture d'acompte
-    [InlineData("CA", 3648.00, false)] // déduit du HT : 3 200 HT, 3 840 TTC, retenue 192
+    [InlineData("TRESORERIE", 3600.00, false)] // reçu soumis à la TVA (B1226A, Q10) : déduit du HT ; retenue sur les travaux avant déduction (B1226B, Q1)
+    [InlineData("CA", 3600.00, false)] // déduit du HT : 3 200 HT, 3 840 TTC, retenue 240 (5 % de 4 800)
     public async Task Net_du_brouillon_egal_au_net_valide(string mode, double attendu, bool exonere)
     {
         await using var s = await ServeurDocumentsEssai.DemarrerAsync();
@@ -75,6 +75,10 @@ public sealed class AcompteBrouillonBaseTests
             var validee = await s.ValiderAsync(facture);
             Assert.Equal((decimal)attendu, N(validee["document"]!["document"]!["ent_net_a_payer"]));
             Assert.Equal(800m, await ServeurDocumentsEssai.ScalaireAsync<decimal>("SELECT acd_montant FROM acompte_deduction WHERE acd_ent_id = @f", ("f", facture)));
+            // Facturé du marché (B1226B-N2) : travaux de la période pour une avance, nets de la déduction quand l'acompte est facturé.
+            Assert.Equal(mode == "CA" ? 3200m : 4000m, await ServeurDocumentsEssai.ScalaireAsync<decimal>("SELECT facture_ht FROM v_facturation_document WHERE ent_id = @f", ("f", facture)));
+            // Travaux avant déduction, base du pied d'avancement (B1226B-B3).
+            Assert.Equal(4800m, await ServeurDocumentsEssai.ScalaireAsync<decimal>("SELECT ttc FROM f_document_avant_acompte(@f)", ("f", facture)));
         }
         finally
         {

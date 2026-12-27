@@ -1349,6 +1349,8 @@
         "brouillons": "Autre situation en brouillon sur ce marché ({{pieces}}) : validez-la d'abord, la saisie part de la dernière situation validée",
         "cumul": "Cumul HT",
         "a_deduire": "À déduire :",
+        "acompte_deduit": "Acompte déduit HT",
+        "acompte_reste": "Acompte encore à déduire : {{montant}}, repris sur la facture d'avancement (la facture sera d'autant inférieure à la période)",
         "periode": "Période HT (ce document)",
         "situation_deduit": "Situation : état cumulé, non comptable ; déjà facturé {{montant}} HT",
         "situation": "Situation : état cumulé, non comptable",
@@ -8435,7 +8437,7 @@
       },
       "margeBrute": {
         "titre": "Marge brute",
-        "aide": "Prix client − déboursé (PA)"
+        "aide": "Prix client, avant les postes de pied − déboursé (PA)"
       },
       "tauxBrute": {
         "titre": "% brute",
@@ -8443,11 +8445,11 @@
       },
       "margeNette": {
         "titre": "Marge nette",
-        "aide": "PV remisé sans frais annexes ni prorata − revient"
+        "aide": "PV net, après les postes de pied HT (remise…), sans frais annexes ni prorata − revient"
       },
       "tauxNette": {
         "titre": "% nette",
-        "aide": "Marge nette / PV remisé sans frais annexes ni prorata"
+        "aide": "Marge nette / PV net après les postes de pied HT"
       }
     },
     "elements": {
@@ -8507,8 +8509,8 @@
       "coef_fa": "Coef. frais annexes moyen :",
       "frais_aide": "Répartition des frais annexes par tranche de frais, nature, élément et ligne ; clés de ventilation",
       "frais": "Frais annexes",
-      "hors_pied": "Hors remises et postes du pied",
-      "hors_pied_aide": "L'analyse porte sur les lignes du corps : les remises, retenues et autres postes du pied n'y sont pas comptés"
+      "hors_pied": "Marge brute avant les postes de pied, marge nette après",
+      "hors_pied_aide": "Les montants sont ceux des lignes du corps ; seule la marge nette compte les postes de pied HT (remise, majoration), répartis au prorata. Retenues et déductions d'acompte n'y entrent pas"
     },
     "coefs_titre": "Coefficients par nature",
     "coefs_aide": "Coefficient ou montant saisi écrit sur les lignes (Ctrl+Z pour annuler) ; les montants restent les vraies valeurs, l'arrondi est absorbé par les plus fortes lignes, en dernier recours par une ligne d'écart d'arrondi dans la nature. Moyennes pondérées.",
