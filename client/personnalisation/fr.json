@@ -1316,7 +1316,13 @@
         "apres_refus": "{{refus}}. Préparer la demande de validation ?",
         "demander": "Demander la validation",
         "objet_indice": "Nouvel indice demandé : {{type}} {{numero}}, {{montant}} € HT",
-        "indice_hors_ligne": "Serveur injoignable : le nouvel indice pourra être demandé à son retour"
+        "indice_hors_ligne": "Serveur injoignable : le nouvel indice pourra être demandé à son retour",
+        "indice_titre": "Demander un nouvel indice",
+        "indice_pour": "Votre demande sera adressée à : {{personnes}}.",
+        "indice_personne": "Personne n'est désigné pour traiter cette demande : choisissez un service ou une personne dans la note.",
+        "indice_suite": "La pièce validée ne change pas. La personne qui traite la demande la dévalide : l'indice suivant est alors créé en brouillon, et vous êtes prévenu par la clôture de la tâche.",
+        "indice_en_cours": "Une demande est déjà ouverte : {{objet}}.",
+        "indice_ouvrir": "Préparer la demande"
       },
       "suppression": {
         "confirmer": "Supprimer définitivement ce brouillon ({{piece}}) ?",
@@ -3912,10 +3918,12 @@
       "ecart": "Écart au moins-disant",
       "total_document": "Total HT du document",
       "sans_fournisseur_court": "sans fournisseur",
-      "confirmer": "Retenir l’offre {{numero}} ({{tiers}}) ? Elle sera transformée{{autres}}.",
+      "confirmer": "Retenir l’offre {{numero}} ({{tiers}}) ? Elle sera transformée{{autres}}. La commande créée reste à valider.",
+      "motif": "Motif du choix (gardé dans l'historique de la commande)",
+      "livraison_promise": "Livraison promise",
       "retenue": "Offre retenue",
       "cree": "{{document}} créé(e) ; {{non_retenues}}",
-      "retenir_a_valider": "Offre pas encore validée : validez-la, ou demandez sa validation, avant de la retenir"
+      "retenir_brouillon": "Cette offre est encore en brouillon : la retenir la valide, puis crée la commande, à valider par une personne habilitée"
     }
   },
   "comptabilite_btp": {
@@ -10177,7 +10185,7 @@
     "CLOTURE_DOUBLON": "Une clôture existe déjà à cette date",
     "CLOTURE_TRANSFEREE": "La pièce de la clôture est transférée en comptabilité : annulez d'abord son lot d'export",
     "CLOTURE_VIDE": "Aucune variation de stock à comptabiliser",
-    "CONSULTATION_RETENUE": "Seule une offre validée du lot peut être retenue",
+    "CONSULTATION_RETENUE": "Seule une offre en cours du lot peut être retenue",
     "CONSULTATION_TYPE": "Ce type de document n'a pas de lot de consultation",
     "CONSULTATION_VIDE": "Pas encore de lot de consultation pour ce document",
     "COUT_PAR_HEURE_INCONNU": "Le coût par heure du matériel est inconnu : rien à reprendre comme coût moyen",

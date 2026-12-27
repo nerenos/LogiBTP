@@ -31,11 +31,19 @@ public class TransformationService<TDoc, TLigne, TComplet>(
     /// <summary>
     /// Transformation d'un document validé. Une transformation directe déclarée avec un type intermédiaire (devis →
     /// facture : commande) crée d'abord ce document, le valide automatiquement et le marque (ent_intermediaire), puis
-    /// le transforme en cible ; les options et variantes sont choisies à la première étape.
+    /// le transforme en cible ; les options et variantes sont choisies à la première étape. <paramref name="validerSource"/>
+    /// (jamais proposé par la route) : source encore en brouillon validée dans la même transaction, sans le droit VALIDER,
+    /// quand l'appelant sait que cette pièce n'engage pas (offre de prix retenue ; la pièce créée reste à valider).
     /// </summary>
-    public async Task<TComplet> Transformer(long sourceId, DemandeTransformation dem, Utilisateur u, CancellationToken ct)
+    public async Task<TComplet> Transformer(long sourceId, DemandeTransformation dem, Utilisateur u, CancellationToken ct, bool validerSource = false)
     {
         await using var tx = await db.Unite().CommencerAsync(ct);
+        if (validerSource && await db.Documents.Where(d => d.EntId == sourceId && !d.EntVerrouille).Select(d => (int?)d.EntTydId).FirstOrDefaultAsync(ct) is int brouillon)
+        {
+            await documents.VerifierDroit(u, brouillon, ActionsDroits.Transformer, ct);
+            await documents.VerifierDroit(u, dem.CibleTydId, ActionsDroits.Creer, ct);
+            await documents.ValiderDans(sourceId, u, ct);
+        }
         var typeSourceId = await db.Documents.Where(d => d.EntId == sourceId).Select(d => (int?)d.EntTydId).FirstOrDefaultAsync(ct)
             ?? throw ExceptionMetier.Introuvable($"Document {sourceId}");
         var intermediaire = await db.TransformationsAutorisees.AsNoTracking()

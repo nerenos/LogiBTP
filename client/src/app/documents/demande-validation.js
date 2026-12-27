@@ -3,6 +3,7 @@ import { ACTION_DROIT } from '@logibtp/socle';
 import { confirmer, formatNombre } from '@logibtp/socle/ui';
 import { construire } from '@logibtp/navigation';
 import { NATURE_NOTE, LONGUEUR_OBJET } from '@logibtp/crm';
+import { api } from '../api.js';
 import { ERREUR_RECEPTION, MODULE_FACULTATIF, TYPE_NOTE } from '../codes.js';
 
 // « Demander la validation » (plan usage-t1222a, lot 12) : sans le droit VALIDER sur le type de la pièce, une tâche du
@@ -86,4 +87,22 @@ export function urlDemandeValidation({ document: d, type, totalHt, nouvelIndice 
     objet: objet.slice(0, LONGUEUR_OBJET), srv: d.ent_srv_id, echeance: echeance.toISOString(), a_prendre: 1,
     type: TYPE_NOTE.VALIDATION, demande_document: d.ent_id,
   });
+}
+
+/**
+ * Demande d'un nouvel indice : qui la traitera et ce qui suivra sont dits avant d'ouvrir la note (B1226B-M7). Demande déjà
+ * ouverte sur la pièce : dite aussi. Chaîne illisible : la note s'ouvre quand même, elle la relit.
+ */
+export async function demanderNouvelIndice(app, piece) {
+  const cles = 'document_btp.page.demande_validation';
+  const chaine = await api.demandeValidation(piece.document.ent_id).catch(() => null);
+  const personnes = [chaine?.responsable, ...(chaine?.destinataires ?? [])].filter(Boolean).map((p) => p.libelle);
+  const message = [
+    texte(personnes.length ? `${cles}.indice_pour` : `${cles}.indice_personne`, { personnes: personnes.join(', ') }),
+    texte(`${cles}.indice_suite`),
+    chaine?.en_cours ? texte(`${cles}.indice_en_cours`, { objet: chaine.en_cours.objet }) : '',
+  ].filter(Boolean).join('\n\n');
+  if (!await confirmer(message, { titre: texte(`${cles}.indice_titre`), ok: texte(`${cles}.indice_ouvrir`) })) return false;
+  app.naviguer(urlDemandeValidation({ ...piece, nouvelIndice: true }), { nouvelleFenetre: true });
+  return true;
 }

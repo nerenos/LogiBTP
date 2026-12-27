@@ -93,10 +93,13 @@ const FICHE_PAR_SOURCE = {
   projets: 'projet', affaires: 'affaire', chantiers: 'chantier', marches: 'marche', marches_st: 'marche',
 };
 
-/** SUPPRIMER sur les documents, une famille ou un type au moins (droits inconnus : oui, le serveur juge). */
+/**
+ * SUPPRIMER sur les documents, une famille ou un type au moins, ou CREER : l'auteur d'un brouillon jamais validé le
+ * supprime (B1226B-M17, Q5). Droits inconnus : oui ; le serveur juge chaque ligne.
+ */
 export function peutSupprimerDocuments(app) {
-  return app.peut('documents', ACTION_DROIT.SUPPRIMER)
-    || Object.keys(app.droits?.lignes ?? {}).some((n) => n.startsWith('documents/') && app.peut(n, ACTION_DROIT.SUPPRIMER));
+  const noeuds = ['documents', ...Object.keys(app.droits?.lignes ?? {}).filter((n) => n.startsWith('documents/'))];
+  return noeuds.some((n) => app.peut(n, ACTION_DROIT.SUPPRIMER) || app.peut(n, ACTION_DROIT.CREER));
 }
 
 /**

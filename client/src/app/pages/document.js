@@ -29,7 +29,7 @@ import { resumeReceptions } from '../documents/receptions.js';
 import { actionsSolde, soldable, solderCommande } from '../documents/solde-commande.js';
 import { confirmerAvertissements, lignesSansPrix, resumeValidationAchat, resumeValidationOrdre, nomTiersAchat, resumeValidationAvancement, acompteDeduit } from '../documents/avertissements.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
-import { etatNouvelIndice, etatValidation, peutValider, proposerDemandeApresRefus, refuserBrouillon, urlDemandeValidation } from '../documents/demande-validation.js';
+import { etatNouvelIndice, etatValidation, peutValider, proposerDemandeApresRefus, refuserBrouillon, urlDemandeValidation, demanderNouvelIndice } from '../documents/demande-validation.js';
 import { proposerMarcheSousTraitance } from '../structure/marche-sous-traitance.js';
 import { choisirSources } from '../documents/sources.js';
 import { choisirTiersMultiples, relationsFonction } from '../annuaire/choix.js';
@@ -283,7 +283,7 @@ export class PageDocument extends PageBase {
       enregistrer: () => this.enregistrer(), valider: () => this.valider(), transformer: () => this.transformer(),
       precedent: () => this.precedent(), suivant: () => this.suivant(),
       'demander-validation': () => this.demanderValidation(),
-      'demander-indice': () => this.app.naviguer(urlDemandeValidation({ ...this.pieceDemandee(), nouvelIndice: true }), { nouvelleFenetre: true }),
+      'demander-indice': () => demanderNouvelIndice(this.app, this.pieceDemandee()),
       envoyer: () => this.etapeCycle((id) => api.envoyer(id), texte('document_btp.page.cycle.envoye')),
       'valider-tiers': () => this.etapeCycle((id) => api.validerTiers(id), this.libelleTiers('fait', texte('document_btp.page.cycle.valide_tiers'))),
       devalider: async () => {
@@ -1939,14 +1939,16 @@ export class PageDocument extends PageBase {
   }
 
   /**
-   * Brouillon enregistré et modifiable, droit SUPPRIMER sur le type ; brouillon jamais numéroté de son auteur : le droit
-   * CREER suffit (B1226A-M17, Q5, même règle que DocumentService.EstBrouillonDeAuteur).
+   * Brouillon enregistré et modifiable, droit SUPPRIMER sur le type ; brouillon de son auteur, premier indice et hors
+   * numérotation continue s'il est numéroté : le droit CREER suffit (B1226B-M17, Q5). Le serveur vérifie qu'aucune version
+   * n'a été validée (DocumentService.EstBrouillonDeAuteurAsync).
    */
   peutSupprimer() {
     const { definition, saisie } = this.editeur;
     const d = saisie.document;
     const droits = definition.droits ?? [];
-    const auteur = !d.ent_verrouille && !d.ent_numero && !!d.ent_cree_par && d.ent_cree_par === this.app.utilisateur();
+    const jamaisValide = !d.ent_numero || (!definition.type?.tyd_numerotation_continue && (d.ent_indice ?? 'A') === 'A');
+    const auteur = !d.ent_verrouille && jamaisValide && !!d.ent_cree_par && d.ent_cree_par === this.app.utilisateur();
     return Boolean(this.pieceModifiable) && d.ent_id > 0 && (droits.includes(ACTION_DROIT.SUPPRIMER) || (auteur && droits.includes(ACTION_DROIT.CREER)));
   }
 

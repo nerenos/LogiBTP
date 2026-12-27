@@ -31,6 +31,19 @@ describe('suppression d\'un brouillon', () => {
     expect(page({ modifiable: false }).peutSupprimer()).toBe(false);
     expect(page({ id: -5 }).peutSupprimer()).toBe(false);
   });
+  it('brouillon numéroté de son auteur : droit CREER, sauf numérotation continue ou indice suivant (B1226B-M17)', () => {
+    const mien = (doc = {}, type = {}) => {
+      const p = page({ droits: [ACTION_DROIT.CREER] });
+      Object.assign(p.editeur.saisie.document, { ent_cree_par: 'essai', ent_indice: 'A', ...doc });
+      Object.assign(p.editeur.definition.type, type);
+      return p.peutSupprimer();
+    };
+    expect(mien()).toBe(true);
+    expect(mien({ ent_cree_par: 'autre' })).toBe(false);
+    expect(mien({ ent_indice: 'B' })).toBe(false);
+    expect(mien({}, { tyd_numerotation_continue: true })).toBe(false);
+    expect(mien({ ent_numero: null }, { tyd_numerotation_continue: true })).toBe(true);
+  });
   it('confirmée : pièce supprimée, page fermée', async () => {
     const p = page();
     await p.supprimerPiece();

@@ -104,7 +104,12 @@ export class OngletPrix {
         const l = this.ctx.valeurs();
         try {
           const r = calculerElement(entreeDepuisLigne({ ...l, pv_fixe: false, coef_benef: this.effectifs().coef_benef }, this.tarifs));
-          if (r.pv !== null && r.pv !== undefined) this.ctx.definir('pv', String(r.pv));
+          if (r.pv !== null && r.pv !== undefined) {
+            this.ctx.definir('pv', String(r.pv));
+            // Champ affiché avec la valeur retenue : il gardait l'ancienne, et la saisie suivante la reprenait (B1226B-M1).
+            const affiche = this.corps.querySelector('[data-v="pv"]');
+            if (affiche) affiche.value = String(r.pv).replace('.', ',');
+          }
         } catch { /* calcul impossible : PV enregistré gardé */ }
       }
       this.ctx.definir(code, el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' || code === 'commentaire_prix' ? el.value : nombreSaisi(el.value));
