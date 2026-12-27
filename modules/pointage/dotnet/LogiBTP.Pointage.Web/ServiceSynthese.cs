@@ -56,6 +56,7 @@ public sealed class ServiceSynthese(PointageDbContext db, SpecialisationPointage
         var etats = await pointage.EtatsAsync(ids, lundi, p0.Validation, ct);
         var corrections = await db.Corrections.AsNoTracking().Where(c => c.PcoLundi == lundi && c.PcoEtat == "EN_ATTENTE" && ids.Contains(c.PcoSalId)).ToListAsync(ct);
         var travailles = await specialisation.JoursTravaillesAsync(db, ids, lundi, ct);
+        var prevues = await specialisation.MinutesPrevuesAsync(db, ids, lundi, ct);
         // Congés : un jour entièrement couvert par un congé validé n'est plus attendu (pas d'exception « sans pointage »).
         var absences = await conges.AbsencesAsync(ids, lundi, lundi.AddDays(6), ct);
         var nc = (await db.SousTypes.AsNoTracking().Where(s => s.PstNonConformite).Select(s => s.PstCode).ToListAsync(ct)).ToHashSet();
@@ -83,6 +84,11 @@ public sealed class ServiceSynthese(PointageDbContext db, SpecialisationPointage
             lignes.Add(new
             {
                 salarie = s, jours = Enumerable.Range(0, 7).Select(i => l.Where(p => p.PoiDate == lundi.AddDays(i)).Sum(p => p.PoiMinutes)).ToList(),
+                // Minutes prévues par jour (calendrier du salarié moins ses absences validées ; null : calendrier inconnu), pour l'écart (B1225B, M24).
+                prevus = prevues.TryGetValue(s.Id, out var prevu)
+                    ? Enumerable.Range(0, 7).Select(i => (int)Math.Round(prevu.GetValueOrDefault(lundi.AddDays(i))
+                        * (1 - Math.Min(1m, abs.Where(a => a.Etat == "VALIDE" && a.Date == lundi.AddDays(i)).Sum(a => a.Part))), MidpointRounding.AwayFromZero)).ToList()
+                    : null,
                 // Commentaires saisis par jour (B1225B, M24 : la raison d'une heure de plus doit se lire sans ouvrir le détail).
                 commentaires = Enumerable.Range(0, 7).Select(i => l.Where(p => p.PoiDate == lundi.AddDays(i) && !string.IsNullOrWhiteSpace(p.PoiCommentaire))
                     .Select(p => p.PoiCommentaire!.Trim()).Distinct().ToList()).ToList(),

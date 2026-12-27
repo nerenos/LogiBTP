@@ -100,5 +100,14 @@ export function lireDuree(texte) {
   return null;
 }
 
+/**
+ * Écart d'un jour entre les minutes pointées et les minutes prévues (calendrier moins absences) ; null si rien n'est
+ * pointé (le jour vide a sa propre exception) ou si le prévu est inconnu.
+ */
+export const ecartPrevu = (minutes, prevu) => (minutes > 0 && prevu != null ? minutes - prevu : null);
+
+/** Écart en heures signées (« +1:00 », « −0:30 ») ; vide si nul ou inconnu. */
+export const ecrireEcart = (minutes) => (minutes ? `${minutes > 0 ? '+' : '−'}${ecrireDuree(Math.abs(minutes))}` : '');
+
 /** Écrit une durée en minutes : 450 → « 7:30 », 0 → « ». */
 export const ecrireDuree = (minutes) => (minutes ? `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}` : '');

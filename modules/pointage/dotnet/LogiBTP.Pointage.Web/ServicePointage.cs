@@ -205,6 +205,13 @@ public abstract class SpecialisationPointage
     public virtual Task<List<OrdrePointage>> OrdresAsync(PointageDbContext db, IReadOnlyCollection<int> chantiers, CancellationToken ct) => Task.FromResult(new List<OrdrePointage>());
     /// <summary>Vrai si l'utilisateur peut saisir ou consulter les pointages du salarié.</summary>
     public abstract Task<bool> PeutSaisirAsync(PointageDbContext db, Utilisateur u, int salarie, CancellationToken ct);
+    /// <summary>Salariés (parmi ceux donnés) dont l'utilisateur peut saisir les pointages : liste de la saisie (B1225B, M27).</summary>
+    public virtual async Task<HashSet<int>> SaisissablesAsync(PointageDbContext db, Utilisateur u, IReadOnlyCollection<int> salaries, CancellationToken ct)
+    {
+        var r = new HashSet<int>();
+        foreach (var s in salaries) if (await PeutSaisirAsync(db, u, s, ct)) r.Add(s);
+        return r;
+    }
     /// <summary>Vrai si l'utilisateur est du service RH (valide au niveau RH, toute la société).</summary>
     public abstract Task<bool> EstRhAsync(PointageDbContext db, Utilisateur u, CancellationToken ct);
     /// <summary>Salariés (parmi ceux donnés) dont l'utilisateur est le chef de service.</summary>
@@ -212,6 +219,9 @@ public abstract class SpecialisationPointage
     /// <summary>Jours travaillés d'une semaine par salarié (par défaut : du lundi au vendredi).</summary>
     public virtual Task<Dictionary<int, List<DateOnly>>> JoursTravaillesAsync(PointageDbContext db, IReadOnlyCollection<int> salaries, DateOnly lundi, CancellationToken ct) =>
         Task.FromResult(salaries.ToDictionary(s => s, _ => Enumerable.Range(0, 5).Select(i => lundi.AddDays(i)).ToList()));
+    /// <summary>Minutes prévues par le calendrier de chaque salarié, par jour travaillé de la semaine (salarié absent : prévu inconnu).</summary>
+    public virtual Task<Dictionary<int, Dictionary<DateOnly, int>>> MinutesPrevuesAsync(PointageDbContext db, IReadOnlyCollection<int> salaries, DateOnly lundi, CancellationToken ct) =>
+        Task.FromResult(new Dictionary<int, Dictionary<DateOnly, int>>());
     /// <summary>
     /// Taux horaires des salariés pour la valorisation (lot 3) : taux et source (SALARIE, INTERIM…) ; un salarié absent
     /// n'est pas valorisé.
@@ -342,11 +352,19 @@ public sealed class ServicePointage(PointageDbContext db, SpecialisationPointage
 
     /// <summary>
     /// Salariés d'un service (ou d'une recherche) avec leurs minutes saisies par jour de la semaine (couche validée si
-    /// elle existe, sinon saisie).
+    /// elle existe, sinon saisie). Hors administrateur et RH : seulement ceux dont l'utilisateur peut saisir les heures
+    /// (chef d'équipe : ses équipiers et lui-même), même règle que l'ouverture d'une semaine.
     /// </summary>
-    public async Task<object> SalariesAsync(int? service, string? recherche, DateOnly lundi, CancellationToken ct)
+    public async Task<object> SalariesAsync(int? service, string? recherche, DateOnly lundi, Utilisateur u, CancellationToken ct)
     {
-        var salaries = await specialisation.SalariesAsync(db, new FiltreSalaries(service, recherche), ct);
+        var tous = u.EstAdmin || (u.Agent is null && await specialisation.EstRhAsync(db, u, ct));
+        var filtre = new FiltreSalaries(service, recherche);
+        var salaries = await specialisation.SalariesAsync(db, tous ? filtre : filtre with { Taille = 100000 }, ct);
+        if (!tous)
+        {
+            var permis = await specialisation.SaisissablesAsync(db, u, salaries.Select(s => s.Id).ToList(), ct);
+            salaries = salaries.Where(s => permis.Contains(s.Id)).Take(filtre.Taille).ToList();
+        }
         var ids = salaries.Select(s => s.Id).ToList();
         var dimanche = lundi.AddDays(6);
         var retenus = await Retenus(ids, lundi).Select(p => new { p.PoiSalId, p.PoiDate, p.PoiMinutes }).ToListAsync(ct);

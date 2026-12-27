@@ -588,6 +588,7 @@ ul.controles li.avertissement { color: var(--pointage-avertissement-texte); }
 /* Pointage (lot 2) : synthèse et validation. */
 .synthese-pointage td.etat-valide { color: var(--pointage-valide); }
 .synthese-pointage td.etat-valide_chef { color: var(--pointage-valide-chef); }
+.synthese-pointage .ecart-prevu { color: var(--discret); white-space: nowrap; }
 /* États de validation : pastilles rondes de même taille, couleur par état (aussi dans la légende). */
 .pastille-etat { display: inline-block; width: 10px; height: 10px; flex: none; border-radius: 50%; box-sizing: border-box; vertical-align: middle; border: 2px solid var(--pointage-etat-bord); }
 .pastille-etat.etat-non_valide { background: transparent; }

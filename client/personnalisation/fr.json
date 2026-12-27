@@ -107,6 +107,8 @@
     },
     "synthese": {
       "titre": "Synthèse des pointages",
+      "ecart_jour": "Écart avec les {{prevu}} prévues au calendrier du salarié",
+      "ecart_semaine": "Écart de la semaine avec le calendrier du salarié, sur les jours pointés",
       "tout_voir": "Tout voir",
       "tout_voir_aide": "Aussi les salariés sans exception",
       "valider_selection": "Valider la sélection",
