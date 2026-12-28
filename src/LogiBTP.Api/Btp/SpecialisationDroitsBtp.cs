@@ -45,6 +45,8 @@ public sealed class SpecialisationDroitsBtp : SpecialisationDroits
         n.AddRange(fiches.Select(f => new NoeudCatalogue($"fiches/{f.Code}", f.Libelle, Fiche)));
         n.AddRange(
         [
+            new(MontantsVente.Noeud, "Montants de vente", [ActionsDroits.Consulter], Icone: "💰",
+                Aide: "Refusé : prix de vente, coefficients et totaux des ventes masqués dans les listes, les fiches, la bibliothèque, les pièces de vente (alors en lecture seule) et les échéances ; relances, rentabilité et édition des ventes refusées ; prix d'achat et de revient visibles"),
             new("listes", "Listes", Lecture, Icone: "📋", Aide: "Listes de données (vues, recherche, saisie en liste)"),
             new("structure", "Structure des affaires", Simple, Icone: "🏗", Aide: "Rattachements, marchés, acomptes, intervenants"),
             new("annuaire", "Annuaire", Simple, Icone: "📇"),

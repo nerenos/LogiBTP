@@ -310,7 +310,11 @@ public sealed class SpecialisationListeBtp(AccesPortee scopes) : SpecialisationL
             var colonnes = source.Colonnes.Select(c => c.Code).ToHashSet(StringComparer.Ordinal);
             masquees.UnionWith(type.Definition.Champs.Concat(type.Supplementaires).Where(c => c.Confidentiel).Select(c => c.Code).Where(colonnes.Contains));
         }
-        return new RestrictionListe(refuses, masquees);
+        // Prix de vente, coefficients et totaux des ventes (B1228A-M3) : une liste mêle ventes et achats, seules les ventes sont vidées.
+        if (await MontantsVente.VisiblesAsync(services, u, ct)) return new RestrictionListe(refuses, masquees);
+        var (colonnesVente, videes) = MontantsVente.RestrictionListe(source.Code);
+        masquees.UnionWith(colonnesVente.Where(c => source.Colonnes.Any(x => x.Code == c)));
+        return new RestrictionListe(refuses, masquees, videes, [.. types.Where(t => t.Famille == FamillesDocument.Vente).Select(t => t.Code)]);
     }
 
     private sealed record LibelleZone(string Colonne, string Libelle);

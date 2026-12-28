@@ -15,7 +15,7 @@ const ACTEURS = {
   conducteur: { profil: 'CONDUCTEUR', postes: ['Conducteur de travaux'], service: 'CHANTIER' },
   'chef-equipe': { profil: 'CHEF_EQUIPE', postes: ['Chef d\'équipe'], service: 'CHANTIER' },
   // Magasinier : reconnu par un service de nature LOGISTIQUE (StockBtp.MagasinierAsync), pas par son profil.
-  magasinier: { profil: 'SAISIE', postes: ['Magasinier'], service: 'LOGISTIQUE' },
+  magasinier: { profil: 'MAGASINIER', postes: ['Magasinier'], service: 'LOGISTIQUE' },
   metreur: { profil: 'SAISIE', postes: ['Métreur'], service: 'BE' },
   commerciale: { profil: 'SAISIE', postes: ['Commercial', 'Chargé d\'affaires', 'Assistante'], service: 'VENTE' },
   acheteur: { profil: 'SAISIE', postes: ['Acheteur', 'Assistante'], service: 'ACHAT' },

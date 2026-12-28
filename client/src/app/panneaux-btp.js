@@ -891,7 +891,7 @@ export class PanneauxBtp extends PanneauxDocument {
       zone.querySelector('[data-action-ligne="variables"]')?.addEventListener('click', () => this.editeur.creerMetre(ligId));
     }
     this.sectionDernierPrix(zone, l, lecture);
-    this.sectionFrais(zone, l);
+    if (!this.editeur.montantsMasques) this.sectionFrais(zone, l);
     this.sectionRepartition(zone, l);
     // Lots et numéros de série (module Stock) : lots de l'article lus une fois par ouverture de la page.
     if (this.stock) {

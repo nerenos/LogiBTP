@@ -145,6 +145,11 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         return await SpecialisationStockBtp.MagasinierAsync(db.Database, u.Code, ct) ? actions : [];
     }
 
+    /// <summary>Sans le droit « montants de vente » : pièces de vente en lecture seule (<see cref="MontantsVente"/>).</summary>
+    public override async Task<IReadOnlyCollection<string>> ActionsRefuseesAsync(Utilisateur u, TypeDocument type, CancellationToken ct) =>
+        !MontantsVente.TypeMasque(type.TydFamille, type.TydCode) || await MontantsVente.VisiblesAsync(Http?.HttpContext?.RequestServices, u, ct) ? []
+            : [.. DocumentService<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp>.ActionsDocument.Where(a => MontantsVente.Refusee(type.TydFamille, type.TydCode, a))];
+
     /// <summary>
     /// Bon de réception validé au seul titre de magasinier (Q2 a) et dépassant la commande, même calcul que
     /// l'avertissement <see cref="AvertissementsGestion.ReceptionDepassee"/> : 403, la validation se demande. Un profil

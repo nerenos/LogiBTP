@@ -143,7 +143,7 @@ export class FicheBase {
 
   async ouvrir() {
     this.definition = await this.fournisseur.definition(this.type);
-    if (!this.definition.droits.voir) throw new Error(texte('fiche.fiche.acces_refuse', { libelle: this.definition.libelle }));
+    if (!this.definition.droits.voir) throw Object.assign(new Error(texte('fiche.fiche.acces_refuse', { libelle: this.definition.libelle })), { statut: 403 });
     if (this.mode === MODES.CREATION) {
       this.fiche = { id: null, valeurs: this.valeursCreation(), proprietes: {}, h: null, masques: [], verrou: null };
     } else {

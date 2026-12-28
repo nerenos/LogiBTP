@@ -70,6 +70,14 @@ public partial class ConstructeurRequete
     /// </summary>
     public IReadOnlySet<string> ColonnesMasquees { get; set; } = new HashSet<string>();
 
+    /// <summary>
+    /// Colonnes vidées (NULL) sur les seules lignes des types <see cref="TypesVides"/>, fixées par le service : la valeur
+    /// n'est ni affichée, ni triée, ni totalisée, ni filtrée ; les autres lignes gardent la leur.
+    /// </summary>
+    public IReadOnlyList<string> ColonnesVidees { get; set; } = [];
+
+    public IReadOnlyList<string> TypesVides { get; set; } = [];
+
     protected SourceResolue Source { get; }
 
     /// <summary>Source interrogée (relation à mettre à jour pour la saisie dans la liste).</summary>
@@ -280,7 +288,19 @@ public partial class ConstructeurRequete
         return liste.Count == 0 ? "" : " WHERE " + string.Join(" AND ", liste);
     }
 
-    protected string Depuis => $"FROM ({Source.Sql}) s";
+    protected string Depuis
+    {
+        get
+        {
+            var videes = ColonnesVidees.Where(_colonnes.ContainsKey).ToHashSet(StringComparer.Ordinal);
+            if (videes.Count == 0 || TypesVides.Count == 0) return $"FROM ({Source.Sql}) s";
+            var type = Source.ColonneType is { } t ? "b." + Identifiant(t) : P(Source.TypeElement);
+            var types = P(TypesVides.ToArray());
+            return "FROM (SELECT " + string.Join(", ", Source.Colonnes.Select(c => videes.Contains(c.Code)
+                ? $"CASE WHEN ({type})::text = ANY({types}) THEN NULL ELSE b.{Identifiant(c.Code)} END AS {Identifiant(c.Code)}" : "b." + Identifiant(c.Code)))
+                + $" FROM ({Source.Sql}) b) s";
+        }
+    }
 
     /// <summary>Colonnes renvoyées : données de la vue, puis _id, _type, _h (empreinte md5 de la ligne source).</summary>
     protected string Selection(bool avecCurseur)

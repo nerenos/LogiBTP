@@ -142,6 +142,18 @@ public class ConstructeurRequeteTests
         Assert.Contains(r.Parametres, p => (string?)p.Valeur == "%é\\%%");
     }
 
+    /// <summary>B1228A-M3 : montant vidé dès la source pour les seules lignes de vente, donc aussi au tri, aux totaux et aux filtres.</summary>
+    [Fact]
+    public void Colonnes_videes_par_type_des_la_source()
+    {
+        var c = new ConstructeurRequete(Source, Def(), new DemandeListe()) { ColonnesVidees = ["montant", "absente"], TypesVides = ["V_DEVIS"] };
+        var r = c.Lot(10);
+        Assert.Contains("THEN NULL ELSE b.\"montant\" END AS \"montant\"", r.Texte);
+        Assert.DoesNotContain("absente", r.Texte);
+        Assert.Contains(r.Parametres, p => p.Valeur is string[] t && t.SequenceEqual(["V_DEVIS"]));
+        Assert.DoesNotContain("CASE WHEN", new ConstructeurRequete(Source, Def(), new DemandeListe()) { ColonnesVidees = ["montant"] }.Lot(10).Texte);
+    }
+
     [Fact]
     public void Fiches_en_sommeil_masquees_sauf_option_de_la_vue()
     {

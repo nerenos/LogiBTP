@@ -450,6 +450,12 @@ export const SIGNAL_FE = Object.freeze({
   PAIEMENT_DIRECT: 'PAIEMENT_DIRECT',
 });
 
+/** Nœud de droits des prix de vente, coefficients et totaux de vente (MontantsVente.Noeud côté serveur). */
+export const NOEUD_MONTANTS_VENTE = 'montants_vente';
+
+/** Écrans faits de montants de vente : refusés sans ce droit, même au profil qui a leur propre droit. */
+export const NOEUDS_MONTANTS_VENTE = Object.freeze(['relances', 'rentabilite']);
+
 /** Sens d'un marché (marche.mar_sens) : vente au client ou sous-traitance. */
 export const SENS_MARCHE = Object.freeze({
   VENTE: 'V',

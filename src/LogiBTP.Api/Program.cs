@@ -244,6 +244,8 @@ app.UseSocietes();
 app.UseControleVersionBase();
 app.UseAuthentificationSession();
 app.UseDroits();
+// Prix de vente, coefficients et totaux des ventes retirés des réponses sans le droit « montants de vente » (B1228A-M3).
+app.UseMontantsVente();
 
 var api = app.MapGroup("/api");
 api.MapGet("/sante", (SpecialisationBtp s) => Results.Ok(new { statut = "ok", version_moteur = s.VersionMoteur }));

@@ -28,7 +28,9 @@ import { transformerDocument } from '../documents/transformation.js';
 import { resumeReceptions } from '../documents/receptions.js';
 import { actionsSolde, soldable, solderCommande } from '../documents/solde-commande.js';
 import { confirmerAvertissements, complementEnvoiDiffere, lignesSansPrix, resumeValidationAchat, resumeValidationOrdre, nomTiersAchat, resumeValidationAvancement, acompteDeduit } from '../documents/avertissements.js';
+import { afficherAccesRefuse } from './acces-refuse.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
+import { montantsVenteMasques } from '../documents/montants-vente.js';
 import { etatNouvelIndice, etatValidation, peutValider, proposerDemandeApresRefus, refuserBrouillon, urlDemandeValidation, demanderNouvelIndice } from '../documents/demande-validation.js';
 import { proposerMarcheSousTraitance } from '../structure/marche-sous-traitance.js';
 import { choisirSources } from '../documents/sources.js';
@@ -222,6 +224,8 @@ const versSaisie = (d) => ({
   zones: d.zones ?? {},
   // Pièce issue d'une transformation (lien, calculé par le serveur) : la marge nette n'y est pas montrée.
   transformee: d.transformee ?? false,
+  // Prix et montants de vente retirés par le serveur (droit « montants de vente », B1228A-M3) : pièce en lecture seule.
+  montants_masques: d.montants_masques ?? false,
 });
 
 
@@ -448,10 +452,7 @@ export class PageDocument extends PageBase {
   #accesRefuse() {
     this.editeur = null;
     this.conteneur.classList.remove('page-document');
-    this.conteneur.innerHTML = `<div class="page-parametres"><div class="entete-page"><h1 class="page-titre">${iconeHtml('verrou')} ${texteHtml('document_btp.page.acces_refuse')}</h1></div>
-      <p class="aide">${texteHtml('pages_btp.liste.acces_refuse')}</p>
-      <div class="boutons"><button type="button" class="principal" data-retour>${texteHtml('document_btp.page.acces_refuse_retour')}</button></div></div>`;
-    this.conteneur.querySelector('[data-retour]').addEventListener('click', () => this.app.routeur.retour('/'));
+    afficherAccesRefuse(this.conteneur, this.app, 'document_btp.page.acces_refuse');
   }
 
   async chargerDocument(id) {
@@ -532,11 +533,13 @@ export class PageDocument extends PageBase {
     this.bloque = verrou;
     const zone = this.$('.document-verrou');
     const magasin = this.editeur?.magasin;
+    const masques = Boolean(this.editeur?.saisie.montants_masques);
     if (magasin) {
-      magasin.lectureSeule = Boolean(verrou);
-      magasin.surRefus = () => this.app.message(texte('document_btp.page.verrou.lecture_seule', { utilisateur: verrou?.utilisateur }), 'avertissement');
+      magasin.lectureSeule = Boolean(verrou) || masques;
+      magasin.surRefus = () => this.app.message(masques ? texte('document_btp.page.montants_masques') : texte('document_btp.page.verrou.lecture_seule', { utilisateur: verrou?.utilisateur }), 'avertissement');
     }
-    zone.hidden = !verrou;
+    zone.hidden = !verrou && !masques;
+    if (!verrou && masques) zone.innerHTML = `${iconeHtml('verrou')} ${texteHtml('document_btp.page.montants_masques')}`;
     if (verrou) {
       const h = formatDateHeure;
       // Plus de battement depuis deux minutes : fenêtre fermée ou poste hors ligne (sa saisie sera envoyée à son retour).
@@ -580,6 +583,7 @@ export class PageDocument extends PageBase {
     this.editeur = new EditeurDevisBtp(zone, {
       definition,
       saisie: versSaisie(complet),
+      montantsMasques: montantsVenteMasques(this.app, definition.type),
       surSelection: (id) => {
         this.selection = id;
         this.plan?.rendre();
@@ -701,7 +705,7 @@ export class PageDocument extends PageBase {
       sources: [
         {
           cle: 'saisie', libelle: texte('document_btp.page.notifications.saisie'),
-          messages: () => [...this.controlesEntete(), ...controlesSaisie(lignes(), {
+          messages: () => ed.saisie.montants_masques ? [] : [...this.controlesEntete(), ...controlesSaisie(lignes(), {
             famille: ed.definition.type?.tyd_famille ?? 'V', modeOuvrage: (l) => modeOuvrage(ed.saisie.document, l),
             typePrix: (l) => ed.typePrixEffectif(l), qteNulle: !ed.transforme,
             achat: estFamilleAchat(ed.definition.type?.tyd_famille), chantier: ed.saisie.document.ent_chantier_id ?? null,
@@ -854,7 +858,8 @@ export class PageDocument extends PageBase {
     this.$('[data-action="annuler"]').disabled = ed.magasin.pile.length === 0;
     this.$('[data-action="retablir"]').disabled = ed.magasin.pileRefaire.length === 0;
     const statut = ed.definition.statuts?.find((s) => s.std_id === doc.ent_std_id);
-    const modifiable = statut?.std_modifiable !== false && !doc.ent_verrouille && !this.bloque;
+    const masques = ed.montantsMasques;
+    const modifiable = statut?.std_modifiable !== false && !doc.ent_verrouille && !this.bloque && !ed.saisie.montants_masques;
     this.$('[data-action="enregistrer"]').disabled = !modifiable;
     this.$('[data-action="enregistrer"]').textContent = texte(this.importEnCours ? 'document_btp.page.creer_devis' : 'document_btp.page.enregistrer');
     this.pieceModifiable = modifiable && !this.importEnCours;
@@ -925,8 +930,8 @@ export class PageDocument extends PageBase {
     // Onglet Règlements : pièces de vente et d'achat (ni les ordres d'exécution, ni les pièces de stock : B1227B-M4).
     const ordre = typeDoc?.tyd_famille === FAMILLE_DOCUMENT.EXECUTION;
     this.disposition?.masquerOnglets({
-      analyse: ordre && typeDoc.tyd_code !== TYPE_DOCUMENT.E_OE,
-      reglements: ordre || typeDoc?.tyd_famille === FAMILLE_DOCUMENT.STOCK,
+      analyse: masques || (ordre && typeDoc.tyd_code !== TYPE_DOCUMENT.E_OE),
+      reglements: masques || ordre || typeDoc?.tyd_famille === FAMILLE_DOCUMENT.STOCK,
     });
     if (this.disposition?.p.onglet === 'suivi') this.afficherSuivi();
     // Onglet Règlements rafraîchi à chaque changement de version.

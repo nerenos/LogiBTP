@@ -50,6 +50,9 @@ export function champsFormulaire(objet) {
   };
 }
 
+/** Champs du détail portant un prix ou un montant (option montantsMasques de l'éditeur). */
+const CHAMPS_MONTANTS = /data-champ="lig_(pv|precision_pv|pied_valeur|mode_calcul_ouvrage)/;
+
 /**
  * Panneaux du document (classe mère). Points de spécialisation : champsEntete, sectionsEntete / lierEntete,
  * champsDetail, calculDetail, aideLigneAbsente, lignesTotaux.
@@ -443,6 +446,7 @@ export class PanneauxDocument {
 
   rendreEcheancier(div) {
     if (!div) return;
+    if (this.editeur.montantsMasques) { div.innerHTML = ''; return; }
     const s = this.editeur.saisie;
     const r = this.editeur.resultat;
     const { condition, origine, mode } = this.reglementEffectif();
@@ -669,10 +673,11 @@ export class PanneauxDocument {
       zone.innerHTML = this.aideLigneAbsente(c);
       return;
     }
-    const champs = this.champsDetail(l, champsFormulaire(l));
+    const masques = editeur.montantsMasques;
+    const champs = this.champsDetail(l, champsFormulaire(l)).filter((c) => !masques || !CHAMPS_MONTANTS.test(c));
     const props = editeur.definition.proprietes.filter((p) => p.prd_niveau === 'L');
     const valeurs = l.lig_proprietes ?? {};
-    const calcul = this.calculDetail(c);
+    const calcul = masques ? [] : this.calculDetail(c);
 
     zone.innerHTML = `
       <h3>${echapper(c.lig_numerotation ?? '')} ${echapper(c.lig_libelle_brut ?? '')}</h3>
@@ -726,6 +731,8 @@ export class PanneauxDocument {
     const r = editeur.resultat;
     const d = r.document;
     const pm = editeur.saisie.document.ent_precision_montant ?? 2;
+    zone.hidden = Boolean(editeur.montantsMasques);
+    if (editeur.montantsMasques) { zone.innerHTML = ''; return; }
     if (editeur.pieceStock) {
       const valeur = [texteHtml('document.panneaux.valeur'), formatNombre(d.ent_total_ht, pm)];
       zone.innerHTML = compact ? `<span class="net"><small>${valeur[0]}</small> ${valeur[1]}</span>`

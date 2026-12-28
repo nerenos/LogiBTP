@@ -337,6 +337,8 @@ public partial class ServiceListe(ListeDbContext db, SpecialisationListe special
             c.DebutExercice = await specialisation.DebutExerciceAsync(ct);
             c.TypesRefuses = restriction.TypesRefuses;
             c.ColonnesMasquees = restriction.ColonnesMasquees;
+            c.ColonnesVidees = restriction.ColonnesVidees ?? [];
+            c.TypesVides = restriction.TypesVides ?? [];
             return c;
         }
         catch (ErreurListe e)

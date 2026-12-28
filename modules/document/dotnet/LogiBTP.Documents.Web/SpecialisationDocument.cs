@@ -26,6 +26,9 @@ public class SpecialisationDocument<TDoc, TLigne, TComplet>
     public virtual Task<IReadOnlyCollection<string>> ActionsAccordeesAsync(Utilisateur u, TypeDocument type, CancellationToken ct) =>
         Task.FromResult<IReadOnlyCollection<string>>([]);
 
+    /// <summary>Actions retirées à l'utilisateur sur ce type, quel que soit son profil (ex. pièce dont les montants lui sont masqués) ; par défaut aucune.</summary>
+    public virtual Task<IReadOnlyCollection<string>> ActionsRefuseesAsync(Utilisateur u, TypeDocument type, CancellationToken ct) => Task.FromResult<IReadOnlyCollection<string>>([]);
+
     public virtual ComparateurCalcul Comparateur { get; } = new();
 
     /// <summary>Catalogue des règles des documents : celles du module, plus celles de la spécialisation.</summary>

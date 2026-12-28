@@ -72,7 +72,8 @@ public class DocumentService<TDoc, TLigne, TComplet>(
     /// (<see cref="SpecialisationDocument{TDoc, TLigne, TComplet}.ActionsAccordeesAsync"/>).
     /// </summary>
     protected internal async Task<bool> PeutAsync(Utilisateur u, TypeDocument type, string action, CancellationToken ct) =>
-        await PeutParProfilAsync(u, type, action, ct) || (await AccordeesAsync(u, type, ct)).Contains(action);
+        (await PeutParProfilAsync(u, type, action, ct) || (await AccordeesAsync(u, type, ct)).Contains(action))
+        && !(await specialisation.ActionsRefuseesAsync(u, type, ct)).Contains(action);
 
     /// <summary>
     /// Droit du profil : par le module Droits s'il est branché (IDroits, alias des noms historiques), sinon par
@@ -96,7 +97,8 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         if (droits is null) actions = await db.DroitsDocument.AsNoTracking().Where(d => d.DrtProfil == u.Profil && d.DrtTydId == type.TydId).Select(d => d.DrtAction).ToListAsync(ct);
         else foreach (var a in ActionsDocument) if (await droits.AutoriseAsync(u, NoeudDroits(type), a, ct)) actions.Add(a);
         actions.AddRange((await AccordeesAsync(u, type, ct)).Except(actions));
-        return actions;
+        var refusees = await specialisation.ActionsRefuseesAsync(u, type, ct);
+        return refusees.Count == 0 ? actions : [.. actions.Except(refusees)];
     }
 
     protected internal async Task VerifierDroit(Utilisateur u, int tydId, string action, CancellationToken ct) =>

@@ -362,7 +362,7 @@ export class EditeurDevisBtp extends EditeurDocument {
   }
 
   colonnesMasquees() {
-    return [...super.colonnesMasquees(), ...(this.pieceStock ? ['fg', 'benef', 'prorata', 'coef_fa', 'fa_recus'] : [])];
+    return [...super.colonnesMasquees(), ...(this.pieceStock || this.montantsMasques ? ['fg', 'benef', 'prorata', 'coef_fa', 'fa_recus'] : [])];
   }
 
   /** Colonnes Reçu et À recevoir ajoutées après la quantité quand la vue n'en a pas (comme le reste à solder). */

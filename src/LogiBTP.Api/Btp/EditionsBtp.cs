@@ -60,6 +60,16 @@ public sealed class SpecialisationEditionBtp : SpecialisationEdition
             SourceRelanceEdition.Source => await SourceRelanceEdition.Lire(services, demande, ct),
             _ => null,
         };
+        // Sans le droit « montants de vente » : édition d'une vente refusée, montants de vente vides sur un ordre, un retour client ou une
+        // fiche ; les listes ont leurs restrictions (B1228A-M3). Hors requête (édition produite après la validation) : complète.
+        if (donnees is not null && demande.Source is "document" or "fiche" && SpecialisationBtp.Http?.HttpContext is not null && !await MontantsVente.VisiblesAsync(services, u, ct))
+        {
+            var type = donnees?["document"]?["type"] as JsonObject;
+            var (code, famille) = (type?["code"]?.ToString() ?? "", type?["famille"]?.ToString() ?? "");
+            if (demande.Source == "document" && MontantsVente.TypeMasque(famille, code))
+                throw new ExceptionMetier(StatusCodes.Status403Forbidden, MontantsVente.Refus, "Votre profil ne donne pas accès aux montants de vente : édition refusée");
+            if (demande.Source == "fiche" || famille is FamillesDocument.Vente or FamillesDocument.Execution) MontantsVente.Masquer(donnees);
+        }
         // Fiches et listes : société (entête, pied) comme pour les documents.
         if (donnees is not null && demande.Source is not ("document" or SourceRelanceEdition.Source)) donnees["societe"] = await SourceDocumentEdition.Societe(services, ct);
         // Paramètres de la demande, lus par les sources annexes d'une fiche (période de la fiche de dotation).
@@ -134,8 +144,8 @@ public sealed class SpecialisationEditionBtp : SpecialisationEdition
         if (source != "document" || !long.TryParse(id, out var entId)) return null;
         var db = services.GetRequiredService<LogiBtpContext>();
         var d = await (from e in db.Documents.AsNoTracking() join t in db.TypesDocument.AsNoTracking() on e.EntTydId equals t.TydId
-                       where e.EntId == entId select new { t.TydCode, e.EntGroupeId }).FirstOrDefaultAsync(ct);
-        return d is null ? null : await DerniereEditionGed(services, d.TydCode, (d.EntGroupeId ?? entId).ToString(), ct);
+                       where e.EntId == entId select new { t.TydCode, t.TydFamille, e.EntGroupeId }).FirstOrDefaultAsync(ct);
+        return d is null || MontantsVente.TypeMasque(d.TydFamille, d.TydCode) && !await MontantsVente.VisiblesAsync(services, u, ct) ? null : await DerniereEditionGed(services, d.TydCode, (d.EntGroupeId ?? entId).ToString(), ct);
     }
 
     /// <summary>

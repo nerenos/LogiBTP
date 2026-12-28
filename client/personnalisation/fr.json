@@ -1521,6 +1521,7 @@
         "fait_un": "{{nombre}} ligne reprise : vérifiez puis enregistrez",
         "fait_autre": "{{nombre}} lignes reprises : vérifiez puis enregistrez"
       },
+      "montants_masques": "Votre profil ne voit pas les montants de vente : cette pièce est en lecture seule",
       "acces_refuse": "Accès refusé à cette pièce",
       "acces_refuse_retour": "Revenir à la page précédente"
     },
@@ -9633,6 +9634,7 @@
       "preferences_erreur": "Accueil personnalisé non enregistré sur votre compte : {{message}}"
     },
     "fiche": {
+      "acces_refuse": "Accès refusé à cette fiche",
       "nouvelle": "Nouvelle fiche {{type}}",
       "titre": "Fiche {{type}} {{id}}",
       "imprimer": "Imprimer",

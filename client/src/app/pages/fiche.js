@@ -15,6 +15,7 @@ import { voisins } from '../suite-liste.js';
 import { afficherJournalRelances } from '../relances/journal-relances.js';
 import { ACTION_DROIT } from '@logibtp/socle';
 import { api } from '../api.js';
+import { afficherAccesRefuse } from './acces-refuse.js';
 import { TYPE_RECETTE_FICHE, etatDemandeAgent, actionDemanderAgent } from '../agents/demander.js';
 
 // Fiches dont les pièces peuvent être diffusées sur le terrain (case 📱 de la GED, application de terrain).
@@ -137,7 +138,14 @@ export class PageFiche extends PageBase {
     if (this.affichage?.section) this.fiche.section = this.affichage.section;
     // Onglet demandé par un lien (?onglet=retenue) : code d'un onglet spécifique de la fiche.
     else if (this.requete.onglet) this.fiche.section = `+${this.requete.onglet}`;
-    await this.fiche.ouvrir();
+    try { await this.fiche.ouvrir(); } catch (e) {
+      if (e?.statut !== 403) throw e;
+      this.fiche = null;
+      this.titre = texte('pages_btp.fiche.acces_refuse');
+      afficherAccesRefuse(this.conteneur, app, 'pages_btp.fiche.acces_refuse');
+      app.majPage();
+      return;
+    }
     // Copie demandée par une liste (/fiche/<type>/<id>?copie=1) : nouvelle fiche à partir de celle-ci.
     if (!nouveau && this.requete.copie === '1') {
       await this.fiche.copier();

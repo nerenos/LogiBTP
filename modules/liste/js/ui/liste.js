@@ -334,6 +334,15 @@ export class ListeDonnees {
     this.redim.observe(this.zone);
   }
 
+  /** Bouton de création de la vue ; absent quand les droits ont refusé la lecture de la liste. */
+  #rendreCreation() {
+    this.actionCreation = this.vue && !this.refus ? this.creation?.(this.vue) ?? null : null;
+    const creer = this.racine.querySelector('[data-action="creer"]');
+    creer.hidden = !this.actionCreation;
+    creer.textContent = this.actionCreation?.libelle ?? '';
+    creer.title = this.actionCreation ? this.actionCreation.titre ?? texte('liste.liste.creer', { libelle: this.actionCreation.libelle.replace(icone('ajouter'), '').replace(icone('liste_creer_choix'), '').trim() }) : '';
+  }
+
   #erreur(e) {
     console.error(e);
     this.message(e.message ?? String(e), 'erreur');
@@ -444,11 +453,7 @@ export class ListeDonnees {
     zoneErreurs.textContent = erreurs.join(' · ');
     this.#appliquerLignes();
     this.#colonnesModifiables().catch(() => {});
-    this.actionCreation = this.vue ? this.creation?.(this.vue) ?? null : null;
-    const creer = this.racine.querySelector('[data-action="creer"]');
-    creer.hidden = !this.actionCreation;
-    creer.textContent = this.actionCreation?.libelle ?? '';
-    creer.title = this.actionCreation ? this.actionCreation.titre ?? texte('liste.liste.creer', { libelle: this.actionCreation.libelle.replace(icone('ajouter'), '').replace(icone('liste_creer_choix'), '').trim() }) : '';
+    this.#rendreCreation();
     this.actionsElements = this.vue ? this.fabriqueActions?.(this.vue) ?? null : null;
     // Actions supplémentaires de l'application (transformer…) : un bouton chacune.
     const autres = this.racine.querySelector('.liste-elements-autres');
@@ -570,6 +575,7 @@ export class ListeDonnees {
     this.lignes = [];
     this.suite = null;
     this.fin = false;
+    if (this.refus) { this.refus = null; this.#rendreCreation(); }
     this.enCours = false;
     this.marques.clear();
     this.totauxBase = null;
@@ -612,6 +618,13 @@ export class ListeDonnees {
       this.fin = !r.suite;
       this.#ajouterAuCorps(r.lignes);
       if (this.#filtresColonnesActifs()) this.#rendreSegments();
+    } catch (e) {
+      if (gen !== this.generation || e?.statut !== 403) throw e;
+      // Droits refusés (B1228A-M4) : dit à la place des lignes, durablement ; ni « 0 ligne », ni création.
+      this.refus = e.message;
+      this.fin = true;
+      this.#rendreCreation();
+      this.#compteur(0);
     } finally {
       if (gen === this.generation) {
         this.enCours = false;
@@ -1157,7 +1170,7 @@ export class ListeDonnees {
       this.totauxBase = t;
       this.valeursIndicateurs = i;
     } catch (e) {
-      if (gen !== this.generation) return;
+      if (gen !== this.generation || e?.statut === 403) return;
       this.message(texte('liste.liste.totaux_erreur', { message: e.message ?? e }), 'avertissement');
     }
     this.#rendreTotaux();
@@ -1223,6 +1236,7 @@ export class ListeDonnees {
   }
 
   #compteur(affichees) {
+    if (this.refus) { this.racine.querySelector('.liste-compteur').textContent = ''; return; }
     const charge = `${this.lignes.length}${this.fin ? '' : '+'}`;
     this.racine.querySelector('.liste-compteur').textContent = affichees === this.lignes.length
       ? pluriel('liste.liste.lignes', this.lignes.length, { charge })
@@ -1232,7 +1246,9 @@ export class ListeDonnees {
   #rendreSuite() {
     const b = this.basSuite;
     if (!this.vue) { b.textContent = texte('liste.liste.aucune_vue'); return; }
-    if (this.enCours) b.innerHTML = `<span class="liste-attente">${texteHtml('liste.liste.chargement')}</span>`;
+    b.classList.toggle('liste-refus', Boolean(this.refus));
+    if (this.refus) b.innerHTML = `<p role="alert">${iconeHtml('verrou')} ${echapper(this.refus)}</p>`;
+    else if (this.enCours) b.innerHTML = `<span class="liste-attente">${texteHtml('liste.liste.chargement')}</span>`;
     else if (!this.fin) {
       b.innerHTML = `<button type="button">${texteHtml('liste.liste.suite')}</button>`;
       b.querySelector('button').addEventListener('click', () => this.chargerSuite().catch((e) => this.#erreur(e)));

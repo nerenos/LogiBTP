@@ -196,6 +196,7 @@ button.liste-indicateur:hover { border-color: var(--accent); }
 .liste-indicateur-titre { font-size: 0.85em; color: var(--discret); }
 .liste-indicateur strong { font-size: 1.25em; font-variant-numeric: tabular-nums; }
 .liste-suite { padding: 0.5rem; text-align: center; color: var(--discret); }
+.liste-suite.liste-refus { padding: 2rem 1rem; font-size: 1.1em; color: inherit; }
 .liste-attente::before { content: "⏳ "; }
 
 /* Menu de colonne */
