@@ -1,7 +1,7 @@
 import { texteBrut } from '@logibtp/socle';
-import { texte, texteHtml, iconeHtml, couleurTheme } from '@logibtp/socle/dictionnaire';
+import { texte, texteHtml, existe, iconeHtml, couleurTheme } from '@logibtp/socle/dictionnaire';
 import { CFG_LIGNES as C, ordreAffichage, echapper, formatNombre, formatLibre, lireNombre, creerCombo, editerLibelle, htmlSur, confirmer, formatJour } from '@logibtp/socle/ui';
-import { TL, TYPE_ZONE_ENTETE, erreursSaisieZones, estChiffree, estPied, estTranche, calculerEcheances, montantRetenue, MODES_REGLEMENT, regle, estFamilleAchat } from '../src/index.js';
+import { TL, TYPE_ZONE_ENTETE, erreursSaisieZones, estChiffree, estPied, estTranche, calculerEcheances, lignesCondition, montantRetenue, MODES_REGLEMENT, regle, estFamilleAchat } from '../src/index.js';
 import { LIBELLES_BASE_PIED, LIBELLES_TYPE_PRIX } from './editeur-document.js';
 import { creerEditeurStyle } from './style-ligne.js';
 import { CLASSE_STYLE_LIGNE, fusionnerStylesParDefaut } from '../src/index.js';
@@ -460,16 +460,19 @@ export class PanneauxDocument {
       if (!r?.document || !s.document.ent_date) { div.innerHTML = ''; return; }
       // Situation : la facture d'avancement de la période porte l'échéancier.
       if (r.situation) { div.innerHTML = `<p class="aide">${texteHtml('document.panneaux.sans_echeance_situation')}</p>`; return; }
+      // Devis, commande : « à la commande » et « à la réception » en toutes lettres, leur date n'est pas encore connue.
+      const contexte = s.contexte_echeancier ?? {};
+      const bases = this.editeur.definition.type?.tyd_numerotation_continue ? [] : lignesCondition(condition?.lignes, contexte.part);
       lignes = calculerEcheances({
         date: s.document.ent_date, montant: r.document.ent_net_a_payer ?? 0, lignes: condition?.lignes ?? [],
-        retenue: montantRetenue(r.lignes), mode, precision: s.document.ent_precision_montant ?? 2,
-      });
+        retenue: montantRetenue(r.lignes), mode, precision: s.document.ent_precision_montant ?? 2, reception: contexte.reception ?? null, part: contexte.part ?? null,
+      }).map((e, i) => ({ ...e, base: e.nature === 'RETENUE' ? null : bases[i]?.base }));
       titre = condition ? texteHtml('document.panneaux.apercu_condition', { condition: condition.libelle, origine: texte(`document.panneaux.origines.${origine}`) }) : texteHtml('document.panneaux.apercu_comptant');
     }
     div.innerHTML = `<p class="aide">${titre}</p>
       <table class="echeancier"><thead><tr><th>${texteHtml('document.panneaux.numero')}</th><th>${texteHtml('document.panneaux.echeance')}</th><th class="nombre">${texteHtml('document.panneaux.montant')}</th><th>${texteHtml('document.panneaux.mode_court')}</th></tr></thead>
       <tbody>${lignes.map((e) => `<tr${e.nature === 'RETENUE' ? ' class="retenue"' : ''}><td>${e.rang}</td>
-        <td>${e.nature === 'RETENUE' ? (e.date ? texteHtml('document.panneaux.retenue_liberee', { date: formatJour(e.date) }) : texteHtml('document.panneaux.retenue')) : formatJour(e.date)}${e.manuel ? ` ${iconeHtml('document_modifier')}` : ''}</td>
+        <td>${e.nature === 'RETENUE' ? (e.date ? texteHtml('document.panneaux.retenue_liberee', { date: formatJour(e.date) }) : texteHtml('document.panneaux.retenue')) : existe(`document.panneaux.bases_echeance.${e.base}`) ? texteHtml(`document.panneaux.bases_echeance.${e.base}`) : formatJour(e.date)}${e.manuel ? ` ${iconeHtml('document_modifier')}` : ''}</td>
         <td class="nombre">${formatNombre(e.montant, s.document.ent_precision_montant ?? 2)}</td><td>${echapper(libelleMode(e.mode))}</td></tr>`).join('')}</tbody></table>`;
   }
 

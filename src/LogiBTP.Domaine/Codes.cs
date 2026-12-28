@@ -31,6 +31,7 @@ public static class TypesDocument
     public const string VAvoir = "V_AVOIR";
     public const string VDemandeAcompte = "V_DEMANDE_ACOMPTE";
     public const string VRecuAcompte = "V_RECU_ACOMPTE";
+    public const string VFactureAcompte = "V_FACTURE_ACOMPTE";
     public const string ADevis = "A_DEVIS";
     public const string ACommande = "A_COMMANDE";
     public const string AReception = "A_RECEPTION";

@@ -1035,6 +1035,31 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     }
 
     /// <summary>Délai de paiement (mêmes codes que les conditions de paiement) et mode de règlement du tiers (annuaire).</summary>
+    /// <summary>
+    /// Échéances à la commande et à la réception (B1228A, M8) : réception des travaux du marché ; pièce d'acompte, ou facture
+    /// qui en déduit un (ligne système « A… » d'<see cref="Acomptes"/>).
+    /// </summary>
+    public override async Task<ContexteEcheancier> ContexteEcheancierAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp document, CancellationToken ct)
+    {
+        var x = await db.Database.SqlQuery<ContexteEcheancierSql>($"""
+            SELECT (SELECT mar_date_reception FROM marche WHERE mar_id = {document.EntMarcheId}) AS reception,
+                   coalesce((SELECT tyd_code = ANY({Acomptes.TypesPieces}) FROM type_document WHERE tyd_id = {document.EntTydId}), FALSE) AS acompte,
+                   EXISTS (SELECT 1 FROM document_ligne WHERE lig_ent_id = {document.EntId} AND lig_proprietes->>'poste_marche' ~ '^A[0-9]+$') AS deduit
+            """).FirstAsync(ct);
+        return new ContexteEcheancier(x.Reception, x.Acompte ? PartsEcheancier.Commande : x.Deduit ? PartsEcheancier.Solde : null);
+    }
+
+    /// <summary>Devis créé pour un client connu : acompte de sa condition de règlement (B1228A, M9), modifiable ensuite.</summary>
+    public override async Task PreparerCreationAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp document, TypeDocument type, CancellationToken ct)
+    {
+        if (type.TydCode != TypesDocument.VDevis || document.EntTiersId is null || document.EntAcompteSaisie is not null) return;
+        if (await new EcheancierDocument<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp>(db, this).AcompteAsync(document, type, ct) is not decimal pct) return;
+        document.EntAcompteSaisie = Acomptes.Pourcentage;
+        document.EntAcompteValeur = pct;
+    }
+
+    private sealed record ContexteEcheancierSql(DateOnly? Reception, bool Acompte, bool Deduit);
+
     public override async Task<ReglementTiers?> ReglementTiersAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp document, CancellationToken ct)
     {
         if (document.EntTiersId is not long tiers) return null;

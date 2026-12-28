@@ -303,6 +303,10 @@
         "tiers": "tiers",
         "defaut": "défaut"
       },
+      "bases_echeance": {
+        "COMMANDE": "À la commande",
+        "RECEPTION": "À la réception"
+      },
       "sous_total": "Sous-total",
       "totaux_erreur": "Le calcul signale une erreur : totaux à vérifier (voir les notifications)",
       "options": "Options du document"

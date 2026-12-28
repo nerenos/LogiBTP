@@ -18,6 +18,44 @@ public sealed class AcomptePrevuTests
     [Fact]
     public void Sans_acompte() => Assert.Null(Acomptes.MontantPrevu(null, null, 100));
 
+    /// <summary>
+    /// Condition « 40 % à la commande, 50 % à 30 jours, 10 % à la réception » du client (B1228A, M8 et M9) : acompte repris
+    /// sur le devis créé pour lui ; facture : part à la réception datée de la réception du marché.
+    /// </summary>
+    [Fact]
+    public async Task Acompte_et_echeances_de_la_condition_du_client()
+    {
+        await using var s = await ServeurDocumentsEssai.DemarrerAsync();
+        if (s is null) return;
+        var tiers = await ServeurDocumentsEssai.ScalaireAsync<long>("SELECT per_id FROM personne WHERE NOT per_societe_base ORDER BY per_id LIMIT 1");
+        var avant = await ServeurDocumentsEssai.ScalaireAsync<string>("SELECT coalesce(per_cli_delai_paiement, '') FROM personne WHERE per_id = @t", ("t", tiers));
+        var reception = DateOnly.FromDateTime(DateTime.Today).AddDays(20);
+        var marche = await ServeurDocumentsEssai.ScalaireAsync<int>("""
+            INSERT INTO marche (mar_code, mar_libelle, mar_cha_id, mar_tiers_id, mar_montant_ht, mar_date_reception)
+            SELECT 'ZZCOND', 'Essai condition', (SELECT cha_id FROM chantier WHERE NOT cha_depot ORDER BY cha_id LIMIT 1), @t::int, 1000, current_date + 20 RETURNING mar_id
+            """, ("t", tiers));
+        var facture = 0L;
+        try
+        {
+            await ServeurDocumentsEssai.ExecuterAsync("UPDATE personne SET per_cli_delai_paiement = '40CDE_REC' WHERE per_id = @t", ("t", tiers));
+            var devis = (await s.LireAsync(s.Suivre(await s.ReussirAsync(HttpMethod.Post, "/api/documents",
+                new { ent_tyd_id = await ServeurDocumentsEssai.TypeAsync(TypesDocument.VDevis), ent_tiers_id = tiers }))))["document"]!;
+            Assert.Equal(("P", 40m), (devis["ent_acompte_saisie"]!.GetValue<string>(), devis["ent_acompte_valeur"]!.GetValue<decimal>()));
+
+            facture = await s.CreerAsync(TypesDocument.VFacture, tiers, 1m, 100m);
+            await ServeurDocumentsEssai.ExecuterAsync("UPDATE document SET ent_marche_id = @m WHERE ent_id = @e", ("m", marche), ("e", facture));
+            await s.ValiderAsync(facture);
+            var echeances = (await s.LireAsync(facture))["echeances"]!.AsArray();
+            Assert.Equal(3, echeances.Count);
+            Assert.Equal(reception.ToString("yyyy-MM-dd"), echeances[2]!["ech_date"]!.GetValue<string>());
+        }
+        finally
+        {
+            await ServeurDocumentsEssai.ExecuterAsync("UPDATE personne SET per_cli_delai_paiement = nullif(@d, '') WHERE per_id = @t", ("d", avant), ("t", tiers));
+            await ServeurDocumentsEssai.ExecuterAsync("UPDATE document SET ent_marche_id = NULL WHERE ent_marche_id = @m; DELETE FROM marche WHERE mar_id = @m", ("m", marche));
+        }
+    }
+
     /// <summary>Devis à 30 % : repris sur la commande, proposé par le marché, absent d'une facture ; hors bornes refusé.</summary>
     [Fact]
     public async Task Repris_du_devis_a_la_commande_puis_au_marche()

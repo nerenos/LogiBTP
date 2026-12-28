@@ -35,6 +35,7 @@ public class PersistanceDocument<TDoc, TLigne, TComplet>(DocumentDbContext<TDoc,
         complet.Echeances = await db.Echeances.AsNoTracking().Where(x => x.EchEntId == entId).OrderBy(x => x.EchRang).ToListAsync(ct);
         complet.Zones = await ValeursZonesEntete<TDoc, TLigne>.Lire(db, entId, ct);
         complet.ReglementTiers = await specialisation.ReglementTiersAsync(db, doc, ct);
+        complet.ContexteEcheancier = await specialisation.ContexteEcheancierAsync(db, doc, ct);
         await specialisation.ChargerComplements(db, complet, lignes.Select(l => l.LigId).ToList(), ct);
         return complet;
     }

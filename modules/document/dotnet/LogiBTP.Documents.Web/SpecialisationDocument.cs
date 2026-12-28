@@ -163,6 +163,16 @@ public class SpecialisationDocument<TDoc, TLigne, TComplet>
     public virtual Task<ReglementTiers?> ReglementTiersAsync(DocumentDbContext<TDoc, TLigne> db, TDoc document, CancellationToken ct) =>
         Task.FromResult<ReglementTiers?>(null);
 
+    /// <summary>Entête d'un nouveau document, avant son premier enregistrement (tiers connu ou non).</summary>
+    public virtual Task PreparerCreationAsync(DocumentDbContext<TDoc, TLigne> db, TDoc document, TypeDocument type, CancellationToken ct) => Task.CompletedTask;
+
+    /// <summary>
+    /// Ce qui date les échéances « à la réception » et trie celles « à la commande » : réception connue de l'opération,
+    /// pièce d'acompte ou pièce qui déduit un acompte. Défaut : réception inconnue, toute la condition.
+    /// </summary>
+    public virtual Task<ContexteEcheancier> ContexteEcheancierAsync(DocumentDbContext<TDoc, TLigne> db, TDoc document, CancellationToken ct) =>
+        Task.FromResult(new ContexteEcheancier());
+
     // ------------------------------------------------------------------ persistance des compléments
 
     /// <summary>Chargement des compléments du document (métrés, variables…).</summary>

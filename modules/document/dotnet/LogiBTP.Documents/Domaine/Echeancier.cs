@@ -6,6 +6,8 @@ public class ConditionPaiement
     public string CpaCode { get; set; } = "";
     public string CpaLibelle { get; set; } = "";
     public System.Text.Json.JsonDocument CpaLignes { get; set; } = System.Text.Json.JsonDocument.Parse("[]");
+    /// <summary>Acompte demandé à la commande, en % du HT ; vide : le total des échéances à la commande.</summary>
+    public decimal? CpaAcompte { get; set; }
     public short CpaOrdre { get; set; }
     public bool CpaActif { get; set; } = true;
 }

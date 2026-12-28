@@ -18,14 +18,15 @@ public sealed class EcheancierDocument<TDoc, TLigne, TComplet>(DocumentDbContext
     where TComplet : DocumentComplet<TDoc, TLigne>, new()
 {
     private const string CleDefauts = "conditions_paiement";
-    private static readonly HashSet<string> Bases = ["NET", "FIN_MOIS", "JOUR", "FIN_MOIS_JOUR"];
+    private static readonly HashSet<string> Bases =
+        [BasesEcheance.Net, BasesEcheance.FinMois, BasesEcheance.Jour, BasesEcheance.FinMoisJour, BasesEcheance.Commande, BasesEcheance.Reception];
 
     private static List<LigneCondition> Lignes(ConditionPaiement c) =>
         c.CpaLignes.Deserialize<List<LigneCondition>>(JsonCalcul.Options) ?? [];
 
     public async Task<List<ConditionPaiementDto>> Conditions(bool toutes, CancellationToken ct) =>
         (await db.ConditionsPaiement.AsNoTracking().Where(c => toutes || c.CpaActif).OrderBy(c => c.CpaOrdre).ThenBy(c => c.CpaCode).ToListAsync(ct))
-        .Select(c => new ConditionPaiementDto(c.CpaCode, c.CpaLibelle, Lignes(c), c.CpaOrdre, c.CpaActif)).ToList();
+        .Select(c => new ConditionPaiementDto(c.CpaCode, c.CpaLibelle, Lignes(c), c.CpaOrdre, c.CpaActif, c.CpaAcompte)).ToList();
 
     public async Task<ConditionsDefaut> Defauts(CancellationToken ct)
     {
@@ -43,10 +44,11 @@ public sealed class EcheancierDocument<TDoc, TLigne, TComplet>(DocumentDbContext
             if (string.IsNullOrWhiteSpace(c.Code) || c.Code.Length > 20) erreurs.Add("Code de condition obligatoire (20 caractères au plus)");
             if (string.IsNullOrWhiteSpace(c.Libelle)) erreurs.Add($"{c.Code} : libellé obligatoire");
             if (c.Lignes.Count > 0 && c.Lignes.Sum(l => l.Pct) != 100) erreurs.Add($"{c.Code} : la somme des pourcentages fait 100");
+            if (c.Acompte is <= 0 or > 100) erreurs.Add($"{c.Code} : acompte entre 0 et 100 %");
             foreach (var l in c.Lignes)
             {
                 if (l.Pct <= 0 || l.Delai < 0) erreurs.Add($"{c.Code} : pourcentage positif et délai positif ou nul");
-                if (!Bases.Contains(l.Base)) erreurs.Add($"{c.Code} : base {l.Base} inconnue (NET, FIN_MOIS, JOUR, FIN_MOIS_JOUR)");
+                if (!Bases.Contains(l.Base)) erreurs.Add($"{c.Code} : base {l.Base} inconnue ({string.Join(", ", Bases)})");
                 if (l.Base is "JOUR" or "FIN_MOIS_JOUR" && l.Jour is not (>= 1 and <= 31)) erreurs.Add($"{c.Code} : jour du mois entre 1 et 31");
             }
         }
@@ -60,6 +62,7 @@ public sealed class EcheancierDocument<TDoc, TLigne, TComplet>(DocumentDbContext
             if (e is null) db.ConditionsPaiement.Add(e = new ConditionPaiement { CpaCode = c.Code });
             e.CpaLibelle = c.Libelle;
             e.CpaLignes = JsonSerializer.SerializeToDocument(c.Lignes, JsonCalcul.Options);
+            e.CpaAcompte = c.Acompte;
             e.CpaOrdre = c.Ordre;
             e.CpaActif = c.Actif;
         }
@@ -106,16 +109,29 @@ public sealed class EcheancierDocument<TDoc, TLigne, TComplet>(DocumentDbContext
         doc.EntModeReglement ??= tiers?.Mode;
     }
 
+    /// <summary>Condition effective d'une pièce pas encore validée : celle du document, sinon du tiers, sinon par défaut.</summary>
+    private async Task<(ConditionPaiement? Condition, string? Mode)> EffectiveAsync(TDoc doc, TypeDocument type, CancellationToken ct)
+    {
+        var tiers = doc.EntCpaCode is null || doc.EntModeReglement is null ? await specialisation.ReglementTiersAsync(db, doc, ct) : null;
+        var code = doc.EntCpaCode ?? tiers?.Condition ?? await Defaut(type.TydFamille, ct);
+        var condition = code is null ? null : await db.ConditionsPaiement.AsNoTracking().FirstOrDefaultAsync(c => c.CpaCode == code && c.CpaActif, ct);
+        return (condition, doc.EntModeReglement ?? tiers?.Mode);
+    }
+
+    /// <summary>Acompte de la condition effective, en % du HT (miroir : acompteCondition, echeances.js) ; null sans acompte.</summary>
+    public async Task<decimal?> AcompteAsync(TDoc doc, TypeDocument type, CancellationToken ct) =>
+        (await EffectiveAsync(doc, type, ct)).Condition is { } c ? Echeances.Acompte(c.CpaAcompte, Lignes(c)) : null;
+
     /// <summary>
     /// Échéances d'une pièce sans échéancier (demande d'acompte) : condition du document, sinon du tiers, sinon par défaut ;
     /// rien n'est enregistré.
     /// </summary>
     public async Task<IReadOnlyList<EcheanceCalculee>> Proposer(TDoc doc, TypeDocument type, CancellationToken ct)
     {
-        var tiers = doc.EntCpaCode is null || doc.EntModeReglement is null ? await specialisation.ReglementTiersAsync(db, doc, ct) : null;
-        var code = doc.EntCpaCode ?? tiers?.Condition ?? await Defaut(type.TydFamille, ct);
-        var condition = code is null ? null : await db.ConditionsPaiement.AsNoTracking().FirstOrDefaultAsync(c => c.CpaCode == code && c.CpaActif, ct);
-        return Echeances.Calculer(doc.EntDate, doc.EntNetAPayer, condition is null ? [] : Lignes(condition), 0, doc.EntModeReglement ?? tiers?.Mode, doc.EntPrecisionMontant);
+        var (condition, mode) = await EffectiveAsync(doc, type, ct);
+        var ctx = await specialisation.ContexteEcheancierAsync(db, doc, ct);
+        return Echeances.Calculer(doc.EntDate, doc.EntNetAPayer, condition is null ? [] : Lignes(condition), 0, mode, doc.EntPrecisionMontant,
+            ctx.Reception, ctx.Part);
     }
 
     /// <summary>Échéancier recalculé depuis la pièce enregistrée (net à payer, retenues, condition figée).</summary>
@@ -126,8 +142,10 @@ public sealed class EcheancierDocument<TDoc, TLigne, TComplet>(DocumentDbContext
             .Where(l => l.LigEntId == entId && l.LigPiedRetenue && l.LigTypePrix != "M")
             .SumAsync(l => l.LigMontantHt ?? 0, ct));
         var condition = doc.EntCpaCode is null ? null : await db.ConditionsPaiement.AsNoTracking().FirstOrDefaultAsync(c => c.CpaCode == doc.EntCpaCode, ct);
+        var ctx = await specialisation.ContexteEcheancierAsync(db, doc, ct);
         // Départ : date de la pièce externe (facture du fournisseur), sinon date du document.
-        var calcul = Echeances.Calculer(doc.EntDateExterne ?? doc.EntDate, doc.EntNetAPayer, condition is null ? [] : Lignes(condition), retenue, doc.EntModeReglement, doc.EntPrecisionMontant);
+        var calcul = Echeances.Calculer(doc.EntDateExterne ?? doc.EntDate, doc.EntNetAPayer, condition is null ? [] : Lignes(condition), retenue, doc.EntModeReglement, doc.EntPrecisionMontant,
+            ctx.Reception, ctx.Part);
         // Mise à jour en place par rang : une échéance déjà pointée (nouvelle version d'une pièce dévalidée) garde son
         // identifiant ; les échéances en trop sont retirées (refus si elles sont pointées).
         var existantes = await db.Echeances.Where(x => x.EchEntId == entId).ToListAsync(ct);

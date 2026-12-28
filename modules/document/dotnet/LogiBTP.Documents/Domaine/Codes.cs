@@ -154,3 +154,25 @@ public static class TraitementsDocument
 {
     public const string TransformationMultiple = "documents.plusieurs";
 }
+
+/// <summary>Base d'une échéance de condition de paiement (codes.js : BASE_ECHEANCE).</summary>
+public static class BasesEcheance
+{
+    public const string Net = "NET";
+    public const string FinMois = "FIN_MOIS";
+    public const string Jour = "JOUR";
+    public const string FinMoisJour = "FIN_MOIS_JOUR";
+    /// <summary>À la commande : part demandée en acompte ; date de la pièce.</summary>
+    public const string Commande = "COMMANDE";
+    /// <summary>À la réception : date de réception connue et postérieure à la pièce, sinon date de la pièce.</summary>
+    public const string Reception = "RECEPTION";
+}
+
+/// <summary>Part de la condition que porte une pièce (codes.js : PART_ECHEANCIER).</summary>
+public static class PartsEcheancier
+{
+    /// <summary>Demande, facture ou reçu d'acompte : la part à la commande.</summary>
+    public const string Commande = "COMMANDE";
+    /// <summary>Facture qui déduit un acompte : tout sauf la part à la commande.</summary>
+    public const string Solde = "SOLDE";
+}

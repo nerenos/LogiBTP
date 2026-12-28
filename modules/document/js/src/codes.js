@@ -118,6 +118,22 @@ export const ERREUR_ZONE_ENTETE = Object.freeze({
   VALEUR_INVALIDE: 'ZONE_VALEUR_INVALIDE',
 });
 
+/** Base d'une échéance de condition de paiement ↔ `BasesEcheance` (C#). */
+export const BASE_ECHEANCE = Object.freeze({
+  NET: 'NET',
+  FIN_MOIS: 'FIN_MOIS',
+  JOUR: 'JOUR',
+  FIN_MOIS_JOUR: 'FIN_MOIS_JOUR',
+  COMMANDE: 'COMMANDE',
+  RECEPTION: 'RECEPTION',
+});
+
+/** Part de la condition que porte une pièce ↔ `PartsEcheancier` (C#) : l'acompte à la commande, ou le reste une fois l'acompte déduit. */
+export const PART_ECHEANCIER = Object.freeze({
+  COMMANDE: 'COMMANDE',
+  SOLDE: 'SOLDE',
+});
+
 /** Traitements longs du module Document ↔ `TraitementsDocument` (C#). */
 export const TRAITEMENT_DOCUMENT = Object.freeze({
   TRANSFORMATION_MULTIPLE: 'documents.plusieurs',

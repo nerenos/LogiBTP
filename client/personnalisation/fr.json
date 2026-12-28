@@ -1029,7 +1029,7 @@
         "M": "Mixte"
       },
       "acompte": "Acompte prévu",
-      "acompte_aide": "Acompte demandé à la commande, en % du total HT ou en montant HT : repris du devis sur la commande, puis proposé dans la gestion du marché",
+      "acompte_aide": "Acompte demandé à la commande, en % du total HT ou en montant HT : proposé par la condition de règlement, repris du devis sur la commande, puis proposé dans la gestion du marché",
       "acompte_unite": "Unité de l'acompte",
       "acompte_pourcentage": "% du HT",
       "acompte_montant": "€ HT",
@@ -9133,8 +9133,11 @@
       },
       "conditions": {
         "titre": "Conditions de paiement",
-        "aide": "Échéances : « 30% 0j; 70% 30j FM » — pourcentage du net à payer, délai en jours, puis FM (fin de mois), « le 10 » (jour fixe du mois) ou « FM le 15 » (fin de mois puis le 15 du mois suivant), mode de règlement facultatif (VIREMENT, LCR…). Vide : comptant. Le tiers choisit sa condition par son délai de paiement (même code).",
+        "aide": "Échéances : « 30% 0j; 70% 30j FM » — pourcentage du net à payer, délai en jours, puis FM (fin de mois), « le 10 » (jour fixe du mois) ou « FM le 15 » (fin de mois puis le 15 du mois suivant), mode de règlement facultatif (VIREMENT, LCR…). « 30% commande; 60% 30j; 10% réception » : la part à la commande est l'acompte, elle ne compte plus sur les factures qui le déduisent ; la part à la réception est due à la réception des travaux du marché, ou à la date de la facture si elle n'est pas connue. Vide : comptant. Le tiers choisit sa condition par son délai de paiement (même code).",
         "echeances": "Échéances",
+        "acompte": "Acompte (% HT)",
+        "acompte_aide": "Acompte proposé sur les devis, modifiable sur chacun. Vide : le total des échéances à la commande.",
+        "acompte_erreur": "{{condition}} : acompte entre 0 et 100 %",
         "retirer": "Retirer (désactivée si un document l'utilise)",
         "ajouter": "Condition",
         "defaut": "Par défaut :",

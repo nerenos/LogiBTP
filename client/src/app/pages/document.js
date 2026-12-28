@@ -219,7 +219,7 @@ function prechargerDefinitions(types) {
 const versSaisie = (d) => ({
   document: d.document, lignes: d.lignes, metres: d.metres ?? [], variables: d.variables ?? [], ventilations: d.ventilations ?? [],
   // Échéancier enregistré et règlement du tiers (lecture seule, section Règlement de l'entête).
-  echeances: d.echeances ?? [], reglement_tiers: d.reglement_tiers ?? null,
+  echeances: d.echeances ?? [], reglement_tiers: d.reglement_tiers ?? null, contexte_echeancier: d.contexte_echeancier ?? null,
   // Zones supplémentaires d'entête (colonnes x_), enregistrées avec le document.
   zones: d.zones ?? {},
   // Pièce issue d'une transformation (lien, calculé par le serveur) : la marge nette n'y est pas montrée.
@@ -661,6 +661,7 @@ export class PageDocument extends PageBase {
     // Condition de règlement du tiers choisi sur une pièce pas encore enregistrée (B1228A-M7) : aperçu de l'échéancier.
     this.editeur.chargerReglementTiers = (id, type) => api.reglementTiers(id, type).catch(() => null);
     this.editeur.surReglementTiers = () => {
+      this.panneaux?.proposerAcompte();
       if (this.disposition?.p.onglet === 'reglements') this.panneaux.rendreEcheancier(this.$('#vue-reglements .reglement-conditions [data-echeancier]'));
     };
     this.editeur.surFiltre = () => this.afficherFiltre();
@@ -830,6 +831,7 @@ export class PageDocument extends PageBase {
     const ed = this.editeur;
     if (!ed) return;
     ed.reglesTiersAchat();
+    this.panneaux?.proposerAcompte();
     // Modèle du document changé : vue mémorisée ou par défaut de ce modèle.
     const modele = ed.saisie.document.ent_modele ?? null;
     if (this.vues && modele !== this.modeleAffiche) {

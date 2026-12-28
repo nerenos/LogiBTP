@@ -344,6 +344,7 @@ public class DocumentService<TDoc, TLigne, TComplet>(
             EntCreePar = u.Code,
         };
         handlers.Pour(type).Initialiser(doc, type);
+        await specialisation.PreparerCreationAsync(db, doc, type, ct);
         // Numéro légal des factures et avoirs attribué à la validation ; les autres types sont numérotés à la création.
         if (!type.TydNumerotationContinue) doc.EntNumero = await AttribuerNumero(type, doc.EntDate, ct);
         db.Documents.Add(doc);
