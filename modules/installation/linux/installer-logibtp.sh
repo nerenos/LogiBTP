@@ -13,7 +13,7 @@
 #
 # Exemples (en root) :
 #   ./installer-logibtp.sh --installer-docker --domaine logibtp.entreprise.fr --confiance 192.168.1.0/24 \
-#       --fichier-image logibtp-api-1.0.0.tar.gz --image logibtp/api:1.0.0 --administrateur direction
+#       --fichier-image logibtp-api-1.1.0.tar.gz --image logibtp/api:1.1.0 --administrateur direction
 #   ./installer-logibtp.sh --domaine logibtp.entreprise.fr --certificat importer --fichier-certificat joker.pfx
 
 source "$(dirname "$(readlink -f "$0")")/commun.sh"

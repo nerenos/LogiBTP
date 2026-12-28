@@ -1,11 +1,11 @@
 # LogiBTP
 
-**La version 1.0.0 est sortie** (novembre 2026) : c'est la première version publiée de LogiBTP, et on peut dès maintenant
-commencer à l'utiliser. Les fonctions de gestion sont en place et testées. Le travail continue, surtout sur l'interface
-(voir [Travail restant](#travail-restant)).
+**La version 1.1.0 est sortie** (décembre 2026), un mois et demi après la première version publiée (1.0.0). On peut
+dès maintenant commencer à l'utiliser. Les fonctions de gestion sont en place et testées. Le travail continue, surtout
+sur l'interface (voir [Travail restant](#travail-restant)).
 
 - Notes de version : [VERSIONS.md](documentation/VERSIONS.md)
-- Image Docker : `ghcr.io/nerenos/logibtp-api:1.0.0` (GitHub) ou `nerenos/logibtp:1.0.0` (Docker Hub)
+- Image Docker : `ghcr.io/nerenos/logibtp-api:1.1.0` (GitHub) ou `nerenos/logibtp:1.1.0` (Docker Hub)
 - Démonstration en ligne : [https://logibtp.vercel.app/](https://logibtp.vercel.app/) (identifiant `visiteur`, mot de
   passe `visitlogibtp2026`, données de test remises à zéro régulièrement)
 - Documentation développeur : [https://logibtp.vercel.app/documentation/](https://logibtp.vercel.app/documentation/)
@@ -89,7 +89,7 @@ sauvegardes et mises à jour : [INSTALLATION-DEBIAN.md](documentation/INSTALLATI
 Les scripts d'installation sont dans le dépôt, à la version voulue :
 
 ```bash
-git clone --depth 1 --branch v1.0.0 https://github.com/nerenos/LogiBTP.git
+git clone --depth 1 --branch v1.1.0 https://github.com/nerenos/LogiBTP.git
 ```
 
 Serveur Debian 13, en `root` :
@@ -97,17 +97,17 @@ Serveur Debian 13, en `root` :
 ```bash
 cd LogiBTP/modules/installation/linux && chmod +x *.sh
 ./installer-logibtp.sh --installer-docker --domaine logibtp.entreprise.fr --confiance 192.168.1.0/24 \
-  --image ghcr.io/nerenos/logibtp-api:1.0.0 --administrateur direction
+  --image ghcr.io/nerenos/logibtp-api:1.1.0 --administrateur direction
 ```
 
 Serveur Windows (Docker Desktop, Docker Engine sous WSL 2 ou machine virtuelle), PowerShell en administrateur :
 
 ```powershell
 cd LogiBTP\modules\installation\windows
-.\Installer-LogiBTP.ps1 -Domaine logibtp.entreprise.fr -Confiance 192.168.1.0/24 -Image ghcr.io/nerenos/logibtp-api:1.0.0 -Administrateur direction
+.\Installer-LogiBTP.ps1 -Domaine logibtp.entreprise.fr -Confiance 192.168.1.0/24 -Image ghcr.io/nerenos/logibtp-api:1.1.0 -Administrateur direction
 ```
 
-L'image Docker Hub `nerenos/logibtp:1.0.0` est identique et peut remplacer celle de GitHub. Le script est rejouable,
+L'image Docker Hub `nerenos/logibtp:1.1.0` est identique et peut remplacer celle de GitHub. Le script est rejouable,
 affiche le mot de passe provisoire du premier administrateur et écrit un rapport (`/opt/logibtp/INSTALLATION.txt` sous
 Debian). Mise à jour : `mettre-a-jour-logibtp.sh` / `MettreAJour-LogiBTP.ps1` avec l'image de la nouvelle version.
 
@@ -117,11 +117,11 @@ Pour construire sa propre image depuis les sources, il faut Docker et un fichier
 construction de la distribution, au moins 32 caractères alphanumériques, jamais versionnée) :
 
 ```bash
-git clone --branch v1.0.0 https://github.com/nerenos/LogiBTP.git && cd LogiBTP
-docker build --secret id=cle_construction,src=cle-construction.secret -t logibtp/api:1.0.0 .
+git clone --branch v1.1.0 https://github.com/nerenos/LogiBTP.git && cd LogiBTP
+docker build --secret id=cle_construction,src=cle-construction.secret -t logibtp/api:1.1.0 .
 ```
 
-Puis lancer l'installeur ci-dessus avec `--image logibtp/api:1.0.0` (`-Image` sous Windows), ou transporter l'image vers
+Puis lancer l'installeur ci-dessus avec `--image logibtp/api:1.1.0` (`-Image` sous Windows), ou transporter l'image vers
 un serveur sans accès Internet par `docker save` et l'option `--fichier-image`
 ([INSTALLATION-DEBIAN.md](documentation/INSTALLATION-DEBIAN.md) § 3). Publication d'une version :
 [PUBLICATION.md](documentation/PUBLICATION.md).
