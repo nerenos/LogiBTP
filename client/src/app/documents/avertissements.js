@@ -12,11 +12,11 @@ import { margeHtml } from './marge-affichee.js';
  * document rejeté). Rien à signaler, ou contrôle indisponible : on poursuit ; sinon l'utilisateur choisit.
  * marge : marge nette rappelée au-dessus des avertissements (margeAffichee) ; la fenêtre s'ouvre alors toujours.
  * resume : lignes de texte rappelées en tête (pièce d'achat : tiers, montant HT, effet de la validation, T1223a lot 11) ;
- * la fenêtre s'ouvre alors toujours.
+ * la fenêtre s'ouvre alors toujours. complement : { html, construire(fenetre) }, choix ajouté sous le rappel.
  */
-export async function confirmerAvertissements(entId, action, verbe, { marge = null, precision = 2, resume = null } = {}) {
+export async function confirmerAvertissements(entId, action, verbe, { marge = null, precision = 2, resume = null, complement = null } = {}) {
   let liste = [];
-  const toujours = Boolean(marge || resume?.length);
+  const toujours = Boolean(marge || resume?.length || complement);
   try {
     liste = await api.avertissements(entId, action);
   } catch {
@@ -26,15 +26,25 @@ export async function confirmerAvertissements(entId, action, verbe, { marge = nu
     liste = [...(liste ?? []), { message: texte(marge.marge.lt(0) ? 'documents_btp.avertissements.marge_negative' : 'documents_btp.avertissements.marge_nulle') }];
   }
   const rappel = (resume?.length ? `<ul class="dialogue-message">${resume.map((t) => `<li>${echapper(t)}</li>`).join('')}</ul>` : '')
-    + (marge ? `<p class="dialogue-message">${texteHtml('document_btp.panneaux.marge_nette')} : <strong>${margeHtml(marge, precision)}</strong></p>` : '');
-  if (!liste?.length) return toujours ? await confirmer('', { titre: texte('documents_btp.avertissements.confirmation', { verbe }), html: rappel, ok: verbe }) : true;
+    + (marge ? `<p class="dialogue-message">${texteHtml('document_btp.panneaux.marge_nette')} : <strong>${margeHtml(marge, precision)}</strong></p>` : '')
+    + (complement?.html ?? '');
+  const construire = complement?.construire;
+  if (!liste?.length) return toujours ? await confirmer('', { titre: texte('documents_btp.avertissements.confirmation', { verbe }), html: rappel, ok: verbe, construire }) : true;
   // Un élément par point (I5), titre « n points à vérifier ».
   return await confirmer('', {
     titre: pluriel('documents_btp.avertissements.points', liste.length, { nombre: liste.length }),
     html: `${rappel}<ul class="liste-avertissements">${liste.map((m) => `<li>${echapper(m.message)}</li>`).join('')}</ul>
       <p class="dialogue-message">${texteHtml('documents_btp.avertissements.question', { verbe })}</p>`,
-    ok: verbe,
+    ok: verbe, construire,
   });
+}
+
+/** Case « Envoyer plus tard » de la fenêtre de validation d'une facture électronique ; surChoix(coché) à chaque clic. */
+export function complementEnvoiDiffere(differee, surChoix) {
+  return {
+    html: `<p><label class="coche"><input type="checkbox" data-fe-differe${differee ? ' checked' : ''}> ${texteHtml('document_btp.panneaux.fe_differe')}</label></p>`,
+    construire: (d) => d.querySelector('[data-fe-differe]').addEventListener('change', (e) => surChoix(e.target.checked)),
+  };
 }
 
 /**

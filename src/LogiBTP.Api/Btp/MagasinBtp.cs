@@ -202,7 +202,7 @@ public static class MagasinBtp
                 sal = sal.Where(x => avec.Contains(x.Id)).ToList();
             }
             var articles = mvts.Select(m => m.Ele).Union(nets.Select(n => n.Ele)).Distinct().ToArray();
-            var infos = (await db.Database.SqlQuery<ArticleSql>($"SELECT ele_id AS id, ele_code AS code, ele_libelle AS libelle_html, ele_unt_stock AS unite, ele_nat_id AS nat_id FROM element WHERE ele_id = ANY({articles})")
+            var infos = (await db.Database.SqlQuery<ArticleSql>($"SELECT ele_id AS id, ele_code AS code, ele_libelle AS libelle_html, ele_unt_stock AS unite, ele_nat_id AS nat_id, ele_pmp AS pmp FROM element WHERE ele_id = ANY({articles})")
                 .ToListAsync(ct)).ToDictionary(a => a.Id);
             return Results.Ok(new
             {

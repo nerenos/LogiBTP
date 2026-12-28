@@ -1356,9 +1356,8 @@
         "chantier": "Chantier : {{chantier}}",
         "ttc": "Montant TTC : {{montant}}",
         "recu_acompte": "Le reçu ne vaut pas encaissement : enregistrez aussi le règlement du client (onglet Règlements)",
-        "fe_automatique": "Facture électronique : la pièce partira aussitôt vers la plateforme (cochez « Envoyer plus tard » dans l'entête pour la retenir).",
-        "fe_manuelle": "Facture électronique : la pièce ne partira qu'avec le bouton « Émettre » de la pièce validée.",
-        "fe_differee": "Facture électronique : « Envoyer plus tard » est coché, la pièce ne partira qu'avec le bouton « Émettre »."
+        "fe_automatique": "Facture électronique : la pièce partira aussitôt vers la plateforme, sauf si vous cochez « Envoyer plus tard ».",
+        "fe_manuelle": "Facture électronique : la pièce ne partira qu'avec le bouton « Émettre » de la pièce validée."
       },
       "numero": {
         "enregistrer_avant": "Enregistrez le document avant de changer son numéro",

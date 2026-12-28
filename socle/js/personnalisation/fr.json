@@ -171,6 +171,7 @@
     },
     "date": {
       "aide": "Saisie abrégée : 15 → le 15 du mois, 16/05 → cette année, 15/05/23 → 2023, t → aujourd'hui, +3 → dans 3 jours ; F4 : calendrier",
+      "invalide": "Date impossible : « {{saisie}} ». Corrigez-la ou videz le champ ; la date précédente est gardée.",
       "aide_heure": "Saisie abrégée : date puis heure (15/05 8h30, t 14h, +1 9:00) ; sans heure : minuit ; F4 : calendrier",
       "aide_avenir": "Saisie abrégée : 15 ou 16/05 → la prochaine date à venir, 15/05/28 → 2028, t → aujourd'hui, +3 → dans 3 jours ; F4 : calendrier",
       "aide_heure_avenir": "Saisie abrégée : date puis heure (15/05 8h30, t 14h, +1 9:00), sans année la prochaine à venir ; sans heure : minuit ; F4 : calendrier"

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using LogiBTP.Socle;
+using LogiBTP.Socle.Donnees;
 using LogiBTP.Socle.Web;
 using Microsoft.EntityFrameworkCore;
 
@@ -120,17 +121,26 @@ public sealed class ServiceDroits(DroitsDbContext db, SpecialisationDroits speci
         if (erreurs.Count > 0) throw Erreurs(erreurs);
         if (await db.Profils.AnyAsync(p => p.ProCode == code, ct)) throw ExceptionMetier.Conflit("PROFIL_EXISTANT", $"Le profil {code} existe déjà");
         var p = new Profil { ProCode = code, ProLibelle = s.Libelle!.Trim(), ProDescription = s.Description?.Trim(), ProCreePar = u.Code, ProMajPar = u.Code };
+        // Aucune relation déclarée entre profil et droits : le profil est écrit d'abord, sinon la clé étrangère refuse
+        // les droits copiés (B1228A-M1) ; le tout dans une transaction.
+        var modele = s.CopieDe is Guid source ? await ProfilAsync(source, ct) : null;
+        await using var tx = await db.Unite().CommencerAsync(ct);
         db.Profils.Add(p);
-        if (s.CopieDe is Guid source)
+        await db.SaveChangesAsync(ct);
+        if (modele is not null)
         {
-            var modele = await ProfilAsync(source, ct);
             foreach (var l in await db.Droits.AsNoTracking().Where(d => d.DprProId == modele.ProId).ToListAsync(ct))
             {
                 db.Droits.Add(new DroitProfil { DprProId = p.ProId, DprNoeud = l.DprNoeud, DprActions = Json(Actions(l.DprActions)) });
             }
+            foreach (var l in await db.Limites.AsNoTracking().Where(l => l.LvaProId == modele.ProId).ToListAsync(ct))
+            {
+                db.Limites.Add(new LimiteValidationProfil { LvaProId = p.ProId, LvaNoeud = l.LvaNoeud, LvaPiece = l.LvaPiece, LvaCumul = l.LvaCumul, LvaJours = l.LvaJours });
+            }
         }
         db.Journal.Add(new JournalDroits { JdrPar = u.Code, JdrProfil = code, JdrEvenement = "CREATION", JdrApres = Json(new { libelle = p.ProLibelle, copie_de = s.CopieDe }) });
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         Oublier();
         return Dto(p, await specialisation.ComptesParProfilAsync(services, ct));
     }

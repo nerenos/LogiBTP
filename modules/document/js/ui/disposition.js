@@ -110,6 +110,21 @@ export class Disposition {
     this.surOnglet?.(this.p.onglet);
   }
 
+  /**
+   * Onglets sans objet pour la pièce ouverte ({ nom: masqué }) ; l'onglet gardé d'une autre pièce peut en être un :
+   * l'entête s'affiche alors, sans changer la préférence (B1227B-M3).
+   */
+  masquerOnglets(masques) {
+    for (const [nom, masque] of Object.entries(masques)) {
+      const bouton = this.racine.querySelector(`[data-onglet-vue="${nom}"]`);
+      if (bouton) bouton.hidden = masque;
+    }
+    if (!masques[this.p.onglet]) return;
+    this.p.onglet = this.onglets.includes('entete') ? 'entete' : 'lignes';
+    this.appliquer();
+    this.surOnglet?.(this.p.onglet);
+  }
+
   positionner(id, position) {
     Object.assign(this.p.docks[id], { position, reduit: false, visible: true });
     ecrire(this.p);

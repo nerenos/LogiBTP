@@ -27,7 +27,7 @@ import { proposerMarche, creationDifferee } from '../structure/marche-commande.j
 import { transformerDocument } from '../documents/transformation.js';
 import { resumeReceptions } from '../documents/receptions.js';
 import { actionsSolde, soldable, solderCommande } from '../documents/solde-commande.js';
-import { confirmerAvertissements, lignesSansPrix, resumeValidationAchat, resumeValidationOrdre, nomTiersAchat, resumeValidationAvancement, acompteDeduit } from '../documents/avertissements.js';
+import { confirmerAvertissements, complementEnvoiDiffere, lignesSansPrix, resumeValidationAchat, resumeValidationOrdre, nomTiersAchat, resumeValidationAvancement, acompteDeduit } from '../documents/avertissements.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
 import { etatNouvelIndice, etatValidation, peutValider, proposerDemandeApresRefus, refuserBrouillon, urlDemandeValidation, demanderNouvelIndice } from '../documents/demande-validation.js';
 import { proposerMarcheSousTraitance } from '../structure/marche-sous-traitance.js';
@@ -917,10 +917,14 @@ export class PageDocument extends PageBase {
     this.$('#vue-suivi').classList.toggle('sans-crm', !this.app.moduleActif(MODULE_FACULTATIF.CRM));
     // Ordres (module Exécution) : coefficients par nature et marge dans l'ordre d'exécution seulement (E3, E17).
     const typeDoc = this.editeur.definition.type;
-    this.$('[data-onglet-vue="analyse"]').hidden = typeDoc?.tyd_famille === FAMILLE_DOCUMENT.EXECUTION && typeDoc.tyd_code !== TYPE_DOCUMENT.E_OE;
+    // Onglet Règlements : pièces de vente et d'achat (ni les ordres d'exécution, ni les pièces de stock : B1227B-M4).
+    const ordre = typeDoc?.tyd_famille === FAMILLE_DOCUMENT.EXECUTION;
+    this.disposition?.masquerOnglets({
+      analyse: ordre && typeDoc.tyd_code !== TYPE_DOCUMENT.E_OE,
+      reglements: ordre || typeDoc?.tyd_famille === FAMILLE_DOCUMENT.STOCK,
+    });
     if (this.disposition?.p.onglet === 'suivi') this.afficherSuivi();
-    // Onglet Règlements : pièces de vente et d'achat (pas les ordres d'exécution) ; rafraîchi à chaque changement de version.
-    this.$('[data-onglet-vue="reglements"]').hidden = typeDoc?.tyd_famille === FAMILLE_DOCUMENT.EXECUTION;
+    // Onglet Règlements rafraîchi à chaque changement de version.
     if (this.disposition?.p.onglet === 'reglements' && this.reglementsCle !== this.cleTracabilite()) this.afficherReglements();
     this.#majOngletChronologie();
     // Facturation électronique (lot 22) : complétude de la facture électronique de la pièce enregistrée.
@@ -1638,11 +1642,16 @@ export class PageDocument extends PageBase {
     const base = avancement ?? await this.resumeAchat(precision) ?? await this.resumeOrdre() ?? await this.resumeVente(precision);
     // Facture émise en facture électronique : la fenêtre dit si elle part aussitôt vers la plateforme (B1225B, M1).
     const fe = await this.rappelEmissionFe();
-    const resume = base || fe.length ? [...(base ?? []), ...fe] : null;
-    const rappel = { marge: avancement ? null : margeAffichee(ed), precision, resume };
+    const resume = base || fe.lignes.length ? [...(base ?? []), ...fe.lignes] : null;
+    let differer = fe.differee;
+    const rappel = {
+      marge: avancement ? null : margeAffichee(ed), precision, resume,
+      complement: fe.choix ? complementEnvoiDiffere(differer, (v) => { differer = v; }) : null,
+    };
     if (!(await confirmerAvertissements(ed.saisie.document.ent_id, ACTION_DROIT.VALIDER, texte('document_btp.page.actions.valider'), rappel))) return;
-    if (finirMarche) {
-      await finirMarche();
+    if (finirMarche) await finirMarche();
+    if (differer !== fe.differee) ed.magasin.modifier((b) => { b.document.ent_fe_differe = differer; }, texte('document_btp.panneaux.fe_differe'));
+    if (finirMarche || differer !== fe.differee) {
       if (this.modifiee) await this.enregistrer();
       if (this.attente?.etat === ETAT_ATTENTE.CONFLIT) return;
     }
@@ -1743,14 +1752,16 @@ export class PageDocument extends PageBase {
 
   /**
    * Pièce d'un type émis en facture électronique (module actif, droit de consulter) : ligne qui dit si la validation
-   * l'envoie aussitôt à la plateforme (option de la société, case « Envoyer plus tard » de la pièce) ; sinon rien.
+   * l'envoie aussitôt à la plateforme (option de la société), et case « Envoyer plus tard » proposée dans la fenêtre même
+   * (choix : B1226C-M5, la case de l'onglet Options passait inaperçue). Autre pièce : aucune ligne, aucun choix.
    */
   async rappelEmissionFe() {
     const { definition, saisie } = this.editeur;
-    if (!this.emissionFe?.types?.[definition.type?.tyd_code]) return [];
-    if (saisie.document.ent_fe_differe) return [texte('document_btp.page.validation_vente.fe_differee')];
+    const differee = Boolean(saisie.document.ent_fe_differe);
+    if (!this.emissionFe?.types?.[definition.type?.tyd_code]) return { lignes: [], choix: false, differee };
     const option = await api.optionEmissionFe().catch(() => null);
-    return [texte(option?.automatique === false ? 'document_btp.page.validation_vente.fe_manuelle' : 'document_btp.page.validation_vente.fe_automatique')];
+    const manuelle = option?.automatique === false;
+    return { lignes: [texte(manuelle ? 'document_btp.page.validation_vente.fe_manuelle' : 'document_btp.page.validation_vente.fe_automatique')], choix: !manuelle, differee };
   }
 
   /** Rappel de la fenêtre de validation d'un ordre ou d'une demande d'exécution (T1223d, S11-5 ; null : autre famille). */
