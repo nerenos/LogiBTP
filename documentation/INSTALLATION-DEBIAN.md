@@ -98,12 +98,12 @@ docker version && docker compose version
 
 ## 3. Préparer le paquet d'installation (poste de développement)
 
-Depuis la racine du dépôt, à la version à livrer (ici `1.0.0`) :
+Depuis la racine du dépôt, à la version à livrer (ici `1.1.0`) :
 
 ```bash
-docker build --secret id=cle_construction,src=cle-construction.secret -t logibtp/api:1.0.0 .
-docker save logibtp/api:1.0.0 | gzip > logibtp-api-1.0.0.tar.gz
-sha256sum logibtp-api-1.0.0.tar.gz > logibtp-api-1.0.0.tar.gz.sha256
+docker build --secret id=cle_construction,src=cle-construction.secret -t logibtp/api:1.1.0 .
+docker save logibtp/api:1.1.0 | gzip > logibtp-api-1.1.0.tar.gz
+sha256sum logibtp-api-1.1.0.tar.gz > logibtp-api-1.1.0.tar.gz.sha256
 tar czf logibtp-installation.tar.gz -C modules/installation docker linux
 ```
 
@@ -111,10 +111,10 @@ Le paquet `logibtp-installation.tar.gz` contient les projets Compose (`docker/ap
 (`linux/`). Les copier sur le serveur avec l'image :
 
 ```bash
-scp logibtp-api-1.0.0.tar.gz logibtp-api-1.0.0.tar.gz.sha256 logibtp-installation.tar.gz admin@serveur:/tmp/
+scp logibtp-api-1.1.0.tar.gz logibtp-api-1.1.0.tar.gz.sha256 logibtp-installation.tar.gz admin@serveur:/tmp/
 ```
 
-Avec un registre d'images privé, `docker push` puis l'option `--image registre/logibtp/api:1.0.0` remplacent le fichier.
+Avec un registre d'images privé, `docker push` puis l'option `--image registre/logibtp/api:1.1.0` remplacent le fichier.
 
 ---
 
@@ -124,14 +124,14 @@ Sur le serveur, en `root` :
 
 ```bash
 mkdir -p /root/logibtp-paquet && tar xzf /tmp/logibtp-installation.tar.gz -C /root/logibtp-paquet
-cd /tmp && sha256sum -c logibtp-api-1.0.0.tar.gz.sha256
+cd /tmp && sha256sum -c logibtp-api-1.1.0.tar.gz.sha256
 cd /root/logibtp-paquet/linux && chmod +x *.sh
 ```
 
 Installation courante (API et base sur ce serveur, autorité LogiBTP) :
 
 ```bash
-./installer-logibtp.sh --installer-docker --domaine logibtp.entreprise.fr --confiance 192.168.1.0/24 --fichier-image /tmp/logibtp-api-1.0.0.tar.gz --image logibtp/api:1.0.0 --administrateur direction --copie-sauvegardes /mnt/nas/logibtp
+./installer-logibtp.sh --installer-docker --domaine logibtp.entreprise.fr --confiance 192.168.1.0/24 --fichier-image /tmp/logibtp-api-1.1.0.tar.gz --image logibtp/api:1.1.0 --administrateur direction --copie-sauvegardes /mnt/nas/logibtp
 ```
 
 Le script est **rejouable** : en cas d'erreur, corriger la cause et relancer la même commande. Il enchaîne :
@@ -329,14 +329,14 @@ puis l'API redémarre. Un jeu chiffré est déchiffré par la clé du `.env` en 
 
 ```bash
 mkdir /tmp/jeu && tar xzf /chemin/jeu/configuration.tar.gz -C /tmp/jeu config/.env
-./installer-logibtp.sh --domaine logibtp.entreprise.fr --fichier-image /tmp/logibtp-api-1.0.0.tar.gz --fichier-env /tmp/jeu/config/.env
+./installer-logibtp.sh --domaine logibtp.entreprise.fr --fichier-image /tmp/logibtp-api-1.1.0.tar.gz --fichier-env /tmp/jeu/config/.env
 ./restaurer-logibtp.sh --sauvegarde /chemin/jeu --avec-configuration
 ```
 
 ### 8.3 Mise à jour de LogiBTP
 
 ```bash
-./mettre-a-jour-logibtp.sh --fichier-image /tmp/logibtp-api-1.1.0.tar.gz --empreinte "$(cut -d' ' -f1 /tmp/logibtp-api-1.1.0.tar.gz.sha256)"
+./mettre-a-jour-logibtp.sh --fichier-image /tmp/logibtp-api-1.2.0.tar.gz --empreinte "$(cut -d' ' -f1 /tmp/logibtp-api-1.2.0.tar.gz.sha256)"
 ```
 
 Vérification de l'empreinte, sauvegarde complète, arrêt de l'API, scripts SQL de la nouvelle version sur toutes les

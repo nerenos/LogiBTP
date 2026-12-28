@@ -36,17 +36,17 @@ sur deux registres : `ghcr.io/nerenos/logibtp-api:<version>` (GitHub) et `docker
    `package-lock.json` ; notes dans [VERSIONS.md](VERSIONS.md).
 2. Contrôles : `npm test`, `dotnet test LogiBTP.slnx`, `npm run publier:verifier -- --base <base de développement>`
    (`--depuis <dépôt de la version précédente>` dès la 2e version).
-3. Tag et poussée : `git tag -a v1.0.0 -m "LogiBTP 1.0.0"` puis `git push origin v1.0.0`. Le workflow
+3. Tag et poussée : `git tag -a v1.1.0 -m "LogiBTP 1.1.0"` puis `git push origin v1.1.0`. Le workflow
    `.github/workflows/publier-image.yml` construit l'image une fois et pousse sur les deux registres `:<version>`, `:<majeur>.<mineur>`, `:<majeur>` et `:latest`.
    Relance manuelle possible (Actions → Publier l'image → Run workflow, tag existant).
 4. Facultatif : release GitHub du tag avec les notes de version.
 
-Un tag publié ne se déplace pas : une correction = nouvelle version (1.0.1).
+Un tag publié ne se déplace pas : une correction = nouvelle version (1.1.1).
 
 ## Installer depuis le registre
 - Image privée : `docker login ghcr.io -u <compte>` avec un jeton GitHub (`read:packages`), ou `docker login -u <compte>`
   avec un jeton Docker Hub en lecture, sur le serveur.
-- Debian : `installer-logibtp.sh … --image ghcr.io/nerenos/logibtp-api:1.0.0` (tire l'image si absente) ;
-  Windows : `Installer-LogiBTP.ps1 … -Image ghcr.io/nerenos/logibtp-api:1.0.0`. Mise à jour : `--image` / `-Image` de la
+- Debian : `installer-logibtp.sh … --image ghcr.io/nerenos/logibtp-api:1.1.0` (tire l'image si absente) ;
+  Windows : `Installer-LogiBTP.ps1 … -Image ghcr.io/nerenos/logibtp-api:1.1.0`. Mise à jour : `--image` / `-Image` de la
   nouvelle version. Serveur sans accès au registre : `docker save` de l'image puis `--fichier-image`
   ([INSTALLATION-DEBIAN.md](INSTALLATION-DEBIAN.md) § 3).
