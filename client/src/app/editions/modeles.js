@@ -145,7 +145,8 @@ const BLOCS = [
             // Acompte prévu du devis ou de la commande (B1226B, Q5) : montant HT, la TVA du marché s'y ajoute à la demande.
             champ('=Si(document.acompte_prevu ET Parametre("prix"); Concat("Acompte à la commande : "; Si(document.acompte_prevu.pourcentage; Concat(Nombre(document.acompte_prevu.pourcentage; 2); " %, soit "); ""); Montant(document.acompte_prevu.montant); " € HT"); Nul)', { style: 'petit' }),
             // Mentions des taux de TVA (autoliquidation art. 283-2 nonies, taux réduits…) : obligatoires sur la pièce (B1226A-M29).
-            { type: 'repete', collection: 'tva', contenu: champ('{{element.mention}}', { style: 'petit', condition: 'element.mention' }) },
+            // Pièce de stock : ni TVA, ni net à payer, sa valeur seulement (B1227B-M4).
+            { type: 'repete', collection: 'tva', contenu: champ('{{element.mention}}', { style: 'petit', condition: 'element.mention ET NON Contient(document.type.code; "S_")' }) },
             // Reçu d'acompte (B1226A-M53) : constat de l'encaissement, pas une demande de paiement ; date et montant des
             // règlements pointés (B1226B-M53), sinon encaissement à enregistrer.
             {
@@ -169,9 +170,14 @@ const BLOCS = [
               // Quantitatif sans prix : aucun total (B1226A-M28).
               type: 'pile', cadre: 'normal', marges: 2, condition: 'Parametre("prix")', enfants: [
                 {
+                  type: 'rangee', condition: 'Contient(document.type.code; "S_")', enfants: [
+                    champ('Valeur', { style: 'gras', largeur: '*' }), champ('{{totaux.ht}}', { format: 'monnaie', style: 'total', alignement: 'droite', largeur: '35mm' }),
+                  ],
+                },
+                {
                   type: 'repete', collection: 'pied', contenu: {
-                    // Situation (pas une facture) : pas de net à payer (B1226A-B3, Q9) ; cumul, précédent et période au pied d'avancement.
-                    type: 'rangee', condition: 'NON (element.cle = "NET" ET (document.situation OU document.type.code = "V_RECU_ACOMPTE"))', fond: '=Si(element.cle = "NET"; "fond_total"; Nul)', enfants: [
+                    // Net à payer : dans son cadre, sous le trait, pas une seconde fois ici (B1228A).
+                    type: 'rangee', condition: 'element.cle <> "NET" ET NON Contient(document.type.code; "S_")', enfants: [
                       champ('=Si(element.genre = "total"; Gras(element.libelle); element.libelle & Si(element.taux ET element.genre <> "tva" ET NON Contient(element.libelle; Simple(element.taux)); " " & Pourcent(element.taux); "") & Si(element.base; " sur " & Montant(element.base); ""))', { largeur: '*', style: '=Si(element.genre = "total"; "gras"; "petit")' }),
                       champ('{{element.montant}}', { largeur: '28mm', format: 'montant', alignement: 'droite', style: 'montant' }),
                     ],
@@ -179,7 +185,7 @@ const BLOCS = [
                 },
                 { type: 'trait', trait: 'fin' },
                 {
-                  type: 'rangee', condition: 'NON document.situation', fond: 'fond_total', marges: { haut: 0.5, bas: 0.5 }, enfants: [
+                  type: 'rangee', condition: 'NON (document.situation OU Contient(document.type.code; "S_"))', fond: 'fond_total', marges: { haut: 0.5, bas: 0.5 }, enfants: [
                     champ('=Si(document.type.code = "V_RECU_ACOMPTE"; "Montant reçu"; "Net à payer")', { style: 'gras', largeur: '*' }),
                     champ('{{totaux.net}}', { format: 'monnaie', style: 'total', alignement: 'droite', largeur: '35mm' }),
                   ],

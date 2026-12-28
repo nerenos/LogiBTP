@@ -725,6 +725,12 @@ export class PanneauxDocument {
     const r = editeur.resultat;
     const d = r.document;
     const pm = editeur.saisie.document.ent_precision_montant ?? 2;
+    if (editeur.pieceStock) {
+      const valeur = [texteHtml('document.panneaux.valeur'), formatNombre(d.ent_total_ht, pm)];
+      zone.innerHTML = compact ? `<span class="net"><small>${valeur[0]}</small> ${valeur[1]}</span>`
+        : `<h3>${texteHtml('document.panneaux.totaux')}</h3><table class="totaux"><tr class="net"><th>${valeur[0]}</th><td>${valeur[1]}</td></tr></table>`;
+      return;
+    }
     // Situation (présentation C) : précédent et montant de la période en information, le total restant le cumul.
     const situation = r.situation
       ? [[texte('document.panneaux.situation_precedent'), formatNombre(r.situation.precedent, pm)], [texte('document.panneaux.situation_periode'), formatNombre(r.situation.periode, pm)]]

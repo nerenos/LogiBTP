@@ -278,6 +278,7 @@
       "net": "Net à payer",
       "situation_precedent": "Déjà facturé",
       "situation_periode": "À facturer sur cette situation",
+      "valeur": "Valeur",
       "totaux": "Totaux",
       "tva_base": "{{code}} · base {{base}}",
       "tva_annulation": "Annulation {{code}}",

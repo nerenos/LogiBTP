@@ -342,6 +342,10 @@ export class EditeurDevisBtp extends EditeurDocument {
     return [...this.receptions.values()].filter((q) => Number(q.reste) > 0).length;
   }
 
+  colonnesMasquees() {
+    return [...super.colonnesMasquees(), ...(this.pieceStock ? ['fg', 'benef', 'prorata', 'coef_fa', 'fa_recus'] : [])];
+  }
+
   /** Colonnes Reçu et À recevoir ajoutées après la quantité quand la vue n'en a pas (comme le reste à solder). */
   colonnesAffichees() {
     const res = super.colonnesAffichees();

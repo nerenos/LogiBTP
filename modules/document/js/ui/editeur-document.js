@@ -6,7 +6,7 @@ import {
 } from '@logibtp/socle/ui';
 import { D, Dz, S, UN, completerDate, dateLocale } from '@logibtp/socle';
 import { texte, texteHtml, icone, iconeHtml, textesParCode, couleurTheme, pluriel } from '@logibtp/socle/dictionnaire';
-import { calculerDocument, stylesLignes, TL, CODES_TL, estChiffree, estPied, accepteEnfants, parentEnfant, estTranche, estTypeNumerote, etatSolde, regle, TYPE_AVANCEMENT, positionInsertion } from '../src/index.js';
+import { calculerDocument, stylesLignes, TL, CODES_TL, estChiffree, estPied, accepteEnfants, parentEnfant, estTranche, estTypeNumerote, etatSolde, regle, TYPE_AVANCEMENT, positionInsertion, FAMILLE_DOCUMENT } from '../src/index.js';
 import { ReglesDocument } from './regles.js';
 import { presentationStyle } from './style-ligne.js';
 import { PressePapiers } from './presse-papiers.js';
@@ -361,11 +361,18 @@ export class EditeurDocument {
     return Boolean(d.ent_verrouille) || statut?.std_modifiable === false;
   }
 
+  /** Pièce de stock (sortie, transfert, écarts d'inventaire…) : valorisée, jamais vendue, taxée ni réglée. */
+  get pieceStock() { return this.definition.type?.tyd_famille === FAMILLE_DOCUMENT.STOCK; }
+
   // ---------------------------------------------------------------- vues de colonnes
+
+  /** Clés des colonnes sans objet pour la pièce ouverte, même demandées par la vue (à compléter par la spécialisation). */
+  colonnesMasquees() { return this.pieceStock ? ['tva', 'pv', 'remise', 'pvnet'] : []; }
 
   /** Colonnes de la vue (dans son ordre), et colonnes système en mode débogage ; sans vue : toutes les colonnes. */
   colonnesAffichees() {
-    const catalogue = this.#verrouiller(this.colonnes());
+    const masquees = this.colonnesMasquees();
+    const catalogue = this.#verrouiller(this.colonnes()).filter((c) => !masquees.includes(c.cle));
     if (!this.vue?.colonnes?.length) return catalogue;
     const parCle = new Map(catalogue.map((c) => [c.cle, c]));
     // Document issu d'une transformation : colonnes du reste à solder ajoutées après la quantité si la vue n'en a
@@ -1027,6 +1034,11 @@ export class EditeurDocument {
    * (ligne calculée ou ligne de ventilation TVA saisie, puis leurs lignes), lignes consolidées du pied global.
    */
   structurePied(pied, { parId, replies, decalage, tvaDetaillee, global = false, section = null }) {
+    // Pièce de stock : une valeur, ni TVA ni net à payer (B1227B-M4).
+    if (this.pieceStock) {
+      const ht = pied.findIndex((e) => e.genre === 'total' && e.cle === 'TOTAL_HT');
+      return ht < 0 ? [] : [this.ligneVirtuelle(`T${ht}`, 'total', texte('document.panneaux.valeur'), pied[ht].montant, { decalage })];
+    }
     pied = regrouperSousTotauxHt(pied);
     const p = [];
     const pm = this.saisie.document.ent_precision_montant ?? 2;
