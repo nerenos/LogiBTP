@@ -123,7 +123,7 @@
         "vue_defaut": "Vue par défaut"
       },
       "vue_defaut_aide": "Vue ouverte d’un clic sur le thème, sauf la vue ★ de l’utilisateur",
-      "vue_premiere": "(la première)"
+      "vue_premiere": "(la plus ancienne)"
     },
     "menu": {
       "toutes": "Toutes",

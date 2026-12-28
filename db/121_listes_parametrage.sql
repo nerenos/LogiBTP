@@ -143,4 +143,7 @@ INSERT INTO vue_liste (vli_id, vli_nom, vli_contexte, vli_theme, vli_partage, vl
 ON CONFLICT (vli_id) DO UPDATE SET vli_nom = EXCLUDED.vli_nom, vli_theme = EXCLUDED.vli_theme, vli_definition = EXCLUDED.vli_definition
   WHERE vue_liste.vli_version = 1 AND vue_liste.vli_modifie_le IS NULL;
 
+-- Vue ouverte d'un clic sur le thème, quand ce n'est pas la plus ancienne ; le choix de l'administrateur est gardé.
+UPDATE theme_liste SET thl_vli_defaut = 20 WHERE thl_code = 'tiers' AND thl_vli_defaut IS NULL;
+
 SELECT setval(pg_get_serial_sequence('vue_liste', 'vli_id'), (SELECT max(vli_id) FROM vue_liste));

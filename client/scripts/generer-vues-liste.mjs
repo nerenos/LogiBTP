@@ -40,6 +40,9 @@ ${vues}
 ON CONFLICT (vli_id) DO UPDATE SET vli_nom = EXCLUDED.vli_nom, vli_theme = EXCLUDED.vli_theme, vli_definition = EXCLUDED.vli_definition
   WHERE vue_liste.vli_version = 1 AND vue_liste.vli_modifie_le IS NULL;
 
+-- Vue ouverte d'un clic sur le thème, quand ce n'est pas la plus ancienne ; le choix de l'administrateur est gardé.
+${THEMES_LISTE.filter((t) => t.thl_vli_defaut).map((t) => `UPDATE theme_liste SET thl_vli_defaut = ${t.thl_vli_defaut} WHERE thl_code = ${q(t.thl_code)} AND thl_vli_defaut IS NULL;`).join('\n')}
+
 SELECT setval(pg_get_serial_sequence('vue_liste', 'vli_id'), (SELECT max(vli_id) FROM vue_liste));
 `;
 fs.writeFileSync(path.join(racine, 'db', '121_listes_parametrage.sql'), sql);

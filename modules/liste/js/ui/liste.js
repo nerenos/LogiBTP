@@ -422,6 +422,8 @@ export class ListeDonnees {
 
   async ouvrirVue(id) {
     const vue = await this.fournisseur.vue(id);
+    // Autre vue : les filtres rapides de la précédente ne la suivent pas (B1228A-M6).
+    if (this.vue && this.vue.vli_id !== vue.vli_id) { this.segments.clear(); this.filtres.clear(); }
     try { localStorage.setItem(this.cleVue, String(id)); } catch { /* préférence non conservée */ }
     this.#ecrirePreferences();
     this.appliquerVue(vue, { nonEnregistree: false });

@@ -9191,7 +9191,7 @@
       "actif": "Actif",
       "nouveau": "Nouveau champ : libellé",
       "creer": "Créer le champ",
-      "cree": "Champ « {{libelle}} » créé",
+      "cree": "Champ « {{libelle}} » créé : il est dans l'onglet « Champs supplémentaires » de la fiche. Pour l'afficher dans une liste, ouvrez la conception de la vue (il y figure en tête des colonnes).",
       "enregistre": "Champ « {{libelle}} » enregistré",
       "supprime": "Champ « {{libelle}} » supprimé",
       "confirmer_suppression": "Supprimer le champ « {{libelle}} » ({{colonne}}) ? La colonne est retirée de la base et toutes les valeurs saisies dans ce champ sont définitivement perdues.",

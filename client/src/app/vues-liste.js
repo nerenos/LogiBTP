@@ -324,7 +324,7 @@ export const THEMES_LISTE = [
   { thl_code: 'salaries', thl_libelle: 'Salariés', thl_icone: '👷', thl_ordre: 40, thl_types: [{ code: 'salarie', libelle: 'Salarié' }, { code: 'interim', libelle: 'Intérimaire' }] },
   { thl_code: 'materiels', thl_libelle: 'Matériels', thl_icone: '🚜', thl_ordre: 50, thl_types: [{ code: 'materiel', libelle: 'Matériel' }] },
   { thl_code: 'bibliotheque', thl_libelle: 'Bibliothèque', thl_icone: '📚', thl_ordre: 65, thl_types: [{ code: 'element', libelle: 'Élément' }] },
-  { thl_code: 'tiers', thl_libelle: 'Tiers', thl_icone: '🏢', thl_ordre: 15, thl_types: [{ code: 'personne', libelle: 'Personne' }] },
+  { thl_code: 'tiers', thl_libelle: 'Tiers', thl_icone: '🏢', thl_ordre: 15, thl_vli_defaut: 20, thl_types: [{ code: 'personne', libelle: 'Personne' }] },
   { thl_code: 'contacts', thl_libelle: 'Contacts', thl_icone: '👤', thl_ordre: 16, thl_types: [{ code: 'individu', libelle: 'Individu' }] },
   { thl_code: 'fe_recues', thl_libelle: 'Factures électroniques reçues', thl_icone: '📥', thl_ordre: 37, thl_types: [] },
   { thl_code: 'fe_flux', thl_libelle: 'Flux de facturation électronique', thl_icone: '🔁', thl_ordre: 38, thl_types: [] },
