@@ -99,11 +99,11 @@ export async function saisirAvancement(page: Page, avancements: Record<string, s
 }
 
 /**
- * Facture de sous-traitance validée : la règle APPROBATION du type remplace « Valider » par « Approuver » (bon à payer :
- * validation et approbation interne d'un même geste).
+ * Facture de sous-traitance validée : « Valider » comme les autres pièces (B1227B), et bon à payer : validation et approbation
+ * interne d'un même geste.
  */
 export async function approuver(page: Page) {
-  await actionDocument(page, 'Approuver');
+  await actionDocument(page, 'Valider');
   await confirmerNonConforme(page);
   await attendreMessage(page, /Document validé/);
 }

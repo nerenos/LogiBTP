@@ -1,4 +1,5 @@
 -- =============================================================================
+-- requiert: pointage 1.1
 -- Cœur – tâches « Congé demandé » du CRM (campagne B1227B, M5) : créées à la demande, elles n'étaient jamais fermées.
 --   - Demande encore en attente : la tâche lui est reliée (poi_conge.pco_not_id), elle se fermera avec elle.
 --   - Plus de demande en attente pour ce salarié à ces dates : la tâche est terminée.

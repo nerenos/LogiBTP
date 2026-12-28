@@ -488,6 +488,8 @@ export class ListeDonnees {
   }
 
   concevoir(nouvelle) {
+    // Vue pas encore chargée : « Modifier la vue » ouvrirait une vue neuve à la place.
+    if (!nouvelle && !this.vue) return;
     fermerMenuFiltre();
     const base = nouvelle || !this.vue
       ? { vli_id: null, vli_nom: texte('liste.liste.nouvelle_vue'), vli_contexte: this.contexte, vli_partage: 'P', vli_groupe: null,

@@ -140,7 +140,9 @@ SELECT d.ent_id                                   AS id,
          -- Avoir d'annulation : validé, il se compense avec sa facture ; ce n'est pas lui qui est annulé (B1226B-M46).
          WHEN s.std_code = 'ANNULE' AND d.ent_nature_avoir = 'ANNULATION' THEN 'AVOIR_ANNULATION'
          WHEN s.std_code IN ('ANNULE', 'REMPLACE') THEN s.std_code
-         WHEN d.ent_rejete_le IS NOT NULL OR s.std_code = 'NON_RETENU' THEN 'REFUSE'
+         -- Offre écartée d'une consultation : « Non retenue », comme sur la pièce ; ce n'est pas un refus de l'offre.
+         WHEN s.std_code = 'NON_RETENU' THEN s.std_code
+         WHEN d.ent_rejete_le IS NOT NULL THEN 'REFUSE'
          WHEN d.ent_date_validite < current_date AND s.std_code IN ('APPROUVE', 'ENVOYE')
               AND coalesce(f_regle_document('VALIDITE_ALERTE', t.tyd_id) = 'true'::jsonb, false) THEN 'EXPIRE'
          -- Payé hors retenue de garantie, qui reste à régler (B1227A) : dit, car la liste montre alors un reste dû.

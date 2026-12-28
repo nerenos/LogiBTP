@@ -580,11 +580,6 @@ iframe.edition-impression { position: fixed; width: 0; height: 0; border: 0; vis
 .grille-pointage input:focus { outline: 2px solid var(--accent); }
 .grille-pointage td, .grille-pointage th { padding: 2px 4px; white-space: nowrap; }
 .grille-pointage input.duree { width: 4.2rem; text-align: right; }
-/* Écran de 1440 px : la colonne Total de la semaine reste visible (B1228A). */
-@media (max-width: 1500px) {
-  .grille-pointage input.duree { width: 3.4rem; }
-  .grille-pointage td:has(.combo) { min-width: 6.5rem; }
-}
 .grille-pointage input.invalide, .grille-pointage td.erreur input { outline: 2px solid var(--erreur); }
 .grille-pointage td.avertissement input { outline: 2px solid var(--pointage-avertissement); }
 td.nombre, th.nombre { text-align: right; }
@@ -661,6 +656,11 @@ a.bouton-lien { text-decoration: none; padding: 0 .35rem; }
 details.avertissement > summary { cursor: pointer; }
 .tableau-compact td.cellule-double { min-width: 8.5rem; }
 .grille-pointage.tableau-compact td, .grille-pointage.tableau-compact th { padding: 2px 4px; }
+/* Écran de 1440 px : la colonne Total de la semaine reste visible (B1228A). */
+@media (max-width: 1500px) {
+  .grille-pointage.tableau-compact td > input.duree { min-width: 3.4rem; width: 100%; }
+  .grille-pointage.tableau-compact td.cellule-double { min-width: 7.8rem; }
+}
 .tableau-compact .motif-pointage:has(input:disabled:placeholder-shown) { display: none; }
 .tableau-compact td.cellule-double > div + div { margin-top: 1px; }
 .tableau-compact td.cellule-double > div:last-child { font-size: .9em; }

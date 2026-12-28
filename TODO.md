@@ -405,6 +405,10 @@ Campagne B1227A, partie 1 ([corrections](documentation/conception/plans/usage-b1
 - [ ] Après fusion : vérifier CH-2026-117 (engagé de CST2026-00039) après le recalcul.
 - [ ] CRM : prospect créé depuis la note (les autres restes, B1225B à B1227A, sont faits : plan § « Restes »).
 
+Campagnes B1227B et B1228A ([corrections](documentation/conception/plans/usage-b1227b-b1228a.md)) : lots 1 à 11 faits le 28/12/2026, restes ci-dessous.
+- [ ] Après fusion : recréer la base à zéro ; donner le profil Magasinier aux comptes du magasin.
+- [ ] Vérifier AV2026-00010 (B1227B) ; sens du « 0 » de la pastille « Compteurs » du matériel.
+
 Unité de l'interface (relevé § « Écarts par critère » de l'audit) : gabarit commun des pages « maison », chantier à analyser à part.
 - [ ] R3 Boutons : création nommée d'après la pièce (« Document ▾ », « Ordre ▾ », « + » sans texte) ; un seul « Enregistrer » en haut
   à droite des pages de paramétrage (9 formes aujourd'hui).

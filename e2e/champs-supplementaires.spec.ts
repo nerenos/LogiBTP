@@ -18,7 +18,8 @@ test.describe('Champs supplémentaires des fiches', { tag: TAG_API }, () => {
     await expect(combo).toBeVisible({ timeout: 10000 });
     await combo.click();
     await combo.fill('materiel');
-    await combo.press('Enter');
+    // Le tableau est refait à l'arrivée des champs de la fiche : saisir avant perdrait le libellé.
+    await Promise.all([page.waitForResponse((r) => /champs-supplementaires\?table=materiel/.test(r.url())), combo.press('Enter')]);
     const nouveau = page.locator('tr[data-nouveau]');
     await expect(nouveau).toBeVisible();
 
