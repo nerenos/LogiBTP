@@ -113,6 +113,8 @@
 /* Facturation électronique, lot 24 : émission de la pièce validée (pastille, bouton « Émettre »). */
 .document-envoi-fe[hidden] { display: none; }
 /* Pièce créée par un agent IA (module MCP, lot 11) : pastille 🤖 sous la barre de la pièce. */
+.document-validation-demandee { margin: 0.4rem 1rem 0; padding: 0.35rem 0.7rem; flex: none; border: 1px solid var(--alerte); background: var(--alerte-fond); border-radius: 6px; }
+.document-validation-demandee[hidden] { display: none; }
 .document-copie, .document-envois { margin: 0.4rem 1rem 0; flex: none; }
 .document-agent[hidden] { display: none; }
 .document-agent { margin: 0.4rem 1rem 0; flex: none; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
@@ -578,6 +580,11 @@ iframe.edition-impression { position: fixed; width: 0; height: 0; border: 0; vis
 .grille-pointage input:focus { outline: 2px solid var(--accent); }
 .grille-pointage td, .grille-pointage th { padding: 2px 4px; white-space: nowrap; }
 .grille-pointage input.duree { width: 4.2rem; text-align: right; }
+/* Écran de 1440 px : la colonne Total de la semaine reste visible (B1228A). */
+@media (max-width: 1500px) {
+  .grille-pointage input.duree { width: 3.4rem; }
+  .grille-pointage td:has(.combo) { min-width: 6.5rem; }
+}
 .grille-pointage input.invalide, .grille-pointage td.erreur input { outline: 2px solid var(--erreur); }
 .grille-pointage td.avertissement input { outline: 2px solid var(--pointage-avertissement); }
 td.nombre, th.nombre { text-align: right; }

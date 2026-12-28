@@ -330,7 +330,7 @@
     "borne": {
       "erreur": "Erreur {{statut}}",
       "titre": "Borne de pointage",
-      "non_enregistree": "Cette borne n'est pas enregistrée. Un administrateur crée la borne (Paramètres › Pointage › Bornes) et colle ici le jeton remis.",
+      "non_enregistree": "Cette borne n'est pas enregistrée. Un administrateur crée la borne (menu Pointage › Bornes de pointage…) et colle ici le jeton remis.",
       "jeton": "Jeton de la borne",
       "interrompue": "Saisie interrompue : identifiez-vous pour la reprendre.",
       "mode_essai": "Mode essai (administrateur) : PIN facultatif, pointages contrôlés mais non enregistrés",
@@ -613,7 +613,8 @@
       "itineraire": "Itinéraire",
       "sans_adresse": "Adresse non renseignée",
       "vide": "Aucun restaurant",
-      "nombre": "{n} restaurant(s)"
+      "nombre_un": "{{nombre}} restaurant",
+      "nombre_autre": "{{nombre}} restaurants"
     },
     "routes": {
       "borne": "Borne de pointage",
@@ -1199,6 +1200,7 @@
         "titre": "Facture électronique",
         "aide": "Contrôle de la facture électronique produite depuis la pièce enregistrée (complétude EN 16931 et règles françaises) : bloquant pour un client professionnel ou public, avertissement sinon",
         "complete": "complète, prête à l'émission",
+        "complete_emise": "complète, déjà émise",
         "bloquants": "{{nombre}} écart(s) bloquant(s)",
         "avertissements": "{{nombre}} avertissement(s)",
         "type_cadre": "Type {{type}}, cadre {{cadre}}",
@@ -1322,6 +1324,9 @@
       "ged_absente": "La GED n'est pas branchée.",
       "valider_enregistrer": "Le document doit d'abord être enregistré. Enregistrer puis valider ?",
       "demande_validation": {
+        "transmise": "Demande de validation transmise",
+        "en_attente": "En attente de validation, demandée le {{date}}",
+        "en_attente_de": "En attente de validation par {{attend}}, demandée le {{date}}",
         "objet": "Validation demandée : {{type}} {{numero}}, {{montant}} € HT",
         "enregistrer": "Le document doit d'abord être enregistré. Enregistrer puis demander la validation ?",
         "hors_ligne": "Serveur injoignable : la validation pourra être demandée à son retour",
@@ -4115,7 +4120,7 @@
       "prefixe": "Préfixe des comptes {{type}}",
       "prefixe_aide": "+ code du tiers sans ses lettres (T000123 → {{prefixe}}000123)",
       "debits": "TVA sur les débits",
-      "debits_aide": "option de la société ; sinon la TVA des travaux est exigible à l'encaissement",
+      "debits_aide": "option de la société, pour les écritures ; sinon la TVA des travaux est exigible à l'encaissement. La mention imprimée sur les factures se coche dans Paramètres › Éditions.",
       "encaissements": "Encaissements écrits depuis le",
       "encaissements_aide": "acomptes reçus et TVA due à l'encaissement, sur les règlements pointés ; vide : aucune écriture. La banque reste tenue par le logiciel comptable. Affacturage : saisir le règlement à la date où le client paie le factor, pas à celle de l'avance",
       "enregistres": "Paramètres enregistrés",
@@ -4458,7 +4463,7 @@
       "mediateur_site": "Site du médiateur",
       "retractation": "Droit de rétractation (particuliers)",
       "accord": "Mention du bon pour accord",
-      "tva_debits": "Option pour la TVA d’après les débits",
+      "tva_debits": "Option pour la TVA d’après les débits (mention imprimée ; le calcul se règle dans les paramètres de la comptabilité)",
       "libre": "Mention libre"
     },
     "parametres": {
@@ -5157,7 +5162,7 @@
           "creation": "Nouvelle facture"
         },
         "documents": {
-          "libelle": "Tous les documents de vente"
+          "libelle": "Tous les documents"
         },
         "reglements_clients": {
           "libelle": "Règlements clients",
@@ -6527,6 +6532,7 @@
       "titre": "Réserves",
       "receptions": "Réception des marchés",
       "aucune": "Aucune réserve.",
+      "aucune_detaillee": "Réception avec réserves, sans réserve détaillée : ajoutez-les pour suivre leur levée.",
       "sans_marche": "Aucun marché de vente sur ce chantier.",
       "reserve": "Réserve",
       "marche": "Marché",
@@ -9098,7 +9104,7 @@
         "editions_valeur": "{{nombre}} dernières (les étapes sont toutes conservées)",
         "apercu": "Aperçu jusqu'à",
         "copie": "Copie cachée des mails envoyés",
-        "copie_vide": "(non définie, module Mail à venir)",
+        "copie_vide": "(non définie)",
         "categories": "Catégories"
       },
       "societe": {

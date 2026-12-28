@@ -485,7 +485,7 @@ export class ExplorateurGed {
     ].filter(Boolean).join(' · ');
     this.#rendreActionsDossier();
     if (!dossiers.length && !ordonnes.length) {
-      this.contenu.innerHTML = `<p class="aide ged-vide">${texteHtml(this.filtre || this.resultats ? 'ged.explorateur.aucun_resultat' : 'ged.explorateur.dossier_vide')}${this.modifiable && !this.resultats && !this.noeud?.groupe ? ` ${texteHtml('ged.explorateur.glisser_ici', { icone: icone('ajouter') })}` : ''}</p>`;
+      this.contenu.innerHTML = `<p class="aide ged-vide">${texteHtml(this.filtre || this.resultats ? 'ged.explorateur.aucun_resultat' : 'ged.explorateur.dossier_vide')}${this.modifiable && !this.resultats && !this.noeud?.groupe ? ` ${texteHtml('ged.explorateur.glisser_ici')}` : ''}</p>`;
       return;
     }
     this.contenu.innerHTML = this.vue === 'icones' ? this.#htmlIcones(dossiers, ordonnes, ids) : this.#htmlDetails(dossiers, ordonnes, ids);

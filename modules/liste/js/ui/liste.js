@@ -71,7 +71,7 @@ const DELAI_ATTENTE = 400;
  * formats (FormatsCellule ou dérivée), cleVue (clé localStorage des préférences d'affichage),
  * peutGererThemes (création et modification des thèmes, profil ADMIN), creation(vue) → { libelle, action } ou null
  * (bouton de création d'un élément, fourni par l'application selon la vue), actionsElements(vue) → { consulter(ligne, e),
- * copier(ligne), supprimer(lignes), autres: [{ code, libelle, icone, titre, max (1 par défaut), actif(lignes), action(lignes, e) }] } ou null (boutons sur la sélection : thème d'un seul type de fiche ou de documents),
+ * copier(ligne), supprimer(lignes), supprimable(ligne) (facultatif), autres: [{ code, libelle, icone, titre, max (1 par défaut), actif(lignes), action(lignes, e) }] } ou null (boutons sur la sélection : thème d'un seul type de fiche ou de documents),
  * actionsVue(vue) → [{ libelle, icone, titre, action(e) }] (boutons sur la vue entière : imprimer…), filtresVue(vue) → { colonne: [valeurs] | null }
  * (filtres externes propres à la vue, posés avant son premier chargement ; null retire le filtre de la colonne),
  * libelleValeur(colonne, valeur, vue) → libellé d'un code sans option de colonne (rappel des filtres de la vue) ou null.
@@ -866,7 +866,7 @@ export class ListeDonnees {
             class="${actives.has(c.valeur) ? 'actif' : ''}${c.horsFiltre ? ' hors-filtre' : ''}" aria-pressed="${actives.has(c.valeur)}" title="${echapper(bulle)}">${this.#imageSegment(col, c.valeur)}${echapper(libelle)} <small>${c.nombre}${calcules[i].partiel && !c.horsFiltre ? '+' : ''}</small></button>`;
         }).join('')}
         ${[...actives].filter((v) => !comptes[i].some((c) => c.valeur === v)).map((v) =>
-          `<button type="button" class="actif" aria-pressed="true" data-valeur="${echapper(v ?? '')}" data-vide="${v === null}">${echapper(v ?? texte('liste.liste.vide'))} <small>0</small></button>`).join('')}
+          `<button type="button" class="actif" aria-pressed="true" data-valeur="${echapper(v ?? '')}" data-vide="${v === null}">${echapper(v === null ? texte('liste.liste.vide') : (col && this.modele.texte(v, col)) || v)} <small>0</small></button>`).join('')}
       </span></div>`;
     }).join('');
     zone.querySelectorAll('[data-segment]').forEach((div) => {
@@ -1170,6 +1170,7 @@ export class ListeDonnees {
       ]);
       if (gen !== this.generation) return;
       this.totauxBase = t;
+      this.#compteur(this.lignesAffichees().length);
       this.valeursIndicateurs = i;
     } catch (e) {
       if (gen !== this.generation || e?.statut === 403) return;
@@ -1239,6 +1240,12 @@ export class ListeDonnees {
 
   #compteur(affichees) {
     if (this.refus) { this.racine.querySelector('.liste-compteur').textContent = ''; return; }
+    // Total de la base connu (ligne de total) : le même nombre qu'en bas de la liste, plutôt que « 100+ » (B1227B).
+    const total = !this.fin && !this.#filtresColonnesActifs() ? this.totauxBase?._lignes : undefined;
+    if (total !== undefined && affichees === this.lignes.length) {
+      this.racine.querySelector('.liste-compteur').textContent = pluriel('liste.liste.lignes', Number(total), { charge: total });
+      return;
+    }
     const charge = `${this.lignes.length}${this.fin ? '' : '+'}`;
     this.racine.querySelector('.liste-compteur').textContent = affichees === this.lignes.length
       ? pluriel('liste.liste.lignes', this.lignes.length, { charge })
@@ -1411,7 +1418,7 @@ export class ListeDonnees {
       const b = this.racine.querySelector(`[data-element="${code}"]`);
       if (!b) continue;
       b.hidden = !a?.[code];
-      b.disabled = n < min || n > max;
+      b.disabled = n < min || n > max || (code === 'supprimer' && !this.#supprimable());
     }
     const lignes = this.lignesSelectionnees();
     this.racine.querySelectorAll('[data-autre]').forEach((b) => {
@@ -1420,10 +1427,16 @@ export class ListeDonnees {
     });
   }
 
+  /** Sélection supprimable : au moins une ligne que l'application accepte de supprimer (`supprimable(ligne)` ; toutes par défaut). */
+  #supprimable() {
+    const a = this.actionsElements;
+    return !a?.supprimable || this.lignesSelectionnees().some((l) => a.supprimable(l));
+  }
+
   async #actionElement(code, evenement) {
     const lignes = this.lignesSelectionnees();
     const a = this.actionsElements;
-    if (!a?.[code] || !lignes.length) return;
+    if (!a?.[code] || !lignes.length || (code === 'supprimer' && !this.#supprimable())) return;
     if (code === 'consulter') { a.consulter(lignes[0], evenement); return; }
     if (code === 'copier') { await a.copier(lignes[0], evenement); return; }
     const confirmation = lignes.length > 1 ? texte('liste.liste.supprimer_plusieurs', { nombre: lignes.length })
@@ -1454,7 +1467,7 @@ export class ListeDonnees {
       { separateur: true },
       ...(a?.consulter ? [{ libelle: texte('liste.liste.consulter'), raccourci: touchesMenu('consulter'), action: executer(() => this.#actionElement('consulter')), actif: n === 1 }] : []),
       ...(a?.copier ? [{ libelle: texte('liste.liste.copier'), raccourci: touchesMenu('copier'), action: executer(() => this.#actionElement('copier')), actif: n === 1 }] : []),
-      ...(a?.supprimer ? [{ libelle: n > 1 ? texte('liste.liste.menu.supprimer_n', { nombre: n }) : texte('liste.liste.supprimer'), raccourci: touchesMenu('supprimer'), action: executer(() => this.#actionElement('supprimer')), actif: n >= 1 }] : []),
+      ...(a?.supprimer && this.#supprimable() ? [{ libelle: n > 1 ? texte('liste.liste.menu.supprimer_n', { nombre: n }) : texte('liste.liste.supprimer'), raccourci: touchesMenu('supprimer'), action: executer(() => this.#actionElement('supprimer')), actif: n >= 1 }] : []),
       ...(a?.autres ?? []).map((x) => ({
         libelle: x.libelle, titre: x.titre, action: executer(() => x.action(lignes, e)),
         actif: n >= 1 && n <= (x.max ?? 1) && (x.actif ? x.actif(lignes) : true),

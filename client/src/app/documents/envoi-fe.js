@@ -118,11 +118,13 @@ export async function rendreEnvoiFe(page, options) {
     zone.hidden = true;
     zone.replaceChildren();
     page.envoiFeCle = null;
+    page.envoiFeEtat = null;
     return;
   }
   const cle = `${d.ent_id}-${d.ent_version}`;
   if (page.envoiFeCle === cle) return;
   page.envoiFeCle = cle;
+  page.envoiFeEtat = null;
   let etat;
   try {
     etat = await lire(d.ent_id);
@@ -133,6 +135,7 @@ export async function rendreEnvoiFe(page, options) {
   }
   if (page.envoiFeCle !== cle) return;
   page.envoiFeEtat = etat;
+  options.surEtat?.(etat);
   let bloquants = 0;
   if (controler && etat?.pastille === PASTILLE_EMISSION_FE.ERREUR && etat.motif === MOTIF_EMISSION_FE.INCOMPLETE) {
     const c = await controler(d.ent_id).catch(() => null);

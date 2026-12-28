@@ -130,6 +130,8 @@ function actionsDepuisVue(vue, app, services, themes = []) {
         await app.naviguer(urlDocument(id));
       },
       supprimer: peutSupprimerDocuments(app) ? (l) => api.supprimerDocument(l._id) : null,
+      // Pièce validée : le serveur refuse sa suppression, elle n'est donc pas proposée (B1227B).
+      supprimable: (l) => (l.verrouille ?? (l.statut ? l.statut !== 'Brouillon' : false)) !== true,
       decrire: decrireDocument,
       // Transformation d'un document validé (même fenêtre de choix que la page document) ; le document créé s'ouvre.
       autres: [{

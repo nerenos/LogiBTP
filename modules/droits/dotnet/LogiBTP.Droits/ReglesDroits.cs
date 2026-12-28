@@ -113,8 +113,10 @@ public static partial class ReglesDroits
         return res;
     }
 
+    /// <summary>Décoche une action (les autres restent) ; sans « Consulter », toutes sont retirées.</summary>
     public static Dictionary<string, string> Decocher(IReadOnlyDictionary<string, string> actions, string action)
     {
+        if (action == Actions[0]) return [];
         var res = new Dictionary<string, string>(actions);
         res.Remove(action);
         return res;

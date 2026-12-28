@@ -593,9 +593,10 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         if (limite.Depassement(montant, cumul) is not { } motif) return;
         var depassement = new DepassementValidation(motif, montant, cumul, limite);
         await specialisation.MontantDepasseAsync(db, doc, type, u, depassement, ct);
+        static string Euros(decimal v) => v.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
         throw ExceptionMetier.Invalide("MONTANT_VALIDATION", motif == "PIECE"
-            ? $"Montant de la pièce ({montant:0.00} € HT) au-delà de votre limite de validation ({limite.Piece:0.00} €) : une demande de validation est transmise"
-            : $"Cumul validé pour ce tiers sur {limite.Jours} jours ({cumul + montant:0.00} € HT) au-delà de votre limite ({limite.Cumul:0.00} €) : une demande de validation est transmise",
+            ? $"Montant de la pièce ({Euros(montant)} € HT) au-delà de votre limite de validation ({Euros(limite.Piece)} €) : une demande de validation est transmise"
+            : $"Cumul validé pour ce tiers sur {limite.Jours} jours ({Euros(cumul + montant)} € HT) au-delà de votre limite ({Euros(limite.Cumul)} €) : une demande de validation est transmise",
             depassement);
     }
 

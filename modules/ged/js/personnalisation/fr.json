@@ -216,7 +216,7 @@
       "nb_documents_autre": "{{nombre}} documents",
       "nb_envoi": "{{nombre}} à envoyer",
       "nb_terrain": "{{nombre}} sur le terrain",
-      "glisser_ici": "Glissez des fichiers ici ou utilisez {{icone}}.",
+      "glisser_ici": "Glissez des fichiers ici ou utilisez le bouton « Ajouter ».",
       "badge_coffre": "Coffre-fort : verrouillé, horodaté",
       "badge_archive": "Archivé",
       "pieces": "Pièces jointes",

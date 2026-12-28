@@ -10,6 +10,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LogiBTP.Api.Btp;
 
+/// <summary>Demande de validation ouverte d'une pièce : note, date, service ou personne à qui elle revient.</summary>
+public sealed record DemandeValidationOuverte(long Note, DateTimeOffset Le, string? Attend);
+
 /// <summary>Document BTP complet : document générique + métrés et variables (module Métré).</summary>
 public sealed class DocumentCompletBtp : DocumentComplet<DocumentBtp, DocumentLigneBtp>
 {
@@ -22,6 +25,8 @@ public sealed class DocumentCompletBtp : DocumentComplet<DocumentBtp, DocumentLi
     public bool Transformee { get; set; }
     /// <summary>État affiché par les listes (v_liste_documents.etat : livrée en partie, retenue due, expiré…), lu au chargement (B1227B-M1).</summary>
     public string? Etat { get; set; }
+    /// <summary>Demande de validation encore ouverte (note du CRM) : la pièce attend un valideur (B1228A) ; lue au chargement.</summary>
+    public DemandeValidationOuverte? ValidationDemandee { get; set; }
 }
 
 /// <summary>
@@ -706,10 +711,11 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
                 SELECT COALESCE((SELECT tyd_srv_id FROM type_document WHERE tyd_id = {type.TydId}),
                     (SELECT srv_id FROM service WHERE srv_nature = 'ADMINISTRATIF' AND srv_actif ORDER BY srv_parent_id NULLS FIRST, srv_id LIMIT 1)) AS "Value"
                 """).FirstOrDefaultAsync(ct);
-            var objet = $"Validation demandée : {type.TydLibelle} {d.EntNumero ?? d.EntId.ToString()} ({depassement.Montant:0.00} € HT)";
+            static string Euros(decimal v) => v.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
+            var objet = $"Validation demandée : {type.TydLibelle} {d.EntNumero ?? d.EntId.ToString()} ({Euros(depassement.Montant)} € HT)";
             var message = depassement.Motif == "PIECE"
-                ? $"<p>{System.Net.WebUtility.HtmlEncode(u.Code)} ne peut valider que {depassement.Limite.Piece:0.00} € HT par pièce.</p>"
-                : $"<p>Cumul validé par {System.Net.WebUtility.HtmlEncode(u.Code)} pour ce tiers sur {depassement.Limite.Jours} jours : {depassement.Cumul + depassement.Montant:0.00} € HT pour une limite de {depassement.Limite.Cumul:0.00} €.</p>";
+                ? $"<p>{System.Net.WebUtility.HtmlEncode(u.Code)} ne peut valider que {Euros(depassement.Limite.Piece)} € HT par pièce.</p>"
+                : $"<p>Cumul validé par {System.Net.WebUtility.HtmlEncode(u.Code)} pour ce tiers sur {depassement.Limite.Jours} jours : {Euros(depassement.Cumul + depassement.Montant)} € HT pour une limite de {Euros(depassement.Limite.Cumul)} €.</p>";
             await DemandesValidationBtp.CreerAsync(db, services, type, d.EntGroupeId ?? d.EntId, srv, objet, message, u, ct);
         }
         catch (Exception e) when (e is not OperationCanceledException)
@@ -1133,6 +1139,17 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         complet.VentilationsLignes = await db.VentilationsFraisLignes.AsNoTracking().Where(v => v.VflEntId == entId).OrderBy(v => v.VflId).ToListAsync(ct);
         complet.Transformee = await db.DocumentsLien.AnyAsync(l => l.LieCibleEntId == entId && l.LieType != "COPIE", ct);
         complet.Etat = await db.Database.SqlQuery<string?>($"SELECT etat AS \"Value\" FROM v_liste_documents WHERE id = {entId}").FirstOrDefaultAsync(ct);
+        if (!complet.Document.EntVerrouille)
+        {
+            complet.ValidationDemandee = await db.Database.SqlQuery<DemandeValidationOuverte>($"""
+                SELECT n.not_id AS note, n.not_cree_le AS le, coalesce(nullif(concat_ws(' ', i.ind_prenom, i.ind_nom), ''), s.srv_libelle) AS attend
+                FROM crm_note n JOIN crm_type_note t ON t.tno_id = n.not_tno_id
+                JOIN crm_note_lien l ON l.nli_not_id = n.not_id AND l.nli_type_element = 'document' AND l.nli_id_element = {(complet.Document.EntGroupeId ?? entId).ToString()}
+                LEFT JOIN individu i ON i.ind_id = n.not_responsable_id LEFT JOIN service s ON s.srv_id = n.not_srv_id
+                WHERE f_module_actif('crm') AND t.tno_code = {TypesNote.Validation} AND n.not_etat <> ALL({LogiBTP.Crm.ReglesNote.EtatsClos})
+                ORDER BY n.not_id DESC LIMIT 1
+                """).FirstOrDefaultAsync(ct);
+        }
     }
 
     // ------------------------------------------------------------------ écriture

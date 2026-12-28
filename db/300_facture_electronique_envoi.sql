@@ -151,7 +151,10 @@ SELECT d.ent_id                                   AS id,
          WHEN s.std_code IN ('APPROUVE', 'ENVOYE', 'VALIDE') AND t.tyd_code IN ('A_COMMANDE', 'V_COMMANDE', 'T_COMMANDE') AND EXISTS (
               SELECT 1 FROM document_ligne y JOIN document_ligne_lien k ON k.lil_source_lig_id = y.lig_id AND k.lil_etape = 'RECEPTION'
                 JOIN document_ligne z ON z.lig_id = k.lil_cible_lig_id
+                JOIN document w ON w.ent_id = z.lig_ent_id JOIN type_document tw ON tw.tyd_id = w.ent_tyd_id
                WHERE y.lig_ent_id = d.ent_id AND f_document_valable(z.lig_ent_id, FALSE)
+                 -- Une facture directe, sans bon de livraison, ne livre rien (B1227B).
+                 AND (tw.tyd_code IN ('A_RECEPTION', 'V_RECEPTION') OR t.tyd_code = 'T_COMMANDE')
               HAVING sum(k.lil_qte) > 0) THEN 'LIVREE_PARTIEL'
          -- Pièces adressées à un tiers (B1227A, Q3) : « Validé » avant l'envoi, « Accepté » par le tiers (libellés de db/1.28).
          WHEN s.std_code = 'APPROUVE' AND t.tyd_famille IN ('V', 'A', 'T')

@@ -31,7 +31,7 @@ import { confirmerAvertissements, complementEnvoiDiffere, lignesSansPrix, resume
 import { afficherAccesRefuse } from './acces-refuse.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
 import { montantsVenteMasques } from '../documents/montants-vente.js';
-import { etatNouvelIndice, etatValidation, peutValider, proposerDemandeApresRefus, refuserBrouillon, urlDemandeValidation, demanderNouvelIndice } from '../documents/demande-validation.js';
+import { etatNouvelIndice, etatValidation, peutValider, proposerDemandeApresRefus, refuserBrouillon, rendreValidationDemandee, urlDemandeValidation, demanderNouvelIndice } from '../documents/demande-validation.js';
 import { proposerMarcheSousTraitance } from '../structure/marche-sous-traitance.js';
 import { choisirSources } from '../documents/sources.js';
 import { choisirTiersMultiples, relationsFonction } from '../annuaire/choix.js';
@@ -53,7 +53,7 @@ import { formatImport } from '../import/formats.js';
 import { PanneauSuivi } from '../crm/panneau-suivi.js';
 import { voisins } from '../suite-liste.js';
 import { afficherChronologieDocument, ongletChronologieVisible, requeteFluxPiece, NOEUD_FE } from '../documents/chronologie-document.js';
-import { rendreCompletudeFe } from '../documents/completude-fe.js';
+import { rendreCompletudeFe, marquerEmiseFe } from '../documents/completude-fe.js';
 import { rendreCopieDe } from '../documents/copie-de.js';
 import { rendreEnvoiFe } from '../documents/envoi-fe.js';
 import { notesLignePrix } from '../documents/aides-lignes.js';
@@ -141,6 +141,7 @@ const gabarit = () => `
   <div class="document-envoi-fe" hidden></div>
   <div class="document-copie" hidden></div>
   <div class="document-envois" hidden></div>
+  <div class="document-validation-demandee" hidden></div>
   <div class="document-agent" hidden></div>
   <div class="document-zone">
     <section id="vue-entete" class="vue vue-entete" role="tabpanel">
@@ -572,6 +573,7 @@ export class PageDocument extends PageBase {
   async charger(definition, complet) {
     // Statut de l'entête : pastille de la même teinte que dans les listes (T1223d, R13).
     for (const s of definition.statuts ?? []) s.teinte = PASTILLES_ETAT_DOCUMENT.find((p) => p.valeur === etatAffiche(definition, s.std_code))?.teinte;
+    this.validationDemandee = complet?.validation_demandee ?? null;
     definition.statutsType ??= definition.statuts;
     definition.statuts = statutsAffiches(definition.statutsType, complet?.document, complet?.etat);
     // Rechargement : conteneur neuf, sinon la grille précédente y garde ses écouteurs (menu et clavier en double).
@@ -949,6 +951,7 @@ export class PageDocument extends PageBase {
       zone: this.$('.document-copie'), lire: (id) => api.document(id),
       ouvrir: (id, e) => this.app.naviguer(urlDocument(id), { nouvelleFenetre: Boolean(e?.ctrlKey || e?.shiftKey || e?.metaKey) }),
     });
+    rendreValidationDemandee(this, this.$('.document-validation-demandee'));
     this.#rendrePastilleAgent();
     this.#rendreBoutonAgent();
     this.app.majPage();
@@ -1592,7 +1595,7 @@ export class PageDocument extends PageBase {
     const valider = this.$('[data-action="valider"]');
     valider.hidden = !etat.valider;
     valider.disabled = !this.pieceModifiable;
-    valider.textContent = texte(definition.regles?.APPROBATION ? 'document_btp.page.actions.approuver' : 'document_btp.page.actions.valider');
+    valider.textContent = texte(definition.regles?.APPROBATION && definition.type?.tyd_famille !== FAMILLE_DOCUMENT.SOUS_TRAITANCE ? 'document_btp.page.actions.approuver' : 'document_btp.page.actions.valider');
     const direct = this.$('[data-valider-direct]');
     direct.hidden = valider.hidden || valider.disabled || definition.type?.tyd_famille !== FAMILLE_DOCUMENT.STOCK;
     direct.textContent = valider.textContent;
@@ -1717,6 +1720,7 @@ export class PageDocument extends PageBase {
       types: this.emissionFe?.types, lire: (id) => api.envoiFeDocument(id), emettre: (id) => api.emettreFeDocument(id), confirmer,
       controler: (id) => api.controleFeDocument(id),
       enCours: (id) => this.envoiFeSuivi === id,
+      surEtat: () => marquerEmiseFe(this, this.$('.document-completude-fe')),
       // Numéro d'engagement complété après la validation, tant que la facture n'est pas partie (B1226B-N4).
       saisir, engagement: async (id, numero) => { await api.engagementFeDocument(id, numero); await this.chargerDocument(id); this.#suivreEnvoiFe(id); },
       // « Voir le détail » d'un échec pour écarts bloquants : bandeau de complétude déplié (T1223c, lot 18).

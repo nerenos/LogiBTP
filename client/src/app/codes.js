@@ -144,6 +144,11 @@ export const HISTORIQUE_NOTE = Object.freeze({
   SUPPRESSION: 'SUPPRESSION',
 });
 
+/** Refus de la validation au-delà de la limite de montant de l'utilisateur : la demande est déjà transmise (B1228A). */
+export const ERREUR_VALIDATION = Object.freeze({
+  MONTANT: 'MONTANT_VALIDATION',
+});
+
 /** Refus de la réception fournisseur (campagne T1223c, lot 6). */
 export const ERREUR_RECEPTION = Object.freeze({
   DEPASSEE_MAGASINIER: 'RECEPTION_DEPASSEE_MAGASINIER',

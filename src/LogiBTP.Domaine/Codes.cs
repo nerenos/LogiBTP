@@ -123,6 +123,12 @@ public static class HistoriqueNote
     public const string Suppression = "SUPPRESSION";
 }
 
+/// <summary>Refus de la validation au-delà de la limite de montant de l'utilisateur (module Document) : la demande est déjà transmise.</summary>
+public static class ErreursValidation
+{
+    public const string Montant = "MONTANT_VALIDATION";
+}
+
 /// <summary>Refus de la réception fournisseur (campagne T1223c, lot 6).</summary>
 public static class ErreursReception
 {
