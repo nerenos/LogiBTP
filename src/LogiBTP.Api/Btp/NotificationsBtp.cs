@@ -205,15 +205,20 @@ public sealed class SourceHabilitations(LogiBtpContext db) : ISourceNotification
         var parDestinataire = alertes.SelectMany(a =>
         {
             List<string> dest = [.. a.TypeElement == TypesFiche.Salarie ? rh : [], .. a.Responsable is { } r ? [r] : Array.Empty<string>()];
-            return (dest.Count > 0 ? dest : admins).Distinct(StringComparer.OrdinalIgnoreCase).Select(x => (Dest: x, a.Etat));
+            return (dest.Count > 0 ? dest : admins).Distinct(StringComparer.OrdinalIgnoreCase).Select(x => (Dest: x, a.Etat, a.TypeElement));
         }).GroupBy(x => x.Dest.ToLowerInvariant());
         return parDestinataire.Select(g =>
         {
+            // Le compte ne porte que sur les ressources du destinataire : dit dans le texte, et écran filtré quand il n'y a qu'un genre.
+            var genres = g.Select(x => x.TypeElement).Distinct().ToList();
+            var seul = genres.Count == 1 ? genres[0] : null;
             var expirees = g.Count(x => x.Etat == "EXPIREE");
             var aRenouveler = g.Count() - expirees;
             return new NouvelleNotification(g.First().Dest, "ressources", "HABILITATION",
-                $"Habilitations : {expirees} expirée(s), {aRenouveler} à renouveler dans les 30 jours",
-                "CACES, visites médicales, contrôles des matériels…", expirees > 0 ? NiveauNotification.Attention : NiveauNotification.Info, "/ressources/habilitations?jours=30",
+                $"Habilitations{(seul is null ? "" : seul == TypesFiche.Salarie ? " des salariés" : " des matériels")} : {expirees} expirée(s), {aRenouveler} à renouveler dans les 30 jours",
+                (seul == TypesFiche.Salarie ? "CACES, visites médicales…" : seul is null ? "CACES, visites médicales, contrôles des matériels…" : "Contrôles périodiques…")
+                    + " Seules celles dont vous avez la charge sont comptées ; l'écran montre celles de toute la société.",
+                expirees > 0 ? NiveauNotification.Attention : NiveauNotification.Info, "/ressources/habilitations?jours=30" + (seul is null ? "" : $"&element={seul}"),
                 null, null, $"habilitations:{aujourdhui:yyyy-MM-dd}");
         }).ToList();
     }

@@ -189,6 +189,33 @@ export function refusExplique(fournisseur) {
   });
 }
 
+/** Module facultatif dont dépend chaque thème de liste : module coupé, ses vues ne rendraient que des lignes absentes (B1228A-M13). */
+const MODULE_THEME = Object.freeze({
+  sav_equipements: MODULE_FACULTATIF.SAV, ordres: MODULE_FACULTATIF.EXECUTION,
+  stk_mouvements: MODULE_FACULTATIF.STOCK, stk_lots: MODULE_FACULTATIF.STOCK, stock_documents: MODULE_FACULTATIF.STOCK, stock_reservations: MODULE_FACULTATIF.STOCK, depots: MODULE_FACULTATIF.STOCK,
+  pointages: MODULE_FACULTATIF.POINTAGE, pointages_materiel: MODULE_FACULTATIF.POINTAGE, repas: MODULE_FACULTATIF.POINTAGE,
+  st_ao: MODULE_FACULTATIF.SOUS_TRAITANCE, st_commandes: MODULE_FACULTATIF.SOUS_TRAITANCE, st_factures: MODULE_FACULTATIF.SOUS_TRAITANCE, marches_st: MODULE_FACULTATIF.SOUS_TRAITANCE,
+  fe_recues: MODULE_FACULTATIF.FACTURE_ELECTRONIQUE, fe_flux: MODULE_FACULTATIF.FACTURE_ELECTRONIQUE,
+});
+
+/** Thème de liste utilisable : sans module, ou module actif pour la société. */
+export const themeActif = (app, theme) => !MODULE_THEME[theme] || app.moduleActif?.(MODULE_THEME[theme]) !== false;
+
+/** Fournisseur de la liste sans les thèmes ni les vues des modules désactivés. */
+export function sansModulesInactifs(fournisseur, app) {
+  const filtres = {
+    themes: async (...a) => (await fournisseur.themes(...a)).filter((t) => themeActif(app, t.thl_code)),
+    vues: async (...a) => (await fournisseur.vues(...a)).filter((v) => themeActif(app, v.vli_theme)),
+  };
+  return new Proxy(fournisseur, {
+    get(cible, nom) {
+      if (filtres[nom]) return filtres[nom];
+      const v = Reflect.get(cible, nom, cible);
+      return typeof v === 'function' ? v.bind(cible) : v;
+    },
+  });
+}
+
 /** Nœud de droits des pages de liste. */
 const NOEUD_LISTES = 'listes';
 
@@ -205,6 +232,13 @@ export class PageListe extends PageBase {
       app.majPage();
       return;
     }
+    // Module coupé (adresse gardée en favori) : dit pourquoi, au lieu d'une liste toujours vide (B1228A-M13).
+    if (this.params.theme && !themeActif(app, this.params.theme)) {
+      this.titre = titreMenu(`/liste/${this.params.theme}`) ?? texte('pages_btp.liste.titre');
+      this.conteneur.innerHTML = `<div class="page-liste"><p class="aide" role="alert">${texteHtml('pages_btp.liste.module_inactif')}</p></div>`;
+      app.majPage();
+      return;
+    }
     this.conteneur.innerHTML = `<div class="page-liste"><div class="page-liste-ressource filtre-rattachement" hidden></div><div class="page-liste-filtre" hidden></div><div class="page-liste-zone"></div></div>`;
     const s = await app.services();
     // Rattachement demandé par l'adresse (raccourcis des fiches projet, affaire, chantier, marché).
@@ -215,7 +249,7 @@ export class PageListe extends PageBase {
     const colonneRessource = COLONNES_RESSOURCE.find((c) => this.requete[c]);
     this.ressource = colonneRessource ? { colonne: colonneRessource, valeur: this.requete[colonneRessource], libelle: this.requete.ressource ?? this.requete[colonneRessource], retiree: false } : null;
     this.liste = new ListeDonnees(this.conteneur.querySelector('.page-liste-zone'), {
-      fournisseur: refusExplique(s.liste),
+      fournisseur: refusExplique(sansModulesInactifs(s.liste, app)),
       // Suite des lignes affichées confiée à la fenêtre : précédent / suivant dans la fiche ouverte (suite-liste.js).
       ouvrir: (l) => {
         memoriserSuite(this.liste.lignesAffichees().map((x) => app.urlElement({ id: x._id, type: x._type })), app.routeur?.cle ?? location.pathname);

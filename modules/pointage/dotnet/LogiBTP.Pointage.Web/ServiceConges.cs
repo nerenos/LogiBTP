@@ -30,6 +30,10 @@ public class CongeEntite
     public DateTimeOffset? PcoTraiteLe { get; set; }
     public string? PcoReponse { get; set; }
     public long? PcoTacId { get; set; }
+    /// <summary>Note qui prévient de la demande, tenue par l'application (<see cref="SpecialisationPointage.ApresCongeAsync"/>).</summary>
+    public long? PcoNotId { get; set; }
+    /// <summary>Jours travaillés de la période, figés à la validation (null : comptés d'après le calendrier).</summary>
+    public DateOnly[]? PcoJours { get; set; }
     public int PcoVersion { get; set; } = 1;
 }
 
@@ -107,6 +111,14 @@ public sealed class ServiceConges(PointageDbContext db, SpecialisationPointage s
         return r;
     }
 
+    /// <summary>Jours comptés pour un congé : ceux figés à sa validation (B1228A-M10), sinon ceux du calendrier.</summary>
+    private static HashSet<string> Travailles(CongeEntite c, HashSet<string> calendrier) => c.PcoEtat == "VALIDE" && c.PcoJours is { } figes
+        ? figes.Select(j => j.ToString("yyyy-MM-dd")).ToHashSet(StringComparer.Ordinal) : calendrier;
+
+    /// <summary>Fige les jours travaillés d'un congé validé d'après le calendrier du moment ; rien pour les autres états.</summary>
+    private async Task FigerJoursAsync(CongeEntite c, CancellationToken ct) => c.PcoJours = c.PcoEtat != "VALIDE" ? null
+        : [.. (await JoursTravaillesAsync([c.PcoSalId], c.PcoDu, c.PcoAu, ct))[c.PcoSalId].Select(j => DateOnly.ParseExact(j, "yyyy-MM-dd")).Order()];
+
     private static CongePeriode Periode(CongeEntite c) =>
         new(c.PcoId, c.PcoDu.ToString("yyyy-MM-dd"), c.PcoAu.ToString("yyyy-MM-dd"), c.PcoDebutMidi, c.PcoFinMidi, c.PcoEtat);
 
@@ -120,7 +132,8 @@ public sealed class ServiceConges(PointageDbContext db, SpecialisationPointage s
             && c.PcoDu <= au && c.PcoAu >= du).ToListAsync(ct);
         if (conges.Count == 0) return [];
         var travailles = await JoursTravaillesAsync(conges.Select(c => c.PcoSalId).Distinct().ToList(), du, au, ct);
-        return conges.SelectMany(c => ReglesConges.Jours(Periode(c), travailles[c.PcoSalId])
+        return conges.SelectMany(c => ReglesConges.Jours(Periode(c), Travailles(c, travailles[c.PcoSalId]))
+            .Where(j => string.CompareOrdinal(j.Date, du.ToString("yyyy-MM-dd")) >= 0 && string.CompareOrdinal(j.Date, au.ToString("yyyy-MM-dd")) <= 0)
             .Select(j => new JourAbsence(c.PcoSalId, DateOnly.ParseExact(j.Date, "yyyy-MM-dd"), j.Part, c.PcoId, c.PcoEtat, c.PcoNature))).ToList();
     }
 
@@ -154,7 +167,7 @@ public sealed class ServiceConges(PointageDbContext db, SpecialisationPointage s
         if (conges.Count > 0)
         {
             var travailles = await JoursTravaillesAsync(conges.Select(c => c.PcoSalId).Distinct().ToList(), conges.Min(c => c.PcoDu), conges.Max(c => c.PcoAu), ct);
-            lignes.AddRange(conges.Select(c => Ligne(c, parId[c.PcoSalId], ReglesConges.Total(ReglesConges.Jours(Periode(c), travailles[c.PcoSalId])))));
+            lignes.AddRange(conges.Select(c => Ligne(c, parId[c.PcoSalId], ReglesConges.Total(ReglesConges.Jours(Periode(c), Travailles(c, travailles[c.PcoSalId]))))));
         }
         return new { rh, moi, natures = await NaturesAsync(ct), conges = lignes, salaries = salaries.Select(s => new { s.Id, s.Nom, s.Prenom, s.Matricule, s.Service, s.Interimaire }) };
     }
@@ -170,7 +183,7 @@ public sealed class ServiceConges(PointageDbContext db, SpecialisationPointage s
     private async Task<object> LigneAsync(CongeEntite c, SalariePointage s, CancellationToken ct)
     {
         var travailles = await JoursTravaillesAsync([c.PcoSalId], c.PcoDu, c.PcoAu, ct);
-        return Ligne(c, s, ReglesConges.Total(ReglesConges.Jours(Periode(c), travailles[c.PcoSalId])));
+        return Ligne(c, s, ReglesConges.Total(ReglesConges.Jours(Periode(c), Travailles(c, travailles[c.PcoSalId]))));
     }
 
     private async Task ControlerAsync(CongeEntite c, CancellationToken ct)
@@ -236,6 +249,7 @@ public sealed class ServiceConges(PointageDbContext db, SpecialisationPointage s
             await NatureActiveAsync(d.Nature, ct);
             await SemainesValideesAsync(c.PcoSalId, c.PcoDu, c.PcoAu, ct);
             Traiter(c, "VALIDE", d.Nature, null, u);
+            await FigerJoursAsync(c, ct);
         }
         db.Conges.Add(c);
         await db.SaveChangesAsync(ct);
@@ -281,6 +295,7 @@ public sealed class ServiceConges(PointageDbContext db, SpecialisationPointage s
             await NatureActiveAsync(d.Nature, ct);
             c.PcoNature = d.Nature;
         }
+        if (Periode(c) != avant) await FigerJoursAsync(c, ct);
         c.PcoVersion++;
         await db.SaveChangesAsync(ct);
         await specialisation.ApresCongeAsync(db, services, u, s, c, "MODIFIER", ct);
@@ -299,6 +314,7 @@ public sealed class ServiceConges(PointageDbContext db, SpecialisationPointage s
         await NatureActiveAsync(nature, ct);
         if (action == "VALIDER" || (action == "ANNULER" && c.PcoEtat == "VALIDE")) await SemainesValideesAsync(c.PcoSalId, c.PcoDu, c.PcoAu, ct);
         Traiter(c, action switch { "VALIDER" => "VALIDE", "REFUSER" => "REFUSE", _ => "ANNULE" }, nature, t.Reponse, u);
+        await FigerJoursAsync(c, ct);
         c.PcoVersion++;
         await db.SaveChangesAsync(ct);
         await specialisation.ApresCongeAsync(db, services, u, s, c, action, ct);

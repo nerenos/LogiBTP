@@ -6,7 +6,7 @@ import { ExplorateurGed } from '@logibtp/ged/ui';
 import { NATURES_NOTE, ETATS_NOTE, ETATS_CLOS, controlerNote, MESSAGES_NOTE, LONGUEUR_OBJET, TYPES_RAPPEL, controlerRappel, MESSAGES_RAPPEL, NATURE_NOTE, ETAT_NOTE } from '@logibtp/crm';
 import { api } from '../api.js';
 import { choisirRattachement } from '../structure/selection.js';
-import { contexteCrm, individusCrm, nouvelleSaisie, saisieDepuisAdresse, saisieDeNote, finDecalee, reporterRappel, versChampDate, depuisChampDate, zoneRiche, lienElement, pastilleEtat, iconeNature, libelleEtat, parcourirResultats, pastilleRappel, libelleRappel, appliquerDemande, confierAuService, quiRecoit } from '../crm/crm.js';
+import { contexteCrm, individusCrm, nouvelleSaisie, saisieDepuisAdresse, saisieDeNote, finDecalee, reporterRappel, versChampDate, depuisChampDate, zoneRiche, lienElement, pastilleEtat, iconeNature, libelleEtat, parcourirResultats, pastilleRappel, libelleRappel, appliquerDemande, confierAuService, quiRecoit, typesSaisissables } from '../crm/crm.js';
 import { lireBrouillonNote, ecrireBrouillonNote, effacerBrouillonNote } from '../crm/brouillon-note.js';
 
 const QUOI = textesParCode('crm_btp.historique', ['CREATION', 'ETAT', 'RESPONSABLE', 'SERVICE', 'ECHEANCE', HISTORIQUE_NOTE.SUPPRESSION]);
@@ -150,7 +150,7 @@ export class PageNoteCrm extends PageBase {
     };
     combo('nature', NATURES_NOTE.map((x) => ({ valeur: x.valeur, libelle: `${x.icone} ${x.libelle}` })), false);
     combo('etat', ETATS_NOTE, false);
-    combo('tno_id', this.ctx.types.filter((t) => t.actif || t.id === n.tno_id).map((t) => ({ valeur: t.id, libelle: `${t.icone ?? ''} ${t.libelle}`.trim() })));
+    combo('tno_id', typesSaisissables(this.ctx, n.tno_id).map((t) => ({ valeur: t.id, libelle: `${t.icone ?? ''} ${t.libelle}`.trim() })));
     const service = combo('srv_id', this.ctx.tous_services.map((s) => ({ valeur: s.id, libelle: s.libelle })));
     const propose = this.demande?.responsable;
     const responsable = combo('responsable_id', propose && !this.individus.some((x) => Number(x.valeur) === propose.id) ? [{ valeur: propose.id, libelle: propose.libelle }, ...this.individus] : this.individus);

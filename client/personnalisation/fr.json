@@ -1683,6 +1683,7 @@
       "recherche_aide": "Objet, message",
       "etat": "État",
       "nature": "Nature",
+      "type": "Type",
       "service": "Service",
       "deplier": "Afficher les vues et les filtres",
       "nouvelle_titre": "Nouvelle note (Ctrl : autre fenêtre)",
@@ -4266,6 +4267,12 @@
       "sans_libelle": "(sans libellé)",
       "libelle_obligatoire": "libellé obligatoire",
       "enregistres": "Jours fermés enregistrés",
+      "conges_touches_un": "{{nombre}} demande de congé en attente sera recomptée avec ces jours fermés :",
+      "conges_touches_autre": "{{nombre}} demandes de congé en attente seront recomptées avec ces jours fermés :",
+      "conge_touche": "{{nom}}, du {{du}} au {{au}}",
+      "conges_autres_un": "et {{nombre}} autre",
+      "conges_autres_autre": "et {{nombre}} autres",
+      "conges_valides": "Les congés déjà validés gardent leur nombre de jours. Enregistrer ?",
       "c_jour": "jour",
       "c_mois": "mois",
       "c_rang": "rang",
@@ -9410,7 +9417,13 @@
       "description": "Description",
       "modifie": "Modifié",
       "necessite": "Nécessite : {{modules}}",
-      "lecture": "Seul un administrateur change l'activation des modules."
+      "lecture": "Seul un administrateur change l'activation des modules.",
+      "confirmer": "Désactiver le module « {{module}} » pour toute la société ? Ses menus et ses écrans disparaissent ; ses données sont conservées et reviennent à la réactivation.",
+      "active": "Module « {{module}} » activé",
+      "desactive": "Module « {{module}} » désactivé",
+      "precisions": {
+        "sav": "Les interventions restent au menu Exécution : ce sont des ordres, qui servent aussi sans suivi des équipements. Pour les retirer, désactivez le type de pièce « Intervention SAV » dans Paramètres › Documents."
+      }
     },
     "annuaire": {
       "titre": "Paramétrage de l'annuaire"
@@ -9660,6 +9673,7 @@
     },
     "liste": {
       "acces_refuse": "Votre profil ne donne pas accès à ces données",
+      "module_inactif": "Cette liste dépend d'un module désactivé pour votre société. Un administrateur peut le réactiver dans Paramètres › Modules.",
       "ressource": {
         "titre": "Ressource",
         "retirer": "Retirer le filtre sur la ressource",

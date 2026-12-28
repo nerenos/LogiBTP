@@ -156,6 +156,15 @@ export function nouvelleSaisie({ nature = NATURE_NOTE.ACTION, etat = ETAT_NOTE.A
 }
 
 /**
+ * Types de note proposés à la saisie (B1228A-M14) : actifs, et réservés à un service aux seuls membres de ce service et à
+ * l'administrateur (le serveur refuse les autres) ; `garde` : type déjà porté par la note, toujours présent.
+ */
+export function typesSaisissables(ctx, garde = null) {
+  const services = new Set((ctx.services ?? []).map((s) => s.id));
+  return (ctx.types ?? []).filter((t) => t.id === garde || (t.actif !== false && (!t.srv_id || ctx.admin || services.has(t.srv_id))));
+}
+
+/**
  * Note à créer depuis son adresse (`/crm/note/nouveau?…`) : une tâche a pour responsable son auteur, sauf `a_prendre`
  * (responsable vide, posé ensuite par `appliquerDemande` pour une demande de validation). `type` : code du type de note (actif). Service inconnu ou inactif, type inconnu et échéance illisible :
  * ignorés.
@@ -172,7 +181,7 @@ export function saisieDepuisAdresse(r, ctx) {
     fin: instantIso(r.fin),
   });
   if (s.nature === NATURE_NOTE.TACHE && !r.a_prendre) s.responsable_id = ctx.individu_id;
-  if (r.type) s.tno_id = (ctx.types ?? []).find((t) => t.code === r.type && t.actif !== false)?.id ?? null;
+  if (r.type) s.tno_id = typesSaisissables(ctx).find((t) => t.code === r.type)?.id ?? null;
   return s;
 }
 
@@ -231,7 +240,7 @@ export async function noteDepuisCourriel(app, fichier, element) {
   const mail = await lireMail(fichier);
   const ctx = await contexteCrm(app);
   const s = nouvelleSaisie({ etat: ETAT_NOTE.MEMO, element });
-  s.tno_id = ctx.types.find((t) => t.code === 'COURRIEL')?.id ?? null;
+  s.tno_id = typesSaisissables(ctx).find((t) => t.code === 'COURRIEL')?.id ?? null;
   s.objet = (mail.objet || fichier.name).slice(0, 200);
   s.message_html = `<p><b>${texteHtml('crm_btp.courriel.de')}</b> ${echapper(mail.de)}${mail.a ? `<br><b>${texteHtml('crm_btp.courriel.a')}</b> ${echapper(mail.a)}` : ''}${mail.date ? `<br><b>${texteHtml('crm_btp.courriel.date')}</b> ${echapper(formatDateHeure(mail.date))}` : ''}</p>${texteEnHtml(mail.message)}`;
   const d = await api.crm.creer(s);
