@@ -570,7 +570,7 @@ export class PageDocument extends PageBase {
     // Statut de l'entête : pastille de la même teinte que dans les listes (T1223d, R13).
     for (const s of definition.statuts ?? []) s.teinte = PASTILLES_ETAT_DOCUMENT.find((p) => p.valeur === etatAffiche(definition, s.std_code))?.teinte;
     definition.statutsType ??= definition.statuts;
-    definition.statuts = statutsAffiches(definition.statutsType, complet?.document);
+    definition.statuts = statutsAffiches(definition.statutsType, complet?.document, complet?.etat);
     // Rechargement : conteneur neuf, sinon la grille précédente y garde ses écouteurs (menu et clavier en double).
     const ancienne = this.$('#grille');
     const zone = ancienne.cloneNode(false);

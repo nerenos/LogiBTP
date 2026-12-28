@@ -34,6 +34,9 @@ describe('version remplacée par un nouvel indice', () => {
     const avoir = { ...piece, ent_is_reference: true, ent_std_id: 3, ent_nature_avoir: 'ANNULATION' };
     expect(statutsAffiches(statuts, avoir)[1].std_libelle).toBe(I('statut_avoir'));
     expect(statutsAffiches(statuts, { ...avoir, ent_nature_avoir: null })).toEqual(statuts);
+    // B1227B-M1 : même état que la liste.
+    expect(statutsAffiches(statuts, { ...piece, ent_is_reference: true }, 'LIVREE_PARTIEL')[0].std_libelle).toBe('Livrée en partie');
+    expect(statutsAffiches(statuts, { ...piece, ent_is_reference: true }, 'VALIDE')).toEqual(statuts);
   });
 
   it('totaux des listes de factures sans les versions remplacées', () => {

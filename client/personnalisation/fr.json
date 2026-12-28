@@ -3760,7 +3760,7 @@
       "aide_delegation": "Délégation : le maître d'ouvrage paie le sous-traitant pour notre compte ; aucune déduction de notre facture.",
       "facture": "Facture",
       "date": "Date",
-      "montant_paye": "Montant payé",
+      "montant_demande": "Montant à demander",
       "montant": "Montant",
       "demande": "Demande",
       "motif": "Motif",
