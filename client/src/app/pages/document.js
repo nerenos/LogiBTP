@@ -654,6 +654,11 @@ export class PageDocument extends PageBase {
     // Tiers d'un achat : autoliquidation et pièces en défaut, annoncées dès son choix (B1226B, M30 et M31).
     this.editeur.chargerReglesTiers = (id) => api.reglesTiersAchat(id).catch(() => null);
     this.editeur.surReglesTiers = (id, r) => { this.#annoncerReglesTiers(id, r).catch((x) => this.app.erreur(x)); };
+    // Condition de règlement du tiers choisi sur une pièce pas encore enregistrée (B1228A-M7) : aperçu de l'échéancier.
+    this.editeur.chargerReglementTiers = (id, type) => api.reglementTiers(id, type).catch(() => null);
+    this.editeur.surReglementTiers = () => {
+      if (this.disposition?.p.onglet === 'reglements') this.panneaux.rendreEcheancier(this.$('#vue-reglements .reglement-conditions [data-echeancier]'));
+    };
     this.editeur.surFiltre = () => this.afficherFiltre();
     // Mode débogage de la vue : rapport d'import (bandeau, traçabilité).
     this.editeur.surVue = () => {

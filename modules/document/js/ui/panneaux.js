@@ -399,7 +399,8 @@ export class PanneauxDocument {
     const s = this.editeur.saisie;
     const d = s.document;
     const conditions = this.editeur.definition.conditions_paiement ?? [];
-    const tiers = s.reglement_tiers ?? null;
+    // Tiers choisi ou changé depuis le chargement : sa condition, lue par la page (`chargerReglementTiers` de l'éditeur).
+    const tiers = this.editeur.reglementTiers?.() ?? s.reglement_tiers ?? null;
     const connue = (c) => conditions.find((x) => x.code === c);
     let condition = connue(d.ent_cpa_code);
     let origine = 'document';

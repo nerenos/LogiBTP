@@ -82,7 +82,7 @@ public class TransformationService<TDoc, TLigne, TComplet>(
         var pris = await PriseEnChargeAsync(p.Source.Document, typeCible, ct);
         var cible = await documents.Dupliquer(p.Source, d =>
         {
-            PreparerEntete(d, typeCible, numero, intermediaire);
+            PreparerEntete(d, p.TypeSource, typeCible, numero, intermediaire);
             d.EntValideTiersLe = pris;
             specialisation.PreparerEnteteTransformee(d, p.TypeSource, typeCible);
             specialisation.PreparerEnteteLignes(d, [.. p.Source.Lignes.Where(l => p.Retenues.GetValueOrDefault(l.LigId) != 0)], typeCible);
@@ -99,7 +99,7 @@ public class TransformationService<TDoc, TLigne, TComplet>(
     private async Task<DateTimeOffset?> PriseEnChargeAsync(TDoc source, TypeDocument typeCible, CancellationToken ct) =>
         source.EntVerrouille && !await documents.EnvoiDistinct(typeCible, ct) ? DateTimeOffset.UtcNow : null;
 
-    private static void PreparerEntete(TDoc d, TypeDocument typeCible, string? numero, bool intermediaire)
+    private static void PreparerEntete(TDoc d, TypeDocument typeSource, TypeDocument typeCible, string? numero, bool intermediaire)
     {
         d.EntTydId = typeCible.TydId;
         d.EntIndice = "A";
@@ -115,10 +115,17 @@ public class TransformationService<TDoc, TLigne, TComplet>(
             TypesAvancement.Situation or TypesAvancement.Production or TypesAvancement.Reprise => "C",
             _ => null,
         };
-        // Textes d'introduction et de conclusion : ceux de la source, sinon les modèles du type cible.
-        if (string.IsNullOrWhiteSpace(d.EntTexteIntroHtml)) d.EntTexteIntroHtml = typeCible.TydTexteIntroHtml;
-        if (string.IsNullOrWhiteSpace(d.EntTexteFinHtml)) d.EntTexteFinHtml = typeCible.TydTexteFinHtml;
+        d.EntTexteIntroHtml = TexteRepris(d.EntTexteIntroHtml, typeSource.TydTexteIntroHtml, typeCible.TydTexteIntroHtml);
+        d.EntTexteFinHtml = TexteRepris(d.EntTexteFinHtml, typeSource.TydTexteFinHtml, typeCible.TydTexteFinHtml);
     }
+
+    /// <summary>
+    /// Texte d'introduction ou de conclusion d'une pièce transformée : un texte personnalisé suit la pièce ; un texte vide ou
+    /// resté au modèle du type source laisse la place au modèle du type cible (B1228A-M11 : la conclusion du devis, « bon pour
+    /// accord », était imprimée sur la commande et la facture).
+    /// </summary>
+    public static string? TexteRepris(string? texte, string? modeleSource, string? modeleCible) =>
+        string.IsNullOrWhiteSpace(texte) || texte.Trim() == modeleSource?.Trim() ? modeleCible : texte;
 
     /// <summary>
     /// Document d'avancement : chaque ligne de prix suit sa ligne du marché (montant et quantité de la commande, ou repris
@@ -442,7 +449,7 @@ public class TransformationService<TDoc, TLigne, TComplet>(
         var pris = await PriseEnChargeAsync(preparations[0].Source.Document, typeCible, ct);
         var cible = await documents.Dupliquer(preparations[0].Source, d =>
         {
-            PreparerEntete(d, typeCible, numero, intermediaire: false);
+            PreparerEntete(d, preparations[0].TypeSource, typeCible, numero, intermediaire: false);
             d.EntValideTiersLe = pris;
             specialisation.PreparerEnteteTransformee(d, preparations[0].TypeSource, typeCible);
             specialisation.PreparerEntetePlusieurs(d, preparations.Select(p => p.Source.Document).ToList());

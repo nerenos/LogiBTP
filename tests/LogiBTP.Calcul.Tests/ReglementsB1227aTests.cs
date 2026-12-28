@@ -90,4 +90,59 @@ public class ReglementsB1227aTests
         Assert.DoesNotContain((await s.ReussirAsync(HttpMethod.Get, "/api/structure/essai-a-facturer?mois=2031-03-01")).AsArray(), x => x!["mar_id"]!.GetValue<int>() == marche);
         await ServeurDocumentsEssai.ExecuterAsync("UPDATE document SET ent_marche_id = NULL, ent_verrouille = FALSE WHERE ent_id = @e", ("e", id));
     }
+
+    [Fact]
+    public async Task Recu_d_acompte_pointe_avec_le_seul_reglement_du_meme_montant()
+    {
+        await using var s = await ServeurDocumentsEssai.DemarrerAsync();
+        if (s is null) return;
+        var tiers = await TiersAsync();
+        Task<long> Encaisser(decimal montant) => ServeurDocumentsEssai.ScalaireAsync<long>(
+            "INSERT INTO reglement (reg_tiers_id, reg_sens, reg_date, reg_mode, reg_montant) VALUES (@t, 'E', current_date, 'VIREMENT', @m) RETURNING reg_id", ("t", tiers), ("m", montant));
+        Task<decimal> Pointe(long reglement) => ServeurDocumentsEssai.ScalaireAsync<decimal>("SELECT coalesce(sum(poi_montant), 0) FROM pointage WHERE poi_reg_id = @r", ("r", reglement));
+        List<long> reglements = [];
+        try
+        {
+            // Montant inhabituel, connu par un premier reçu validé sans encaissement : aucun règlement de la base ne lui correspond.
+            async Task<long> Recu() => await s.CreerAsync(TypesDocument.VRecuAcompte, tiers, 1m, 7313.57m);
+            var total = (await s.ValiderAsync(await Recu()))["document"]!["document"]!["ent_net_a_payer"]!.GetValue<decimal>();
+            Assert.True(total >= 7313.57m);
+
+            reglements.Add(await Encaisser(total));
+            var seul = await Recu();
+            await s.ValiderAsync(seul);
+            Assert.Equal(total, await Pointe(reglements[0]));
+            Assert.Equal("T", await ServeurDocumentsEssai.ScalaireAsync<string>("SELECT coalesce(ent_etat_paiement, '') FROM document WHERE ent_id = @e", ("e", seul)));
+
+            // Deux encaissements du même montant : le choix reste à l'utilisateur.
+            reglements.Add(await Encaisser(total));
+            reglements.Add(await Encaisser(total));
+            await s.ValiderAsync(await Recu());
+            Assert.Equal(0m, await Pointe(reglements[1]) + await Pointe(reglements[2]));
+        }
+        finally
+        {
+            foreach (var r in reglements) await ServeurDocumentsEssai.ExecuterAsync("DELETE FROM pointage WHERE poi_reg_id = @r; DELETE FROM reglement WHERE reg_id = @r", ("r", r));
+        }
+    }
+
+    [Fact]
+    public async Task Condition_du_client_lue_avant_l_enregistrement()
+    {
+        await using var s = await ServeurDocumentsEssai.DemarrerAsync();
+        if (s is null) return;
+        var tiers = await TiersAsync();
+        var type = await ServeurDocumentsEssai.TypeAsync(TypesDocument.VDevis);
+        var attendu = await ServeurDocumentsEssai.ScalaireAsync<string>("SELECT coalesce(per_cli_delai_paiement, per_delai_paiement, '') FROM personne WHERE per_id = @t", ("t", tiers));
+        var lu = await s.ReussirAsync(HttpMethod.Get, $"/api/documents/reglement-tiers?tiers={tiers}&type={type}");
+        Assert.Equal(attendu, lu["condition"]?.GetValue<string>() ?? "");
+    }
+
+    [Theory]
+    [InlineData("<p>Bon pour accord</p>", "<p>Bon pour accord</p>", "<p>Merci</p>", "<p>Merci</p>")]
+    [InlineData(" <p>Bon pour accord</p>\n", "<p>Bon pour accord</p>", null, null)]
+    [InlineData("<p>Texte du chantier</p>", "<p>Bon pour accord</p>", "<p>Merci</p>", "<p>Texte du chantier</p>")]
+    [InlineData(null, "<p>Bon pour accord</p>", "<p>Merci</p>", "<p>Merci</p>")]
+    public void Texte_de_conclusion_apres_transformation(string? texte, string? modeleSource, string? modeleCible, string? attendu) =>
+        Assert.Equal(attendu, LogiBTP.Documents.Web.TransformationService<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp>.TexteRepris(texte, modeleSource, modeleCible));
 }

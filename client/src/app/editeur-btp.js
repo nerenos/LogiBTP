@@ -254,6 +254,25 @@ export class EditeurDevisBtp extends EditeurDocument {
     return this.reglesTiers.get(id);
   }
 
+  /**
+   * Condition et mode de règlement du tiers choisi (B1228A-M7), lus une fois par tiers par `chargerReglementTiers(id, type)`
+   * posé par la page, prévenue par `surReglementTiers()` ; null tant qu'ils sont inconnus.
+   */
+  reglementTiers() {
+    const d = this.saisie?.document;
+    const id = Number(d?.ent_tiers_id) || null;
+    if (!id || !this.chargerReglementTiers || this.fige) return null;
+    this.reglementsTiers ??= new Map();
+    if (!this.reglementsTiers.has(id)) {
+      this.reglementsTiers.set(id, null);
+      Promise.resolve(this.chargerReglementTiers(id, d.ent_tyd_id)).then((r) => {
+        this.reglementsTiers.set(id, r ?? null);
+        if (r) this.surReglementTiers?.();
+      }).catch(() => {});
+    }
+    return this.reglementsTiers.get(id);
+  }
+
   /** Lignes de prix vendues dont la TVA n'est pas le taux autoliqué attendu du tiers ; [] sans autoliquidation. */
   lignesHorsAutoliquidation() {
     if (this.tvaAutoliqueeDefaut() === null) return [];

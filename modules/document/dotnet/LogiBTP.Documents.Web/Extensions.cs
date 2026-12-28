@@ -226,6 +226,9 @@ public static class Extensions
             s.AjouterSources(id, d.Sources, Utilisateur.Depuis(http), ct));
         api.MapGet("/documents/en-attente", (int cible, long? tiers, TransformationService<TDoc, TLigne, TComplet> s, CancellationToken ct) =>
             s.EnAttente(cible, tiers, ct));
+        // Condition et mode de règlement du tiers choisi sur une pièce pas encore enregistrée (B1228A-M7) : aperçu de l'échéancier.
+        api.MapGet("/documents/reglement-tiers", async (long tiers, int type, DocumentDbContext<TDoc, TLigne> db, SpecialisationDocument<TDoc, TLigne, TComplet> s,
+            CancellationToken ct) => Results.Ok(await s.ReglementTiersAsync(db, new TDoc { EntTiersId = tiers, EntTydId = type }, ct) ?? new ReglementTiers(null, null)));
         api.MapGet("/documents/{id:long}/restes", (long id, TransformationService<TDoc, TLigne, TComplet> s, CancellationToken ct) => s.Restes(id, ct));
         api.MapGet("/parametres-documents/seuils-solde", (DocumentService<TDoc, TLigne, TComplet> s, CancellationToken ct) => s.LireSeuilsSolde(ct));
         api.MapPut("/parametres-documents/seuils-solde", (SeuilsSolde v, HttpContext http, DocumentService<TDoc, TLigne, TComplet> s, CancellationToken ct) =>

@@ -853,6 +853,7 @@ export const api = {
   formulesRevision: () => appel('GET', '/structure/revision/formules'),
   enregistrerFormulesRevision: (formules) => appel('PUT', '/structure/revision/formules', formules),
   commandesMarche: (id) => appel('GET', `/structure/documents/${id}/commandes-marche`),
+  reglementTiers: (tiers, type) => appel('GET', `/documents/reglement-tiers?tiers=${tiers}&type=${type}`),
   reglesTiersAchat: (id) => appel('GET', `/structure/tiers-achat/${id}/regles`),
   avancementDocument: (id) => appel('GET', `/structure/documents/${id}/avancement`),
   croiseesDocument: (id, { repli = false } = {}) => appel('GET', `/structure/documents/${id}/croisees${repli ? '?repli=true' : ''}`),
