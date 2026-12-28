@@ -9,6 +9,7 @@ import {
 } from './analyse-calcul.js';
 import { prixUnite, lien } from './bibliotheque/appel.js';
 import { RapportFraisAnnexes } from './frais-annexes-ui.js';
+import { estFamilleAchat } from '@logibtp/document';
 
 // Onglet Analyse : ventilation par nature de la portée choisie dans l'arbre des tranches (document entier, section,
 // titres), avec le total de la portée ; du déboursé au prix client, frais annexes ventilés, marges brute et nette.
@@ -37,6 +38,12 @@ export const COLONNES_ANALYSE = [
   { cle: 'margeNette', get titre() { return texte('analyse_btp.colonnes.margeNette.titre'); }, type: 'montant', defaut: true, get aide() { return texte('analyse_btp.colonnes.margeNette.aide'); } },
   { cle: 'tauxNette', get titre() { return texte('analyse_btp.colonnes.tauxNette.titre'); }, type: 'pct', defaut: true, get aide() { return texte('analyse_btp.colonnes.tauxNette.aide'); } },
 ];
+
+/** Colonnes de vente, sans objet sur un achat ou une sous-traitance : ni prix client, ni marge (B1227B). */
+const COLONNES_VENTE = new Set(['prorata', 'client', 'global', 'margeBrute', 'tauxBrute', 'margeNette', 'tauxNette']);
+
+/** Colonnes proposées pour un type de document. */
+export const colonnesAnalyse = (type) => (estFamilleAchat(type?.tyd_famille) ? COLONNES_ANALYSE.filter((c) => !COLONNES_VENTE.has(c.cle)) : COLONNES_ANALYSE);
 
 const LIBELLES_COEF = textesParCode('analyse_btp.coefs', ['fg', 'benef', 'prorata']);
 
@@ -231,7 +238,8 @@ export class AnalyseCoefficients {
     const { liste, total } = this.groupes();
     const lectureSeule = this.editeur.magasin?.lectureSeule;
     const defauts = this.editeur.coefsDefaut ?? {};
-    const colonnes = COLONNES_ANALYSE.filter((c) => this.colonnes.has(c.cle));
+    const proposees = colonnesAnalyse(this.editeur.definition?.type);
+    const colonnes = proposees.filter((c) => this.colonnes.has(c.cle));
     const arr = (v, n) => Math.round(v * 10 ** n) / 10 ** n;
 
     const cellule = (g, c, estTotal) => {
@@ -288,7 +296,7 @@ export class AnalyseCoefficients {
         <header class="partie-entete">
           <button type="button" class="partie-bascule" data-masquer-partie="coefs"></button>
           <h3>${texteHtml('analyse_btp.coefs_titre')}</h3>
-          ${this.menuColonnes('coefs', COLONNES_ANALYSE.map((c) => ({ cle: c.cle, titre: c.titre, aide: c.aide })), this.colonnes)}
+          ${this.menuColonnes('coefs', proposees.map((c) => ({ cle: c.cle, titre: c.titre, aide: c.aide })), this.colonnes)}
           <span class="aide">${texteHtml('analyse_btp.coefs_aide')}</span>
         </header>
         <div class="partie-corps"><table class="table-analyse">

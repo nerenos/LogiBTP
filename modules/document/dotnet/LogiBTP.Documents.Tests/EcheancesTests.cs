@@ -29,7 +29,8 @@ public class EcheancesTests
             l!["pct"]!.GetValue<decimal>(), l["delai"]!.GetValue<int>(), l["base"]!.GetValue<string>(),
             l["jour"]?.GetValue<int>(), l["mode"]?.GetValue<string>())).ToList();
         var res = Echeances.Calculer(DateOnly.Parse(c["date"]!.GetValue<string>(), CultureInfo.InvariantCulture), Dec(c["montant"]),
-            lignes, Dec(c["retenue"]), c["mode"]?.GetValue<string>());
+            lignes, Dec(c["retenue"]), c["mode"]?.GetValue<string>(), 2,
+            c["reception"] is { } r ? DateOnly.Parse(r.GetValue<string>(), CultureInfo.InvariantCulture) : null, c["part"]?.GetValue<string>());
         var attendu = c["attendu"]!.AsArray();
         Assert.Equal(attendu.Count, res.Count);
         for (var i = 0; i < res.Count; i++)

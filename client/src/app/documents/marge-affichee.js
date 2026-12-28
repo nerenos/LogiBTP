@@ -14,6 +14,7 @@ import { margeNette } from '../../calcul/index.js';
  * en gardent une et la pièce reste directe.
  */
 export function margeAffichee(editeur) {
+  if (editeur.montantsMasques) return null;
   const { type, droits } = editeur.definition;
   if (!(droits ?? []).includes(ACTION_DROIT.VALIDER) || type?.tyd_famille !== FAMILLE_DOCUMENT.VENTE) return null;
   if (editeur.estAvancement || editeur.saisie.transformee) return null;

@@ -62,9 +62,9 @@ const f = (v) => formatNombre(v ?? 0, 2);
 function htmlSolde(s, sens, tiers) {
   return `<section><div class="entete-page"><h3>${texteHtml(`fiches_btp.annuaire.solde.sens.${sens}`)}</h3>
     <a href="/reglements?sens=${sens}&tiers=${Number(tiers)}" data-lien>${texteHtml('fiches_btp.annuaire.solde.reglements')}</a></div>
-    <p class="ligne">${['du', 'echu', 'non_exigible'].map((c) => `<span class="info${c === 'echu' && Dz(s.echu).gt(0) ? ' alerte' : ''}"><small>${texteHtml(`fiches_btp.annuaire.solde.${c}`)}</small>${f(s[c])}</span>`).join('')}
-      ${Dz(s.non_pointe).isZero() ? '' : `<span class="info"><small>${texteHtml(`fiches_btp.annuaire.solde.non_pointe.${sens}`)}</small>${f(s.non_pointe)}</span>
-        <span class="info"><small>${texteHtml('fiches_btp.annuaire.solde.net')}</small>${f(s.net)}</span>`}</p>
+    <p class="ligne">${['du', 'echu', 'non_exigible'].map((c) => `<span class="info${c === 'echu' && Dz(s.echu).gt(0) ? ' alerte' : ''}"><small>${texteHtml(`fiches_btp.annuaire.solde.${c}`)} :</small> ${f(s[c])}</span>`).join('')}
+      ${Dz(s.non_pointe).isZero() ? '' : `<span class="info"><small>${texteHtml(`fiches_btp.annuaire.solde.non_pointe.${sens}`)} :</small> ${f(s.non_pointe)}</span>
+        <span class="info"><small>${texteHtml('fiches_btp.annuaire.solde.net')} :</small> ${f(s.net)}</span>`}</p>
     ${s.pieces.length ? `<table class="tableau-compact largeur-contenu"><thead><tr><th>${texteHtml('reglements_btp.colonnes.piece')}</th><th>${texteHtml('reglements_btp.colonnes.type')}</th><th>${texteHtml('reglements_btp.colonnes.echeance')}</th>
       ${['du', 'echu', 'non_exigible'].map((c) => `<th class="nombre">${texteHtml(`fiches_btp.annuaire.solde.${c}`)}</th>`).join('')}</tr></thead><tbody>
       ${s.pieces.map((p) => `<tr><td><a href="${urlDocument(p.id)}" data-lien>${echapper(p.piece ?? `#${p.id}`)}</a></td><td>${echapper(p.type)}</td><td>${formatDate(p.date)}</td>

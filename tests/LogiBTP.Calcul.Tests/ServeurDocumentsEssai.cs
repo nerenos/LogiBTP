@@ -84,6 +84,7 @@ public sealed class ServeurDocumentsEssai : IAsyncDisposable
             await suite(http);
         });
         app.UseDroits();
+        app.UseMontantsVente();
         var api = app.MapGroup("/api");
         api.MapModuleDocument<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp>();
         routes?.Invoke(api);

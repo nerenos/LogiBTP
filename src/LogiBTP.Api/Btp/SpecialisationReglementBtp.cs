@@ -86,6 +86,33 @@ public sealed class SpecialisationReglementBtp : SpecialisationReglement
         }
     }
 
+    /// <summary>
+    /// Reçu d'acompte validé (B1227B-M9) : pointé avec l'encaissement du client quand un seul a pour reste non pointé le
+    /// montant exact du reçu ; aucun ou plusieurs : rien n'est fait, le pointage reste à la main. Module Règlements actif.
+    /// </summary>
+    public static async Task<bool> PointerRecuAsync(DbContext db, long recu, CancellationToken ct)
+    {
+        var pointees = await db.Database.SqlQuery<long>($"""
+            WITH due AS (
+                SELECT min(e.ech_id) AS ech_id, sum(e.ech_montant) AS montant, d.ent_tiers_id AS tiers
+                FROM document_echeance e JOIN document d ON d.ent_id = e.ech_ent_id
+                WHERE e.ech_ent_id = {recu} AND f_module_actif('reglement')
+                  AND NOT EXISTS (SELECT 1 FROM pointage p JOIN document_echeance x ON x.ech_id = p.poi_echeance_id WHERE x.ech_ent_id = {recu})
+                GROUP BY d.ent_tiers_id HAVING count(*) = 1 AND sum(e.ech_montant) > 0),
+            candidats AS (
+                SELECT r.reg_id, due.ech_id, due.montant, count(*) OVER () AS nombre
+                FROM due JOIN reglement r ON r.reg_tiers_id = due.tiers AND r.reg_sens = 'E'
+                WHERE r.reg_montant - coalesce((SELECT sum(p.poi_montant) FROM pointage p WHERE p.poi_reg_id = r.reg_id), 0) = due.montant),
+            ecrit AS (
+                INSERT INTO pointage (poi_reg_id, poi_echeance_id, poi_montant)
+                SELECT reg_id, ech_id, montant FROM candidats WHERE nombre = 1 RETURNING poi_echeance_id)
+            SELECT poi_echeance_id AS "Value" FROM ecrit
+            """).ToListAsync(ct);
+        if (pointees.Count == 0) return false;
+        await EtatPaiementAsync(db, [.. pointees], ct);
+        return true;
+    }
+
     /// <summary>État de paiement et statut des pièces de ces échéances : pointages, et part payée au sous-traitant par le client (B1226B-N8).</summary>
     public static async Task EtatPaiementAsync(DbContext db, long[] ids, CancellationToken ct)
     {

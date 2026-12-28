@@ -10,6 +10,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LogiBTP.Api.Btp;
 
+/// <summary>Demande de validation ouverte d'une pièce : note, date, service ou personne à qui elle revient.</summary>
+public sealed record DemandeValidationOuverte(long Note, DateTimeOffset Le, string? Attend);
+
 /// <summary>Document BTP complet : document générique + métrés et variables (module Métré).</summary>
 public sealed class DocumentCompletBtp : DocumentComplet<DocumentBtp, DocumentLigneBtp>
 {
@@ -20,6 +23,10 @@ public sealed class DocumentCompletBtp : DocumentComplet<DocumentBtp, DocumentLi
     public List<VentilationFraisLigne> VentilationsLignes { get; set; } = [];
     /// <summary>Pièce issue d'une autre (lien de document autre qu'une copie) : lue au chargement, ignorée à l'écriture.</summary>
     public bool Transformee { get; set; }
+    /// <summary>État affiché par les listes (v_liste_documents.etat : livrée en partie, retenue due, expiré…), lu au chargement (B1227B-M1).</summary>
+    public string? Etat { get; set; }
+    /// <summary>Demande de validation encore ouverte (note du CRM) : la pièce attend un valideur (B1228A) ; lue au chargement.</summary>
+    public DemandeValidationOuverte? ValidationDemandee { get; set; }
 }
 
 /// <summary>
@@ -142,6 +149,11 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         if (actions.Length == 0 || Http?.HttpContext?.RequestServices.GetService<LogiBtpContext>() is not { } db) return [];
         return await SpecialisationStockBtp.MagasinierAsync(db.Database, u.Code, ct) ? actions : [];
     }
+
+    /// <summary>Sans le droit « montants de vente » : pièces de vente en lecture seule (<see cref="MontantsVente"/>).</summary>
+    public override async Task<IReadOnlyCollection<string>> ActionsRefuseesAsync(Utilisateur u, TypeDocument type, CancellationToken ct) =>
+        !MontantsVente.TypeMasque(type.TydFamille, type.TydCode) || await MontantsVente.VisiblesAsync(Http?.HttpContext?.RequestServices, u, ct) ? []
+            : [.. DocumentService<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp>.ActionsDocument.Where(a => MontantsVente.Refusee(type.TydFamille, type.TydCode, a))];
 
     /// <summary>
     /// Bon de réception validé au seul titre de magasinier (Q2 a) et dépassant la commande, même calcul que
@@ -699,10 +711,11 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
                 SELECT COALESCE((SELECT tyd_srv_id FROM type_document WHERE tyd_id = {type.TydId}),
                     (SELECT srv_id FROM service WHERE srv_nature = 'ADMINISTRATIF' AND srv_actif ORDER BY srv_parent_id NULLS FIRST, srv_id LIMIT 1)) AS "Value"
                 """).FirstOrDefaultAsync(ct);
-            var objet = $"Validation demandée : {type.TydLibelle} {d.EntNumero ?? d.EntId.ToString()} ({depassement.Montant:0.00} € HT)";
+            static string Euros(decimal v) => v.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
+            var objet = $"Validation demandée : {type.TydLibelle} {d.EntNumero ?? d.EntId.ToString()} ({Euros(depassement.Montant)} € HT)";
             var message = depassement.Motif == "PIECE"
-                ? $"<p>{System.Net.WebUtility.HtmlEncode(u.Code)} ne peut valider que {depassement.Limite.Piece:0.00} € HT par pièce.</p>"
-                : $"<p>Cumul validé par {System.Net.WebUtility.HtmlEncode(u.Code)} pour ce tiers sur {depassement.Limite.Jours} jours : {depassement.Cumul + depassement.Montant:0.00} € HT pour une limite de {depassement.Limite.Cumul:0.00} €.</p>";
+                ? $"<p>{System.Net.WebUtility.HtmlEncode(u.Code)} ne peut valider que {Euros(depassement.Limite.Piece)} € HT par pièce.</p>"
+                : $"<p>Cumul validé par {System.Net.WebUtility.HtmlEncode(u.Code)} pour ce tiers sur {depassement.Limite.Jours} jours : {Euros(depassement.Cumul + depassement.Montant)} € HT pour une limite de {Euros(depassement.Limite.Cumul)} €.</p>";
             await DemandesValidationBtp.CreerAsync(db, services, type, d.EntGroupeId ?? d.EntId, srv, objet, message, u, ct);
         }
         catch (Exception e) when (e is not OperationCanceledException)
@@ -870,6 +883,8 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         // Facture de sous-traitance (lot 15) : demande de paiement direct (224) déjà reçue → demande de paiement enregistrée.
         if (type.TydCode == TypesDocument.TFactureAvt)
             await PaiementDirectRecuBtp.ApresValidationAsync(db, entId, Http?.HttpContext is { } h ? Utilisateur.Depuis(h).Code : PaiementDirectRecuBtp.Auteur, ct);
+        // Reçu d'acompte : pointé avec l'encaissement qu'il constate, s'il est seul de ce montant (B1227B-M9).
+        if (type.TydCode == TypesDocument.VRecuAcompte) await SpecialisationReglementBtp.PointerRecuAsync(db, entId, ct);
         // Stock : mouvements des livraisons, réceptions, factures sans livraison et transferts (module Stock, § 4).
         await MouvementsStockBtp.EcrireAsync(db, entId, type, ct);
         // Lots sortis vers un chantier : leurs certificats matière y seront copiés (file traitée hors de la transaction, S24.6).
@@ -1026,6 +1041,31 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     }
 
     /// <summary>Délai de paiement (mêmes codes que les conditions de paiement) et mode de règlement du tiers (annuaire).</summary>
+    /// <summary>
+    /// Échéances à la commande et à la réception (B1228A, M8) : réception des travaux du marché ; pièce d'acompte, ou facture
+    /// qui en déduit un (ligne système « A… » d'<see cref="Acomptes"/>).
+    /// </summary>
+    public override async Task<ContexteEcheancier> ContexteEcheancierAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp document, CancellationToken ct)
+    {
+        var x = await db.Database.SqlQuery<ContexteEcheancierSql>($"""
+            SELECT (SELECT mar_date_reception FROM marche WHERE mar_id = {document.EntMarcheId}) AS reception,
+                   coalesce((SELECT tyd_code = ANY({Acomptes.TypesPieces}) FROM type_document WHERE tyd_id = {document.EntTydId}), FALSE) AS acompte,
+                   EXISTS (SELECT 1 FROM document_ligne WHERE lig_ent_id = {document.EntId} AND lig_proprietes->>'poste_marche' ~ '^A[0-9]+$') AS deduit
+            """).FirstAsync(ct);
+        return new ContexteEcheancier(x.Reception, x.Acompte ? PartsEcheancier.Commande : x.Deduit ? PartsEcheancier.Solde : null);
+    }
+
+    /// <summary>Devis créé pour un client connu : acompte de sa condition de règlement (B1228A, M9), modifiable ensuite.</summary>
+    public override async Task PreparerCreationAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp document, TypeDocument type, CancellationToken ct)
+    {
+        if (type.TydCode != TypesDocument.VDevis || document.EntTiersId is null || document.EntAcompteSaisie is not null) return;
+        if (await new EcheancierDocument<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp>(db, this).AcompteAsync(document, type, ct) is not decimal pct) return;
+        document.EntAcompteSaisie = Acomptes.Pourcentage;
+        document.EntAcompteValeur = pct;
+    }
+
+    private sealed record ContexteEcheancierSql(DateOnly? Reception, bool Acompte, bool Deduit);
+
     public override async Task<ReglementTiers?> ReglementTiersAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, DocumentBtp document, CancellationToken ct)
     {
         if (document.EntTiersId is not long tiers) return null;
@@ -1098,6 +1138,18 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
         complet.Ventilations = await db.VentilationsFrais.AsNoTracking().Where(v => v.VfrEntId == entId).OrderBy(v => v.VfrId).ToListAsync(ct);
         complet.VentilationsLignes = await db.VentilationsFraisLignes.AsNoTracking().Where(v => v.VflEntId == entId).OrderBy(v => v.VflId).ToListAsync(ct);
         complet.Transformee = await db.DocumentsLien.AnyAsync(l => l.LieCibleEntId == entId && l.LieType != "COPIE", ct);
+        complet.Etat = await db.Database.SqlQuery<string?>($"SELECT etat AS \"Value\" FROM v_liste_documents WHERE id = {entId}").FirstOrDefaultAsync(ct);
+        if (!complet.Document.EntVerrouille)
+        {
+            complet.ValidationDemandee = await db.Database.SqlQuery<DemandeValidationOuverte>($"""
+                SELECT n.not_id AS note, n.not_cree_le AS le, coalesce(nullif(concat_ws(' ', i.ind_prenom, i.ind_nom), ''), s.srv_libelle) AS attend
+                FROM crm_note n JOIN crm_type_note t ON t.tno_id = n.not_tno_id
+                JOIN crm_note_lien l ON l.nli_not_id = n.not_id AND l.nli_type_element = 'document' AND l.nli_id_element = {(complet.Document.EntGroupeId ?? entId).ToString()}
+                LEFT JOIN individu i ON i.ind_id = n.not_responsable_id LEFT JOIN service s ON s.srv_id = n.not_srv_id
+                WHERE f_module_actif('crm') AND t.tno_code = {TypesNote.Validation} AND n.not_etat <> ALL({LogiBTP.Crm.ReglesNote.EtatsClos})
+                ORDER BY n.not_id DESC LIMIT 1
+                """).FirstOrDefaultAsync(ct);
+        }
     }
 
     // ------------------------------------------------------------------ écriture

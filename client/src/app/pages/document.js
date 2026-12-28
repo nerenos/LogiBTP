@@ -27,9 +27,11 @@ import { proposerMarche, creationDifferee } from '../structure/marche-commande.j
 import { transformerDocument } from '../documents/transformation.js';
 import { resumeReceptions } from '../documents/receptions.js';
 import { actionsSolde, soldable, solderCommande } from '../documents/solde-commande.js';
-import { confirmerAvertissements, lignesSansPrix, resumeValidationAchat, resumeValidationOrdre, nomTiersAchat, resumeValidationAvancement, acompteDeduit } from '../documents/avertissements.js';
+import { confirmerAvertissements, complementEnvoiDiffere, lignesSansPrix, resumeValidationAchat, resumeValidationOrdre, nomTiersAchat, resumeValidationAvancement, acompteDeduit } from '../documents/avertissements.js';
+import { afficherAccesRefuse } from './acces-refuse.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
-import { etatNouvelIndice, etatValidation, peutValider, proposerDemandeApresRefus, refuserBrouillon, urlDemandeValidation, demanderNouvelIndice } from '../documents/demande-validation.js';
+import { montantsVenteMasques } from '../documents/montants-vente.js';
+import { etatNouvelIndice, etatValidation, peutValider, proposerDemandeApresRefus, refuserBrouillon, rendreValidationDemandee, urlDemandeValidation, demanderNouvelIndice } from '../documents/demande-validation.js';
 import { proposerMarcheSousTraitance } from '../structure/marche-sous-traitance.js';
 import { choisirSources } from '../documents/sources.js';
 import { choisirTiersMultiples, relationsFonction } from '../annuaire/choix.js';
@@ -51,7 +53,7 @@ import { formatImport } from '../import/formats.js';
 import { PanneauSuivi } from '../crm/panneau-suivi.js';
 import { voisins } from '../suite-liste.js';
 import { afficherChronologieDocument, ongletChronologieVisible, requeteFluxPiece, NOEUD_FE } from '../documents/chronologie-document.js';
-import { rendreCompletudeFe } from '../documents/completude-fe.js';
+import { rendreCompletudeFe, marquerEmiseFe } from '../documents/completude-fe.js';
 import { rendreCopieDe } from '../documents/copie-de.js';
 import { rendreEnvoiFe } from '../documents/envoi-fe.js';
 import { notesLignePrix } from '../documents/aides-lignes.js';
@@ -139,6 +141,7 @@ const gabarit = () => `
   <div class="document-envoi-fe" hidden></div>
   <div class="document-copie" hidden></div>
   <div class="document-envois" hidden></div>
+  <div class="document-validation-demandee" hidden></div>
   <div class="document-agent" hidden></div>
   <div class="document-zone">
     <section id="vue-entete" class="vue vue-entete" role="tabpanel">
@@ -217,11 +220,13 @@ function prechargerDefinitions(types) {
 const versSaisie = (d) => ({
   document: d.document, lignes: d.lignes, metres: d.metres ?? [], variables: d.variables ?? [], ventilations: d.ventilations ?? [],
   // Échéancier enregistré et règlement du tiers (lecture seule, section Règlement de l'entête).
-  echeances: d.echeances ?? [], reglement_tiers: d.reglement_tiers ?? null,
+  echeances: d.echeances ?? [], reglement_tiers: d.reglement_tiers ?? null, contexte_echeancier: d.contexte_echeancier ?? null,
   // Zones supplémentaires d'entête (colonnes x_), enregistrées avec le document.
   zones: d.zones ?? {},
   // Pièce issue d'une transformation (lien, calculé par le serveur) : la marge nette n'y est pas montrée.
   transformee: d.transformee ?? false,
+  // Prix et montants de vente retirés par le serveur (droit « montants de vente », B1228A-M3) : pièce en lecture seule.
+  montants_masques: d.montants_masques ?? false,
 });
 
 
@@ -448,10 +453,7 @@ export class PageDocument extends PageBase {
   #accesRefuse() {
     this.editeur = null;
     this.conteneur.classList.remove('page-document');
-    this.conteneur.innerHTML = `<div class="page-parametres"><div class="entete-page"><h1 class="page-titre">${iconeHtml('verrou')} ${texteHtml('document_btp.page.acces_refuse')}</h1></div>
-      <p class="aide">${texteHtml('pages_btp.liste.acces_refuse')}</p>
-      <div class="boutons"><button type="button" class="principal" data-retour>${texteHtml('document_btp.page.acces_refuse_retour')}</button></div></div>`;
-    this.conteneur.querySelector('[data-retour]').addEventListener('click', () => this.app.routeur.retour('/'));
+    afficherAccesRefuse(this.conteneur, this.app, 'document_btp.page.acces_refuse');
   }
 
   async chargerDocument(id) {
@@ -532,11 +534,13 @@ export class PageDocument extends PageBase {
     this.bloque = verrou;
     const zone = this.$('.document-verrou');
     const magasin = this.editeur?.magasin;
+    const masques = Boolean(this.editeur?.saisie.montants_masques);
     if (magasin) {
-      magasin.lectureSeule = Boolean(verrou);
-      magasin.surRefus = () => this.app.message(texte('document_btp.page.verrou.lecture_seule', { utilisateur: verrou?.utilisateur }), 'avertissement');
+      magasin.lectureSeule = Boolean(verrou) || masques;
+      magasin.surRefus = () => this.app.message(masques ? texte('document_btp.page.montants_masques') : texte('document_btp.page.verrou.lecture_seule', { utilisateur: verrou?.utilisateur }), 'avertissement');
     }
-    zone.hidden = !verrou;
+    zone.hidden = !verrou && !masques;
+    if (!verrou && masques) zone.innerHTML = `${iconeHtml('verrou')} ${texteHtml('document_btp.page.montants_masques')}`;
     if (verrou) {
       const h = formatDateHeure;
       // Plus de battement depuis deux minutes : fenêtre fermée ou poste hors ligne (sa saisie sera envoyée à son retour).
@@ -569,8 +573,9 @@ export class PageDocument extends PageBase {
   async charger(definition, complet) {
     // Statut de l'entête : pastille de la même teinte que dans les listes (T1223d, R13).
     for (const s of definition.statuts ?? []) s.teinte = PASTILLES_ETAT_DOCUMENT.find((p) => p.valeur === etatAffiche(definition, s.std_code))?.teinte;
+    this.validationDemandee = complet?.validation_demandee ?? null;
     definition.statutsType ??= definition.statuts;
-    definition.statuts = statutsAffiches(definition.statutsType, complet?.document);
+    definition.statuts = statutsAffiches(definition.statutsType, complet?.document, complet?.etat);
     // Rechargement : conteneur neuf, sinon la grille précédente y garde ses écouteurs (menu et clavier en double).
     const ancienne = this.$('#grille');
     const zone = ancienne.cloneNode(false);
@@ -580,6 +585,7 @@ export class PageDocument extends PageBase {
     this.editeur = new EditeurDevisBtp(zone, {
       definition,
       saisie: versSaisie(complet),
+      montantsMasques: montantsVenteMasques(this.app, definition.type),
       surSelection: (id) => {
         this.selection = id;
         this.plan?.rendre();
@@ -654,6 +660,12 @@ export class PageDocument extends PageBase {
     // Tiers d'un achat : autoliquidation et pièces en défaut, annoncées dès son choix (B1226B, M30 et M31).
     this.editeur.chargerReglesTiers = (id) => api.reglesTiersAchat(id).catch(() => null);
     this.editeur.surReglesTiers = (id, r) => { this.#annoncerReglesTiers(id, r).catch((x) => this.app.erreur(x)); };
+    // Condition de règlement du tiers choisi sur une pièce pas encore enregistrée (B1228A-M7) : aperçu de l'échéancier.
+    this.editeur.chargerReglementTiers = (id, type) => api.reglementTiers(id, type).catch(() => null);
+    this.editeur.surReglementTiers = () => {
+      this.panneaux?.proposerAcompte();
+      if (this.disposition?.p.onglet === 'reglements') this.panneaux.rendreEcheancier(this.$('#vue-reglements .reglement-conditions [data-echeancier]'));
+    };
     this.editeur.surFiltre = () => this.afficherFiltre();
     // Mode débogage de la vue : rapport d'import (bandeau, traçabilité).
     this.editeur.surVue = () => {
@@ -696,7 +708,7 @@ export class PageDocument extends PageBase {
       sources: [
         {
           cle: 'saisie', libelle: texte('document_btp.page.notifications.saisie'),
-          messages: () => [...this.controlesEntete(), ...controlesSaisie(lignes(), {
+          messages: () => ed.saisie.montants_masques ? [] : [...this.controlesEntete(), ...controlesSaisie(lignes(), {
             famille: ed.definition.type?.tyd_famille ?? 'V', modeOuvrage: (l) => modeOuvrage(ed.saisie.document, l),
             typePrix: (l) => ed.typePrixEffectif(l), qteNulle: !ed.transforme,
             achat: estFamilleAchat(ed.definition.type?.tyd_famille), chantier: ed.saisie.document.ent_chantier_id ?? null,
@@ -821,6 +833,7 @@ export class PageDocument extends PageBase {
     const ed = this.editeur;
     if (!ed) return;
     ed.reglesTiersAchat();
+    this.panneaux?.proposerAcompte();
     // Modèle du document changé : vue mémorisée ou par défaut de ce modèle.
     const modele = ed.saisie.document.ent_modele ?? null;
     if (this.vues && modele !== this.modeleAffiche) {
@@ -849,7 +862,8 @@ export class PageDocument extends PageBase {
     this.$('[data-action="annuler"]').disabled = ed.magasin.pile.length === 0;
     this.$('[data-action="retablir"]').disabled = ed.magasin.pileRefaire.length === 0;
     const statut = ed.definition.statuts?.find((s) => s.std_id === doc.ent_std_id);
-    const modifiable = statut?.std_modifiable !== false && !doc.ent_verrouille && !this.bloque;
+    const masques = ed.montantsMasques;
+    const modifiable = statut?.std_modifiable !== false && !doc.ent_verrouille && !this.bloque && !ed.saisie.montants_masques;
     this.$('[data-action="enregistrer"]').disabled = !modifiable;
     this.$('[data-action="enregistrer"]').textContent = texte(this.importEnCours ? 'document_btp.page.creer_devis' : 'document_btp.page.enregistrer');
     this.pieceModifiable = modifiable && !this.importEnCours;
@@ -917,10 +931,14 @@ export class PageDocument extends PageBase {
     this.$('#vue-suivi').classList.toggle('sans-crm', !this.app.moduleActif(MODULE_FACULTATIF.CRM));
     // Ordres (module Exécution) : coefficients par nature et marge dans l'ordre d'exécution seulement (E3, E17).
     const typeDoc = this.editeur.definition.type;
-    this.$('[data-onglet-vue="analyse"]').hidden = typeDoc?.tyd_famille === FAMILLE_DOCUMENT.EXECUTION && typeDoc.tyd_code !== TYPE_DOCUMENT.E_OE;
+    // Onglet Règlements : pièces de vente et d'achat (ni les ordres d'exécution, ni les pièces de stock : B1227B-M4).
+    const ordre = typeDoc?.tyd_famille === FAMILLE_DOCUMENT.EXECUTION;
+    this.disposition?.masquerOnglets({
+      analyse: masques || (ordre && typeDoc.tyd_code !== TYPE_DOCUMENT.E_OE),
+      reglements: masques || ordre || typeDoc?.tyd_famille === FAMILLE_DOCUMENT.STOCK,
+    });
     if (this.disposition?.p.onglet === 'suivi') this.afficherSuivi();
-    // Onglet Règlements : pièces de vente et d'achat (pas les ordres d'exécution) ; rafraîchi à chaque changement de version.
-    this.$('[data-onglet-vue="reglements"]').hidden = typeDoc?.tyd_famille === FAMILLE_DOCUMENT.EXECUTION;
+    // Onglet Règlements rafraîchi à chaque changement de version.
     if (this.disposition?.p.onglet === 'reglements' && this.reglementsCle !== this.cleTracabilite()) this.afficherReglements();
     this.#majOngletChronologie();
     // Facturation électronique (lot 22) : complétude de la facture électronique de la pièce enregistrée.
@@ -933,6 +951,7 @@ export class PageDocument extends PageBase {
       zone: this.$('.document-copie'), lire: (id) => api.document(id),
       ouvrir: (id, e) => this.app.naviguer(urlDocument(id), { nouvelleFenetre: Boolean(e?.ctrlKey || e?.shiftKey || e?.metaKey) }),
     });
+    rendreValidationDemandee(this, this.$('.document-validation-demandee'));
     this.#rendrePastilleAgent();
     this.#rendreBoutonAgent();
     this.app.majPage();
@@ -1576,7 +1595,7 @@ export class PageDocument extends PageBase {
     const valider = this.$('[data-action="valider"]');
     valider.hidden = !etat.valider;
     valider.disabled = !this.pieceModifiable;
-    valider.textContent = texte(definition.regles?.APPROBATION ? 'document_btp.page.actions.approuver' : 'document_btp.page.actions.valider');
+    valider.textContent = texte(definition.regles?.APPROBATION && definition.type?.tyd_famille !== FAMILLE_DOCUMENT.SOUS_TRAITANCE ? 'document_btp.page.actions.approuver' : 'document_btp.page.actions.valider');
     const direct = this.$('[data-valider-direct]');
     direct.hidden = valider.hidden || valider.disabled || definition.type?.tyd_famille !== FAMILLE_DOCUMENT.STOCK;
     direct.textContent = valider.textContent;
@@ -1638,11 +1657,16 @@ export class PageDocument extends PageBase {
     const base = avancement ?? await this.resumeAchat(precision) ?? await this.resumeOrdre() ?? await this.resumeVente(precision);
     // Facture émise en facture électronique : la fenêtre dit si elle part aussitôt vers la plateforme (B1225B, M1).
     const fe = await this.rappelEmissionFe();
-    const resume = base || fe.length ? [...(base ?? []), ...fe] : null;
-    const rappel = { marge: avancement ? null : margeAffichee(ed), precision, resume };
+    const resume = base || fe.lignes.length ? [...(base ?? []), ...fe.lignes] : null;
+    let differer = fe.differee;
+    const rappel = {
+      marge: avancement ? null : margeAffichee(ed), precision, resume,
+      complement: fe.choix ? complementEnvoiDiffere(differer, (v) => { differer = v; }) : null,
+    };
     if (!(await confirmerAvertissements(ed.saisie.document.ent_id, ACTION_DROIT.VALIDER, texte('document_btp.page.actions.valider'), rappel))) return;
-    if (finirMarche) {
-      await finirMarche();
+    if (finirMarche) await finirMarche();
+    if (differer !== fe.differee) ed.magasin.modifier((b) => { b.document.ent_fe_differe = differer; }, texte('document_btp.panneaux.fe_differe'));
+    if (finirMarche || differer !== fe.differee) {
       if (this.modifiee) await this.enregistrer();
       if (this.attente?.etat === ETAT_ATTENTE.CONFLIT) return;
     }
@@ -1696,6 +1720,7 @@ export class PageDocument extends PageBase {
       types: this.emissionFe?.types, lire: (id) => api.envoiFeDocument(id), emettre: (id) => api.emettreFeDocument(id), confirmer,
       controler: (id) => api.controleFeDocument(id),
       enCours: (id) => this.envoiFeSuivi === id,
+      surEtat: () => marquerEmiseFe(this, this.$('.document-completude-fe')),
       // Numéro d'engagement complété après la validation, tant que la facture n'est pas partie (B1226B-N4).
       saisir, engagement: async (id, numero) => { await api.engagementFeDocument(id, numero); await this.chargerDocument(id); this.#suivreEnvoiFe(id); },
       // « Voir le détail » d'un échec pour écarts bloquants : bandeau de complétude déplié (T1223c, lot 18).
@@ -1743,14 +1768,16 @@ export class PageDocument extends PageBase {
 
   /**
    * Pièce d'un type émis en facture électronique (module actif, droit de consulter) : ligne qui dit si la validation
-   * l'envoie aussitôt à la plateforme (option de la société, case « Envoyer plus tard » de la pièce) ; sinon rien.
+   * l'envoie aussitôt à la plateforme (option de la société), et case « Envoyer plus tard » proposée dans la fenêtre même
+   * (choix : B1226C-M5, la case de l'onglet Options passait inaperçue). Autre pièce : aucune ligne, aucun choix.
    */
   async rappelEmissionFe() {
     const { definition, saisie } = this.editeur;
-    if (!this.emissionFe?.types?.[definition.type?.tyd_code]) return [];
-    if (saisie.document.ent_fe_differe) return [texte('document_btp.page.validation_vente.fe_differee')];
+    const differee = Boolean(saisie.document.ent_fe_differe);
+    if (!this.emissionFe?.types?.[definition.type?.tyd_code]) return { lignes: [], choix: false, differee };
     const option = await api.optionEmissionFe().catch(() => null);
-    return [texte(option?.automatique === false ? 'document_btp.page.validation_vente.fe_manuelle' : 'document_btp.page.validation_vente.fe_automatique')];
+    const manuelle = option?.automatique === false;
+    return { lignes: [texte(manuelle ? 'document_btp.page.validation_vente.fe_manuelle' : 'document_btp.page.validation_vente.fe_automatique')], choix: !manuelle, differee };
   }
 
   /** Rappel de la fenêtre de validation d'un ordre ou d'une demande d'exécution (T1223d, S11-5 ; null : autre famille). */

@@ -71,7 +71,7 @@ const DELAI_ATTENTE = 400;
  * formats (FormatsCellule ou dérivée), cleVue (clé localStorage des préférences d'affichage),
  * peutGererThemes (création et modification des thèmes, profil ADMIN), creation(vue) → { libelle, action } ou null
  * (bouton de création d'un élément, fourni par l'application selon la vue), actionsElements(vue) → { consulter(ligne, e),
- * copier(ligne), supprimer(lignes), autres: [{ code, libelle, icone, titre, max (1 par défaut), actif(lignes), action(lignes, e) }] } ou null (boutons sur la sélection : thème d'un seul type de fiche ou de documents),
+ * copier(ligne), supprimer(lignes), supprimable(ligne) (facultatif), autres: [{ code, libelle, icone, titre, max (1 par défaut), actif(lignes), action(lignes, e) }] } ou null (boutons sur la sélection : thème d'un seul type de fiche ou de documents),
  * actionsVue(vue) → [{ libelle, icone, titre, action(e) }] (boutons sur la vue entière : imprimer…), filtresVue(vue) → { colonne: [valeurs] | null }
  * (filtres externes propres à la vue, posés avant son premier chargement ; null retire le filtre de la colonne),
  * libelleValeur(colonne, valeur, vue) → libellé d'un code sans option de colonne (rappel des filtres de la vue) ou null.
@@ -334,6 +334,15 @@ export class ListeDonnees {
     this.redim.observe(this.zone);
   }
 
+  /** Bouton de création de la vue ; absent quand les droits ont refusé la lecture de la liste. */
+  #rendreCreation() {
+    this.actionCreation = this.vue && !this.refus ? this.creation?.(this.vue) ?? null : null;
+    const creer = this.racine.querySelector('[data-action="creer"]');
+    creer.hidden = !this.actionCreation;
+    creer.textContent = this.actionCreation?.libelle ?? '';
+    creer.title = this.actionCreation ? this.actionCreation.titre ?? texte('liste.liste.creer', { libelle: this.actionCreation.libelle.replace(icone('ajouter'), '').replace(icone('liste_creer_choix'), '').trim() }) : '';
+  }
+
   #erreur(e) {
     console.error(e);
     this.message(e.message ?? String(e), 'erreur');
@@ -413,6 +422,8 @@ export class ListeDonnees {
 
   async ouvrirVue(id) {
     const vue = await this.fournisseur.vue(id);
+    // Autre vue : les filtres rapides de la précédente ne la suivent pas (B1228A-M6).
+    if (this.vue && this.vue.vli_id !== vue.vli_id) { this.segments.clear(); this.filtres.clear(); }
     try { localStorage.setItem(this.cleVue, String(id)); } catch { /* préférence non conservée */ }
     this.#ecrirePreferences();
     this.appliquerVue(vue, { nonEnregistree: false });
@@ -444,11 +455,7 @@ export class ListeDonnees {
     zoneErreurs.textContent = erreurs.join(' · ');
     this.#appliquerLignes();
     this.#colonnesModifiables().catch(() => {});
-    this.actionCreation = this.vue ? this.creation?.(this.vue) ?? null : null;
-    const creer = this.racine.querySelector('[data-action="creer"]');
-    creer.hidden = !this.actionCreation;
-    creer.textContent = this.actionCreation?.libelle ?? '';
-    creer.title = this.actionCreation ? this.actionCreation.titre ?? texte('liste.liste.creer', { libelle: this.actionCreation.libelle.replace(icone('ajouter'), '').replace(icone('liste_creer_choix'), '').trim() }) : '';
+    this.#rendreCreation();
     this.actionsElements = this.vue ? this.fabriqueActions?.(this.vue) ?? null : null;
     // Actions supplémentaires de l'application (transformer…) : un bouton chacune.
     const autres = this.racine.querySelector('.liste-elements-autres');
@@ -481,6 +488,8 @@ export class ListeDonnees {
   }
 
   concevoir(nouvelle) {
+    // Vue pas encore chargée : « Modifier la vue » ouvrirait une vue neuve à la place.
+    if (!nouvelle && !this.vue) return;
     fermerMenuFiltre();
     const base = nouvelle || !this.vue
       ? { vli_id: null, vli_nom: texte('liste.liste.nouvelle_vue'), vli_contexte: this.contexte, vli_partage: 'P', vli_groupe: null,
@@ -570,6 +579,7 @@ export class ListeDonnees {
     this.lignes = [];
     this.suite = null;
     this.fin = false;
+    if (this.refus) { this.refus = null; this.#rendreCreation(); }
     this.enCours = false;
     this.marques.clear();
     this.totauxBase = null;
@@ -612,6 +622,13 @@ export class ListeDonnees {
       this.fin = !r.suite;
       this.#ajouterAuCorps(r.lignes);
       if (this.#filtresColonnesActifs()) this.#rendreSegments();
+    } catch (e) {
+      if (gen !== this.generation || e?.statut !== 403) throw e;
+      // Droits refusés (B1228A-M4) : dit à la place des lignes, durablement ; ni « 0 ligne », ni création.
+      this.refus = e.message;
+      this.fin = true;
+      this.#rendreCreation();
+      this.#compteur(0);
     } finally {
       if (gen === this.generation) {
         this.enCours = false;
@@ -851,7 +868,7 @@ export class ListeDonnees {
             class="${actives.has(c.valeur) ? 'actif' : ''}${c.horsFiltre ? ' hors-filtre' : ''}" aria-pressed="${actives.has(c.valeur)}" title="${echapper(bulle)}">${this.#imageSegment(col, c.valeur)}${echapper(libelle)} <small>${c.nombre}${calcules[i].partiel && !c.horsFiltre ? '+' : ''}</small></button>`;
         }).join('')}
         ${[...actives].filter((v) => !comptes[i].some((c) => c.valeur === v)).map((v) =>
-          `<button type="button" class="actif" aria-pressed="true" data-valeur="${echapper(v ?? '')}" data-vide="${v === null}">${echapper(v ?? texte('liste.liste.vide'))} <small>0</small></button>`).join('')}
+          `<button type="button" class="actif" aria-pressed="true" data-valeur="${echapper(v ?? '')}" data-vide="${v === null}">${echapper(v === null ? texte('liste.liste.vide') : (col && this.modele.texte(v, col)) || v)} <small>0</small></button>`).join('')}
       </span></div>`;
     }).join('');
     zone.querySelectorAll('[data-segment]').forEach((div) => {
@@ -1155,9 +1172,10 @@ export class ListeDonnees {
       ]);
       if (gen !== this.generation) return;
       this.totauxBase = t;
+      this.#compteur(this.lignesAffichees().length);
       this.valeursIndicateurs = i;
     } catch (e) {
-      if (gen !== this.generation) return;
+      if (gen !== this.generation || e?.statut === 403) return;
       this.message(texte('liste.liste.totaux_erreur', { message: e.message ?? e }), 'avertissement');
     }
     this.#rendreTotaux();
@@ -1223,6 +1241,13 @@ export class ListeDonnees {
   }
 
   #compteur(affichees) {
+    if (this.refus) { this.racine.querySelector('.liste-compteur').textContent = ''; return; }
+    // Total de la base connu (ligne de total) : le même nombre qu'en bas de la liste, plutôt que « 100+ » (B1227B).
+    const total = !this.fin && !this.#filtresColonnesActifs() ? this.totauxBase?._lignes : undefined;
+    if (total !== undefined && affichees === this.lignes.length) {
+      this.racine.querySelector('.liste-compteur').textContent = pluriel('liste.liste.lignes', Number(total), { charge: total });
+      return;
+    }
     const charge = `${this.lignes.length}${this.fin ? '' : '+'}`;
     this.racine.querySelector('.liste-compteur').textContent = affichees === this.lignes.length
       ? pluriel('liste.liste.lignes', this.lignes.length, { charge })
@@ -1232,7 +1257,9 @@ export class ListeDonnees {
   #rendreSuite() {
     const b = this.basSuite;
     if (!this.vue) { b.textContent = texte('liste.liste.aucune_vue'); return; }
-    if (this.enCours) b.innerHTML = `<span class="liste-attente">${texteHtml('liste.liste.chargement')}</span>`;
+    b.classList.toggle('liste-refus', Boolean(this.refus));
+    if (this.refus) b.innerHTML = `<p role="alert">${iconeHtml('verrou')} ${echapper(this.refus)}</p>`;
+    else if (this.enCours) b.innerHTML = `<span class="liste-attente">${texteHtml('liste.liste.chargement')}</span>`;
     else if (!this.fin) {
       b.innerHTML = `<button type="button">${texteHtml('liste.liste.suite')}</button>`;
       b.querySelector('button').addEventListener('click', () => this.chargerSuite().catch((e) => this.#erreur(e)));
@@ -1393,7 +1420,7 @@ export class ListeDonnees {
       const b = this.racine.querySelector(`[data-element="${code}"]`);
       if (!b) continue;
       b.hidden = !a?.[code];
-      b.disabled = n < min || n > max;
+      b.disabled = n < min || n > max || (code === 'supprimer' && !this.#supprimable());
     }
     const lignes = this.lignesSelectionnees();
     this.racine.querySelectorAll('[data-autre]').forEach((b) => {
@@ -1402,10 +1429,16 @@ export class ListeDonnees {
     });
   }
 
+  /** Sélection supprimable : au moins une ligne que l'application accepte de supprimer (`supprimable(ligne)` ; toutes par défaut). */
+  #supprimable() {
+    const a = this.actionsElements;
+    return !a?.supprimable || this.lignesSelectionnees().some((l) => a.supprimable(l));
+  }
+
   async #actionElement(code, evenement) {
     const lignes = this.lignesSelectionnees();
     const a = this.actionsElements;
-    if (!a?.[code] || !lignes.length) return;
+    if (!a?.[code] || !lignes.length || (code === 'supprimer' && !this.#supprimable())) return;
     if (code === 'consulter') { a.consulter(lignes[0], evenement); return; }
     if (code === 'copier') { await a.copier(lignes[0], evenement); return; }
     const confirmation = lignes.length > 1 ? texte('liste.liste.supprimer_plusieurs', { nombre: lignes.length })
@@ -1436,7 +1469,7 @@ export class ListeDonnees {
       { separateur: true },
       ...(a?.consulter ? [{ libelle: texte('liste.liste.consulter'), raccourci: touchesMenu('consulter'), action: executer(() => this.#actionElement('consulter')), actif: n === 1 }] : []),
       ...(a?.copier ? [{ libelle: texte('liste.liste.copier'), raccourci: touchesMenu('copier'), action: executer(() => this.#actionElement('copier')), actif: n === 1 }] : []),
-      ...(a?.supprimer ? [{ libelle: n > 1 ? texte('liste.liste.menu.supprimer_n', { nombre: n }) : texte('liste.liste.supprimer'), raccourci: touchesMenu('supprimer'), action: executer(() => this.#actionElement('supprimer')), actif: n >= 1 }] : []),
+      ...(a?.supprimer && this.#supprimable() ? [{ libelle: n > 1 ? texte('liste.liste.menu.supprimer_n', { nombre: n }) : texte('liste.liste.supprimer'), raccourci: touchesMenu('supprimer'), action: executer(() => this.#actionElement('supprimer')), actif: n >= 1 }] : []),
       ...(a?.autres ?? []).map((x) => ({
         libelle: x.libelle, titre: x.titre, action: executer(() => x.action(lignes, e)),
         actif: n >= 1 && n <= (x.max ?? 1) && (x.actif ? x.actif(lignes) : true),

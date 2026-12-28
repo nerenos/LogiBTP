@@ -6,6 +6,8 @@ import { lirePreferences, ecrirePreferences, activerOnglets } from '@logibtp/soc
 
 const POSITIONS = ['gauche', 'droite', 'bas'];
 const ZONES = { gauche: 280, droite: 340, bas: 260 };
+/** Fenêtre étroite : les panneaux de côté (620 px à deux) ne laissent plus la place de la grille (B1227B-M8). */
+const FENETRE_ETROITE = '(max-width: 1280px)';
 const DOCKS = { detail: { position: 'droite', reduit: false, visible: true }, plan: { position: 'gauche', reduit: false, visible: true } };
 
 function lire(defauts) {
@@ -36,6 +38,11 @@ export class Disposition {
     this.p = lire(docks);
     this.surOnglet = surOnglet;
     this.surDock = surDock;
+    // Fenêtre étroite : panneaux de côté repliés d'office, sans toucher aux préférences ; ceux que l'utilisateur ouvre le restent.
+    this.ouverts = new Set();
+    this.etroite = globalThis.matchMedia?.(FENETRE_ETROITE) ?? { matches: false };
+    const suivre = () => { if (this.vue.isConnected) this.appliquer(); else this.etroite.removeEventListener('change', suivre); };
+    this.etroite.addEventListener?.('change', suivre);
     // Onglets déclarés par les boutons [data-onglet-vue] ; chacun affiche la section #vue-<nom>.
     this.onglets = [...this.racine.querySelectorAll('[data-onglet-vue]')].map((b) => b.dataset.ongletVue);
     if (!this.onglets.includes(this.p.onglet)) this.p.onglet = 'lignes';
@@ -45,7 +52,7 @@ export class Disposition {
     for (const [id, dock] of this.docks) {
       this.p.docks[id] ??= { position: 'droite', reduit: false, visible: true };
       dock.querySelectorAll('[data-dock]').forEach((b) => b.addEventListener('click', () => this.positionner(id, b.dataset.dock)));
-      dock.querySelector('[data-action="reduire"]')?.addEventListener('click', () => this.reduire(id, !this.p.docks[id].reduit));
+      dock.querySelector('[data-action="reduire"]')?.addEventListener('click', () => this.reduire(id, !this.estReduit(id)));
       dock.querySelector('[data-action="fermer"]')?.addEventListener('click', () => this.afficher(id, false));
     }
     this.vue.querySelectorAll('[data-sep]').forEach((s) => this.#separateur(s, s.dataset.sep));
@@ -53,6 +60,12 @@ export class Disposition {
     const nav = this.racine.querySelector('[data-onglet-vue]')?.parentElement;
     if (nav) activerOnglets(nav, { selecteur: '[data-onglet-vue]', panneau: () => this.racine.querySelector(`#vue-${this.p.onglet}`) });
     this.appliquer();
+  }
+
+  /** Panneau replié : par l'utilisateur, ou d'office sur le côté d'une fenêtre étroite. */
+  estReduit(id) {
+    const d = this.p.docks[id];
+    return d.reduit || (this.etroite.matches && d.position !== 'bas' && !this.ouverts.has(id));
   }
 
   /** Panneaux visibles d'une zone, dans l'ordre du document. */
@@ -73,7 +86,7 @@ export class Disposition {
       const conteneur = this.vue.querySelector(`[data-zone="${zone}"]`);
       const ids = this.dansZone(zone);
       for (const id of ids) if (this.docks.get(id).parentElement !== conteneur) conteneur.append(this.docks.get(id));
-      const reduite = ids.length > 0 && ids.every((id) => docks[id].reduit);
+      const reduite = ids.length > 0 && ids.every((id) => this.estReduit(id));
       const taille = !ids.length ? '0px' : reduite ? (zone === 'bas' ? '2.2rem' : '2.4rem') : `${zones[zone]}px`;
       this.vue.style.setProperty(`--zone-${zone}`, taille);
       this.vue.style.setProperty(`--sep-${zone}`, ids.length ? '6px' : '0px');
@@ -84,15 +97,15 @@ export class Disposition {
     for (const [id, dock] of this.docks) {
       const d = docks[id];
       dock.hidden = !d.visible;
-      dock.classList.toggle('dock-reduit', d.reduit);
+      dock.classList.toggle('dock-reduit', this.estReduit(id));
       dock.querySelectorAll('[data-dock]').forEach((b) => {
         b.classList.toggle('actif', b.dataset.dock === d.position);
         b.setAttribute('aria-pressed', String(b.dataset.dock === d.position));
       });
       const bouton = dock.querySelector('[data-action="reduire"]');
       if (bouton) {
-        bouton.innerHTML = iconeHtml(d.reduit ? 'document_agrandir' : 'document_reduire');
-        bouton.title = texte(d.reduit ? 'document.disposition.agrandir' : 'document.disposition.reduire');
+        bouton.innerHTML = iconeHtml(this.estReduit(id) ? 'document_agrandir' : 'document_reduire');
+        bouton.title = texte(this.estReduit(id) ? 'document.disposition.agrandir' : 'document.disposition.reduire');
         bouton.setAttribute('aria-label', bouton.title);
       }
     }
@@ -110,21 +123,44 @@ export class Disposition {
     this.surOnglet?.(this.p.onglet);
   }
 
+  /**
+   * Onglets sans objet pour la pièce ouverte ({ nom: masqué }) ; l'onglet gardé d'une autre pièce peut en être un :
+   * l'entête s'affiche alors, sans changer la préférence (B1227B-M3).
+   */
+  masquerOnglets(masques) {
+    for (const [nom, masque] of Object.entries(masques)) {
+      const bouton = this.racine.querySelector(`[data-onglet-vue="${nom}"]`);
+      if (bouton) bouton.hidden = masque;
+    }
+    if (!masques[this.p.onglet]) return;
+    this.p.onglet = this.onglets.includes('entete') ? 'entete' : 'lignes';
+    this.appliquer();
+    this.surOnglet?.(this.p.onglet);
+  }
+
   positionner(id, position) {
     Object.assign(this.p.docks[id], { position, reduit: false, visible: true });
+    this.ouverts.add(id);
     ecrire(this.p);
     this.appliquer();
   }
 
   reduire(id, reduit) {
-    this.p.docks[id].reduit = reduit;
+    this.#replier(id, reduit);
     ecrire(this.p);
     this.appliquer();
+  }
+
+  /** Fenêtre étroite : replier un panneau de côté n'est pas une préférence, il se rouvre dans une grande fenêtre. */
+  #replier(id, reduit) {
+    if (reduit) this.ouverts.delete(id); else this.ouverts.add(id);
+    if (!reduit || !this.etroite.matches || this.p.docks[id].position === 'bas') this.p.docks[id].reduit = reduit;
   }
 
   /** Panneau affiché ou fermé (bouton de la barre [data-basculer-dock], croix du panneau). */
   afficher(id, visible = !this.p.docks[id].visible) {
     Object.assign(this.p.docks[id], { visible, reduit: false });
+    this.ouverts.add(id);
     ecrire(this.p);
     this.appliquer();
     this.surDock?.(id, visible);
@@ -136,7 +172,7 @@ export class Disposition {
       if (e.button !== 0) return;
       e.preventDefault();
       sep.setPointerCapture(e.pointerId);
-      for (const id of this.dansZone(zone)) this.p.docks[id].reduit = false;
+      for (const id of this.dansZone(zone)) this.#replier(id, false);
       this.appliquer();
       const rect = this.vue.getBoundingClientRect();
       document.body.classList.add('redimensionnement');
@@ -161,8 +197,8 @@ export class Disposition {
     // Double-clic sur le séparateur : réduire ou agrandir les panneaux de la zone.
     sep.addEventListener('dblclick', () => {
       const ids = this.dansZone(zone);
-      const reduit = !ids.every((id) => this.p.docks[id].reduit);
-      for (const id of ids) this.p.docks[id].reduit = reduit;
+      const reduit = !ids.every((id) => this.estReduit(id));
+      for (const id of ids) this.#replier(id, reduit);
       ecrire(this.p);
       this.appliquer();
     });

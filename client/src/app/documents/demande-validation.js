@@ -1,13 +1,26 @@
 import { texte, icone } from '@logibtp/socle/dictionnaire';
 import { ACTION_DROIT } from '@logibtp/socle';
-import { confirmer, formatNombre } from '@logibtp/socle/ui';
+import { alerter, confirmer, formatDateHeure, formatNombre } from '@logibtp/socle/ui';
 import { construire } from '@logibtp/navigation';
 import { NATURE_NOTE, LONGUEUR_OBJET } from '@logibtp/crm';
 import { api } from '../api.js';
-import { ERREUR_RECEPTION, MODULE_FACULTATIF, TYPE_NOTE } from '../codes.js';
+import { ERREUR_RECEPTION, ERREUR_VALIDATION, MODULE_FACULTATIF, TYPE_NOTE } from '../codes.js';
 
 // « Demander la validation » (plan usage-t1222a, lot 12) : sans le droit VALIDER sur le type de la pièce, une tâche du
 // CRM préremplie, à prendre par un service, remplace « Valider » (ou « Approuver », même route et même droit).
+
+/** Bandeau « en attente de validation » d'un brouillon dont la demande est ouverte (B1228A). */
+export function rendreValidationDemandee(page, zone) {
+  if (!zone) return;
+  const demande = page.editeur?.saisie.document.ent_verrouille ? null : page.validationDemandee;
+  zone.hidden = !demande;
+  if (!demande) return zone.replaceChildren();
+  const date = formatDateHeure(demande.le);
+  zone.textContent = demande.attend
+    ? texte('document_btp.page.demande_validation.en_attente_de', { date, attend: demande.attend })
+    : texte('document_btp.page.demande_validation.en_attente', { date });
+  return undefined;
+}
 
 /** Délai proposé pour la validation, en jours. */
 const DELAI_VALIDATION = 2;
@@ -23,6 +36,11 @@ const demandePossible = (app) => app.moduleActif(MODULE_FACULTATIF.CRM) && app.p
  * magasinier. Propose la tâche préremplie ; false si le refus n'est pas de ceux-là (l'appelant l'affiche).
  */
 export async function proposerDemandeApresRefus(app, erreur, piece) {
+  // Limite de montant dépassée : le serveur a déjà créé la demande, ce n'est pas une erreur de saisie (B1228A).
+  if (erreur?.code === ERREUR_VALIDATION.MONTANT && app.moduleActif(MODULE_FACULTATIF.CRM)) {
+    await alerter(erreur.message, { titre: texte('document_btp.page.demande_validation.transmise') });
+    return true;
+  }
   if (erreur?.code !== ERREUR_RECEPTION.DEPASSEE_MAGASINIER || !demandePossible(app)) return false;
   if (await confirmer(texte('document_btp.page.demande_validation.apres_refus', { refus: erreur.message }),
     { ok: texte('document_btp.page.demande_validation.demander') })) {

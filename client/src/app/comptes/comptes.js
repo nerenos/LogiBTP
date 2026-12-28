@@ -24,6 +24,9 @@ export async function profilsComptes() {
   return profilsCache;
 }
 
+/** Profils modifiés (création, suppression, libellé) : la liste est relue au prochain affichage d'un compte. */
+export const oublierProfils = () => { profilsCache = null; };
+
 /** Mot de passe provisoire montré une fois, avec copie. */
 function afficherProvisoire(zone, code, mdp) {
   zone.innerHTML = `<div class="carte avertissement provisoire"><p>${iconeHtml('authentification_btp_mdp')} ${texteHtml('authentification_btp.compte.provisoire_html', { code })}</p>

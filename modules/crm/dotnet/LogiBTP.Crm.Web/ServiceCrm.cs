@@ -23,7 +23,7 @@ public sealed record NoteSaisie(string Nature, string Etat, int? TnoId, int? Srv
 
 /// <summary>Filtre des listes : vue (mes, a_prendre, creees, recues, toutes), élément, nature, état (ouvertes ou code), service, recherche, page.</summary>
 public sealed record FiltreNotes(string? Vue = null, string? TypeElement = null, string? IdElement = null, string? Nature = null, string? Etat = null,
-    int? Srv = null, string? Recherche = null, int Page = 1, int Taille = 50, string? Tri = null);
+    int? Srv = null, string? Recherche = null, int Page = 1, int Taille = 50, string? Tri = null, int? TypeNote = null);
 
 /// <summary>Note d'une liste (masquee : PRIVEE ou RGPD quand le contenu n'est pas lisible).</summary>
 public sealed record NoteListe(long Id, string Nature, string Etat, int? TnoId, string? Type, string? Icone, int? SrvId, string? Service, string Objet,
@@ -208,6 +208,7 @@ public partial class ServiceCrm(CrmDbContext db, SpecialisationCrm specialisatio
         if (!string.IsNullOrEmpty(f.Nature)) q = q.Where(n => n.NotNature == f.Nature);
         if (f.Etat == "ouvertes") q = q.Where(n => !clos.Contains(n.NotEtat));
         else if (!string.IsNullOrEmpty(f.Etat)) q = q.Where(n => n.NotEtat == f.Etat);
+        if (f.TypeNote is int tno) q = q.Where(n => n.NotTnoId == tno);
         if (f.Srv is int srv) q = q.Where(n => n.NotSrvId == srv);
         if (!string.IsNullOrWhiteSpace(f.Recherche))
         {
@@ -347,6 +348,18 @@ public partial class ServiceCrm(CrmDbContext db, SpecialisationCrm specialisatio
 
     // ------------------------------------------------------------------ écriture
 
+    /// <summary>
+    /// Type réservé à un service (B1228A-M14) : à la saisie, seuls ses membres et l'administrateur le choisissent. La note
+    /// reste lisible de tous, et garde son type quand quelqu'un d'autre la modifie.
+    /// </summary>
+    private async Task TypeReserveAsync(int? type, int? avant, Courant c, CancellationToken ct)
+    {
+        if (type is not int t || t == avant || c.U.EstAdmin) return;
+        var reserve = await db.TypesNote.AsNoTracking().Where(x => x.TnoId == t).Select(x => new { x.TnoSrvId, x.TnoLibelle }).FirstOrDefaultAsync(ct);
+        if (reserve?.TnoSrvId is int srv && !c.Services.Contains(srv))
+            throw ExceptionMetier.Invalide("TYPE_NOTE_RESERVE", $"Le type « {reserve.TnoLibelle} » est réservé à un service dont vous n'êtes pas membre");
+    }
+
     public async Task<NoteDetail> Enregistrer(long? id, NoteSaisie s, Utilisateur u, CancellationToken ct)
     {
         var destinataires = (s.Destinataires ?? []).Distinct().ToList();
@@ -387,6 +400,7 @@ public partial class ServiceCrm(CrmDbContext db, SpecialisationCrm specialisatio
             n = db.Notes.Add(new CrmNote { NotCreePar = u.Code, NotCreeLe = DateTimeOffset.UtcNow }).Entity;
             n.NotParentId = s.ParentId;
         }
+        await TypeReserveAsync(s.TnoId, n.NotTnoId, c, ct);
         n.NotNature = s.Nature;
         n.NotEtat = s.Etat;
         n.NotTnoId = s.TnoId;

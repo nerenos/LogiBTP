@@ -11,7 +11,7 @@ import { D, S, arrondir } from '@logibtp/socle';
 import { TL, estChiffree, estTranche, natureObligatoire, controlesValidation } from '../calcul/index.js';
 import { naturePiece } from '../calcul/emission-fe.js';
 import { pvRecalcule } from './documents/aides-lignes.js';
-import { TYPES_ACOMPTE_PREVU, SAISIE_ACOMPTE, acomptePrevuSaisi, montantAcomptePrevu } from './documents/acompte-prevu.js';
+import { TYPES_ACOMPTE_PREVU, SAISIE_ACOMPTE, acomptePrevuSaisi, acompteAReprendre, montantAcomptePrevu } from './documents/acompte-prevu.js';
 import { margeAffichee, margeHtml } from './documents/marge-affichee.js';
 import { sectionVariablesTranche, lierVariablesTranche } from './variables-tranche.js';
 import { TableIntervenants } from './structure/intervenants.js';
@@ -411,6 +411,26 @@ export class PanneauxBtp extends PanneauxDocument {
       <small class="aide" data-acompte-montant role="status"></small></label>`] : [];
     return [...rang, ...acompte, ...(this.annuaire ? [`<label title="${texteHtml('document_btp.panneaux.redacteur_aide')}">${texteHtml('document_btp.panneaux.redacteur')}
       <input data-redacteur autocomplete="off" value="${echapper(this.libelleRedacteur(d.ent_redacteur_id))}"></label>`] : [])];
+  }
+
+  /**
+   * Acompte de la condition de règlement repris sur un devis (B1228A, M9) : à la création, puis quand le client ou la
+   * condition change. Un devis rouvert n'est pas modifié, et un acompte saisi à la main reste.
+   */
+  proposerAcompte() {
+    const ed = this.editeur;
+    const d = ed.saisie?.document;
+    if (!d || ed.fige || ed.magasin.lectureSeule || ed.montantsMasques || ed.definition.type?.tyd_code !== TYPE_DOCUMENT.V_DEVIS) return;
+    const tiers = Number(d.ent_tiers_id) || null;
+    if (this.acompteVu && this.acompteVu.document !== (d.ent_id ?? null)) this.acompteVu = undefined;
+    // Règlement du client pas encore lu : la page rappelle dès qu'il l'est.
+    if (tiers && !ed.reglementTiers() && !(d.ent_id && this.acompteVu === undefined)) return;
+    const { condition } = this.reglementEffectif();
+    const vu = this.acompteVu;
+    this.acompteVu = { cle: `${tiers}|${condition?.code ?? ''}`, condition, document: d.ent_id ?? null };
+    if (vu ? vu.cle === this.acompteVu.cle : d.ent_id) return;
+    const repris = acompteAReprendre(d, condition, vu?.condition ?? null);
+    if (repris) ed.magasin.modifier((b) => { Object.assign(b.document, repris); }, texte('document_btp.panneaux.acompte'));
   }
 
   /** Acompte prévu : % ou montant HT, avec le montant qu'il représente ; une valeur hors bornes est signalée et annulée. */
@@ -891,7 +911,7 @@ export class PanneauxBtp extends PanneauxDocument {
       zone.querySelector('[data-action-ligne="variables"]')?.addEventListener('click', () => this.editeur.creerMetre(ligId));
     }
     this.sectionDernierPrix(zone, l, lecture);
-    this.sectionFrais(zone, l);
+    if (!this.editeur.montantsMasques) this.sectionFrais(zone, l);
     this.sectionRepartition(zone, l);
     // Lots et numéros de série (module Stock) : lots de l'article lus une fois par ouverture de la page.
     if (this.stock) {

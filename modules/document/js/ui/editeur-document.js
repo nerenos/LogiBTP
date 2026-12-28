@@ -6,7 +6,7 @@ import {
 } from '@logibtp/socle/ui';
 import { D, Dz, S, UN, completerDate, dateLocale } from '@logibtp/socle';
 import { texte, texteHtml, icone, iconeHtml, textesParCode, couleurTheme, pluriel } from '@logibtp/socle/dictionnaire';
-import { calculerDocument, stylesLignes, TL, CODES_TL, estChiffree, estPied, accepteEnfants, parentEnfant, estTranche, estTypeNumerote, etatSolde, regle, TYPE_AVANCEMENT, positionInsertion } from '../src/index.js';
+import { calculerDocument, stylesLignes, TL, CODES_TL, estChiffree, estPied, accepteEnfants, parentEnfant, estTranche, estTypeNumerote, etatSolde, regle, TYPE_AVANCEMENT, positionInsertion, FAMILLE_DOCUMENT } from '../src/index.js';
 import { ReglesDocument } from './regles.js';
 import { presentationStyle } from './style-ligne.js';
 import { PressePapiers } from './presse-papiers.js';
@@ -67,6 +67,10 @@ const CLES_SITUATION = new Set(['avt_pct_prec', 'avt_pct_periode', 'avt_qte_prec
 export const titreAvancement = (cle, situation) => texte(`document.colonnes.${cle}${situation && CLES_SITUATION.has(cle) ? '_situation' : ''}`);
 /** Bulle d'aide d'une colonne d'avancement (document.editeur.<clé>, suffixe _situation sur une situation). */
 const aideAvancement = (cle, situation) => texte(`document.editeur.${cle}${situation ? '_situation' : ''}`);
+
+/** Colonnes de prix et de montants, retirées à qui ne voit pas les montants de la pièce (option montantsMasques). */
+export const COLONNES_MONTANTS = Object.freeze(['pv', 'remise', 'pvnet', 'montant', 'montant_parent', 'montant_prec', 'montant_cumul',
+  'avt_montant', 'avt_montant_marche', 'avt_precedent', 'avt_autre_montant', 'avt_autre_ecart']);
 
 /** Colonnes croisées : avancement d'un autre document de la même période (situation de travaux ↔ de production). */
 export const COLONNES_CROISEES = ['avt_autre_pct', 'avt_autre_qte', 'avt_autre_montant', 'avt_autre_ecart'];
@@ -157,9 +161,13 @@ export function insererColonnes(colonnes, avantCle, nouvelles) {
  * totaux calculés (un total égal au suivant n'est pas affiché).
  */
 export class EditeurDocument {
-  /** `pied` : false pour une saisie sans pied (composition d'un ouvrage) : ni tranche du pied, ni lignes de pied. */
-  constructor(conteneur, { definition, saisie, surSelection, surMessage, appelerCode = null, rechercher = null, vue = null, pied = true }) {
+  /**
+   * `pied` : false pour une saisie sans pied (composition d'un ouvrage) : ni tranche du pied, ni lignes de pied.
+   * `montantsMasques` : l'utilisateur ne voit ni les prix de vente, ni les montants de la pièce (colonnes, pied, totaux, plan).
+   */
+  constructor(conteneur, { definition, saisie, surSelection, surMessage, appelerCode = null, rechercher = null, vue = null, pied = true, montantsMasques = false }) {
     this.definition = definition;
+    this.montantsMasques = montantsMasques;
     this.avecPied = pied;
     this.vue = vue;
     this.filtre = null;
@@ -183,7 +191,11 @@ export class EditeurDocument {
     // Remise en % par défaut (B1225B, M10 : « 5 » tapé comme coefficient multipliait le prix par 5) ; coefficient sur choix.
     this.remisesPct = preferences.remises !== MODES_REMISE.COEFFICIENT;
     this.magasin = new Magasin(saisie, {
-      recalculer: (s) => this.figerResultat(this.calculer(this.entree(s)), s),
+      recalculer: (s) => {
+        const r = this.figerResultat(this.calculer(this.entree(s)), s);
+        // Montants retirés par le serveur : les contrôles du calcul ne porteraient que sur leur absence.
+        return s.montants_masques ? { ...r, erreurs: [], avertissements: [] } : r;
+      },
       identifiants: (s, r) => this.identifiants(s, r),
     });
     this.grille = new GrilleArbre(conteneur, {
@@ -361,11 +373,18 @@ export class EditeurDocument {
     return Boolean(d.ent_verrouille) || statut?.std_modifiable === false;
   }
 
+  /** Pièce de stock (sortie, transfert, écarts d'inventaire…) : valorisée, jamais vendue, taxée ni réglée. */
+  get pieceStock() { return this.definition.type?.tyd_famille === FAMILLE_DOCUMENT.STOCK; }
+
   // ---------------------------------------------------------------- vues de colonnes
+
+  /** Clés des colonnes sans objet pour la pièce ouverte, même demandées par la vue (à compléter par la spécialisation). */
+  colonnesMasquees() { return [...(this.pieceStock ? ['tva', 'pv', 'remise', 'pvnet'] : []), ...(this.montantsMasques ? COLONNES_MONTANTS : [])]; }
 
   /** Colonnes de la vue (dans son ordre), et colonnes système en mode débogage ; sans vue : toutes les colonnes. */
   colonnesAffichees() {
-    const catalogue = this.#verrouiller(this.colonnes());
+    const masquees = this.colonnesMasquees();
+    const catalogue = this.#verrouiller(this.colonnes()).filter((c) => !masquees.includes(c.cle));
     if (!this.vue?.colonnes?.length) return catalogue;
     const parCle = new Map(catalogue.map((c) => [c.cle, c]));
     // Document issu d'une transformation : colonnes du reste à solder ajoutées après la quantité si la vue n'en a
@@ -1027,6 +1046,12 @@ export class EditeurDocument {
    * (ligne calculée ou ligne de ventilation TVA saisie, puis leurs lignes), lignes consolidées du pied global.
    */
   structurePied(pied, { parId, replies, decalage, tvaDetaillee, global = false, section = null }) {
+    if (this.montantsMasques) return [];
+    // Pièce de stock : une valeur, ni TVA ni net à payer (B1227B-M4).
+    if (this.pieceStock) {
+      const ht = pied.findIndex((e) => e.genre === 'total' && e.cle === 'TOTAL_HT');
+      return ht < 0 ? [] : [this.ligneVirtuelle(`T${ht}`, 'total', texte('document.panneaux.valeur'), pied[ht].montant, { decalage })];
+    }
     pied = regrouperSousTotauxHt(pied);
     const p = [];
     const pm = this.saisie.document.ent_precision_montant ?? 2;

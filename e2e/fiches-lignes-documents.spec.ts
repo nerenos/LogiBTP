@@ -183,10 +183,11 @@ test.describe.serial('Fiches et lignes de documents', { tag: TAG_API }, () => {
 
       // Colonne de la zone proposée à la vue des devis (concepteur refermé sans enregistrer : la vue est partagée).
       await page.goto('/liste/devis');
+      await expect(page.locator('table tbody tr', { hasText: objet }).first()).toBeVisible({ timeout: 15000 }); // vue chargée
       await page.getByRole('button', { name: /^Modifier la vue/ }).click();
       const concepteur = page.getByRole('dialog', { name: 'Concepteur de vue' });
       await concepteur.getByRole('button', { name: 'Colonnes et source' }).click();
-      await expect(concepteur.getByRole('checkbox', { name: `Afficher · ${colonne}` })).toBeAttached();
+      await expect(concepteur.getByRole('checkbox', { name: new RegExp(`^Afficher · .*${colonne}`) })).toBeAttached();
       await page.keyboard.press('Escape');
       await expect(concepteur).toHaveCount(0);
     });
@@ -208,7 +209,10 @@ test.describe.serial('Fiches et lignes de documents', { tag: TAG_API }, () => {
 async function retirerDocumentCourant(page: Page) {
   const id = Number(new URL(page.url()).pathname.split('/').pop());
   expect(id).toBeGreaterThan(0);
-  const r = await page.request.delete(`/api/documents/${id}`);
-  expect(r.ok()).toBeTruthy();
+  // Limite de débit du serveur (429) : redemandé.
+  await expect(async () => {
+    const r = await page.request.delete(`/api/documents/${id}`);
+    expect(r.ok(), `${r.status()} ${await r.text()}`).toBeTruthy();
+  }).toPass({ timeout: 20000 });
   await page.goto('/liste/devis');
 }

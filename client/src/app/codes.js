@@ -29,6 +29,7 @@ export const TYPE_DOCUMENT = Object.freeze({
   V_AVOIR: 'V_AVOIR',
   V_DEMANDE_ACOMPTE: 'V_DEMANDE_ACOMPTE',
   V_RECU_ACOMPTE: 'V_RECU_ACOMPTE',
+  V_FACTURE_ACOMPTE: 'V_FACTURE_ACOMPTE',
   A_DEVIS: 'A_DEVIS',
   A_COMMANDE: 'A_COMMANDE',
   A_RECEPTION: 'A_RECEPTION',
@@ -141,6 +142,11 @@ export const TYPE_NOTE = Object.freeze({
 /** Lignes d'historique d'une note écrites par le cœur (campagne T1223c, lot 11). */
 export const HISTORIQUE_NOTE = Object.freeze({
   SUPPRESSION: 'SUPPRESSION',
+});
+
+/** Refus de la validation au-delà de la limite de montant de l'utilisateur : la demande est déjà transmise (B1228A). */
+export const ERREUR_VALIDATION = Object.freeze({
+  MONTANT: 'MONTANT_VALIDATION',
 });
 
 /** Refus de la réception fournisseur (campagne T1223c, lot 6). */
@@ -449,6 +455,12 @@ export const SIGNAL_FE = Object.freeze({
   // Demande de paiement direct (statut 224) reçue d'un sous-traitant (lot 15, db/297).
   PAIEMENT_DIRECT: 'PAIEMENT_DIRECT',
 });
+
+/** Nœud de droits des prix de vente, coefficients et totaux de vente (MontantsVente.Noeud côté serveur). */
+export const NOEUD_MONTANTS_VENTE = 'montants_vente';
+
+/** Écrans faits de montants de vente : refusés sans ce droit, même au profil qui a leur propre droit. */
+export const NOEUDS_MONTANTS_VENTE = Object.freeze(['relances', 'rentabilite']);
 
 /** Sens d'un marché (marche.mar_sens) : vente au client ou sous-traitance. */
 export const SENS_MARCHE = Object.freeze({

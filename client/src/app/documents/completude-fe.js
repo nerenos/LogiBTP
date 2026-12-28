@@ -6,6 +6,7 @@
 import { texte, texteHtml, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { echapper } from '@logibtp/socle/ui';
 import { NIVEAU_COMPLETUDE } from '@logibtp/facture-electronique';
+import { ETAT_EMISSION_FE } from '../codes.js';
 
 /** Bandeau affiché : module actif, droit de consulter, pièce enregistrée d'un type émis (référentiel d'émission, lot 21). */
 export function completudeFeVisible({ moduleActif, peutConsulter, entId, code, types }) {
@@ -35,7 +36,7 @@ export function bandeauCompletudeFeHtml(controle, { ouvert = false } = {}) {
     <span class="aide">${texteHtml('document_btp.page.completude_fe.type_cadre', { type: controle.type_facture ?? '', cadre: controle.cadre ?? '' })}</span>`;
   if (ecarts.length === 0) {
     return `<div class="completude-fe" title="${texteHtml('document_btp.page.completude_fe.aide')}">${iconeHtml('fe_verifier')} ${entete}
-      ${texteHtml('document_btp.page.completude_fe.complete')}</div>`;
+      <span data-fe-complete>${texteHtml('document_btp.page.completude_fe.complete')}</span></div>`;
   }
   const resume = [bloquants ? texteHtml('document_btp.page.completude_fe.bloquants', { nombre: bloquants }) : null,
     avertissements ? texteHtml('document_btp.page.completude_fe.avertissements', { nombre: avertissements }) : null].filter(Boolean).join(', ');
@@ -71,4 +72,12 @@ export async function rendreCompletudeFe(page, { zone, moduleActif, peutConsulte
   if (page.completudeFeCle !== cle) return;
   zone.innerHTML = html;
   zone.hidden = html === '';
+  marquerEmiseFe(page, zone);
+}
+
+/** Facture déjà partie (page.envoiFeEtat, lu par l'émission) : « déjà émise », plus « prête à l'émission » (B1227B). */
+export function marquerEmiseFe(page, zone) {
+  const etat = page.envoiFeEtat;
+  const el = zone?.querySelector('[data-fe-complete]');
+  if (el && etat?.etat === ETAT_EMISSION_FE.EMISE) el.textContent = texte('document_btp.page.completude_fe.complete_emise');
 }

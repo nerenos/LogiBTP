@@ -330,7 +330,7 @@
     "borne": {
       "erreur": "Erreur {{statut}}",
       "titre": "Borne de pointage",
-      "non_enregistree": "Cette borne n'est pas enregistrée. Un administrateur crée la borne (Paramètres › Pointage › Bornes) et colle ici le jeton remis.",
+      "non_enregistree": "Cette borne n'est pas enregistrée. Un administrateur crée la borne (menu Pointage › Bornes de pointage…) et colle ici le jeton remis.",
       "jeton": "Jeton de la borne",
       "interrompue": "Saisie interrompue : identifiez-vous pour la reprendre.",
       "mode_essai": "Mode essai (administrateur) : PIN facultatif, pointages contrôlés mais non enregistrés",
@@ -613,7 +613,8 @@
       "itineraire": "Itinéraire",
       "sans_adresse": "Adresse non renseignée",
       "vide": "Aucun restaurant",
-      "nombre": "{n} restaurant(s)"
+      "nombre_un": "{{nombre}} restaurant",
+      "nombre_autre": "{{nombre}} restaurants"
     },
     "routes": {
       "borne": "Borne de pointage",
@@ -1029,7 +1030,7 @@
         "M": "Mixte"
       },
       "acompte": "Acompte prévu",
-      "acompte_aide": "Acompte demandé à la commande, en % du total HT ou en montant HT : repris du devis sur la commande, puis proposé dans la gestion du marché",
+      "acompte_aide": "Acompte demandé à la commande, en % du total HT ou en montant HT : proposé par la condition de règlement, repris du devis sur la commande, puis proposé dans la gestion du marché",
       "acompte_unite": "Unité de l'acompte",
       "acompte_pourcentage": "% du HT",
       "acompte_montant": "€ HT",
@@ -1199,6 +1200,7 @@
         "titre": "Facture électronique",
         "aide": "Contrôle de la facture électronique produite depuis la pièce enregistrée (complétude EN 16931 et règles françaises) : bloquant pour un client professionnel ou public, avertissement sinon",
         "complete": "complète, prête à l'émission",
+        "complete_emise": "complète, déjà émise",
         "bloquants": "{{nombre}} écart(s) bloquant(s)",
         "avertissements": "{{nombre}} avertissement(s)",
         "type_cadre": "Type {{type}}, cadre {{cadre}}",
@@ -1322,6 +1324,9 @@
       "ged_absente": "La GED n'est pas branchée.",
       "valider_enregistrer": "Le document doit d'abord être enregistré. Enregistrer puis valider ?",
       "demande_validation": {
+        "transmise": "Demande de validation transmise",
+        "en_attente": "En attente de validation, demandée le {{date}}",
+        "en_attente_de": "En attente de validation par {{attend}}, demandée le {{date}}",
         "objet": "Validation demandée : {{type}} {{numero}}, {{montant}} € HT",
         "enregistrer": "Le document doit d'abord être enregistré. Enregistrer puis demander la validation ?",
         "hors_ligne": "Serveur injoignable : la validation pourra être demandée à son retour",
@@ -1356,9 +1361,8 @@
         "chantier": "Chantier : {{chantier}}",
         "ttc": "Montant TTC : {{montant}}",
         "recu_acompte": "Le reçu ne vaut pas encaissement : enregistrez aussi le règlement du client (onglet Règlements)",
-        "fe_automatique": "Facture électronique : la pièce partira aussitôt vers la plateforme (cochez « Envoyer plus tard » dans l'entête pour la retenir).",
-        "fe_manuelle": "Facture électronique : la pièce ne partira qu'avec le bouton « Émettre » de la pièce validée.",
-        "fe_differee": "Facture électronique : « Envoyer plus tard » est coché, la pièce ne partira qu'avec le bouton « Émettre »."
+        "fe_automatique": "Facture électronique : la pièce partira aussitôt vers la plateforme, sauf si vous cochez « Envoyer plus tard ».",
+        "fe_manuelle": "Facture électronique : la pièce ne partira qu'avec le bouton « Émettre » de la pièce validée."
       },
       "numero": {
         "enregistrer_avant": "Enregistrez le document avant de changer son numéro",
@@ -1522,6 +1526,7 @@
         "fait_un": "{{nombre}} ligne reprise : vérifiez puis enregistrez",
         "fait_autre": "{{nombre}} lignes reprises : vérifiez puis enregistrez"
       },
+      "montants_masques": "Votre profil ne voit pas les montants de vente : cette pièce est en lecture seule",
       "acces_refuse": "Accès refusé à cette pièce",
       "acces_refuse_retour": "Revenir à la page précédente"
     },
@@ -1683,6 +1688,7 @@
       "recherche_aide": "Objet, message",
       "etat": "État",
       "nature": "Nature",
+      "type": "Type",
       "service": "Service",
       "deplier": "Afficher les vues et les filtres",
       "nouvelle_titre": "Nouvelle note (Ctrl : autre fenêtre)",
@@ -3761,7 +3767,7 @@
       "aide_delegation": "Délégation : le maître d'ouvrage paie le sous-traitant pour notre compte ; aucune déduction de notre facture.",
       "facture": "Facture",
       "date": "Date",
-      "montant_paye": "Montant payé",
+      "montant_demande": "Montant à demander",
       "montant": "Montant",
       "demande": "Demande",
       "motif": "Motif",
@@ -4114,7 +4120,7 @@
       "prefixe": "Préfixe des comptes {{type}}",
       "prefixe_aide": "+ code du tiers sans ses lettres (T000123 → {{prefixe}}000123)",
       "debits": "TVA sur les débits",
-      "debits_aide": "option de la société ; sinon la TVA des travaux est exigible à l'encaissement",
+      "debits_aide": "option de la société, pour les écritures ; sinon la TVA des travaux est exigible à l'encaissement. La mention imprimée sur les factures se coche dans Paramètres › Éditions.",
       "encaissements": "Encaissements écrits depuis le",
       "encaissements_aide": "acomptes reçus et TVA due à l'encaissement, sur les règlements pointés ; vide : aucune écriture. La banque reste tenue par le logiciel comptable. Affacturage : saisir le règlement à la date où le client paie le factor, pas à celle de l'avance",
       "enregistres": "Paramètres enregistrés",
@@ -4266,6 +4272,12 @@
       "sans_libelle": "(sans libellé)",
       "libelle_obligatoire": "libellé obligatoire",
       "enregistres": "Jours fermés enregistrés",
+      "conges_touches_un": "{{nombre}} demande de congé en attente sera recomptée avec ces jours fermés :",
+      "conges_touches_autre": "{{nombre}} demandes de congé en attente seront recomptées avec ces jours fermés :",
+      "conge_touche": "{{nom}}, du {{du}} au {{au}}",
+      "conges_autres_un": "et {{nombre}} autre",
+      "conges_autres_autre": "et {{nombre}} autres",
+      "conges_valides": "Les congés déjà validés gardent leur nombre de jours. Enregistrer ?",
       "c_jour": "jour",
       "c_mois": "mois",
       "c_rang": "rang",
@@ -4451,7 +4463,7 @@
       "mediateur_site": "Site du médiateur",
       "retractation": "Droit de rétractation (particuliers)",
       "accord": "Mention du bon pour accord",
-      "tva_debits": "Option pour la TVA d’après les débits",
+      "tva_debits": "Option pour la TVA d’après les débits (mention imprimée ; le calcul se règle dans les paramètres de la comptabilité)",
       "libre": "Mention libre"
     },
     "parametres": {
@@ -5150,7 +5162,7 @@
           "creation": "Nouvelle facture"
         },
         "documents": {
-          "libelle": "Tous les documents de vente"
+          "libelle": "Tous les documents"
         },
         "reglements_clients": {
           "libelle": "Règlements clients",
@@ -6520,6 +6532,7 @@
       "titre": "Réserves",
       "receptions": "Réception des marchés",
       "aucune": "Aucune réserve.",
+      "aucune_detaillee": "Réception avec réserves, sans réserve détaillée : ajoutez-les pour suivre leur levée.",
       "sans_marche": "Aucun marché de vente sur ce chantier.",
       "reserve": "Réserve",
       "marche": "Marché",
@@ -9091,7 +9104,7 @@
         "editions_valeur": "{{nombre}} dernières (les étapes sont toutes conservées)",
         "apercu": "Aperçu jusqu'à",
         "copie": "Copie cachée des mails envoyés",
-        "copie_vide": "(non définie, module Mail à venir)",
+        "copie_vide": "(non définie)",
         "categories": "Catégories"
       },
       "societe": {
@@ -9126,8 +9139,11 @@
       },
       "conditions": {
         "titre": "Conditions de paiement",
-        "aide": "Échéances : « 30% 0j; 70% 30j FM » — pourcentage du net à payer, délai en jours, puis FM (fin de mois), « le 10 » (jour fixe du mois) ou « FM le 15 » (fin de mois puis le 15 du mois suivant), mode de règlement facultatif (VIREMENT, LCR…). Vide : comptant. Le tiers choisit sa condition par son délai de paiement (même code).",
+        "aide": "Échéances : « 30% 0j; 70% 30j FM » — pourcentage du net à payer, délai en jours, puis FM (fin de mois), « le 10 » (jour fixe du mois) ou « FM le 15 » (fin de mois puis le 15 du mois suivant), mode de règlement facultatif (VIREMENT, LCR…). « 30% commande; 60% 30j; 10% réception » : la part à la commande est l'acompte, elle ne compte plus sur les factures qui le déduisent ; la part à la réception est due à la réception des travaux du marché, ou à la date de la facture si elle n'est pas connue. Vide : comptant. Le tiers choisit sa condition par son délai de paiement (même code).",
         "echeances": "Échéances",
+        "acompte": "Acompte (% HT)",
+        "acompte_aide": "Acompte proposé sur les devis, modifiable sur chacun. Vide : le total des échéances à la commande.",
+        "acompte_erreur": "{{condition}} : acompte entre 0 et 100 %",
         "retirer": "Retirer (désactivée si un document l'utilise)",
         "ajouter": "Condition",
         "defaut": "Par défaut :",
@@ -9191,7 +9207,7 @@
       "actif": "Actif",
       "nouveau": "Nouveau champ : libellé",
       "creer": "Créer le champ",
-      "cree": "Champ « {{libelle}} » créé",
+      "cree": "Champ « {{libelle}} » créé : il est dans l'onglet « Champs supplémentaires » de la fiche. Pour l'afficher dans une liste, ouvrez la conception de la vue (il y figure en tête des colonnes).",
       "enregistre": "Champ « {{libelle}} » enregistré",
       "supprime": "Champ « {{libelle}} » supprimé",
       "confirmer_suppression": "Supprimer le champ « {{libelle}} » ({{colonne}}) ? La colonne est retirée de la base et toutes les valeurs saisies dans ce champ sont définitivement perdues.",
@@ -9410,7 +9426,13 @@
       "description": "Description",
       "modifie": "Modifié",
       "necessite": "Nécessite : {{modules}}",
-      "lecture": "Seul un administrateur change l'activation des modules."
+      "lecture": "Seul un administrateur change l'activation des modules.",
+      "confirmer": "Désactiver le module « {{module}} » pour toute la société ? Ses menus et ses écrans disparaissent ; ses données sont conservées et reviennent à la réactivation.",
+      "active": "Module « {{module}} » activé",
+      "desactive": "Module « {{module}} » désactivé",
+      "precisions": {
+        "sav": "Les interventions restent au menu Exécution : ce sont des ordres, qui servent aussi sans suivi des équipements. Pour les retirer, désactivez le type de pièce « Intervention SAV » dans Paramètres › Documents."
+      }
     },
     "annuaire": {
       "titre": "Paramétrage de l'annuaire"
@@ -9634,6 +9656,7 @@
       "preferences_erreur": "Accueil personnalisé non enregistré sur votre compte : {{message}}"
     },
     "fiche": {
+      "acces_refuse": "Accès refusé à cette fiche",
       "nouvelle": "Nouvelle fiche {{type}}",
       "titre": "Fiche {{type}} {{id}}",
       "imprimer": "Imprimer",
@@ -9659,6 +9682,7 @@
     },
     "liste": {
       "acces_refuse": "Votre profil ne donne pas accès à ces données",
+      "module_inactif": "Cette liste dépend d'un module désactivé pour votre société. Un administrateur peut le réactiver dans Paramètres › Modules.",
       "ressource": {
         "titre": "Ressource",
         "retirer": "Retirer le filtre sur la ressource",

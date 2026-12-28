@@ -24,7 +24,7 @@ import { listeOperations } from './hors-ligne/operations.js';
 import './terrain/operations-terrain.js';
 import { menus, menusTerrain, estPageTerrain } from './navigation/menus.js';
 import { ROUTES } from './pages/index.js';
-import { CLE_PREFERENCES_NAVIGATION, urlDocument, urlFiche, TYPE_DOCUMENT, TYPE_ELEMENT_FE, SUJET_FENETRE } from './codes.js';
+import { NOEUD_MONTANTS_VENTE, NOEUDS_MONTANTS_VENTE, CLE_PREFERENCES_NAVIGATION, urlDocument, urlFiche, TYPE_DOCUMENT, TYPE_ELEMENT_FE, SUJET_FENETRE } from './codes.js';
 import { texte, texteHtml, pluriel, icone, iconeHtml, messageErreur } from '@logibtp/socle/dictionnaire';
 import { logoApplication } from '../personnalisation.js';
 import { messageAffiche } from './erreurs.js';
@@ -177,10 +177,15 @@ export class Application {
   typeActif(code) { return !this.typesActifs || this.typesActifs.has(code); }
 
   /** Accès à un nœud du module Droits (au moins une action sur lui ou ses descendants) ; droits inconnus : oui. */
-  acces(noeud, ecriture = false) { return !this.droits || accesSousArbre(this.droits, noeud, ecriture); }
+  acces(noeud, ecriture = false) {
+    return !this.droits || (accesSousArbre(this.droits, noeud, ecriture)
+      && (!NOEUDS_MONTANTS_VENTE.includes(noeud) || accesSousArbre(this.droits, NOEUD_MONTANTS_VENTE)));
+  }
 
   /** Action permise sur un nœud du module Droits (au moins la portée demandée) ; droits inconnus : oui. */
-  peut(noeud, action, portee = 'SOI') { return !this.droits || autorise(this.droits, noeud, action, portee); }
+  peut(noeud, action, portee = 'SOI') {
+    return !this.droits || (autorise(this.droits, noeud, action, portee) && (!NOEUDS_MONTANTS_VENTE.includes(noeud) || this.acces(noeud)));
+  }
 
   // Usurpation (module Authentification) : l'application est celle du compte usurpé (profil, droits, menus).
   profil() { return this.session?.usurpation?.profil ?? this.session?.profil ?? ''; }

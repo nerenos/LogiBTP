@@ -67,7 +67,7 @@ export async function saisirNote(page: Page, n: SaisieNote) {
   if (n.etat) await choisirDansCombo(page, comboNote(page, 'État'), n.etat);
   if (n.service) await choisirDansCombo(page, comboNote(page, 'Service'), n.service);
   if (n.responsable) await choisirDansCombo(page, comboNote(page, 'Responsable'), n.responsable);
-  if (n.echeance) await p.getByRole('textbox', { name: 'Échéance', exact: true }).fill(n.echeance);
+  if (n.echeance) await p.getByRole('textbox', { name: /^Échéance/ }).fill(n.echeance);
   await p.getByRole('textbox', { name: 'Objet', exact: true }).fill(n.objet);
   if (n.message) {
     const texte = p.locator('.crm-riche-texte').first();

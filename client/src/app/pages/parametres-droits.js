@@ -6,6 +6,7 @@ import {
   controlerProfil, parent,
 } from '@logibtp/droits';
 import { api } from '../api.js';
+import { oublierProfils } from '../comptes/comptes.js';
 
 // Événements du journal : icône ; libellé « droits_btp.evenements.<CODE> ».
 const ICONES_EVENEMENTS = { CREATION: 'ajouter', MODIFICATION: 'droits_btp_modifier', SUPPRESSION: 'supprimer', DROITS: 'droits_btp_droits', LIMITE: 'droits_btp_limite' };
@@ -85,6 +86,7 @@ export class PageParametresDroits extends PageBase {
       if (erreurs.length) return;
       try {
         const cree = await api.droits.creerProfil(p);
+        oublierProfils();
         this.app.naviguer(`/parametres/droits?profil=${cree.id}`);
       } catch (e) { this.app.erreur(e); }
     });
@@ -143,6 +145,7 @@ export class PageParametresDroits extends PageBase {
       if (!await confirmer(texte('droits_btp.profils.confirmer_suppression', { code: p.code }))) return;
       try {
         await api.droits.supprimerProfil(p.id);
+        oublierProfils();
         this.#lignes = null;
         this.app.naviguer('/parametres/droits');
       } catch (e) { this.app.erreur(e); }
@@ -150,6 +153,7 @@ export class PageParametresDroits extends PageBase {
     zone.querySelector('[data-renommer]')?.addEventListener('click', async () => {
       try {
         const m = await api.droits.modifierProfil(p.id, { libelle: zone.querySelector('[data-libelle]').value, description: zone.querySelector('[data-description]').value });
+        oublierProfils();
         Object.assign(this.profil, m);
         this.app.message(texte('droits_btp.profils.modifie'), 'succes');
       } catch (e) { this.app.erreur(e); }

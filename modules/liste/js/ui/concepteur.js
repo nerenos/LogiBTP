@@ -36,6 +36,8 @@ export const optionsTeintes = (teintes = TEINTES_PASTILLE.filter((t) => t !== 'b
   valeur: t, libelle: `${t} (${texte(`liste.concepteur.teintes.${t}`)})`, couleur: `var(--pastille-${t === 'barre' ? 'neutre' : t}-texte)`,
 }));
 const opt = (v, l, courant) => `<option value="${echapper(v ?? '')}" ${String(courant ?? '') === String(v ?? '') ? 'selected' : ''}>${echapper(l)}</option>`;
+/** Nom d'une colonne de la source : libellé du champ ajouté par la société, suivi de son code ; sinon le code. */
+const nomColonne = (c) => (c.libelle ? `${c.libelle} (${c.code})` : c.code);
 const premiereLigne = (t) => String(t ?? '').replace(/\s*\n\s*/g, ' ');
 
 /** Format proposé pour une colonne de la source d'après son type SQL. */
@@ -444,7 +446,7 @@ export class ConcepteurVue {
     const affichees = new Map(d.colonnes.filter((c) => !c.calcul).map((c) => [c.code, c]));
     const segments = new Set(d.segments.map((x) => x.colonne));
     const tri = d.tri[0] ?? null;
-    const choixColonnes = (courant, vide) => `${vide ? opt('', vide, courant) : ''}${this.colonnesSource.map((c) => opt(c.code, c.code, courant)).join('')}`;
+    const choixColonnes = (courant, vide) => `${vide ? opt('', vide, courant) : ''}${this.#colonnesOrdonnees().map((c) => opt(c.code, nomColonne(c), courant)).join('')}`;
     this.corps.innerHTML = `
       <div class="concepteur-source">
         <fieldset><legend>${texteHtml('liste.concepteur.source.titre')}</legend>
@@ -463,10 +465,10 @@ export class ConcepteurVue {
       <table class="concepteur-table">
         <thead><tr><th>${texteHtml('liste.concepteur.table.colonne')}</th><th>${texteHtml('liste.concepteur.table.type')}</th><th>${texteHtml('liste.concepteur.table.afficher')}</th><th title="${texteHtml('liste.concepteur.table.recherche_aide')}">${texteHtml('liste.concepteur.table.recherche')}</th><th title="${texteHtml('liste.concepteur.table.segment_aide')}">${texteHtml('liste.concepteur.table.segment')}</th>
           <th title="${texteHtml('liste.concepteur.table.modifiable_aide', { icone: icone('liste_saisie') })}">${texteHtml('liste.concepteur.table.modifiable')}</th><th>${texteHtml('liste.concepteur.table.tri')}</th></tr></thead>
-        <tbody>${this.colonnesSource.map((c) => {
+        <tbody>${this.#colonnesOrdonnees().map((c) => {
           const v = affichees.get(c.code);
           return `<tr data-code="${echapper(c.code)}">
-            <td>${echapper(c.code)}</td><td><small>${echapper(c.type ?? '')}</small></td>
+            <td>${c.libelle ? `<strong>${echapper(c.libelle)}</strong> <small>${echapper(c.code)}</small>` : echapper(c.code)}</td><td><small>${echapper(c.type ?? '')}</small></td>
             <td><input type="checkbox" data-afficher ${v ? 'checked' : ''}></td>
             <td><input type="checkbox" data-recherche ${v?.recherche ? 'checked' : ''} ${v ? '' : 'disabled'}></td>
             <td><input type="checkbox" data-segment ${segments.has(c.code) ? 'checked' : ''}></td>
@@ -533,6 +535,9 @@ export class ConcepteurVue {
       this.rendre();
     });
   }
+  /** Colonnes de la source, champs ajoutés par la société (ceux qui ont un libellé) en tête (B1228A-B1). */
+  #colonnesOrdonnees() { return [...this.colonnesSource.filter((c) => c.libelle), ...this.colonnesSource.filter((c) => !c.libelle)]; }
+
   #nouveauFiltre() {
     const booleen = this.colonnesSource.find((c) => /bool/.test(c.type ?? ''));
     return booleen ? { colonne: booleen.code, op: 'vrai' } : { colonne: this.colonnesSource[0]?.code ?? '', op: '=', valeur: '' };
@@ -544,7 +549,7 @@ export class ConcepteurVue {
       const src = this.colonnesSource.find((c) => c.code === f.colonne);
       const type = /date|time/.test(src?.type ?? '') ? 'date' : 'text';
       return `<div class="filtre-vue" data-filtres="${echapper(groupe)}" data-i="${i}">
-        <select data-f="colonne">${opt('', texte('liste.concepteur.filtres.colonne'), f.colonne)}${this.colonnesSource.map((c) => opt(c.code, c.code, f.colonne)).join('')}</select>
+        <select data-f="colonne">${opt('', texte('liste.concepteur.filtres.colonne'), f.colonne)}${this.#colonnesOrdonnees().map((c) => opt(c.code, nomColonne(c), f.colonne)).join('')}</select>
         <select data-f="op">${OPERATEURS_VUE.map(([v, l]) => opt(v, l, f.op)).join('')}</select>
         <span data-periode ${f.op === OPERATEUR_PERIODE ? '' : 'hidden'}></span>
         <input data-f="nombre" type="number" min="1" step="1" value="${echapper(f.nombre ?? '')}" ${f.op === OPERATEUR_PERIODE && PERIODE_AVEC_NOMBRE.includes(f.valeur) ? '' : 'hidden'} placeholder="${texteHtml('liste.concepteur.filtres.periode_nombre')}">
@@ -599,7 +604,7 @@ export class ConcepteurVue {
           <div class="formulaire">
             <label>${texteHtml('liste.concepteur.indicateurs.titre')} <input data-ind="titre" value="${echapper(ind.titre ?? '')}"></label>
             <label>${texteHtml('liste.concepteur.indicateurs.calcul')} <select data-ind="calcul">${Object.entries(CALCULS_INDICATEUR).map(([v, l]) => opt(v, l, ind.calcul)).join('')}</select></label>
-            <label ${['compte', 'ratio'].includes(ind.calcul) ? 'hidden' : ''}>${texteHtml('liste.concepteur.indicateurs.colonne')} <select data-ind="colonne">${opt('', texte('liste.concepteur.indicateurs.aucune_colonne'), ind.colonne)}${numeriques.map((c) => opt(c.code, c.code, ind.colonne)).join('')}</select></label>
+            <label ${['compte', 'ratio'].includes(ind.calcul) ? 'hidden' : ''}>${texteHtml('liste.concepteur.indicateurs.colonne')} <select data-ind="colonne">${opt('', texte('liste.concepteur.indicateurs.aucune_colonne'), ind.colonne)}${numeriques.map((c) => opt(c.code, nomColonne(c), ind.colonne)).join('')}</select></label>
             <label>${texteHtml('liste.concepteur.champs.format')} <select data-ind="format">${Object.entries(FORMATS_INDICATEUR).map(([v, l]) => opt(v, l, ind.format)).join('')}</select></label>
             <label>${texteHtml('liste.concepteur.indicateurs.teinte')} <span data-ind-teinte></span></label>
             <label class="large">${texteHtml('liste.concepteur.champs.bulle')} <input data-ind="bulle" value="${echapper(ind.bulle ?? '')}"></label>

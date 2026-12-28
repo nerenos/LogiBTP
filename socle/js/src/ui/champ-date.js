@@ -1,12 +1,14 @@
 import { ajouterJours, ajouterMois, ajouterMinutes, aujourdhui, completerDate, completerDateHeure, texteDate, texteDateHeure } from '../calcul/dates.js';
 import { texte } from '../dictionnaire/index.js';
+import { notifier } from './notification.js';
 
 // Champs de date à saisie abrégée (décision du 31/10/2026, I3 de l'analyse d'ergonomie) : un `<input type="date">` du
 // navigateur n'accepte pas une saisie partielle. activerDates() remplace d'office chaque champ de date de la page (même
 // principe qu'activerCombos) par un champ texte « JJ/MM/AAAA » qui garde l'interface de l'input natif :
 //   - `value` se lit et s'écrit en « AAAA-MM-JJ » (les pages ne changent pas) ; '' tant que la saisie n'est pas une date ;
 //   - à la sortie du champ (et à Entrée), la saisie est complétée par completerDate (« 15 » → 15 du mois en cours…),
-//     puis `input` est émis avant le `change` du navigateur (pas d'`input` pendant la frappe, comme le champ natif) ; une saisie impossible reste affichée, marquée invalide ;
+//     puis `input` est émis avant le `change` du navigateur (pas d'`input` pendant la frappe, comme le champ natif) ; une saisie impossible reste
+//     affichée, marquée invalide avec un message, et n'est jamais annoncée aux pages : elles gardent leur date (B1227B-M7) ;
 //   - icône du calendrier dans le champ (clic, F4 ou Alt+↓) : calendrier du navigateur ; min / max repris ;
 //   - ↑ / ↓ : jour, mois ou année sous le curseur + ou − 1, `input` à chaque pas, `change` à la sortie ou à Entrée.
 // Un champ marqué `data-natif` reste un champ de date du navigateur.
@@ -103,11 +105,17 @@ export function champDate(el) {
     if (aConfirmer) el.dispatchEvent(new Event('change', { bubbles: true }));
   }, 0);
   // Capture : la saisie est complétée avant les écouteurs `change` des pages.
-  el.addEventListener('change', () => { aConfirmer = false; completer(); signaler(); }, { capture: true });
+  el.addEventListener('change', (e) => {
+    aConfirmer = false;
+    if (completer()) { signaler(); return; }
+    // Saisie impossible : ni `input` ni `change` vers la page, qui effacerait sa date et redessinerait le champ.
+    e.stopImmediatePropagation();
+    signalerInvalide(el);
+  }, { capture: true });
   el.addEventListener('blur', confirmer);
   el.addEventListener('keydown', (e) => {
     // Entrée : le navigateur émet ensuite `change` (champ texte), la saisie est complétée avant.
-    if (e.key === 'Enter') { completer(); signaler(); confirmer(); return; }
+    if (e.key === 'Enter') { if (completer()) { signaler(); confirmer(); } return; }
     if (e.key === 'F4' || (e.altKey && e.key === 'ArrowDown')) { e.preventDefault(); ouvrirCalendrier(el, signaler, type); return; }
     if (!e.altKey && !e.ctrlKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault();
@@ -120,6 +128,22 @@ export function champDate(el) {
     if (e.offsetX >= el.clientWidth - 22) ouvrirCalendrier(el, signaler, type);
   });
   return el;
+}
+
+/** Message d'une date impossible (« 31/02 ») : la saisie reste affichée en rouge, à corriger. */
+function signalerInvalide(el) {
+  notifier({ niveau: 'avertissement', message: texte('socle.date.invalide', { saisie: brut.lire(el).trim() }) });
+}
+
+const BOUTONS_ENVOI = 'button.principal, button[type="submit"], [data-enregistrer], [data-action="enregistrer"]';
+
+/**
+ * Bouton d'enregistrement ou d'action principale : sans effet tant qu'une date impossible est affichée dans la même
+ * fenêtre (sinon dans la page), la page la lirait comme une date vide. Rend le champ en cause (null : rien à corriger).
+ */
+export function dateInvalide(bouton, racine = document) {
+  const portee = bouton.closest('dialog, form') ?? racine;
+  return [...portee.querySelectorAll('[data-champ-date][aria-invalid="true"]')].find((x) => !x.disabled && x.getClientRects().length) ?? null;
 }
 
 /** Texte d'un champ (« JJ/MM/AAAA », « JJ/MM/AAAA HH:MM ») → valeur ISO, null s'il ne désigne aucune date. */
@@ -198,6 +222,15 @@ export function activerDates(racine = document.body) {
     n.querySelectorAll(SELECTEUR).forEach(champDate);
   };
   ameliorer(racine);
+  racine.addEventListener('click', (e) => {
+    const bouton = e.target.closest?.(BOUTONS_ENVOI);
+    const champ = bouton && dateInvalide(bouton, racine);
+    if (!champ) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    champ.focus();
+    signalerInvalide(champ);
+  }, { capture: true });
   new MutationObserver((mutations) => mutations.forEach((m) => {
     m.addedNodes.forEach(ameliorer);
     if (m.type === 'attributes' && m.target.matches?.(SELECTEUR)) champDate(m.target);

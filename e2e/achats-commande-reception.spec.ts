@@ -74,7 +74,7 @@ test.describe.serial('Cycle achats : demande de prix, commande et réceptions', 
     // Commande reçue en partie, donc acceptée par le fournisseur : reliquat de 40 parpaings et 20 sacs de ciment proposé
     await page.goto(`/document/${commande.id}`);
     await attendreDocument(page);
-    await attendreStatut(page, 'Accepté');
+    await attendreStatut(page, 'Livrée en partie');
     await actionDocument(page, 'Transformer…');
     await dialogue(page).getByRole('checkbox', { name: 'Choisir les lignes et les quantités' }).check();
     await dialogue(page).getByRole('button', { name: /Bon de livraison fournisseur/ }).click();

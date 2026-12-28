@@ -13,4 +13,15 @@ describe('échéances des conditions de paiement en texte', () => {
     expect(formaterEcheances(lignes)).toBe('30% 0j; 20% 30j FM; 20% 30j le 10; 30% 30j FM le 15 LCR');
     expect(lireEcheances('100% FM le 15')).toBeNull();
   });
+
+  it('lit et réécrit les échéances à la commande et à la réception', () => {
+    const lignes = lireEcheances('30% à la commande; 60% 30j; 10% reception 15j vir');
+    expect(lignes).toEqual([
+      { pct: expect.anything(), delai: 0, base: 'COMMANDE' },
+      { pct: expect.anything(), delai: 30, base: 'NET' },
+      { pct: expect.anything(), delai: 15, base: 'RECEPTION', mode: 'VIR' },
+    ]);
+    expect(formaterEcheances(lignes)).toBe('30% commande; 60% 30j; 10% réception 15j VIR');
+    expect(formaterEcheances(lireEcheances(formaterEcheances(lignes)))).toBe(formaterEcheances(lignes));
+  });
 });

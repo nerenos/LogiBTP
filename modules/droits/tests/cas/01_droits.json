@@ -67,7 +67,9 @@
   ],
   "decocher": [
     { "nom": "une seule action", "actions": { "CONSULTER": "TOUT", "MODIFIER": "TOUT", "VALIDER": "TOUT" }, "action": "MODIFIER",
-      "attendu": { "CONSULTER": "TOUT", "VALIDER": "TOUT" } }
+      "attendu": { "CONSULTER": "TOUT", "VALIDER": "TOUT" } },
+    { "nom": "sans Consulter : toutes retirées", "actions": { "CONSULTER": "TOUT", "MODIFIER": "TOUT", "RGPD": "TOUT" }, "action": "CONSULTER",
+      "attendu": {} }
   ],
   "reappliquer": [
     { "nom": "descendants retirés", "noeud": "fiches", "attendu": ["documents", "documents/V_DEVIS", "documents/V_FACTURE", "fiches", "pointage", "pointage/saisie_libre", "pointage/validation"] },

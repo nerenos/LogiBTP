@@ -45,6 +45,8 @@ public sealed class SpecialisationDroitsBtp : SpecialisationDroits
         n.AddRange(fiches.Select(f => new NoeudCatalogue($"fiches/{f.Code}", f.Libelle, Fiche)));
         n.AddRange(
         [
+            new(MontantsVente.Noeud, "Montants de vente", [ActionsDroits.Consulter], Icone: "💰",
+                Aide: "Refusé : prix de vente, coefficients et totaux des ventes masqués dans les listes, les fiches, la bibliothèque, les pièces de vente (alors en lecture seule) et les échéances ; relances, rentabilité et édition des ventes refusées ; prix d'achat et de revient visibles"),
             new("listes", "Listes", Lecture, Icone: "📋", Aide: "Listes de données (vues, recherche, saisie en liste)"),
             new("structure", "Structure des affaires", Simple, Icone: "🏗", Aide: "Rattachements, marchés, acomptes, intervenants"),
             new("annuaire", "Annuaire", Simple, Icone: "📇"),
@@ -187,7 +189,6 @@ public sealed class SpecialisationDroitsBtp : SpecialisationDroits
         new("/api/rentabilite/parametres", ModeRoute.Parametrage),
         new("/api/facture-electronique/parametres", ModeRoute.Parametrage),
         new("/api/facture-electronique/annuaire/option", ModeRoute.Parametrage),
-        new("/api/facture-electronique/emission/option", ModeRoute.Parametrage),
         new("/api/facture-electronique/ereporting/option", ModeRoute.Parametrage),
         new("/api/facture-electronique/parametrage", ModeRoute.Parametrage),
         // Module Document : définitions et référentiels lus par la page document.
@@ -245,6 +246,9 @@ public sealed class SpecialisationDroitsBtp : SpecialisationDroits
         // Consulter ; actions sur un flux (nouvelle tentative, dépôt manuel confirmé, import, relève) : Modifier ; état de
         // l'émission d'une pièce (GET …/documents/{id}/envoi) en lecture, bouton « Émettre » (POST) en écriture (lot 24).
         new("/api/facture-electronique", ModeRoute.Module, SpecialisationFactureElectroniqueBtp.Noeud),
+        // Option d'émission : lue par qui valide une facture (la fenêtre dit si elle part aussitôt, B1226C-M5) ; l'écriture
+        // reste réservée au paramétrage (ExigerParametrage).
+        new("/api/facture-electronique/emission/option", ModeRoute.Module, SpecialisationFactureElectroniqueBtp.Noeud),
         new("/api/facture-electronique/flux/{id}/tentative", ModeRoute.Action, SpecialisationFactureElectroniqueBtp.Noeud, ActionsDroits.Modifier),
         new("/api/facture-electronique/flux/{id}/relire", ModeRoute.Action, SpecialisationFactureElectroniqueBtp.Noeud, ActionsDroits.Modifier),
         new("/api/facture-electronique/flux/{id}/depot-manuel", ModeRoute.Action, SpecialisationFactureElectroniqueBtp.Noeud, ActionsDroits.Modifier),

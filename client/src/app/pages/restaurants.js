@@ -1,6 +1,6 @@
 import { PageBase } from '@logibtp/navigation';
 import { echapper, lirePreferences } from '@logibtp/socle/ui';
-import { texte, texteHtml, iconeHtml } from '@logibtp/socle/dictionnaire';
+import { texte, texteHtml, iconeHtml, pluriel } from '@logibtp/socle/dictionnaire';
 import { api } from '../api.js';
 import { NAVIGATIONS, lienItineraire } from '../terrain/terrain.js';
 
@@ -33,7 +33,7 @@ export class PageRestaurantsPointage extends PageBase {
     const l = await api.pointage.restaurants(null, this.recherche);
     const n = lirePreferences().terrainNavigation;
     const navigation = NAVIGATIONS[n] ? n : 'AUTO';
-    this.conteneur.querySelector('[data-nombre]').textContent = texte('pointage.restaurants_page.nombre', { n: l.length });
+    this.conteneur.querySelector('[data-nombre]').textContent = pluriel('pointage.restaurants_page.nombre', l.length);
     this.conteneur.querySelector('[data-resultat]').innerHTML = l.length
       ? `<table class="tableau"><thead><tr><th>${texteHtml('pointage.restaurants_page.nom')}</th><th>${texteHtml('pointage.restaurants_page.adresse')}</th><th>${texteHtml('pointage.restaurants_page.ville')}</th><th></th></tr></thead>
         <tbody>${l.map((r) => ligneRestaurant(r, navigation, navigator.userAgent)).join('')}</tbody></table>`

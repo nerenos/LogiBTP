@@ -2,6 +2,7 @@
 // que LogiBTP n'a pas envoyée (marquée à la main, ou validée quand la validation valait envoi).
 
 import { STATUT_DOCUMENT } from '@logibtp/document';
+import { ETAT_LISTE_DOCUMENT, PASTILLES_ETAT_DOCUMENT } from '../codes.js';
 import { texte, texteHtml } from '@logibtp/socle/dictionnaire';
 
 /**
@@ -13,16 +14,22 @@ export function versionRemplacee(document, codeStatut) {
   return Boolean(document?.ent_id > 0 && document.ent_verrouille && document.ent_is_reference === false && codeStatut !== STATUT_DOCUMENT.ANNULE);
 }
 
+/** États affichés par la liste sans être des statuts (v_liste_documents.etat). */
+const ETATS_CALCULES = [ETAT_LISTE_DOCUMENT.LIVREE_PARTIEL, ETAT_LISTE_DOCUMENT.PAYE_RETENUE, ETAT_LISTE_DOCUMENT.EXPIRE, ETAT_LISTE_DOCUMENT.REFUSE];
+
 /**
  * Statuts de la définition tels que l'entête les affiche pour cette pièce (B1226B-M45, M46) : « Remplacé » pour une version
  * remplacée restée « Validé », « Avoir d'annulation » pour l'avoir validé qui annule une facture (statut ANNULE : il se
- * compense avec elle, ce n'est pas lui qui est annulé). Le code du statut ne change pas.
+ * compense avec elle, ce n'est pas lui qui est annulé). États que la liste calcule (B1227B-M1 : livrée en partie, retenue
+ * due, expiré, refusé) : `etat`, lu avec la pièce. Le code du statut ne change pas.
  */
-export function statutsAffiches(statuts, document) {
+export function statutsAffiches(statuts, document, etat = null) {
+  const calcule = ETATS_CALCULES.includes(etat) ? PASTILLES_ETAT_DOCUMENT.find((p) => p.valeur === etat) : null;
   return (statuts ?? []).map((s) => {
     if (!document || s.std_id !== document.ent_std_id) return s;
     if (s.std_code === STATUT_DOCUMENT.ANNULE && document.ent_nature_avoir === 'ANNULATION') return { ...s, std_libelle: texte('document_btp.page.indices.statut_avoir'), teinte: 'termine' };
     if (s.std_code !== STATUT_DOCUMENT.REMPLACE && versionRemplacee(document, s.std_code)) return { ...s, std_libelle: texte('document_btp.page.indices.statut_remplace'), teinte: 'barre' };
+    if (calcule) return { ...s, std_libelle: calcule.libelle, teinte: calcule.teinte };
     return s;
   });
 }

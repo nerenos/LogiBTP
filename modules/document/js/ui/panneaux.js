@@ -1,7 +1,7 @@
 import { texteBrut } from '@logibtp/socle';
-import { texte, texteHtml, iconeHtml, couleurTheme } from '@logibtp/socle/dictionnaire';
+import { texte, texteHtml, existe, iconeHtml, couleurTheme } from '@logibtp/socle/dictionnaire';
 import { CFG_LIGNES as C, ordreAffichage, echapper, formatNombre, formatLibre, lireNombre, creerCombo, editerLibelle, htmlSur, confirmer, formatJour } from '@logibtp/socle/ui';
-import { TL, TYPE_ZONE_ENTETE, erreursSaisieZones, estChiffree, estPied, estTranche, calculerEcheances, montantRetenue, MODES_REGLEMENT, regle, estFamilleAchat } from '../src/index.js';
+import { TL, TYPE_ZONE_ENTETE, erreursSaisieZones, estChiffree, estPied, estTranche, calculerEcheances, lignesCondition, montantRetenue, MODES_REGLEMENT, regle, estFamilleAchat } from '../src/index.js';
 import { LIBELLES_BASE_PIED, LIBELLES_TYPE_PRIX } from './editeur-document.js';
 import { creerEditeurStyle } from './style-ligne.js';
 import { CLASSE_STYLE_LIGNE, fusionnerStylesParDefaut } from '../src/index.js';
@@ -49,6 +49,9 @@ export function champsFormulaire(objet) {
     zone: (champ, libelle) => `<label class="large">${libelle}<textarea data-champ="${champ}" rows="3">${echapper(objet[champ] ?? '')}</textarea></label>`,
   };
 }
+
+/** Champs du détail portant un prix ou un montant (option montantsMasques de l'éditeur). */
+const CHAMPS_MONTANTS = /data-champ="lig_(pv|precision_pv|pied_valeur|mode_calcul_ouvrage)/;
 
 /**
  * Panneaux du document (classe mère). Points de spécialisation : champsEntete, sectionsEntete / lierEntete,
@@ -399,7 +402,8 @@ export class PanneauxDocument {
     const s = this.editeur.saisie;
     const d = s.document;
     const conditions = this.editeur.definition.conditions_paiement ?? [];
-    const tiers = s.reglement_tiers ?? null;
+    // Tiers choisi ou changé depuis le chargement : sa condition, lue par la page (`chargerReglementTiers` de l'éditeur).
+    const tiers = this.editeur.reglementTiers?.() ?? s.reglement_tiers ?? null;
     const connue = (c) => conditions.find((x) => x.code === c);
     let condition = connue(d.ent_cpa_code);
     let origine = 'document';
@@ -442,6 +446,7 @@ export class PanneauxDocument {
 
   rendreEcheancier(div) {
     if (!div) return;
+    if (this.editeur.montantsMasques) { div.innerHTML = ''; return; }
     const s = this.editeur.saisie;
     const r = this.editeur.resultat;
     const { condition, origine, mode } = this.reglementEffectif();
@@ -455,16 +460,19 @@ export class PanneauxDocument {
       if (!r?.document || !s.document.ent_date) { div.innerHTML = ''; return; }
       // Situation : la facture d'avancement de la période porte l'échéancier.
       if (r.situation) { div.innerHTML = `<p class="aide">${texteHtml('document.panneaux.sans_echeance_situation')}</p>`; return; }
+      // Devis, commande : « à la commande » et « à la réception » en toutes lettres, leur date n'est pas encore connue.
+      const contexte = s.contexte_echeancier ?? {};
+      const bases = this.editeur.definition.type?.tyd_numerotation_continue ? [] : lignesCondition(condition?.lignes, contexte.part);
       lignes = calculerEcheances({
         date: s.document.ent_date, montant: r.document.ent_net_a_payer ?? 0, lignes: condition?.lignes ?? [],
-        retenue: montantRetenue(r.lignes), mode, precision: s.document.ent_precision_montant ?? 2,
-      });
+        retenue: montantRetenue(r.lignes), mode, precision: s.document.ent_precision_montant ?? 2, reception: contexte.reception ?? null, part: contexte.part ?? null,
+      }).map((e, i) => ({ ...e, base: e.nature === 'RETENUE' ? null : bases[i]?.base }));
       titre = condition ? texteHtml('document.panneaux.apercu_condition', { condition: condition.libelle, origine: texte(`document.panneaux.origines.${origine}`) }) : texteHtml('document.panneaux.apercu_comptant');
     }
     div.innerHTML = `<p class="aide">${titre}</p>
       <table class="echeancier"><thead><tr><th>${texteHtml('document.panneaux.numero')}</th><th>${texteHtml('document.panneaux.echeance')}</th><th class="nombre">${texteHtml('document.panneaux.montant')}</th><th>${texteHtml('document.panneaux.mode_court')}</th></tr></thead>
       <tbody>${lignes.map((e) => `<tr${e.nature === 'RETENUE' ? ' class="retenue"' : ''}><td>${e.rang}</td>
-        <td>${e.nature === 'RETENUE' ? (e.date ? texteHtml('document.panneaux.retenue_liberee', { date: formatJour(e.date) }) : texteHtml('document.panneaux.retenue')) : formatJour(e.date)}${e.manuel ? ` ${iconeHtml('document_modifier')}` : ''}</td>
+        <td>${e.nature === 'RETENUE' ? (e.date ? texteHtml('document.panneaux.retenue_liberee', { date: formatJour(e.date) }) : texteHtml('document.panneaux.retenue')) : existe(`document.panneaux.bases_echeance.${e.base}`) ? texteHtml(`document.panneaux.bases_echeance.${e.base}`) : formatJour(e.date)}${e.manuel ? ` ${iconeHtml('document_modifier')}` : ''}</td>
         <td class="nombre">${formatNombre(e.montant, s.document.ent_precision_montant ?? 2)}</td><td>${echapper(libelleMode(e.mode))}</td></tr>`).join('')}</tbody></table>`;
   }
 
@@ -668,10 +676,11 @@ export class PanneauxDocument {
       zone.innerHTML = this.aideLigneAbsente(c);
       return;
     }
-    const champs = this.champsDetail(l, champsFormulaire(l));
+    const masques = editeur.montantsMasques;
+    const champs = this.champsDetail(l, champsFormulaire(l)).filter((c) => !masques || !CHAMPS_MONTANTS.test(c));
     const props = editeur.definition.proprietes.filter((p) => p.prd_niveau === 'L');
     const valeurs = l.lig_proprietes ?? {};
-    const calcul = this.calculDetail(c);
+    const calcul = masques ? [] : this.calculDetail(c);
 
     zone.innerHTML = `
       <h3>${echapper(c.lig_numerotation ?? '')} ${echapper(c.lig_libelle_brut ?? '')}</h3>
@@ -725,6 +734,14 @@ export class PanneauxDocument {
     const r = editeur.resultat;
     const d = r.document;
     const pm = editeur.saisie.document.ent_precision_montant ?? 2;
+    zone.hidden = Boolean(editeur.montantsMasques);
+    if (editeur.montantsMasques) { zone.innerHTML = ''; return; }
+    if (editeur.pieceStock) {
+      const valeur = [texteHtml('document.panneaux.valeur'), formatNombre(d.ent_total_ht, pm)];
+      zone.innerHTML = compact ? `<span class="net"><small>${valeur[0]}</small> ${valeur[1]}</span>`
+        : `<h3>${texteHtml('document.panneaux.totaux')}</h3><table class="totaux"><tr class="net"><th>${valeur[0]}</th><td>${valeur[1]}</td></tr></table>`;
+      return;
+    }
     // Situation (présentation C) : précédent et montant de la période en information, le total restant le cumul.
     const situation = r.situation
       ? [[texte('document.panneaux.situation_precedent'), formatNombre(r.situation.precedent, pm)], [texte('document.panneaux.situation_periode'), formatNombre(r.situation.periode, pm)]]

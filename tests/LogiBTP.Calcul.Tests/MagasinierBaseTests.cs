@@ -31,7 +31,7 @@ public sealed class MagasinierBaseTests : IAsyncLifetime
 {
     private static readonly string? Connexion = Environment.GetEnvironmentVariable("LOGIBTP_TEST_PG");
     private const string Magasiniere = "zzmag_saisie", Lectrice = "zzmag_lecture", Comptable = "zzmag_autre";
-    private const string Saisie = "SAISIE", Lecture = "ZZMAGLECT";
+    private const string Saisie = "SAISIE", Lecture = "ZZMAGLECT", Copie = "ZZMAGCOPIE";
     private const string Profil = "X-Essai-Profil", Compte = "X-Essai-Compte";
 
     private WebApplication? _app;
@@ -85,6 +85,7 @@ public sealed class MagasinierBaseTests : IAsyncLifetime
         var api = app.MapGroup("/api");
         api.MapModuleDocument<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp>();
         api.MapMagasinStock();
+        api.MapModuleDroits();
         await app.StartAsync();
         _app = app;
         _http.BaseAddress = new Uri(app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First());
@@ -194,6 +195,51 @@ public sealed class MagasinierBaseTests : IAsyncLifetime
         await CreerAsync(Comptable, Lecture, TypesDocument.SSortie, 403);
         // Magasinier sans écriture : rien sur les ventes.
         await CreerAsync(Lectrice, Lecture, TypesDocument.VDevis, 403);
+    }
+
+    /// <summary>Écran et onglet des dotations (B1226C-B6 : la requête des articles ne rendait pas le PMP, erreur 500).</summary>
+    [Fact]
+    public async Task Dotations_lues_avec_leurs_articles()
+    {
+        if (Connexion is null) return;
+        var mvt = await ScalaireAsync<long>("INSERT INTO stk_mouvement (mvt_ele_id, mvt_lieu_id, mvt_date, mvt_quantite, mvt_origine) VALUES (@a, @d, now() - interval '1 hour', 1, 'DOCUMENT') RETURNING mvt_id",
+            ("a", _article), ("d", _depot));
+        var salarie = await ScalaireAsync<int>("SELECT sal_id FROM salarie WHERE sal_cha_dotation_id IS NULL ORDER BY sal_id LIMIT 1");
+        try
+        {
+            await ExecuterAsync($"UPDATE salarie SET sal_cha_dotation_id = {_depot} WHERE sal_id = {salarie}");
+            var (statut, corps) = await EnvoyerAsync(Magasiniere, Saisie, HttpMethod.Get, $"/api/stock/magasin/dotations?salarie={salarie}");
+            Assert.True(statut == 200, $"HTTP {statut} {corps}");
+            Assert.Contains(corps!["articles"]!.AsArray(), a => a!["id"]!.GetValue<long>() == _article && a["code"] is not null);
+        }
+        finally
+        {
+            await ExecuterAsync($"UPDATE salarie SET sal_cha_dotation_id = NULL WHERE sal_id = {salarie}; DELETE FROM stk_mouvement WHERE mvt_id = {mvt}");
+        }
+    }
+
+    /// <summary>Copie d'un profil : droits et montants de validation repris (B1228A-M1 : refusée, « Élément lié introuvable »).</summary>
+    [Fact]
+    public async Task Profil_copie_avec_ses_droits_et_ses_montants()
+    {
+        if (Connexion is null) return;
+        await ExecuterAsync($"INSERT INTO limite_validation (lva_pro_id, lva_noeud, lva_piece, lva_cumul, lva_jours) SELECT pro_id, 'documents', 5000, -1, 30 FROM profil WHERE pro_code = '{Lecture}'");
+        try
+        {
+            var source = await ScalaireAsync<Guid>("SELECT pro_id FROM profil WHERE pro_code = @c", ("c", Lecture));
+            var (statut, corps) = await EnvoyerAsync("zzmag_admin", Profils.Admin, HttpMethod.Post, "/api/droits/profils", new { code = Copie, libelle = "Essai copie", copie_de = source });
+            Assert.True(statut is 200 or 201, $"HTTP {statut} {corps}");
+            Assert.Equal(2L, await ScalaireAsync<long>("SELECT count(*) FROM droit_profil JOIN profil ON pro_id = dpr_pro_id WHERE pro_code = @c", ("c", Copie)));
+            Assert.Equal(5000m, await ScalaireAsync<decimal>("SELECT lva_piece FROM limite_validation JOIN profil ON pro_id = lva_pro_id WHERE pro_code = @c", ("c", Copie)));
+        }
+        finally
+        {
+            await ExecuterAsync($"""
+                DELETE FROM limite_validation WHERE lva_pro_id IN (SELECT pro_id FROM profil WHERE pro_code IN ('{Lecture}', '{Copie}'));
+                DELETE FROM droit_profil WHERE dpr_pro_id IN (SELECT pro_id FROM profil WHERE pro_code = '{Copie}');
+                DELETE FROM profil WHERE pro_code = '{Copie}'
+                """);
+        }
     }
 
     /// <summary>Commande fournisseur de 10 validée par l'administrateur, puis réception transformée de la quantité donnée.</summary>

@@ -22,7 +22,7 @@ export class PageParametresServices extends PageBase {
     const app = this.app;
     this.titre = texte('parametres_btp.services.titre');
     this.conteneur.innerHTML = `<div class="page-parametres"><div class="entete-page"><h1 class="page-titre">${iconeHtml('parametres_btp_services')} ${texteHtml('parametres_btp.services.titre')}</h1></div>
-      <div data-services></div><h2 data-titre-membres>${texteHtml('parametres_btp.services.membres.titre')}</h2><div data-membres><p class="aide">${texteHtml('parametres_btp.services.membres.choisir')}</p></div></div>`;
+      <div data-services></div><h2 data-titre-membres>${texteHtml('parametres_btp.services.membres.titre')}</h2><div data-liste-membres><p class="aide">${texteHtml('parametres_btp.services.membres.choisir')}</p></div></div>`;
     this.admin = app.estAdmin();
     this.services = await api.services();
     const { annuaire } = await app.services();
@@ -101,7 +101,7 @@ export class PageParametresServices extends PageBase {
   }
 
   rendreMembres() {
-    const zone = this.conteneur.querySelector('[data-membres]');
+    const zone = this.conteneur.querySelector('[data-liste-membres]');
     this.conteneur.querySelector('[data-titre-membres]').textContent = texte('parametres_btp.services.membres.titre_service', { service: this.service.libelle });
     const presents = new Set(this.membres.map((m) => m.ind_id));
     zone.innerHTML = `<p class="aide">${texteHtml('parametres_btp.services.membres.explication')}</p>

@@ -3,8 +3,12 @@ using LogiBTP.Socle.Web;
 
 namespace LogiBTP.Listes.Web;
 
-/// <summary>Restriction d'une liste : types d'élément refusés (lignes écartées), colonnes masquées (RGPD).</summary>
-public sealed record RestrictionListe(IReadOnlyList<string> TypesRefuses, IReadOnlySet<string> ColonnesMasquees)
+/// <summary>
+/// Restriction d'une liste : types d'élément refusés (lignes écartées), colonnes masquées (RGPD), et colonnes vidées
+/// (<paramref name="ColonnesVidees"/>) sur les seules lignes de certains types (<paramref name="TypesVides"/>).
+/// </summary>
+public sealed record RestrictionListe(IReadOnlyList<string> TypesRefuses, IReadOnlySet<string> ColonnesMasquees,
+    IReadOnlyList<string>? ColonnesVidees = null, IReadOnlyList<string>? TypesVides = null)
 {
     public static readonly RestrictionListe Aucune = new([], new HashSet<string>());
 }

@@ -278,6 +278,7 @@
       "net": "Net à payer",
       "situation_precedent": "Déjà facturé",
       "situation_periode": "À facturer sur cette situation",
+      "valeur": "Valeur",
       "totaux": "Totaux",
       "tva_base": "{{code}} · base {{base}}",
       "tva_annulation": "Annulation {{code}}",
@@ -301,6 +302,10 @@
         "document": "document",
         "tiers": "tiers",
         "defaut": "défaut"
+      },
+      "bases_echeance": {
+        "COMMANDE": "À la commande",
+        "RECEPTION": "À la réception"
       },
       "sous_total": "Sous-total",
       "totaux_erreur": "Le calcul signale une erreur : totaux à vérifier (voir les notifications)",

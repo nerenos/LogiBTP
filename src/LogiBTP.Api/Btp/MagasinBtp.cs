@@ -83,7 +83,8 @@ public static class MagasinBtp
         string type, int? origine, int? destination, int? chantier, List<LigneMagasin> lignes, string? objet, DateTimeOffset? date, Utilisateur u, CancellationToken ct)
     {
         var tyd = await TypesDocumentBtp.IdAsync(db, type, ct);
-        var tva = await db.TauxTva.Where(t => t.TtvCategorie == "N" && t.TtvActif).OrderByDescending(t => t.TtvDefaut).ThenByDescending(t => t.TtvTaux).Select(t => (int?)t.TtvId).FirstOrDefaultAsync(ct);
+        // Taux nul : une pièce de stock n'est ni vendue ni taxée (B1227B-M4), comme les écarts d'inventaire.
+        var tva = await db.TauxTva.Where(t => t.TtvActif && t.TtvTaux == 0).OrderByDescending(t => t.TtvCategorie == "E").ThenBy(t => t.TtvOrdre).Select(t => (int?)t.TtvId).FirstOrDefaultAsync(ct);
         var ids = lignes.Select(l => l.Ele).Distinct().ToArray();
         var articles = (await db.Database.SqlQuery<ArticleSql>($"""
             SELECT ele_id AS id, ele_code AS code, ele_libelle_html AS libelle_html, ele_unt_stock AS unite, ele_nat_id AS nat_id, ele_pmp AS pmp
@@ -202,7 +203,7 @@ public static class MagasinBtp
                 sal = sal.Where(x => avec.Contains(x.Id)).ToList();
             }
             var articles = mvts.Select(m => m.Ele).Union(nets.Select(n => n.Ele)).Distinct().ToArray();
-            var infos = (await db.Database.SqlQuery<ArticleSql>($"SELECT ele_id AS id, ele_code AS code, ele_libelle AS libelle_html, ele_unt_stock AS unite, ele_nat_id AS nat_id FROM element WHERE ele_id = ANY({articles})")
+            var infos = (await db.Database.SqlQuery<ArticleSql>($"SELECT ele_id AS id, ele_code AS code, ele_libelle AS libelle_html, ele_unt_stock AS unite, ele_nat_id AS nat_id, ele_pmp AS pmp FROM element WHERE ele_id = ANY({articles})")
                 .ToListAsync(ct)).ToDictionary(a => a.Id);
             return Results.Ok(new
             {

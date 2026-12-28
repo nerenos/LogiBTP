@@ -31,6 +31,7 @@ public static class TypesDocument
     public const string VAvoir = "V_AVOIR";
     public const string VDemandeAcompte = "V_DEMANDE_ACOMPTE";
     public const string VRecuAcompte = "V_RECU_ACOMPTE";
+    public const string VFactureAcompte = "V_FACTURE_ACOMPTE";
     public const string ADevis = "A_DEVIS";
     public const string ACommande = "A_COMMANDE";
     public const string AReception = "A_RECEPTION";
@@ -120,6 +121,12 @@ public static class HistoriqueNote
 {
     /// <summary>Demande de validation close par la suppression de la pièce.</summary>
     public const string Suppression = "SUPPRESSION";
+}
+
+/// <summary>Refus de la validation au-delà de la limite de montant de l'utilisateur (module Document) : la demande est déjà transmise.</summary>
+public static class ErreursValidation
+{
+    public const string Montant = "MONTANT_VALIDATION";
 }
 
 /// <summary>Refus de la réception fournisseur (campagne T1223c, lot 6).</summary>

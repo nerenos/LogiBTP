@@ -324,7 +324,7 @@ export const THEMES_LISTE = [
   { thl_code: 'salaries', thl_libelle: 'Salariés', thl_icone: '👷', thl_ordre: 40, thl_types: [{ code: 'salarie', libelle: 'Salarié' }, { code: 'interim', libelle: 'Intérimaire' }] },
   { thl_code: 'materiels', thl_libelle: 'Matériels', thl_icone: '🚜', thl_ordre: 50, thl_types: [{ code: 'materiel', libelle: 'Matériel' }] },
   { thl_code: 'bibliotheque', thl_libelle: 'Bibliothèque', thl_icone: '📚', thl_ordre: 65, thl_types: [{ code: 'element', libelle: 'Élément' }] },
-  { thl_code: 'tiers', thl_libelle: 'Tiers', thl_icone: '🏢', thl_ordre: 15, thl_types: [{ code: 'personne', libelle: 'Personne' }] },
+  { thl_code: 'tiers', thl_libelle: 'Tiers', thl_icone: '🏢', thl_ordre: 15, thl_vli_defaut: 20, thl_types: [{ code: 'personne', libelle: 'Personne' }] },
   { thl_code: 'contacts', thl_libelle: 'Contacts', thl_icone: '👤', thl_ordre: 16, thl_types: [{ code: 'individu', libelle: 'Individu' }] },
   { thl_code: 'fe_recues', thl_libelle: 'Factures électroniques reçues', thl_icone: '📥', thl_ordre: 37, thl_types: [] },
   { thl_code: 'fe_flux', thl_libelle: 'Flux de facturation électronique', thl_icone: '🔁', thl_ordre: 38, thl_types: [] },
@@ -520,7 +520,7 @@ const INDICATEURS_DEVIS = [
 ];
 // Indicateurs des factures (B1227A-M6) : montant échu, puis par ancienneté du retard.
 const trancheEchue = (code, titre, teinte, ...filtres) => ({ code, titre, calcul: 'somme', colonne: 'echu', format: 'montant', teinte,
-  bulle: 'Reste à régler des échéances dépassées, avoirs déduits', filtres: filtres.map(([op, valeur]) => ({ colonne: 'retard_jours', op, valeur })) });
+  bulle: 'Reste à régler des échéances dépassées des pièces de cette liste, avoirs déduits. Reçus et demandes d\'acompte non compris : voir le solde du tiers', filtres: filtres.map(([op, valeur]) => ({ colonne: 'retard_jours', op, valeur })) });
 const INDICATEURS_FACTURES = [
   trancheEchue('echu', 'Échu', 'attention', ['>', '0']),
   trancheEchue('echu_30', 'Échu depuis 1 à 30 jours', 'info', ['>', '0'], ['<=', '30']),
@@ -597,8 +597,8 @@ VUES_LISTE.push(
     col('date_mouvement', 'Date', { format: 'date', ...fixe(92), recherche: false }), col('lieu', 'Lieu', { ...fixe(100) }),
     col('article', 'Article', { ...fixe(100), style: { gras: true } }), col('article_libelle', 'Libellé', { ...prop(3, 160) }),
     col('quantite', 'Quantité', { ...nombre(3), ...fixe(90), recherche: false }), col('unite', 'U.', { ...fixe(44), alignement: 'centre' }),
-    col('sens', 'Sens', { ...fixe(64) }), montant('prix', 'Prix', { ...nombre(4) }), col('provisoire', 'Prov.', { format: 'coche', ...fixe(50), masquee: true }),
-    montant('pmp', 'PMP', { ...nombre(4), masquee: true }), montant('valeur', 'Valeur'), col('piece', 'Pièce', { ...fixe(110) }),
+    col('sens', 'Sens', { ...fixe(64) }), montant('prix', 'Prix', { ...nombre(4), total: undefined }), col('provisoire', 'Prov.', { format: 'coche', ...fixe(50), masquee: true }),
+    montant('pmp', 'PMP', { ...nombre(4), masquee: true, total: undefined }), montant('valeur', 'Valeur'), col('piece', 'Pièce', { ...fixe(110) }),
     col('type_piece', 'Type de pièce', { ...prop(1.5, 110) }), col('tiers', 'Tiers', { ...prop(2, 110) }), col('emplacement', 'Emplacement', { ...fixe(90), masquee: true }),
   ], [{ colonne: 'lieu', titre: 'Lieu' }, { colonne: 'sens', titre: 'Sens' }, { colonne: 'type_piece', titre: 'Type de pièce' }],
   [{ colonne: 'date_mouvement', sens: 'desc' }]),
@@ -658,6 +658,11 @@ VUES_LISTE.push({
   },
 });
 
+// Éléments auxquels un document de la GED est rattaché : types de pièces des thèmes, fiches et notes, en toutes lettres (B1227B).
+const TYPES_ELEMENT_GED = [...new Map([...THEMES_LISTE.flatMap((t) => t.thl_types ?? []).map((t) => [t.code, t.libelle]),
+  ['document', 'Document'], ['crm_note', 'Note'], ['marche', 'Marché'], ['affaire', 'Affaire'], ['projet', 'Projet'], ['chantier', 'Chantier']])]
+  .map(([valeur, libelle]) => ({ valeur, libelle }));
+
 // Recherche de documents dans la GED (la vue simplifiée est dans l'onglet Pièces jointes des fiches).
 VUES_LISTE.push({
   vli_id: 8, vli_nom: 'Documents GED', vli_contexte: null, vli_partage: 'T', vli_proprietaire: 'admin', vli_groupe: null,
@@ -675,7 +680,7 @@ VUES_LISTE.push({
       }),
       col('date_document', 'Date', { format: 'date', ...fixe(92), recherche: false }),
       col('auteur', 'Auteur', { ...prop(1.5, 110) }),
-      col('type_lie', 'Élément', { ...fixe(90) }),
+      col('type_lie', 'Élément', { ...prop(1.2, 110), format: 'combo', options: TYPES_ELEMENT_GED }),
       col('id_lie', 'N°', { ...fixe(56) }),
       col('etat', 'État', { ...fixe(90) }),
       col('coffre', 'Coffre', { format: 'coche', ...fixe(60), bulle: 'Archivé au coffre-fort', recherche: false,

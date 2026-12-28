@@ -1,5 +1,5 @@
 {
-  "description": "Échéancier d'une pièce (echeances.js ↔ Echeances.cs) : bases NET, FIN_MOIS, JOUR, FIN_MOIS_JOUR ; pourcentages arrondis, reste sur la dernière ; comptant sans ligne ; retenue de garantie sans date ; montant négatif d'un avoir.",
+  "description": "Échéancier d'une pièce (echeances.js ↔ Echeances.cs) : bases NET, FIN_MOIS, JOUR, FIN_MOIS_JOUR, COMMANDE, RECEPTION ; part de la condition portée par la pièce ; pourcentages arrondis, reste sur la dernière ; comptant sans ligne ; retenue de garantie sans date ; montant négatif d'un avoir.",
   "cas": [
     { "nom": "sans condition : comptant", "date": "2026-03-15", "montant": "1200", "lignes": [], "retenue": "0", "mode": "VIREMENT",
       "attendu": [ { "rang": 1, "date": "2026-03-15", "montant": "1200", "mode": "VIREMENT", "nature": "NORMALE" } ] },
@@ -23,6 +23,27 @@
       "attendu": [ { "rang": 1, "date": "2026-07-31", "montant": "-250.5", "mode": null, "nature": "NORMALE" } ] },
     { "nom": "retenue de garantie : échéance sans date", "date": "2026-09-15", "montant": "9500", "lignes": [ { "pct": 100, "delai": 30, "base": "NET" } ], "retenue": "500", "mode": "VIREMENT",
       "attendu": [ { "rang": 1, "date": "2026-10-15", "montant": "9500", "mode": "VIREMENT", "nature": "NORMALE" },
-                   { "rang": 2, "date": null, "montant": "500", "mode": "VIREMENT", "nature": "RETENUE" } ] }
+                   { "rang": 2, "date": null, "montant": "500", "mode": "VIREMENT", "nature": "RETENUE" } ] },
+    { "nom": "à la commande et à la réception, réception inconnue : date de la pièce", "date": "2026-05-10", "montant": "1000",
+      "lignes": [ { "pct": 30, "delai": 0, "base": "COMMANDE" }, { "pct": 70, "delai": 30, "base": "RECEPTION" } ], "retenue": "0", "mode": null,
+      "attendu": [ { "rang": 1, "date": "2026-05-10", "montant": "300", "mode": null, "nature": "NORMALE" },
+                   { "rang": 2, "date": "2026-06-09", "montant": "700", "mode": null, "nature": "NORMALE" } ] },
+    { "nom": "à la réception : date de réception postérieure à la pièce", "date": "2026-05-10", "montant": "1000", "reception": "2026-06-01",
+      "lignes": [ { "pct": 60, "delai": 0, "base": "NET" }, { "pct": 40, "delai": 0, "base": "RECEPTION" } ], "retenue": "0", "mode": null,
+      "attendu": [ { "rang": 1, "date": "2026-05-10", "montant": "600", "mode": null, "nature": "NORMALE" },
+                   { "rang": 2, "date": "2026-06-01", "montant": "400", "mode": null, "nature": "NORMALE" } ] },
+    { "nom": "à la réception : réception antérieure à la pièce, la pièce fait foi", "date": "2026-05-10", "montant": "1000", "reception": "2026-04-01",
+      "lignes": [ { "pct": 100, "delai": 15, "base": "RECEPTION" } ], "retenue": "0", "mode": null,
+      "attendu": [ { "rang": 1, "date": "2026-05-25", "montant": "1000", "mode": null, "nature": "NORMALE" } ] },
+    { "nom": "facture qui déduit l'acompte : sans la part à la commande, le reste au prorata", "date": "2026-05-10", "montant": "800.01", "part": "SOLDE",
+      "lignes": [ { "pct": 20, "delai": 0, "base": "COMMANDE" }, { "pct": 70, "delai": 30, "base": "NET" }, { "pct": 10, "delai": 0, "base": "RECEPTION" } ], "retenue": "0", "mode": null,
+      "attendu": [ { "rang": 1, "date": "2026-06-09", "montant": "700.01", "mode": null, "nature": "NORMALE" },
+                   { "rang": 2, "date": "2026-05-10", "montant": "100", "mode": null, "nature": "NORMALE" } ] },
+    { "nom": "pièce d'acompte : la part à la commande seule, en entier", "date": "2026-05-10", "montant": "300", "part": "COMMANDE",
+      "lignes": [ { "pct": 30, "delai": 0, "base": "COMMANDE" }, { "pct": 70, "delai": 30, "base": "FIN_MOIS" } ], "retenue": "0", "mode": "VIREMENT",
+      "attendu": [ { "rang": 1, "date": "2026-05-10", "montant": "300", "mode": "VIREMENT", "nature": "NORMALE" } ] },
+    { "nom": "pièce d'acompte d'une condition sans part à la commande : toute la condition", "date": "2026-05-10", "montant": "300", "part": "COMMANDE",
+      "lignes": [ { "pct": 100, "delai": 30, "base": "NET" } ], "retenue": "0", "mode": null,
+      "attendu": [ { "rang": 1, "date": "2026-06-09", "montant": "300", "mode": null, "nature": "NORMALE" } ] }
   ]
 }

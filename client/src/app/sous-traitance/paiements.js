@@ -41,7 +41,7 @@ async function rendreDemandes(zone, { marche, message }) {
       ${s.reste_agree !== null && direct ? ` · ${texteHtml('sous_traitance_btp.paiements.reste')} <strong>${f(s.reste_agree)}</strong>` : ''} · ${texteHtml('sous_traitance_btp.paiements.paye')} <strong>${f(s.cumul_paye)}</strong></p>
     ${direct ? `<p class="aide">${texteHtml('sous_traitance_btp.paiements.aide_direct')}</p>`
       : `<p class="aide">${texteHtml('sous_traitance_btp.paiements.aide_delegation')}</p>`}
-    <table class="tableau-compact"><thead><tr><th>${texteHtml('sous_traitance_btp.paiements.facture')}</th><th>${texteHtml('sous_traitance_btp.paiements.date')}</th><th class="nombre">${direct ? texteHtml('sous_traitance_btp.paiements.montant_paye') : texteHtml('sous_traitance_btp.paiements.montant')}</th><th>${texteHtml('sous_traitance_btp.paiements.demande')}</th>
+    <table class="tableau-compact"><thead><tr><th>${texteHtml('sous_traitance_btp.paiements.facture')}</th><th>${texteHtml('sous_traitance_btp.paiements.date')}</th><th class="nombre">${direct ? texteHtml('sous_traitance_btp.paiements.montant_demande') : texteHtml('sous_traitance_btp.paiements.montant')}</th><th>${texteHtml('sous_traitance_btp.paiements.demande')}</th>
       <th class="nombre">${texteHtml('sous_traitance_btp.paiements.accepte')}</th><th>${texteHtml('sous_traitance_btp.paiements.motif')}</th>${direct ? `<th>${texteHtml('sous_traitance_btp.paiements.notre_facture')}</th>` : ''}<th class="cellule-boutons"></th></tr></thead><tbody>
     ${s.factures.length ? s.factures.map((l, i) => {
       const d = l.demande;

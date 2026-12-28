@@ -3,23 +3,31 @@ import { MODULE_FACULTATIF } from '../codes.js';
 import { PageBase } from '@logibtp/navigation';
 import { ParametrageAffichageDocument, ParametrageStylesLignes, ParametrageZonesEntete, variablesTexteDocument } from '@logibtp/document/ui';
 import { echapper, lireNombre, formatLibre, creerCombo, editerLibelle, htmlSur } from '@logibtp/socle/ui';
-import { FAMILLES_REGLE } from '@logibtp/document';
+import { FAMILLES_REGLE, BASE_ECHEANCE, acompteCondition } from '@logibtp/document';
 import { api } from '../api.js';
 import { SuiviModifications } from './suivi-modifications.js';
 
 /**
  * Échéances d'une condition de paiement en texte : « 30% 0j; 70% 30j FM » (FM : fin de mois, « le 10 » : jour fixe,
- * « FM le 15 » : fin de mois puis le 15 du mois suivant,
+ * « FM le 15 » : fin de mois puis le 15 du mois suivant ; « 30% commande; 70% réception 30j » : à la commande, à la réception,
  * code de mode de règlement facultatif en fin d'échéance, ex. « 100% 45j FM LCR »).
  */
 export function formaterEcheances(lignes) {
-  return (lignes ?? []).map((l) => `${formatLibre(l.pct)}% ${l.delai}j${l.base === 'FIN_MOIS' ? ' FM' : l.base === 'JOUR' ? ` le ${l.jour}` : l.base === 'FIN_MOIS_JOUR' ? ` FM le ${l.jour}` : ''}${l.mode ? ` ${l.mode}` : ''}`).join('; ');
+  const evenement = { [BASE_ECHEANCE.COMMANDE]: 'commande', [BASE_ECHEANCE.RECEPTION]: 'réception' };
+  return (lignes ?? []).map((l) => `${formatLibre(l.pct)}% ${evenement[l.base] ? `${evenement[l.base]}${l.delai ? ` ${l.delai}j` : ''}` : `${l.delai}j`}${l.base === 'FIN_MOIS' ? ' FM' : l.base === 'JOUR' ? ` le ${l.jour}` : l.base === 'FIN_MOIS_JOUR' ? ` FM le ${l.jour}` : ''}${l.mode ? ` ${l.mode}` : ''}`).join('; ');
 }
 
 /** Lecture du texte des échéances ; null si une échéance est mal écrite. */
 export function lireEcheances(saisie) {
   const res = [];
   for (const partie of String(saisie ?? '').split(';').map((x) => x.trim()).filter(Boolean)) {
+    const e = /^([\d.,]+)\s*%\s*(?:à\s+la\s+)?(commande|r[ée]ception)(?:\s+(\d+)\s*j)?(?:\s+([A-Za-z]+))?$/i.exec(partie);
+    if (e) {
+      const ligne = { pct: lireNombre(e[1]), delai: Number(e[3] ?? 0), base: /^c/i.test(e[2]) ? BASE_ECHEANCE.COMMANDE : BASE_ECHEANCE.RECEPTION };
+      if (e[4]) ligne.mode = e[4].toUpperCase();
+      res.push(ligne);
+      continue;
+    }
     const m = /^([\d.,]+)\s*%\s*(\d+)\s*j(?:\s+(FM(?:\s+le\s+(\d+))?|le\s+(\d+)))?(?:\s+([A-Za-z]+))?$/i.exec(partie);
     if (!m) return null;
     const base = !m[3] ? 'NET' : m[4] ? 'FIN_MOIS_JOUR' : m[5] ? 'JOUR' : 'FIN_MOIS';
@@ -255,11 +263,12 @@ export class PageParametresDocuments extends PageBase {
     const ro = admin ? '' : 'disabled';
     const rendre = () => {
       zone.innerHTML = `<p class="aide">${texteHtml('parametres_btp.documents.conditions.aide')}</p>
-        <table class="tableau-compact largeur-contenu"><thead><tr><th>${texteHtml('commun.code')}</th><th>${texteHtml('commun.libelle')}</th><th>${texteHtml('parametres_btp.documents.conditions.echeances')}</th><th>${texteHtml('parametres_btp.documents.actif')}</th><th></th></tr></thead>
+        <table class="tableau-compact largeur-contenu"><thead><tr><th>${texteHtml('commun.code')}</th><th>${texteHtml('commun.libelle')}</th><th>${texteHtml('parametres_btp.documents.conditions.echeances')}</th><th title="${texteHtml('parametres_btp.documents.conditions.acompte_aide')}">${texteHtml('parametres_btp.documents.conditions.acompte')}</th><th>${texteHtml('parametres_btp.documents.actif')}</th><th></th></tr></thead>
         <tbody>${conditions.map((c, i) => `<tr data-i="${i}">
           <td><input data-c="code" size="10" maxlength="20" value="${echapper(c.code)}" ${ro}></td>
           <td><input data-c="libelle" size="30" maxlength="100" value="${echapper(c.libelle)}" ${ro}></td>
-          <td><input data-c="lignes" size="34" value="${echapper(formaterEcheances(c.lignes))}" ${ro}></td>
+          <td><input data-c="lignes" size="44" value="${echapper(formaterEcheances(c.lignes))}" ${ro}></td>
+          <td><input data-c="acompte" inputmode="decimal" size="5" placeholder="${echapper(formatLibre(acompteCondition({ lignes: c.lignes })))}" title="${texteHtml('parametres_btp.documents.conditions.acompte_aide')}" value="${echapper(formatLibre(c.acompte))}" ${ro}></td>
           <td><input type="checkbox" data-c="actif" ${c.actif ? 'checked' : ''} ${ro}></td>
           <td>${admin ? `<button type="button" data-retirer title="${texteHtml('parametres_btp.documents.conditions.retirer')}">${iconeHtml('retirer')}</button>` : ''}</td></tr>`).join('')}</tbody></table>
         ${admin ? `<div class="boutons"><button type="button" data-ajouter>${iconeHtml('ajouter')} ${texteHtml('parametres_btp.documents.conditions.ajouter')}</button></div>` : ''}
@@ -305,6 +314,10 @@ export class PageParametresDocuments extends PageBase {
         const lignes = lireEcheances(tr.querySelector('[data-c="lignes"]').value);
         if (lignes === null) erreur ??= texte('parametres_btp.documents.conditions.erreur', { condition: c.code || texte('parametres_btp.documents.conditions.ajouter') });
         else c.lignes = lignes;
+        const acompte = tr.querySelector('[data-c="acompte"]').value.trim();
+        const pct = acompte === '' ? null : lireNombre(acompte);
+        if (acompte !== '' && !(Number(pct) > 0 && Number(pct) <= 100)) erreur ??= texte('parametres_btp.documents.conditions.acompte_erreur', { condition: c.code });
+        else c.acompte = pct;
       }
       return erreur;
     };

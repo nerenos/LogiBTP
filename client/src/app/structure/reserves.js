@@ -14,8 +14,9 @@ const cle = 'structure_btp.reserves';
 export const enRetard = (r, jour = aujourdhui()) => r.etat === ETAT_RESERVE.OUVERTE && Boolean(r.echeance) && r.echeance < jour;
 
 /** Tableau des réserves ; avecMarche : colonne du marché (fiche du chantier). */
-export function htmlReserves(reserves, { avecMarche = false, jour = aujourdhui() } = {}) {
-  if (!reserves.length) return `<p class="aide">${texteHtml(`${cle}.aucune`)}</p>`;
+export function htmlReserves(reserves, { avecMarche = false, jour = aujourdhui(), receptions = [] } = {}) {
+  // Marché reçu « avec réserves » sans détail : ne pas dire qu'il n'y en a aucune (B1227B).
+  if (!reserves.length) return `<p class="aide">${texteHtml(`${cle}.${receptions.some((m) => m.reserves && !m.levees_le) ? 'aucune_detaillee' : 'aucune'}`)}</p>`;
   const etat = (r) => (r.etat === ETAT_RESERVE.LEVEE
     ? `${iconeHtml('execution_btp_reserve_levee')} ${texteHtml(`${cle}.levee`, { date: formatJour(r.levee_le), par: r.levee_par ?? '' })}${r.commentaire ? `<br><small class="aide">${echapper(r.commentaire)}</small>` : ''}`
     : `${iconeHtml('execution_btp_reserve_ouverte')} ${enRetard(r, jour) ? `<span class="erreur">${texteHtml(`${cle}.en_retard`)}</span>` : texteHtml(`${cle}.ouverte`)}`);
@@ -117,7 +118,7 @@ export async function rendreReserves(zone, { marche, receptionne, message, surCh
 /** Onglet « Réception » du chantier : réceptions de ses marchés, puis leurs réserves. */
 export async function rendreReceptionChantier(zone, { chantier, message }) {
   const { receptions, reserves } = await api.reservesChantier(chantier);
-  zone.innerHTML = `<h3>${texteHtml(`${cle}.receptions`)}</h3>${htmlReceptions(receptions)}<h3>${texteHtml(`${cle}.titre`)}</h3>${htmlReserves(reserves, { avecMarche: true })}
+  zone.innerHTML = `<h3>${texteHtml(`${cle}.receptions`)}</h3>${htmlReceptions(receptions)}<h3>${texteHtml(`${cle}.titre`)}</h3>${htmlReserves(reserves, { avecMarche: true, receptions })}
     <p class="aide">${texteHtml(`${cle}.chantier_aide`)}</p>`;
   brancher(zone, reserves, { message, surChange: () => rendreReceptionChantier(zone, { chantier, message }) });
 }

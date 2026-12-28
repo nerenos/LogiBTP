@@ -51,4 +51,27 @@ public sealed class CrmAgendaTests
         }
         finally { await db.Notes.Where(n => n.NotCreePar == Compte).ExecuteDeleteAsync(); }
     }
+
+    /// <summary>Type réservé à un service (B1228A-M14) : refusé à la saisie hors du service, gardé sur une note qui le porte déjà.</summary>
+    [Fact]
+    public async Task Type_reserve_a_un_service_a_la_saisie_seulement()
+    {
+        if (ServeurDocumentsEssai.Connexion is null) return;
+        await using var db = ServeurDocumentsEssai.Contexte<CrmDbContext>();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var type = (await db.Database.SqlQueryRaw<int>("""
+            INSERT INTO crm_type_note (tno_code, tno_libelle, tno_srv_id) SELECT 'ZZRES', 'Essai réservé', min(srv_id) FROM service RETURNING tno_id AS "Value"
+            """).ToListAsync())[0];
+        var s = new ServiceCrm(db, new SpecialisationCrmBtp(null!), new NettoyageHtmlCrm());
+        var (bureau, admin) = (new Utilisateur($"{Compte[..17]}-c", "BUREAU"), new Utilisateur($"{Compte[..17]}-d", "ADMIN"));
+        NoteSaisie Note(string objet, DateTimeOffset? maj = null) => new(NatureNote.Action, EtatNote.AFaire, type, null, objet, null, null, null, null, false, false, false, null, null, maj);
+
+        var refus = await Assert.ThrowsAsync<ExceptionMetier>(() => s.Enregistrer(null, Note("Refusée"), bureau, default));
+        Assert.Equal("TYPE_NOTE_RESERVE", refus.Code);
+        var note = (await s.Enregistrer(null, Note("Admise"), admin, default)).Note.Id;
+        await db.Database.ExecuteSqlAsync($"UPDATE crm_note SET not_cree_par = {bureau.Code} WHERE not_id = {note}");
+        db.ChangeTracker.Clear();
+        Assert.Equal("Reprise", (await s.Enregistrer(note, Note("Reprise"), bureau, default)).Note.Objet);
+        Assert.Contains((await s.Notes(new FiltreNotes("creees", TypeNote: type), bureau, default)).Notes, n => n.Id == note);
+    }
 }

@@ -60,14 +60,17 @@ export class PanneauVues {
     return p.panneauVues;
   }
 
-  /** Vue par défaut d'un thème : ★ de l'utilisateur, vue de l'administrateur, première vue. */
+  /**
+   * Vue par défaut d'un thème : ★ de l'utilisateur, vue de l'administrateur, sinon la plus ancienne (celle livrée : une vue
+   * partagée ensuite ne prend pas sa place, B1228A-M5).
+   */
   vueParDefaut(theme, vues) {
     const ids = new Set(vues.map((v) => v.vli_id));
     const etoile = this.etat().defauts?.[theme ?? SANS_THEME];
     if (ids.has(etoile)) return etoile;
     const admin = Number(this.liste.themes.find((t) => t.thl_code === theme)?.thl_vli_defaut);
     if (ids.has(admin)) return admin;
-    return vues[0]?.vli_id ?? null;
+    return vues.length ? Math.min(...vues.map((v) => v.vli_id)) : null;
   }
 
   async rafraichir() {

@@ -20,6 +20,8 @@ public class CodesTests
     [InlineData("TYPE_ZONE_ENTETE", typeof(TypesZoneEntete))]
     [InlineData("PORTEE_ZONE_ENTETE", typeof(PorteesZoneEntete))]
     [InlineData("ERREUR_ZONE_ENTETE", typeof(ErreursZoneEntete))]
+    [InlineData("BASE_ECHEANCE", typeof(BasesEcheance))]
+    [InlineData("PART_ECHEANCIER", typeof(PartsEcheancier))]
     [InlineData("TRAITEMENT_DOCUMENT", typeof(TraitementsDocument))]
     public void Parite_avec_le_js(string nom, Type type) => Assert.Empty(Constantes.Ecarts(Fichier, nom, type));
 }

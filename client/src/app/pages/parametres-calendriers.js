@@ -6,12 +6,19 @@ import {
   JOURS_SEMAINE, REGLES_FERME, MESSAGES_CALENDRIER, controlerCalendrier, controlerRegle, lirePlages, ecrirePlages, duree, joursFermes, ajouterJours,
 } from '@logibtp/calendrier';
 import { api } from '../api.js';
+import { MODULE_FACULTATIF } from '../codes.js';
 
 const ZONES = textesParCode('calendrier_btp.zones', ['NATIONAL', 'ALSACE_MOSELLE', 'MARTINIQUE', 'GUADELOUPE', 'GUYANE', 'REUNION', 'MAYOTTE', 'SAINT_MARTIN', 'SAINT_BARTHELEMY']);
 const OPTIONS_REGLES = Object.entries(REGLES_FERME).map(([valeur, libelle]) => ({ valeur, libelle }));
 const OPTIONS_JOURS = JOURS_SEMAINE.map((libelle, i) => ({ valeur: i + 1, libelle }));
 const messages = (codes) => codes.map((c) => MESSAGES_CALENDRIER[c] ?? c).join(' · ');
 const entier = (v) => (String(v ?? '').trim() === '' ? null : Number(v));
+
+/** Jours dont l'état ouvert ou fermé change entre deux jeux de règles, sur une période ; triés. */
+export function joursChanges(avant, apres, du, au) {
+  const [a, b] = [avant, apres].map((r) => new Set(joursFermes(r, du, au).map((j) => j.date)));
+  return [...new Set([...a, ...b])].filter((j) => a.has(j) !== b.has(j)).sort();
+}
 
 /** Résumé d'une règle de jour fermé (« 1er mai », « Pâques + 39 j »…). */
 function resume(r) {
@@ -189,6 +196,7 @@ export class PageParametresCalendriers extends PageBase {
   /** Jours fermés d'une portée : tableau éditable (catalogue à cocher, règles saisies), aperçu des dates d'une année. */
   async #tableFermes(zone, { portee = null, titre, aide, catalogue = false }) {
     let regles = (await api.calendriers.joursFermes(portee)).map((r) => ({ ...r }));
+    let enregistrees = structuredClone(regles);
     let annee = new Date().getFullYear();
     const dis = this.admin ? '' : 'disabled';
     const rendre = () => {
@@ -231,10 +239,28 @@ export class PageParametresCalendriers extends PageBase {
         const fautes = regles.map((r) => ({ r, codes: controlerRegle(r) })).filter((x) => x.codes.length || !x.r.libelle);
         if (fautes.length) { erreur.textContent = fautes.map((f) => `${f.r.libelle || texte('calendrier_btp.fermes.sans_libelle')} : ${messages(f.codes) || texte('calendrier_btp.fermes.libelle_obligatoire')}`).join(' · '); erreur.hidden = false; return; }
         const [type, id] = portee ? portee.split(':') : [null, null];
-        try { regles = (await api.calendriers.enregistrerJoursFermes({ type, id, regles })).map((r) => ({ ...r })); this.app.message(texte('calendrier_btp.fermes.enregistres'), 'succes'); rendre(); } catch (e) { erreur.textContent = e.message; erreur.hidden = false; }
+        if (!await this.#confirmerConges(enregistrees, regles, type === 'service' ? Number(id) : null)) return;
+        try { regles = (await api.calendriers.enregistrerJoursFermes({ type, id, regles })).map((r) => ({ ...r })); enregistrees = structuredClone(regles); this.app.message(texte('calendrier_btp.fermes.enregistres'), 'succes'); rendre(); } catch (e) { erreur.textContent = e.message; erreur.hidden = false; }
       });
     };
     rendre();
+  }
+
+  /**
+   * Demandes de congé en attente que la fermeture recompte (B1228A-M10) : nommées avant d'enregistrer. Un congé validé garde
+   * ses jours (figés à la validation).
+   */
+  async #confirmerConges(avant, apres, service) {
+    if (!this.app.moduleActif(MODULE_FACULTATIF.POINTAGE)) return true;
+    const jours = joursChanges(avant, apres, ajouterJours(aujourdhui(), -365), ajouterJours(aujourdhui(), 730));
+    if (!jours.length) return true;
+    let conges;
+    try { ({ conges } = await api.pointage.conges({ du: jours[0], au: jours.at(-1), etat: 'DEMANDE' })); } catch (e) { this.app.erreur(e); return false; }
+    const touches = conges.filter((c) => (service === null || c.srv_id === service) && jours.some((j) => j >= c.du && j <= c.au));
+    if (!touches.length) return true;
+    const noms = touches.slice(0, 10).map((c) => texte('calendrier_btp.fermes.conge_touche', { nom: `${c.nom} ${c.prenom ?? ''}`.trim(), du: formatJour(c.du), au: formatJour(c.au) }));
+    if (touches.length > 10) noms.push(pluriel('calendrier_btp.fermes.conges_autres', touches.length - 10));
+    return confirmer(`${pluriel('calendrier_btp.fermes.conges_touches', touches.length)}\n${noms.join('\n')}\n${texte('calendrier_btp.fermes.conges_valides')}`);
   }
 
   #champsRegle(r, dis) {

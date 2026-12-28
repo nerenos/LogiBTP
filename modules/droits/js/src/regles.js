@@ -97,8 +97,9 @@ export function cocher(actions, action, portee = 'TOUT') {
   return res;
 }
 
-/** Décoche une seule action (les autres restent : actions indépendantes). */
+/** Décoche une seule action (les autres restent) ; sans « Consulter », aucune n'a de sens : toutes sont retirées. */
 export function decocher(actions, action) {
+  if (action === ACTIONS[0]) return {};
   const res = { ...actions };
   delete res[action];
   return res;

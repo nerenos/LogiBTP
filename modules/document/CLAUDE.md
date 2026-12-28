@@ -56,6 +56,7 @@
 - `f_document_statut` : toute nouvelle modification part de `019m`.
 - Verrou sans expiration (seul `PeutDeverrouiller` force). `Disposition` cherche dans `racine` (deux pages coexistent pendant une ouverture).
 - Colonnes métier : `ALTER TABLE` dans `db/` du cœur, entités C# étendues par héritage (`DocumentBtp`, `DocumentLigneBtp`).
+- Conditions de règlement (`document 1.5`) : bases `COMMANDE` (payée par l'acompte, déduite de l'échéancier de la facture) et `RECEPTION` (date fournie par la spécialisation, `ContexteEcheancierAsync`) ; `cpa_acompte` vide = total des échéances à la commande (`acompteCondition` ↔ `Echeances.Acompte`).
 
 ## Tests
 - `npm test --workspace modules/document/js`, puis `npm run exporter-resultats --workspace modules/document/js`, puis `dotnet test LogiBTP.slnx` (ou `modules/document/dotnet/LogiBTP.Documents.Tests`).

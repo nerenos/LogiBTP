@@ -27,6 +27,9 @@ public class SpecialisationCrmBtp(AccesPortee scopes) : SpecialisationCrm
         new(TypesFiche.Chantier, "Chantier", "🏗"), new(TypesFiche.Marche, "Marché", "📜"), new("document", "Document", "📄"),
     ];
 
+    /// <summary>Salarié : posé par l'application (demande de congé), pas proposé au rattachement d'une note.</summary>
+    private static readonly TypeElementCrm Salarie = new(TypesFiche.Salarie, "Salarié", "👷");
+
     /// <summary>Libellé de chaque type : requête sur ses identifiants (liste fermée, jamais saisie).</summary>
     private static readonly Dictionary<string, string> Libelles = new()
     {
@@ -36,6 +39,7 @@ public class SpecialisationCrmBtp(AccesPortee scopes) : SpecialisationCrm
         [TypesFiche.Affaire] = "SELECT aff_id::text AS id, concat_ws(' – ', aff_code, aff_libelle) AS libelle, NULL::text AS url FROM affaire WHERE aff_id = ANY(@ids)",
         [TypesFiche.Chantier] = "SELECT cha_id::text AS id, concat_ws(' – ', cha_code, cha_libelle) AS libelle, NULL::text AS url FROM chantier WHERE cha_id = ANY(@ids)",
         [TypesFiche.Marche] = "SELECT mar_id::text AS id, concat_ws(' – ', mar_code, mar_libelle) AS libelle, NULL::text AS url FROM marche WHERE mar_id = ANY(@ids)",
+        [TypesFiche.Salarie] = "SELECT sal_id::text AS id, concat_ws(' ', sal_prenom, sal_nom) AS libelle, NULL::text AS url FROM salarie WHERE sal_id = ANY(@ids)",
         ["document"] = """
             SELECT DISTINCT ON (coalesce(d.ent_groupe_id, d.ent_id)) coalesce(d.ent_groupe_id, d.ent_id)::text AS id,
                    concat_ws(' ', t.tyd_libelle, coalesce(d.ent_numero, '(brouillon)'), '–', d.ent_objet) AS libelle, '/document/' || d.ent_id AS url
@@ -46,7 +50,7 @@ public class SpecialisationCrmBtp(AccesPortee scopes) : SpecialisationCrm
 
     private static string? Url(string type, string id) => type switch
     {
-        TypesFiche.Personne or TypesFiche.Individu or TypesFiche.Projet or TypesFiche.Affaire or TypesFiche.Chantier or TypesFiche.Marche => $"/fiche/{type}/{id}",
+        TypesFiche.Personne or TypesFiche.Individu or TypesFiche.Projet or TypesFiche.Affaire or TypesFiche.Chantier or TypesFiche.Marche or TypesFiche.Salarie => $"/fiche/{type}/{id}",
         _ => null,
     };
 
@@ -55,14 +59,15 @@ public class SpecialisationCrmBtp(AccesPortee scopes) : SpecialisationCrm
         var res = new List<ElementDecrit>();
         foreach (var g in elements.GroupBy(e => e.Type))
         {
-            var icone = TypesElements.FirstOrDefault(t => t.Code == g.Key)?.Icone;
+            var decrit = TypesElements.FirstOrDefault(t => t.Code == g.Key) ?? (g.Key == TypesFiche.Salarie ? Salarie : null);
+            var icone = decrit?.Icone;
             var libelles = new Dictionary<string, LibelleSql>();
             var ids = g.Select(e => long.TryParse(e.Id, out var x) ? x : (long?)null).Where(x => x is not null).Select(x => x!.Value).Distinct().ToArray();
             if (Libelles.TryGetValue(g.Key, out var sql) && ids.Length > 0)
             {
                 libelles = await db.Database.SqlQueryRaw<LibelleSql>(sql, new NpgsqlParameter("ids", ids)).ToDictionaryAsync(x => x.Id, ct);
             }
-            var type = TypesElements.FirstOrDefault(t => t.Code == g.Key)?.Libelle ?? g.Key;
+            var type = decrit?.Libelle ?? g.Key;
             res.AddRange(g.Select(e => libelles.TryGetValue(e.Id, out var l)
                 ? new ElementDecrit(e.Type, e.Id, l.Libelle ?? e.Id, l.Url ?? Url(e.Type, e.Id), icone)
                 : new ElementDecrit(e.Type, e.Id, $"{type} {e.Id} (introuvable)", null, icone)));

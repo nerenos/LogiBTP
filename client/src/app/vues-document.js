@@ -32,6 +32,8 @@ const VUES_TRANSFORMES = [
   { nom: 'Entretien', types: ['E_ENT'], colonnes: [...ENTETE, 'qte', 'pa', 'commentaire'] },
   // Réservations de stock : quantités et date de livraison de la ligne (lot 9).
   { nom: 'Réservation', types: ['S_RESERVATION'], colonnes: [...ENTETE, 'qte', 'livraison', 'commentaire'] },
+  // Entrées, sorties et transferts : coût, sans colonne de vente (B1228A).
+  { nom: 'Mouvement', types: ['S_ENTREE', 'S_SORTIE', 'S_TRANSFERT'], colonnes: [...ENTETE, 'chantier', 'qte', 'pa', 'commentaire'] },
 ];
 
 export const VUES_DOCUMENT = [

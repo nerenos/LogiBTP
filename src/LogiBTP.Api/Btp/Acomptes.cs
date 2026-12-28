@@ -42,6 +42,9 @@ public static class Acomptes
     /// <summary>Pièces qui portent un acompte prévu (miroir : TYPES_ACOMPTE_PREVU, acompte-prevu.js).</summary>
     public static readonly string[] TypesPrevu = [TypesDocument.VDevis, TypesDocument.VCommande];
 
+    /// <summary>Pièces d'un acompte : elles portent la part « à la commande » de la condition de règlement.</summary>
+    public static readonly string[] TypesPieces = [TypesDocument.VDemandeAcompte, TypesDocument.VFactureAcompte, TypesDocument.VRecuAcompte];
+
     private static readonly HashSet<string> Deductions = ["PREMIERE", "DERNIERE", "LINEAIRE"];
 
     public static async Task<ModeAcomptes> Mode(LogiBtpContext db, CancellationToken ct)
@@ -210,7 +213,7 @@ public static class Acomptes
         if (a.Demande is not long demande) throw ExceptionMetier.Invalide("ACOMPTE", "Demande d'acompte introuvable");
         var doc = await db.Documents.AsNoTracking().FirstAsync(x => x.EntId == demande, ct);
         if (!doc.EntVerrouille) await documents.Valider(demande, new DemandeVersion { EntVersion = doc.EntVersion }, u, ct);
-        var code = a.Mode == "CA" ? "V_FACTURE_ACOMPTE" : "V_RECU_ACOMPTE";
+        var code = a.Mode == "CA" ? TypesDocument.VFactureAcompte : TypesDocument.VRecuAcompte;
         var cible = await TypesDocumentBtp.IdAsync(db, code, ct);
         var piece = await transformations.Transformer(demande, new DemandeTransformation { CibleTydId = cible }, u, ct);
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE marche_acompte SET mac_piece_ent_id = {piece.Document.EntId} WHERE mac_id = {acompte}", ct);

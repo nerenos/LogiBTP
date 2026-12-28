@@ -78,9 +78,9 @@ export class PlanDocument {
       return `
       <li data-id="${id}" ${id !== ID_PIED && !ed.magasin?.lectureSeule ? 'draggable="true"' : ''} class="${classe} ${frais ? 'tranche-frais' : ''} ${id === courante ? 'courant' : ''} ${id === filtre ? 'filtre' : ''} ${st ? st.classes.join(' ') : ''}" style="padding-left:${0.3 + profondeur * 0.9}rem;${attributVariables(st)}" title="${echapper(complement ? `${libelle} — ${complement}` : libelle)}">
         <span class="pli" ${aEnfants ? 'data-pli' : ''}>${aEnfants ? iconeHtml(this.replies.has(id) ? 'document_deplier' : 'replier') : ''}</span>
-        ${pastille}<span class="num">${echapper(num)}</span><span class="lib">${echapper(libelle)}</span>${qte ? `<small class="qte-tranche">${echapper(qte)}</small>` : ''}${complement ? `<small class="complement">${echapper(complement)}</small>` : ''}<span class="mt">${formatNombre(montant, pm)}</span></li>`;
+        ${pastille}<span class="num">${echapper(num)}</span><span class="lib">${echapper(libelle)}</span>${qte ? `<small class="qte-tranche">${echapper(qte)}</small>` : ''}${complement ? `<small class="complement">${echapper(complement)}</small>` : ''}<span class="mt">${ed.montantsMasques ? '' : formatNombre(montant, pm)}</span></li>`;
     };
-    const net = ed.resultat.document.ent_net_a_payer;
+    const net = ed.pieceStock ? ed.resultat.document.ent_total_ht : ed.resultat.document.ent_net_a_payer;
     this.conteneur.innerHTML = `
       <div class="plan-barre">
         <span class="plan-modes" role="group" aria-label="${texteHtml('document.plan.clic')}">

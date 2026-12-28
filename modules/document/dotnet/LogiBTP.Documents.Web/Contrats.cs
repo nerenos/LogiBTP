@@ -20,6 +20,8 @@ public class DocumentComplet<TDoc, TLigne>
     public Dictionary<string, System.Text.Json.Nodes.JsonNode?>? Zones { get; set; }
     /// <summary>Condition et mode de règlement du tiers (spécialisation), proposés quand le document n'en a pas.</summary>
     public ReglementTiers? ReglementTiers { get; set; }
+    /// <summary>Réception et part de la condition (spécialisation), pour l'aperçu de l'échéancier.</summary>
+    public ContexteEcheancier? ContexteEcheancier { get; set; }
     /// <summary>Version du moteur client, transmise à l'enregistrement.</summary>
     public string? VersionMoteurClient { get; set; }
 }
@@ -234,7 +236,10 @@ public sealed class ReponseNumero<TComplet>
 public sealed record ReglementTiers(string? Condition, string? Mode);
 
 /// <summary>Condition de paiement : lignes de l'échéancier (règle Echeances).</summary>
-public sealed record ConditionPaiementDto(string Code, string Libelle, List<LigneCondition> Lignes, short Ordre, bool Actif);
+public sealed record ConditionPaiementDto(string Code, string Libelle, List<LigneCondition> Lignes, short Ordre, bool Actif, decimal? Acompte = null);
+
+/// <summary>Date de réception connue et part de la condition que porte la pièce (<see cref="PartsEcheancier"/>) : échéances à la réception et à la commande.</summary>
+public sealed record ContexteEcheancier(DateOnly? Reception = null, string? Part = null);
 
 /// <summary>Conditions de paiement par défaut : ventes et achats.</summary>
 public sealed class ConditionsDefaut

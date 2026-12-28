@@ -3,6 +3,7 @@ using LogiBTP.Calendrier.Web;
 using LogiBTP.Crm.Web;
 using LogiBTP.Crm;
 using LogiBTP.Planning.Web;
+using LogiBTP.Pointage;
 using LogiBTP.Pointage.Web;
 using LogiBTP.Socle.Web;
 using LogiBTP.Domaine;
@@ -63,7 +64,7 @@ public class SpecialisationPointageBtp(IHttpContextAccessor http) : Specialisati
     private sealed record TacheExistante(long Id, int Version);
 
     /// <summary>
-    /// Après un congé : à la demande, tâche du CRM au service administratif ; dans le planning, absence du salarié
+    /// Après un congé : à la demande, tâche du CRM au service administratif, tenue à jour puis fermée au traitement ; dans le planning, absence du salarié
     /// (option tant que demandée, confirmée et à la couleur de la nature une fois validée, supprimée si refusée ou
     /// annulée ; demi-journées bornées à midi ; heures calculées par le calendrier, mode 2).
     /// </summary>
@@ -72,6 +73,7 @@ public class SpecialisationPointageBtp(IHttpContextAccessor http) : Specialisati
     {
         var modules = services.GetRequiredService<ModulesSociete>();
         var journal = services.GetRequiredService<ILoggerFactory>().CreateLogger("Pointage");
+        var objet = $"Congé demandé : {salarie.Nom} {salarie.Prenom} du {c.PcoDu:dd/MM/yyyy}{(c.PcoDebutMidi ? " après-midi" : "")} au {c.PcoAu:dd/MM/yyyy}{(c.PcoFinMidi ? " midi" : "")}";
         if (action == "DEMANDER" && await modules.EstActifAsync(ModulesFacultatifs.Crm, ct))
         {
             var srv = await db.Database.SqlQueryRaw<int?>(
@@ -80,16 +82,24 @@ public class SpecialisationPointageBtp(IHttpContextAccessor http) : Specialisati
             {
                 try
                 {
-                    await services.GetRequiredService<ServiceCrm>().Enregistrer(null, new NoteSaisie(NatureNote.Tache, EtatNote.AFaire, null, service,
-                        $"Congé demandé : {salarie.Nom} {salarie.Prenom} du {c.PcoDu:dd/MM/yyyy}{(c.PcoDebutMidi ? " après-midi" : "")} au {c.PcoAu:dd/MM/yyyy}{(c.PcoFinMidi ? " midi" : "")}",
+                    var note = await services.GetRequiredService<ServiceCrm>().Enregistrer(null, new NoteSaisie(NatureNote.Tache, EtatNote.AFaire, null, service,
+                        objet,
                         c.PcoCommentaire is null ? null : $"<p>{System.Net.WebUtility.HtmlEncode(c.PcoCommentaire)}</p>",
                         null, DateTimeOffset.UtcNow.AddDays(2), null, false, false, false, [new LienSaisi(TypesFiche.Salarie, salarie.Id.ToString(), true)], null), u, ct);
+                    c.PcoNotId = note.Note.Id;
+                    await db.SaveChangesAsync(ct);
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
                     journal.LogWarning(e, "Tâche du CRM non créée pour le congé {Conge}", c.PcoId);
                 }
             }
+        }
+        // Demande traitée : tâche terminée, même module CRM coupé entre-temps ; demande modifiée : l'objet suit ses dates.
+        else if (c.PcoNotId is long tache)
+        {
+            var etat = c.PcoEtat == EtatConge.Demande ? null : EtatNote.Termine;
+            await db.Database.ExecuteSqlAsync($"UPDATE crm_note SET not_etat = coalesce({etat}, not_etat), not_objet = left({objet}, 200), not_maj_par = {u.Code}, not_maj_le = now() WHERE not_id = {tache} AND not_etat IN ({EtatNote.AFaire}, {EtatNote.EnCours})", ct);
         }
         if (!await modules.EstActifAsync(ModulesFacultatifs.Planning, ct)) return;
         try
@@ -135,7 +145,7 @@ public class SpecialisationPointageBtp(IHttpContextAccessor http) : Specialisati
                    AND (@srv IS NULL OR sv.srv_id = @srv OR sv.srv_parent_id = @srv)
                    AND (@srvs IS NULL OR sv.srv_id = ANY(@srvs) OR sv.srv_parent_id = ANY(@srvs))
                    AND (@fct IS NULL OR s.sal_poste = ANY(@fct))
-                   AND (@r IS NULL OR s.sal_nom ILIKE @r OR s.sal_prenom ILIKE @r OR s.sal_code ILIKE @r OR s.sal_matricule_paie ILIKE @r)
+                   AND (@mots IS NULL OR NOT EXISTS (SELECT 1 FROM unnest(@mots) m WHERE unaccent(concat_ws(' ', s.sal_nom, s.sal_prenom, s.sal_code, s.sal_matricule_paie)) NOT ILIKE unaccent(m)))
                    OR s.sal_id = ANY(@ids))
             ORDER BY s.sal_nom, s.sal_prenom
             LIMIT @n
@@ -144,7 +154,9 @@ public class SpecialisationPointageBtp(IHttpContextAccessor http) : Specialisati
             SqlBtp.P("srv", f.Service, NpgsqlTypes.NpgsqlDbType.Integer),
             new NpgsqlParameter("srvs", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Integer) { Value = f.Services is { Count: > 0 } ? f.Services.ToArray() : DBNull.Value },
             new NpgsqlParameter("fct", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Text) { Value = f.Fonctions is { Count: > 0 } ? f.Fonctions.ToArray() : DBNull.Value },
-            new NpgsqlParameter("r", NpgsqlTypes.NpgsqlDbType.Text) { Value = string.IsNullOrWhiteSpace(f.Recherche) ? DBNull.Value : $"%{f.Recherche.Trim()}%" },
+            // Recherche par mots, dans n'importe quel ordre et sans accents : « Martin Raphaël » trouve MARTIN Raphael (B1227B, M6).
+            new NpgsqlParameter("mots", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Text) { Value = string.IsNullOrWhiteSpace(f.Recherche) ? DBNull.Value
+                : f.Recherche.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Select(m => $"%{m.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%").ToArray() },
             new NpgsqlParameter("n", f.Ids?.Count ?? f.Taille)).ToListAsync(ct);
 
     public override Task<List<ChantierPointage>> ChantiersAsync(PointageDbContext db, string? recherche, IReadOnlyCollection<int>? ids, CancellationToken ct) =>

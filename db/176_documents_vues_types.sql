@@ -37,7 +37,10 @@ FROM (VALUES
  (58, 'Quantités', 'E_OST', '{"colonnes":[{"cle":"num"},{"cle":"type"},{"cle":"code"},{"cle":"libelle"},{"cle":"nature"},{"cle":"unite"},{"cle":"qte_parent"},{"cle":"qte"},{"cle":"reste"},{"cle":"solde"},{"cle":"commentaire"}],"debogage":false,"systeme":[]}'),
  (59, 'Quantités', 'E_DAC', '{"colonnes":[{"cle":"num"},{"cle":"type"},{"cle":"code"},{"cle":"libelle"},{"cle":"nature"},{"cle":"unite"},{"cle":"qte_parent"},{"cle":"qte"},{"cle":"reste"},{"cle":"solde"},{"cle":"commentaire"}],"debogage":false,"systeme":[]}'),
  (60, 'Entretien', 'E_ENT', '{"colonnes":[{"cle":"num"},{"cle":"type"},{"cle":"code"},{"cle":"libelle"},{"cle":"nature"},{"cle":"unite"},{"cle":"qte"},{"cle":"pa"},{"cle":"commentaire"}],"debogage":false,"systeme":[]}'),
- (70, 'Réservation', 'S_RESERVATION', '{"colonnes":[{"cle":"num"},{"cle":"type"},{"cle":"code"},{"cle":"libelle"},{"cle":"nature"},{"cle":"unite"},{"cle":"qte"},{"cle":"livraison"},{"cle":"commentaire"}],"debogage":false,"systeme":[]}')
+ (70, 'Réservation', 'S_RESERVATION', '{"colonnes":[{"cle":"num"},{"cle":"type"},{"cle":"code"},{"cle":"libelle"},{"cle":"nature"},{"cle":"unite"},{"cle":"qte"},{"cle":"livraison"},{"cle":"commentaire"}],"debogage":false,"systeme":[]}'),
+ (80, 'Mouvement', 'S_ENTREE', '{"colonnes":[{"cle":"num"},{"cle":"type"},{"cle":"code"},{"cle":"libelle"},{"cle":"nature"},{"cle":"unite"},{"cle":"chantier"},{"cle":"qte"},{"cle":"pa"},{"cle":"commentaire"}],"debogage":false,"systeme":[]}'),
+ (81, 'Mouvement', 'S_SORTIE', '{"colonnes":[{"cle":"num"},{"cle":"type"},{"cle":"code"},{"cle":"libelle"},{"cle":"nature"},{"cle":"unite"},{"cle":"chantier"},{"cle":"qte"},{"cle":"pa"},{"cle":"commentaire"}],"debogage":false,"systeme":[]}'),
+ (82, 'Mouvement', 'S_TRANSFERT', '{"colonnes":[{"cle":"num"},{"cle":"type"},{"cle":"code"},{"cle":"libelle"},{"cle":"nature"},{"cle":"unite"},{"cle":"chantier"},{"cle":"qte"},{"cle":"pa"},{"cle":"commentaire"}],"debogage":false,"systeme":[]}')
 ) AS v(id, nom, code, definition)
 JOIN type_document t ON t.tyd_code = v.code
 ON CONFLICT DO NOTHING;
