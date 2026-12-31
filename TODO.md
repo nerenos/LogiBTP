@@ -383,6 +383,10 @@ B1, B2, B4 (avertissement, total), N1, N11 et N13 corrigés le 25/12/2026 ; B3 d
 - [ ] Intervention SAV saisie au bureau : reprendre le chantier et le client de l'équipement choisi.
 - [ ] Rejouer les constats NON REJOUABLE et NON CONCLUANT, le gérant, le métreur, le chef d'équipe et le touche-à-tout.
 
+Campagne T1231a, séance A ([analyse et plan](documentation/conception/plans/usage-t1231a.md)) : 1 bloquant, 20 majeurs, rien de corrigé.
+- [ ] Répondre aux questions Q1 à Q7 du plan, puis lots 1 à 10 (ordre conseillé : 1, 2, 4 d'abord).
+- [ ] Séances B à F de la campagne à jouer.
+
 Campagne B1225B (autre poste, [corrections](documentation/conception/plans/usage-b1225b.md)) : U1 et U2 faits le 26/12/2026.
 - [ ] Après fusion : appliquer `db/1.18` et `db/1.19` (accord écrit), relancer API + client, rejouer la campagne (M26 non reproduit).
 - [ ] U3 : M11 (filtre de la liste passé à « Nouveau »), M15 (historique : état après et champs changés), Q8 (tarif du fournisseur
