@@ -255,7 +255,7 @@ export class PageListe extends PageBase {
       fournisseur: refusExplique(sansModulesInactifs(s.liste, app)),
       // Suite des lignes affichées confiée à la fenêtre : précédent / suivant dans la fiche ouverte (suite-liste.js).
       ouvrir: (l) => {
-        memoriserSuite(this.liste.lignesAffichees().map((x) => app.urlElement({ id: x._id, type: x._type })), app.routeur?.cle ?? location.pathname);
+        memoriserSuite([...new Set(this.liste.lignesAffichees().map((x) => app.urlElement({ id: x._id, type: x._type, ligne: x })))], app.routeur?.cle ?? location.pathname);
         return app.ouvrirElement(l, { nouvelleFenetre: l.nouvelleFenetre });
       },
       message: (t, n) => app.message(t, n),

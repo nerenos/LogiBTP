@@ -127,7 +127,7 @@ public static class MagasinBtp
         if (s.Lignes is not { Count: > 0 } || s.Lignes.Any(l => l.Quantite <= 0)) throw ExceptionMetier.Invalide("STK_QUANTITE", "Au moins une ligne à quantité positive");
     }
 
-    private static async Task MarquerDotationAsync(LogiBtpContext db, IEnumerable<long> pieces, int salarie, CancellationToken ct)
+    internal static async Task MarquerDotationAsync(LogiBtpContext db, IEnumerable<long> pieces, int salarie, CancellationToken ct)
     {
         var t = pieces.ToArray();
         await db.Database.ExecuteSqlInterpolatedAsync($"""

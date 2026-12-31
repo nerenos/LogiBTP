@@ -107,7 +107,24 @@ export function equivalence(ligne) {
   return texte('stock_btp.magasin.equivalence', { quantite: formatLibre(S(arrondiStock(quantiteStock(ligne), true, ligne.precision)), 6), unite: ligne.uniteStock });
 }
 
-/** Comptoir du magasin : /stock/magasin?lieu=&mode=sortie|retour&salarie=. */
+/**
+ * Quantités d'une sortie à corriger (T1231a, M4), en unité de stock : saisies (texte par article) comparées aux quantités
+ * sorties. null : saisie illisible ou négative ; [] : rien de changé ; sinon toutes les lignes, 0 compris.
+ */
+export function lignesCorrigees(lignes, saisies) {
+  const r = [];
+  let change = false;
+  for (const l of lignes) {
+    let q;
+    try { q = D(saisies.get(l.ele)); } catch { return null; }
+    if (!q?.isFinite() || q.lt(0)) return null;
+    change ||= !q.eq(D(l.quantite));
+    r.push({ ele: l.ele, quantite: S(q) });
+  }
+  return change ? r : [];
+}
+
+/** Comptoir du magasin : /stock/magasin?lieu=&mode=sortie|retour|correction&salarie=&sortie=. */
 export class PageMagasin extends PageBase {
   icone = icone('stock_btp_magasin');
   #panier = [];
@@ -119,15 +136,17 @@ export class PageMagasin extends PageBase {
   async ouvrir() {
     this.titre = texte('stock_btp.routes.magasin');
     const p = new URLSearchParams(globalThis.location?.search ?? '');
-    this.mode = p.get('mode') === 'retour' ? 'retour' : 'sortie';
+    this.mode = ['retour', 'correction'].includes(p.get('mode')) ? p.get('mode') : 'sortie';
+    this.sortie = Number(p.get('sortie')) || null;
     this.conteneur.innerHTML = `<div class="page-parametres page-magasin"><div class="entete-page"><h1 class="page-titre">${iconeHtml('stock_btp_magasin')} ${texteHtml('stock_btp.routes.magasin')}</h1>
-      <span data-lieu></span><span class="onglets"><button type="button" data-mode="sortie">${iconeHtml('stock_btp_sortie')} ${texteHtml('stock_btp.magasin.sortie')}</button><button type="button" data-mode="retour">${iconeHtml('stock_btp_entree')} ${texteHtml('stock_btp.magasin.retour')}</button></span></div>
-      <p class="ligne"><label><input type="radio" name="benef" value="salarie" checked> ${texteHtml('stock_btp.magasin.benef_salarie')}</label> <label><input type="radio" name="benef" value="chantier"> ${texteHtml('stock_btp.magasin.chantier')}</label>
+      <span data-lieu></span><span class="onglets"><button type="button" data-mode="sortie">${iconeHtml('stock_btp_sortie')} ${texteHtml('stock_btp.magasin.sortie')}</button><button type="button" data-mode="retour">${iconeHtml('stock_btp_entree')} ${texteHtml('stock_btp.magasin.retour')}</button><button type="button" data-mode="correction">${iconeHtml('stock_btp_valider')} ${texteHtml('stock_btp.magasin.correction.action')}</button></span></div>
+      <div data-saisie><p class="ligne"><label><input type="radio" name="benef" value="salarie" checked> ${texteHtml('stock_btp.magasin.benef_salarie')}</label> <label><input type="radio" name="benef" value="chantier"> ${texteHtml('stock_btp.magasin.chantier')}</label>
         <span data-beneficiaire></span></p>
       <p class="ligne"><span data-marques></span> <span data-article></span> <label>${texteHtml('stock_btp.colonnes.quantite')} <input data-quantite size="6" value="1"></label> <span data-unite></span> <span data-equivalence class="aide"></span>
         <button type="button" data-ajouter>${iconeHtml('ajouter')} ${texteHtml('commun.ajouter')}</button></p>
       <div data-panier></div>
-      <p class="ligne"><label>${texteHtml('stock_btp.magasin.commentaire')} <input data-commentaire size="40"></label> <button type="button" class="principal" data-valider>${texteHtml('commun.valider')}</button></p>
+      <p class="ligne"><label>${texteHtml('stock_btp.magasin.commentaire')} <input data-commentaire size="40"></label> <button type="button" class="principal" data-valider>${texteHtml('commun.valider')}</button></p></div>
+      <div data-correction hidden></div>
       <div data-resultat></div></div>`;
     const [lieux, articles, marques, salaries, refs, acces] = await Promise.all([api.stock.lieux(), api.stock.articles(), api.stock.marques(), api.stock.salaries(),
       (await this.app.services()).structure?.referentiels().catch(() => null),
@@ -139,7 +158,7 @@ export class PageMagasin extends PageBase {
     const depots = depotsTries(lieux);
     this.lieu = Number(p.get('lieu')) || depots[0]?.id || null;
     const lieu = creerCombo({ options: depots.map((l) => ({ valeur: l.id, libelle: `${l.code} – ${l.libelle}` })), valeur: this.lieu ?? '', vide: false });
-    lieu.addEventListener('change', () => { this.lieu = Number(lieu.valeurCombo); this.#chargerDisponibles(); });
+    lieu.addEventListener('change', () => { this.lieu = Number(lieu.valeurCombo); this.sortie = null; this.#chargerDisponibles(); if (this.mode === 'correction') this.#rendreCorrection(); });
     this.conteneur.querySelector('[data-lieu]').append(lieu);
     this.comboSalarie = creerCombo({ options: salaries.map((s) => ({ valeur: s.id, libelle: nomSalarie(s) })), valeur: Number(p.get('salarie')) || '', titre: texte('stock_btp.magasin.salarie') });
     this.comboSalarie.placeholder = texte('stock_btp.magasin.salarie_placeholder');
@@ -161,13 +180,18 @@ export class PageMagasin extends PageBase {
       this.#comboArticle();
     }));
     this.#comboArticle();
-    this.conteneur.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { this.mode = b.dataset.mode; this.#rendre(); }));
+    this.conteneur.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+      this.mode = b.dataset.mode;
+      this.#rendre();
+      if (this.mode === 'correction') this.#rendreCorrection();
+    }));
     this.conteneur.querySelector('[data-ajouter]').addEventListener('click', () => this.#ajouter());
     this.conteneur.querySelector('[data-quantite]').addEventListener('keydown', (e) => { if (e.key === 'Enter') this.#ajouter(); });
     this.conteneur.querySelector('[data-quantite]').addEventListener('input', () => this.#equivalenceSaisie());
     this.conteneur.querySelector('[data-valider]').addEventListener('click', () => this.#valider());
     this.#rendre();
     await this.#chargerDisponibles();
+    if (this.mode === 'correction') await this.#rendreCorrection();
   }
 
   async #chargerDisponibles() {
@@ -235,6 +259,9 @@ export class PageMagasin extends PageBase {
   #rendre() {
     this.conteneur.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('actif', b.dataset.mode === this.mode));
     const retour = this.mode === 'retour';
+    const correction = this.mode === 'correction';
+    this.conteneur.querySelector('[data-saisie]').hidden = correction;
+    this.conteneur.querySelector('[data-correction]').hidden = !correction;
     const valider = this.conteneur.querySelector('[data-valider]');
     valider.textContent = retour ? texte('stock_btp.magasin.valider_retour') : texte('stock_btp.magasin.valider_sortie');
     valider.disabled = !this.peutGerer;
@@ -272,6 +299,73 @@ export class PageMagasin extends PageBase {
     return `<td data-dispo class="nombre${d.insuffisant ? ' avertissement' : ''}">${echapper(d.texte + unite)}</td>`;
   }
 
+  /** Sorties du dépôt encore à corriger ; choisie : ses lignes et la saisie des bonnes quantités (T1231a, M4). */
+  async #rendreCorrection() {
+    const zone = this.conteneur.querySelector('[data-correction]');
+    const lieu = this.lieu;
+    let sorties;
+    try { sorties = await api.stock.sortiesACorriger(lieu); } catch (e) { this.app.erreur(e); return; }
+    if (lieu !== this.lieu || this.mode !== 'correction') return;
+    zone.innerHTML = `<p class="aide">${texteHtml('stock_btp.magasin.correction.aide')}</p><p class="ligne"><span data-sorties></span></p><div data-sortie></div>`;
+    const combo = creerCombo({ options: sorties.map((s) => ({ valeur: s.ent_id, libelle: [s.numero, formatDate(String(s.date).slice(0, 10)), s.beneficiaire].filter(Boolean).join(' – ') })),
+      valeur: this.sortie ?? '', titre: texte('stock_btp.magasin.correction.sortie') });
+    combo.placeholder = texte('stock_btp.magasin.correction.sortie_placeholder');
+    combo.size = 50;
+    combo.addEventListener('change', () => { this.sortie = Number(combo.valeurCombo) || null; this.#rendreSortie(); });
+    zone.querySelector('[data-sorties]').append(combo);
+    await this.#rendreSortie();
+  }
+
+  async #rendreSortie() {
+    const zone = this.conteneur.querySelector('[data-sortie]');
+    const id = this.sortie;
+    zone.replaceChildren();
+    if (!id) return;
+    let d;
+    try { d = await api.stock.sortieACorriger(id); } catch (e) { this.app.erreur(e); return; }
+    if (id !== this.sortie) return;
+    if (d.refus) { zone.innerHTML = `<p class="avertissement">${echapper(d.refus)}</p>`; return; }
+    zone.innerHTML = `<table class="tableau-compact"><thead><tr><th>${texteHtml('stock_btp.colonnes.article')}</th><th>${texteHtml('commun.libelle')}</th>
+      <th>${texteHtml('stock_btp.magasin.correction.sorti')}</th><th>${texteHtml('stock_btp.magasin.correction.bonne_quantite')}</th><th>${texteHtml('stock_btp.colonnes.unite_court')}</th></tr></thead><tbody>
+      ${d.lignes.map((l) => `<tr><td>${echapper(l.code)}</td><td>${echapper(l.libelle ?? '')}</td><td class="nombre">${echapper(formatLibre(S(D(l.quantite)), 6))}</td>
+        <td><input data-ele="${l.ele}" size="8" value="${echapper(String(l.quantite))}"></td><td>${echapper(l.unite ?? '')}</td></tr>`).join('')}</tbody></table>
+      <p class="ligne"><button type="button" class="principal" data-corriger>${iconeHtml('stock_btp_valider')} ${texteHtml('stock_btp.magasin.correction.valider')}</button></p>`;
+    const bouton = zone.querySelector('[data-corriger]');
+    bouton.disabled = !this.peutGerer;
+    bouton.title = this.peutGerer ? '' : texte('stock_btp.magasin.reserve');
+    bouton.addEventListener('click', async () => {
+      const saisies = new Map([...zone.querySelectorAll('input[data-ele]')].map((i) => [Number(i.dataset.ele), nombreSaisi(i.value)]));
+      const lignes = lignesCorrigees(d.lignes, saisies);
+      if (!lignes?.length) { this.app.message(texte(lignes ? 'stock_btp.magasin.correction.inchangee' : 'stock_btp.magasin.correction.quantite'), 'avertissement'); return; }
+      bouton.disabled = true;
+      try {
+        const pieces = await api.stock.corrigerSortie(id, lignes);
+        this.sortie = null;
+        this.#afficherPieces(pieces);
+        this.app.message(texte('stock_btp.magasin.correction.ok'), 'succes');
+        const avertis = pieces.flatMap((p) => p.avertissements ?? []);
+        if (avertis.length) this.app.message(avertis.join('\n'), 'avertissement');
+        await this.#chargerDisponibles();
+        await this.#rendreCorrection();
+      } catch (e) { bouton.disabled = false; this.app.erreur(e); }
+    });
+  }
+
+  /** Pièces créées, en liens ; une sortie propose aussitôt sa correction. */
+  #afficherPieces(pieces, corrigeable = false) {
+    const zone = this.conteneur.querySelector('[data-resultat]');
+    zone.innerHTML = `<p class="succes">${iconeHtml('stock_btp_valider')} ${pieces.map((p) => `<a href="${urlDocument(p.ent_id)}" data-doc>${echapper(p.numero ?? '')}</a> (${echapper(pluriel('stock_btp.magasin.lignes', p.lignes))})${
+      corrigeable ? ` <button type="button" data-corriger-sortie="${p.ent_id}">${texteHtml('stock_btp.magasin.correction.action')}</button>` : ''}`).join(', ')}</p>`;
+    zone.querySelectorAll('[data-doc]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); this.app.naviguer(a.getAttribute('href'), { nouvelleFenetre: true }); }));
+    zone.querySelectorAll('[data-corriger-sortie]').forEach((b) => b.addEventListener('click', () => {
+      this.sortie = Number(b.dataset.corrigerSortie);
+      this.mode = 'correction';
+      zone.replaceChildren();
+      this.#rendre();
+      this.#rendreCorrection();
+    }));
+  }
+
   async #valider() {
     const salarie = this.#benef() === 'salarie' ? Number(this.comboSalarie.valeurCombo) || null : null;
     const chantier = this.#benef() === 'chantier' ? Number(this.comboChantier.valeurCombo) || null : null;
@@ -283,8 +377,7 @@ export class PageMagasin extends PageBase {
       const pieces = await (this.mode === 'retour' ? api.stock.retourMagasin(saisie) : api.stock.sortieMagasin(saisie));
       this.#panier = [];
       this.#rendre();
-      this.conteneur.querySelector('[data-resultat]').innerHTML = `<p class="succes">${iconeHtml('stock_btp_valider')} ${pieces.map((p) => `<a href="${urlDocument(p.ent_id)}" data-doc>${echapper(p.numero ?? '')}</a> (${echapper(pluriel('stock_btp.magasin.lignes', p.lignes))})`).join(', ')}</p>`;
-      this.conteneur.querySelectorAll('[data-doc]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); this.app.naviguer(a.getAttribute('href'), { nouvelleFenetre: true }); }));
+      this.#afficherPieces(pieces, this.mode === 'sortie');
       this.app.message(this.mode === 'retour' ? texte('stock_btp.magasin.retour_ok') : texte('stock_btp.magasin.sortie_ok'), 'succes');
       // Sortie acceptée au-delà du disponible (réservé par d'autres pièces, ou stock négatif forcé).
       const avertis = pieces.flatMap((p) => p.avertissements ?? []);

@@ -106,6 +106,7 @@ public static class EcrituresBtp
         new("/api/rentabilite", Action), new("/api/rentabilite/recalculer-tout", Lot), new("/api/rentabilite/chantiers/{id}/photos", Fichier),
         new("/api/ressources", Action), new("/api/ressources/materiels/pleins-carburant", Lot),
         new("/api/sav", Action), new("/api/sous-traitance", Action), new("/api/stock", Action), new("/api/stock/revaloriser", Lot),
+        new("/api/stock/magasin/sorties/{id}/correction", Action),
         new("/api/stock/marquer", Lot), new("/api/stock/inventaires/{id}/generer", Lot), new("/api/stock/inventaires/{id}/valider", Lot),
         new("/api/stock/lots/{id}/certificats", Fichier),
         new("/api/structure", Action), new("/api/structure/revision/valeurs", Parametrage),

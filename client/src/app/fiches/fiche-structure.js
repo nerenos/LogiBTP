@@ -304,8 +304,25 @@ export class FicheStructure extends FicheLogiBTP {
         ? `<div class="fiche-info"><span>${texteHtml('fiches_btp.structure.reglements')}</span><b><a href="/reglements?${this.type}=${Number(this.id)}" title="${texteHtml(this.type === TYPE_FICHE.CHANTIER ? 'fiches_btp.reglements_aide_chantier' : 'fiches_btp.reglements_aide_marche')}">${texteHtml('fiches_btp.structure.echeances')}</a></b></div>` : '')
       + (this.id !== null && this.type === TYPE_FICHE.CHANTIER && this.moduleActif(MODULE_FACULTATIF.SAV) && this.acces('sav')
         ? `<div class="fiche-info"><span>${texteHtml('sav_btp.equipement.chantier_raccourci')}</span><b><a href="/sav/equipement/nouveau?lieu=${Number(this.id)}">${iconeHtml('sav_btp_equipement')} ${texteHtml('sav_btp.equipement.nouveau_chantier')}</a></b></div>` : '')
-      + (this.id !== null && this.type === TYPE_FICHE.CHANTIER && this.moduleActif(MODULE_FACULTATIF.RENTABILITE) && this.acces('rentabilite')
+      + (this.id !== null && this.type === TYPE_FICHE.CHANTIER && this.moduleActif(MODULE_FACULTATIF.PLANNING) && this.acces('planning')
+        ? `<div class="fiche-info"><span>${texteHtml('fiches_btp.structure.planning')}</span><b><a href="/planning?chantier=${Number(this.id)}">${iconeHtml('planning_btp_planning')} ${texteHtml('fiches_btp.structure.planning_chantier')}</a></b></div>` : '')
+      + (this.rentabiliteVisible()
         ? `<div class="fiche-info"><span>${texteHtml('fiches_btp.structure.rentabilite')}</span><b><a href="/rentabilite/chantier/${Number(this.id)}" title="${texteHtml('fiches_btp.structure.rentabilite_aide')}">${iconeHtml('rentabilite_detail')} ${texteHtml('fiches_btp.structure.rentabilite_detail')}</a></b></div>` : '');
+  }
+
+  /**
+   * Lien « Rentabilité – Détail » : seulement pour un chantier dans la portée de l'utilisateur, demandée au serveur (la page
+   * refuserait les autres) ; masqué en attendant la réponse, puis fiche redessinée.
+   */
+  rentabiliteVisible() {
+    if (this.id === null || this.type !== TYPE_FICHE.CHANTIER || !this.moduleActif(MODULE_FACULTATIF.RENTABILITE) || !this.acces('rentabilite')) return false;
+    const id = Number(this.id);
+    if (this.porteeRentabilite?.id !== id) {
+      const portee = { id, visible: false };
+      this.porteeRentabilite = portee;
+      api.rentabilite.acces(id).then((r) => { if (r?.visible) { portee.visible = true; this.rendre(); } }).catch(() => {});
+    }
+    return this.porteeRentabilite.visible;
   }
 
   /** Champ tiers qui propose un nouveau prospect (tiers provisoire) : aucun par défaut. */
@@ -315,6 +332,8 @@ export class FicheStructure extends FicheLogiBTP {
   raccourcisModules() {
     if (this.type !== TYPE_FICHE.CHANTIER) return [];
     return [
+      // Consommation du chantier : réceptions et sorties du magasin, retours en négatif (T1231a, M12).
+      ...pairesParCode('fiches_btp.structure.listes', ['consommation']),
       ...(this.moduleActif(MODULE_FACULTATIF.SOUS_TRAITANCE) ? pairesParCode('fiches_btp.structure.listes', ['marches_st', 'st_commandes', 'st_factures']) : []),
       // Lots sortis vers le chantier (S24-c, colonne chantier de v_liste_stk_lots).
       ...(this.moduleActif(MODULE_FACULTATIF.STOCK) ? pairesParCode('fiches_btp.structure.listes', ['stk_lots']) : []),

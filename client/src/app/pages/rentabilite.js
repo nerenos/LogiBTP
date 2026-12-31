@@ -95,7 +95,7 @@ export class PageRentabilite extends PageBase {
     this.conteneur.innerHTML = `<div class="page-parametres page-rentabilite page-rentabilite-liste page-avec-panneau"><div class="entete-page"><h1 class="page-titre">${iconeHtml('rentabilite_detail')} ${texteHtml('rentabilite_btp.routes.accueil')}</h1>
         <div class="barre-outils">
           <div class="groupe-outils"><input type="search" data-rechercher placeholder="${texteHtml('rentabilite_btp.liste.rechercher')}" aria-label="${texteHtml('rentabilite_btp.liste.rechercher')}" title="${texteHtml('rentabilite_btp.liste.rechercher_titre')}">
-            <span class="aide" role="status" data-compte></span></div>
+            <span class="aide" role="status" data-compte></span> <span class="aide" role="status" data-portee hidden>${texteHtml('rentabilite_btp.liste.vos_chantiers')}</span></div>
           <div class="groupe-outils">
             <button type="button" data-deplier-tout title="${texteHtml('rentabilite_btp.liste.deplier_titre')}">${iconeHtml('rentabilite_deplier')} ${texteHtml('rentabilite_btp.liste.deplier')}</button>
             <button type="button" data-replier-tout title="${texteHtml('rentabilite_btp.liste.replier_titre')}">${iconeHtml('rentabilite_replier')}</button></div>
@@ -236,6 +236,7 @@ export class PageRentabilite extends PageBase {
       this.donnees = await api.rentabilite.liste({ du: this.p.du, au: this.p.au, exclus: this.p.exclus, clos: this.p.clos });
     } catch (e) { this.app.erreur(e); zone.innerHTML = ''; return; }
     this.conteneur.querySelector('[data-zone-cout]').hidden = !this.donnees.voir_couts;
+    this.conteneur.querySelector('[data-portee]').hidden = this.donnees.portee_totale !== false;
     this.#rendre();
     await this.#file();
   }

@@ -255,7 +255,7 @@ public sealed class ServicePlanning(PlanningDbContext db, SpecialisationPlanning
     /// Données d'une période pour une vue : lignes (ressources groupées par service, chantiers ou services) et barres
     /// (une par affectation en vue ressources, tâches théoriques sur la ligne de leur service ; une par tâche sinon).
     /// </summary>
-    public async Task<object> DonneesAsync(string? vue, string du, string au, string? recherche, CancellationToken ct, string? filtreServices = null)
+    public async Task<object> DonneesAsync(string? vue, string du, string au, string? recherche, CancellationToken ct, string? filtreServices = null, string? chantier = null)
     {
         var d = await DefinitionAsync(vue, filtreServices, ct);
         var debut = Lire(du);
@@ -264,6 +264,8 @@ public sealed class ServicePlanning(PlanningDbContext db, SpecialisationPlanning
         var filtreSrv = await ServicesDeAsync(d.Services, ct);
         var taches = await db.Taches.AsNoTracking().Where(t => t.TacDebut < fin && t.TacFin > debut).ToListAsync(ct);
         if (filtreSrv is not null && d.Regroupement != "RESSOURCE") taches = taches.Where(t => t.TacSrvId is int s && filtreSrv.Contains(s)).ToList();
+        // Filtre d'un chantier (raccourci de sa fiche) : ses tâches seules ; en vue ressources, toutes les ressources restent.
+        if (!string.IsNullOrEmpty(chantier)) taches = taches.Where(t => t.TacTypeElement == "chantier" && t.TacIdElement == chantier).ToList();
         var ids = taches.Select(t => t.TacId).ToList();
         var affectations = await db.Affectations.AsNoTracking().Where(a => ids.Contains(a.AffTacId)).ToListAsync(ct);
         var elements = (await specialisation.ElementsAsync(db, "chantier", taches.Where(t => t.TacTypeElement == "chantier" && t.TacIdElement != null)

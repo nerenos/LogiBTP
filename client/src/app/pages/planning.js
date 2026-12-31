@@ -158,7 +158,7 @@ class VuePlanningBtp extends VuePlanning {
 export class PagePlanning extends PageBase {
   icone = icone('planning_btp_planning');
 
-  urlCourante() { return `/planning?${new URLSearchParams(Object.entries({ vue: this.vue, du: this.du, consultation: this.consultation ? '1' : '', panneau: this.panneauSeul ? '1' : '' }).filter(([, v]) => v))}`; }
+  urlCourante() { return `/planning?${new URLSearchParams(Object.entries({ vue: this.vue, du: this.du, consultation: this.consultation ? '1' : '', panneau: this.panneauSeul ? '1' : '', chantier: this.chantier ?? '' }).filter(([, v]) => v))}`; }
 
   async ouvrir() {
     this.titre = texte('planning_btp.routes.planning');
@@ -175,6 +175,7 @@ export class PagePlanning extends PageBase {
         <span class="groupe-outils"><span class="menu-deroulant" data-menu="services"><button type="button" data-ouvrir-menu="services" title="${texteHtml('planning_btp.barre.services_titre')}">${iconeHtml('planning_btp_service')} <span data-libelle-services>${texteHtml('planning_btp.barre.services')}</span> ${iconeHtml('replier')}</button>
           <div class="menu-deroulant-contenu" data-contenu-menu="services" hidden></div></span>
         <input type="search" data-recherche placeholder="${texteHtml('planning_btp.barre.recherche')}" size="14"> <button type="button" data-actualiser title="${texteHtml('commun.actualiser')}">${iconeHtml('planning_btp_actualiser')}</button></span>
+        <span class="groupe-outils" data-filtre-chantier hidden><span class="pastille cochee" data-chantier-filtre></span><button type="button" data-retirer-chantier title="${texteHtml('planning_btp.barre.retirer_chantier')}">${iconeHtml('retirer')}</button></span>
         <span class="groupe-outils"><button type="button" data-nouvelle>${iconeHtml('ajouter')} ${texteHtml('planning_btp.barre.tache')}</button> <button type="button" data-annuler title="${texteHtml('planning_btp.historique.annuler', { touches: libelleRaccourci('annuler', 'planning') })}" disabled>${iconeHtml('planning_btp_annuler')}</button><button type="button" data-retablir title="${texteHtml('planning_btp.historique.retablir', { touches: libelleRaccourci('retablir', 'planning') })}" disabled>${iconeHtml('planning_btp_retablir')}</button>
         <button type="button" data-attente class="badge-exception" hidden title="${texteHtml('planning_btp.barre.attente_titre')}"></button></span>
         <span class="groupe-outils"><a data-lien-consultation title="${texteHtml('planning_btp.barre.consultation_titre')}">${iconeHtml('planning_btp_consultation')} ${texteHtml('planning_btp.barre.consultation')}</a> <button type="button" data-plein-ecran hidden>${iconeHtml('planning_btp_plein_ecran')} ${texteHtml('planning_btp.barre.plein_ecran')}</button>
@@ -189,13 +190,16 @@ export class PagePlanning extends PageBase {
     const c = this.conteneur;
     this.consultation = this.requete.consultation === '1';
     this.panneauSeul = this.requete.panneau === '1';
+    // Tâches d'un seul chantier (?chantier=, raccourci de sa fiche) : filtre montré et retirable.
+    this.chantier = Number(this.requete.chantier) || null;
     this.historique = [];
     this.refaire = [];
     this.attente = 0;
     // Paramètres d'affichage : lus seulement avec le droit (T1223a, lot 9) ; sinon valeurs par défaut, sans refus 403.
     const parametres = this.app.peut?.('parametres', ACTION_DROIT.CONSULTER) !== false ? api.planning.parametres().catch(() => null) : null;
     [this.vues, this.ref, this.parametres] = await Promise.all([api.planning.vues(), api.planning.referentiels(), parametres]);
-    this.vue = this.requete.vue ?? this.vues[0]?.code;
+    this.vue = this.requete.vue ?? (this.chantier ? this.vues.find((v) => v.definition?.regroupement === 'CHANTIER')?.code : null) ?? this.vues[0]?.code;
+    await this.#preparerFiltreChantier();
     this.couleurs = new Map(this.ref.services.map((s, i) => [s.id, COULEURS_SERVICE[i % COULEURS_SERVICE.length]]));
     const comboVue = creerCombo({ options: this.vues.map((v) => ({ valeur: v.code, libelle: v.libelle })), valeur: this.vue, vide: false, titre: texte('planning_btp.barre.vue') });
     c.querySelector('[data-vue]').append(comboVue);
@@ -253,6 +257,17 @@ export class PagePlanning extends PageBase {
     if (!this.consultation) this.#rendreCreer();
     if (!this.consultation) rendreOngletRessources(c.querySelector('[data-panneau="ressources"]'), await this.#toutesRessources(), this.ref.services, this.ref.equipes);
     if (demandee && !this.consultation) this.#afficherTache(demandee.id);
+  }
+
+  /** Pastille « Chantier <code> » du filtre par chantier ; la retirer recharge tout le planning. */
+  async #preparerFiltreChantier() {
+    const zone = this.conteneur.querySelector('[data-filtre-chantier]');
+    if (!this.chantier) return;
+    const refs = await api.structureReferentiels().catch(() => null);
+    const code = refs?.chantiers?.find((x) => x.id === this.chantier)?.code ?? `#${this.chantier}`;
+    zone.querySelector('[data-chantier-filtre]').textContent = texte('planning_btp.barre.filtre_chantier', { code });
+    zone.hidden = false;
+    zone.querySelector('[data-retirer-chantier]').addEventListener('click', () => { this.chantier = null; zone.hidden = true; this.#charger(); });
   }
 
   /** Menus déroulants de la barre (options d'affichage, services) : un seul ouvert, fermés par un clic ailleurs ou Échap. */
@@ -359,7 +374,7 @@ export class PagePlanning extends PageBase {
     c.querySelector('[data-panneau-reduire]').addEventListener('click', () => this.#etatPanneau(this.etatPanneau === 'reduit' ? 'normal' : 'reduit'));
     c.querySelector('[data-afficher-panneau]').addEventListener('click', () => this.#etatPanneau('normal'));
     c.querySelector('[data-panneau-fenetre]').addEventListener('click', () => {
-      this.app.naviguer(`/planning?${new URLSearchParams(Object.entries({ vue: this.vue, du: this.du, panneau: '1' }).filter(([, v]) => v))}`, { nouvelleFenetre: true });
+      this.app.naviguer(`/planning?${new URLSearchParams(Object.entries({ vue: this.vue, du: this.du, panneau: '1', chantier: this.chantier ?? '' }).filter(([, v]) => v))}`, { nouvelleFenetre: true });
       this.panneauEnFenetre = true;
       this.#appliquerPanneau();
     });
@@ -464,7 +479,7 @@ export class PagePlanning extends PageBase {
     c.querySelector('[data-attente]').addEventListener('click', () => this.#charger());
     c.querySelector('[data-lien-consultation]').addEventListener('click', (e) => {
       e.preventDefault();
-      this.app.naviguer(`/planning?${new URLSearchParams(Object.entries({ vue: this.vue, du: this.du, consultation: '1' }).filter(([, v]) => v))}`, { nouvelleFenetre: true });
+      this.app.naviguer(`/planning?${new URLSearchParams(Object.entries({ vue: this.vue, du: this.du, consultation: '1', chantier: this.chantier ?? '' }).filter(([, v]) => v))}`, { nouvelleFenetre: true });
     });
     this.desabonner = ecouter(DIFFUSION_PLANNING.SUJET, () => {
       this.attente++;
@@ -593,7 +608,7 @@ export class PagePlanning extends PageBase {
     const p = this.periode;
     this.conteneur.querySelector('[data-periode]').textContent = `${formatJour(depuisMinutes(p.debut))} ${icone('planning_vers')} ${formatJour(depuisMinutes(p.fin - 1))}`;
     let d;
-    try { d = await api.planning.donnees({ vue: this.vue, du: depuisMinutes(p.debut), au: depuisMinutes(p.fin), recherche: this.recherche, services: this.filtreServices?.join(',') }); } catch (e) { this.app.erreur(e); return; }
+    try { d = await api.planning.donnees({ vue: this.vue, du: depuisMinutes(p.debut), au: depuisMinutes(p.fin), recherche: this.recherche, services: this.filtreServices?.join(','), chantier: this.chantier }); } catch (e) { this.app.erreur(e); return; }
     this.lignes = d.lignes.map((l) => ({ ...l, ligneFixe: this.definition.regroupement !== 'RESSOURCE' ? false : l.ligne_fixe }));
     this.barres = d.barres.map((b) => ({ ...b, debut: versMinutes(b.debut), fin: versMinutes(b.fin), couleur: b.couleur || this.couleurs.get(b.srv_id) }));
     const charge = await api.planning.charge({ vue: this.vue, du: depuisMinutes(p.debut), au: depuisMinutes(p.fin), services: this.filtreServices?.join(',') }).catch(() => null);

@@ -128,6 +128,15 @@ export const SOURCES_LISTE = {
       ['chantier_id', 'integer'], ['tiers_id', 'bigint'],
     ],
   },
+  // Consommation des chantiers (db/1.31, T1231a M12) : réceptions et sorties du magasin, retours en négatif (?chantier=CODE).
+  consommation: {
+    libelle: 'Consommation des chantiers', vue: 'v_liste_consommation', colonne_id: 'id', colonne_type: 'type_element',
+    colonnes: [
+      ['id', 'bigint'], ['type_element', 'text'], ['date_piece', 'date'], ['chantier', 'text'], ['chantier_libelle', 'text'], ['operation', 'text'], ['piece', 'text'],
+      ['type_piece', 'text'], ['article', 'text'], ['libelle', 'text'], ['quantite', 'numeric'], ['unite', 'text'], ['montant', 'numeric'], ['tiers', 'text'],
+      ['chantier_id', 'integer'], ['piece_id', 'bigint'],
+    ],
+  },
   // Module Stock (db/216) : journal des mouvements, dépôts et chantiers qui tiennent un stock.
   stk_mouvements: {
     libelle: 'Mouvements de stock', vue: 'v_liste_stk_mouvements', colonne_id: 'id', colonne_type: 'type_element',
@@ -309,6 +318,9 @@ export const THEMES_LISTE = [
     thl_types: [{ code: 'T_FACTURE_AVT', libelle: "Facture d'avancement de sous-traitance" }, { code: 'T_AVOIR', libelle: 'Avoir de sous-traitance' }],
   },
   { thl_code: 'stk_mouvements', thl_libelle: 'Mouvements de stock', thl_icone: '🔁', thl_ordre: 45, thl_types: [{ code: 'mouvement_stock', libelle: 'Mouvement de stock' }] },
+  { thl_code: 'consommation', thl_libelle: 'Consommation des chantiers', thl_icone: '📦', thl_ordre: 51,
+    thl_types: [{ code: 'A_RECEPTION', libelle: 'Réception' }, { code: 'A_RETOUR', libelle: 'Retour fournisseur' },
+      { code: 'S_TRANSFERT', libelle: 'Transfert de stock' }, { code: 'S_SORTIE', libelle: 'Sortie de stock' }] },
   { thl_code: 'depots', thl_libelle: 'Dépôts de stock', thl_icone: '🏬', thl_ordre: 46, thl_types: [{ code: 'chantier', libelle: 'Dépôt' }] },
   { thl_code: 'sav_equipements', thl_libelle: 'Équipements installés', thl_icone: '🔧', thl_ordre: 50, thl_types: [{ code: 'equipement', libelle: 'Équipement' }] },
   { thl_code: 'stk_lots', thl_libelle: 'Lots et numéros de série', thl_icone: '🏷', thl_ordre: 49, thl_types: [{ code: 'stk_lot', libelle: 'Lot' }] },
@@ -624,6 +636,18 @@ VUES_LISTE.push(
     col('certificats', 'Certificats', { ...nombre(0), ...fixe(80), recherche: false }), col('sans_certificat', 'Sans certificat', { format: 'coche', ...fixe(80) }),
     col('perime', 'Périmé', { format: 'coche', ...fixe(64) }), col('suivi', 'Suivi', { ...fixe(64), masquee: true }),
   ], [{ colonne: 'perime', titre: 'Périmé' }, { colonne: 'sans_certificat', titre: 'Sans certificat' }], [{ colonne: 'numero', sens: 'asc' }]),
+);
+
+// Consommé d'un chantier (1306) : montants additionnables, retours en négatif.
+VUES_LISTE.push(
+  vueStructure(1306, 'Consommé', 'consommation', [
+    col('date_piece', 'Date', { format: 'date', ...fixe(92), recherche: false }), col('chantier', 'Chantier', { ...fixe(100) }),
+    col('chantier_libelle', 'Désignation du chantier', { ...prop(2, 120), masquee: true }), col('operation', 'Opération', { ...fixe(140) }), col('piece', 'Pièce', { ...fixe(110) }),
+    col('article', 'Article', { ...fixe(100), style: { gras: true } }), col('libelle', 'Libellé', { ...prop(3, 160) }),
+    col('quantite', 'Quantité', { ...nombre(3), ...fixe(90), recherche: false }), col('unite', 'U.', { ...fixe(44), alignement: 'centre' }), montant('montant', 'Montant\nHT'),
+    col('tiers', 'Fournisseur', { ...prop(2, 110) }), col('type_piece', 'Type de pièce', { ...prop(1.5, 110), masquee: true }),
+    col('piece_id', 'Identifiant de la pièce', { ...fixe(80), masquee: true, recherche: false }),
+  ], [{ colonne: 'operation', titre: 'Opération' }, { colonne: 'article', titre: 'Article' }], [{ colonne: 'date_piece', sens: 'desc' }]),
 );
 
 // Thème à plusieurs types d'élément : toutes les ressources dans une seule vue.

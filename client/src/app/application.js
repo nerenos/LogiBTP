@@ -345,8 +345,9 @@ export class Application {
   }
 
   /** URL de l'écran d'un élément de liste (document, fiche, document GED), null si aucun écran. */
-  urlElement({ id, type }) {
-    if (estTypeDocument(type)) return urlDocument(id);
+  urlElement({ id, type, ligne }) {
+    // Liste dont la ligne n'est pas la pièce (consommation d'un chantier) : sa colonne piece_id désigne le document.
+    if (estTypeDocument(type)) return urlDocument(ligne?.piece_id ?? id);
     if (type === 'document_ged') return `/ged/${id}`;
     if (type === 'pointage') return `/pointage/saisie?pointage=${id}`;
     if (type === 'mouvement_stock') return `/stock/mouvement/${id}`;

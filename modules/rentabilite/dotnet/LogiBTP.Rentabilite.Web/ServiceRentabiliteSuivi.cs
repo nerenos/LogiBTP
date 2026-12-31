@@ -18,7 +18,7 @@ public sealed record EtatChantierListe(int ChaId, DateTimeOffset? CalculeLe, str
     int Changements, int PrevisionsEchues, decimal HeuresSansCout);
 
 public sealed record ListeRentabilite(DateOnly? Du, DateOnly? Au, bool VoirCouts, IReadOnlyList<ChantierListe> Chantiers, IReadOnlyList<OrdreChantier> Ordres,
-    IReadOnlyList<AgregatListe> Agregats, IReadOnlyList<EtatChantierListe> Etats);
+    IReadOnlyList<AgregatListe> Agregats, IReadOnlyList<EtatChantierListe> Etats, bool PorteeTotale = true);
 
 /// <summary>Contrôle d'un chantier par un utilisateur (§ 10.4) ; <c>Changements</c> : faits ouverts ou clos depuis.</summary>
 public sealed record ControleLu(long Id, long CalculId, string Par, DateTimeOffset Le, int Changements);
@@ -81,7 +81,7 @@ public partial class ServiceRentabilite
             LEFT JOIN rentabilite_a_recalculer q ON q.arq_cha_id = c
             LEFT JOIN LATERAL (SELECT rco_rca_id, rco_le FROM rentabilite_controle WHERE rco_cha_id = c AND rco_par = {u.Code} ORDER BY rco_id DESC LIMIT 1) r ON TRUE
             """).ToListAsync(ct);
-        return new ListeRentabilite(f.Du, f.Au, p.VoirCouts, chantiers, await spec.OrdresChantiersAsync(db, ids, ct), agregats, etats);
+        return new ListeRentabilite(f.Du, f.Au, p.VoirCouts, chantiers, await spec.OrdresChantiersAsync(db, ids, ct), agregats, etats, p.Tout);
     }
 
     // ---------------------------------------------------------------- contrôles

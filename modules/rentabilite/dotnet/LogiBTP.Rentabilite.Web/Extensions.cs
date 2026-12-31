@@ -36,6 +36,8 @@ public static class Extensions
             s.ListeAsync(http.RequestServices, Utilisateur.Depuis(http), new FiltreListe(du, au, exclus ?? false, clos ?? false), ct));
         g.MapGet("/chantiers/{id:int}", (int id, DateOnly? du, DateOnly? au, string? reference, HttpContext http, ServiceRentabilite s, CancellationToken ct) =>
             s.DetailAsync(http.RequestServices, Utilisateur.Depuis(http), id, du, au, reference, ct));
+        g.MapGet("/chantiers/{id:int}/acces", async (int id, HttpContext http, ServiceRentabilite s, CancellationToken ct) =>
+            new { visible = await s.VoitAsync(http.RequestServices, Utilisateur.Depuis(http), id, ct) });
         g.MapPost("/controles", async (ChantiersDemandes d, HttpContext http, ServiceRentabilite s, CancellationToken ct) =>
             new { chantiers = await s.ControlerAsync(http.RequestServices, Utilisateur.Depuis(http), d.Chantiers, ct) });
         g.MapGet("/chantiers/{id:int}/changements", (int id, long? calcul, HttpContext http, ServiceRentabilite s, CancellationToken ct) =>

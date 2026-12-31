@@ -2505,6 +2505,8 @@
     },
     "barre": {
       "options_titre": "Options d'affichage : zoom, hauteur des lignes, temps non travaillé, synchronisation",
+      "filtre_chantier": "Chantier {{code}}",
+      "retirer_chantier": "Retirer le filtre : voir tous les chantiers",
       "options": "Options d'affichage",
       "zoom": "Zoom",
       "zoom_arriere": "Zoom arrière",
@@ -3369,7 +3371,19 @@
       "lignes_un": "{{nombre}} ligne",
       "lignes_autre": "{{nombre}} lignes",
       "retour_ok": "Retour enregistré",
-      "sortie_ok": "Sortie enregistrée"
+      "sortie_ok": "Sortie enregistrée",
+      "correction": {
+        "action": "Corriger la sortie",
+        "aide": "Saisissez les quantités réellement sorties : le retour de la sortie d'origine et une nouvelle sortie sont créés ensemble, sans modifier la pièce validée.",
+        "sortie": "Sortie à corriger",
+        "sortie_placeholder": "Sortie (numéro, date, bénéficiaire)…",
+        "sorti": "Sorti",
+        "bonne_quantite": "Bonne quantité",
+        "valider": "Corriger la sortie",
+        "quantite": "Quantités positives ou nulles",
+        "inchangee": "Aucune quantité modifiée",
+        "ok": "Sortie corrigée"
+      }
     },
     "dotations": {
       "du": "Du",
@@ -6306,7 +6320,8 @@
         "st_commandes": "Commandes de sous-traitance",
         "st_factures": "Factures de sous-traitance",
         "stk_lots": "Lots de stock",
-        "sav_equipements": "Équipements installés"
+        "sav_equipements": "Équipements installés",
+        "consommation": "Consommé"
       },
       "acomptes": {
         "deductions": {
@@ -6518,7 +6533,9 @@
       "choisir_tiers": "Choisir dans la liste des tiers (F4 ou double-clic dans le champ)",
       "rentabilite": "Rentabilité",
       "rentabilite_detail": "Détail",
-      "rentabilite_aide": "Budget, engagé, déboursé et facturé du chantier par nature"
+      "rentabilite_aide": "Budget, engagé, déboursé et facturé du chantier par nature",
+      "planning": "Planning",
+      "planning_chantier": "Planning du chantier"
     },
     "colonnes": {
       "facture": "Facture",
@@ -10147,6 +10164,7 @@
       "compte_autre": "{{nombre}} chantiers",
       "compte_filtre_un": "{{visibles}} sur {{nombre}} chantier",
       "compte_filtre_autre": "{{visibles}} sur {{nombre}} chantiers",
+      "vos_chantiers": "Vos chantiers seulement (chargé d'affaires, conducteur ou responsable d'affaire)",
       "replier_titre": "Replie tout",
       "controle": "Contrôlé",
       "controle_titre": "Marque les chantiers cochés comme contrôlés par vous : leurs changements seront comptés depuis maintenant",

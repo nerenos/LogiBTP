@@ -85,6 +85,7 @@ public sealed class MagasinierBaseTests : IAsyncLifetime
         var api = app.MapGroup("/api");
         api.MapModuleDocument<DocumentBtp, DocumentLigneBtp, DocumentCompletBtp>();
         api.MapMagasinStock();
+        api.MapCorrectionSortie();
         api.MapModuleDroits();
         await app.StartAsync();
         _app = app;
@@ -195,6 +196,68 @@ public sealed class MagasinierBaseTests : IAsyncLifetime
         await CreerAsync(Comptable, Lecture, TypesDocument.SSortie, 403);
         // Magasinier sans écriture : rien sur les ventes.
         await CreerAsync(Lectrice, Lecture, TypesDocument.VDevis, 403);
+    }
+
+    /// <summary>
+    /// Consommation d'un chantier (T1231a, M12) : réception de 10 à 5, retour de 2 : 8 en quantité et 40 en montant (le
+    /// retour compte en négatif). Demande db/1.31 sur la base d'essai.
+    /// </summary>
+    [Fact]
+    public async Task Consommation_additionne_les_retours_en_negatif()
+    {
+        if (Connexion is null) return;
+        Assert.True(await ScalaireAsync<bool>("SELECT to_regclass('v_liste_consommation') IS NOT NULL"), "Vue absente : appliquer db/1.31 à la base d'essai");
+        var (bl, version) = await ReceptionAsync(10);
+        Assert.Equal(200, (await EnvoyerAsync(Magasiniere, Saisie, HttpMethod.Post, $"/api/documents/{bl}/valider", new { ent_version = version })).Statut);
+        var ligne = await ScalaireAsync<long>("SELECT lig_id FROM document_ligne WHERE lig_ent_id = @e AND lig_code = 'ZZMAG'", ("e", bl));
+        var (st, r) = await EnvoyerAsync(Magasiniere, Saisie, HttpMethod.Post, $"/api/documents/{bl}/transformer",
+            new { cible_tyd_id = await TypeAsync(TypesDocument.ARetour), lignes = new[] { new { lig_id = ligne, qte = 2 } } });
+        Assert.True(st is 200 or 201, $"transformation : HTTP {st} {r}");
+        var retour = await ScalaireAsync<long>("SELECT max(lie_cible_ent_id) FROM document_lien WHERE lie_source_ent_id = @e", ("e", bl));
+        _crees.Add(retour);
+        version = await ScalaireAsync<long>("SELECT ent_version::bigint FROM document WHERE ent_id = @e", ("e", retour));
+        Assert.Equal(200, (await EnvoyerAsync(Magasiniere, Saisie, HttpMethod.Post, $"/api/documents/{retour}/valider", new { ent_version = version })).Statut);
+        var pieces = $"FROM v_liste_consommation WHERE chantier_id = {_chantier} AND piece_id IN ({bl}, {retour})";
+        Assert.Equal(8m, await ScalaireAsync<decimal>($"SELECT sum(quantite) {pieces}"));
+        Assert.Equal(40m, await ScalaireAsync<decimal>($"SELECT sum(montant) {pieces}"));
+    }
+
+    /// <summary>
+    /// Correction d'une sortie (T1231a, M4) : retour et nouvelle sortie en un geste, stock juste, seconde correction refusée ;
+    /// la consommation du chantier (M12, db/1.31 appliqué) compte le retour en négatif.
+    /// </summary>
+    [Fact]
+    public async Task Sortie_corrigee_une_seule_fois_et_consommation_nette()
+    {
+        if (Connexion is null) return;
+        var chantier = await ScalaireAsync<int>("SELECT cha_id FROM chantier WHERE NOT cha_depot AND cha_statut = 'OUVERT' ORDER BY cha_id DESC LIMIT 1");
+        var entree = await ScalaireAsync<long>("INSERT INTO stk_mouvement (mvt_ele_id, mvt_lieu_id, mvt_date, mvt_quantite, mvt_origine) VALUES (@a, @d, now() - interval '1 hour', 100, 'DOCUMENT') RETURNING mvt_id",
+            ("a", _article), ("d", _depot));
+        try
+        {
+            var (statut, corps) = await EnvoyerAsync(Magasiniere, Saisie, HttpMethod.Post, "/api/stock/magasin/sorties",
+                new { lieu = _depot, chantier, lignes = new[] { new { ele = _article, quantite = 10m } } });
+            Assert.True(statut == 200, $"HTTP {statut} {corps}");
+            var origine = corps!.AsArray()[0]!["ent_id"]!.GetValue<long>();
+            _crees.Add(origine);
+            var correction = new { lignes = new[] { new { ele = _article, quantite = 4m } } };
+            (statut, corps) = await EnvoyerAsync(Magasiniere, Saisie, HttpMethod.Post, $"/api/stock/magasin/sorties/{origine}/correction", correction);
+            Assert.True(statut == 200, $"HTTP {statut} {corps}");
+            var pieces = corps!.AsArray().Select(x => x!["ent_id"]!.GetValue<long>()).ToArray();
+            _crees.AddRange(pieces);
+            var ids = string.Join(",", pieces.Prepend(origine));
+            Assert.Equal(-4m, await ScalaireAsync<decimal>($"SELECT sum(mvt_quantite) FROM stk_mouvement WHERE mvt_lieu_id = {_depot} AND mvt_ent_id IN ({ids})"));
+            if (await ScalaireAsync<bool>("SELECT to_regclass('v_liste_consommation') IS NOT NULL"))
+                Assert.Equal(4m, await ScalaireAsync<decimal>($"SELECT sum(quantite) FROM v_liste_consommation WHERE chantier_id = {chantier} AND piece_id IN ({ids})"));
+
+            (statut, corps) = await EnvoyerAsync(Magasiniere, Saisie, HttpMethod.Post, $"/api/stock/magasin/sorties/{origine}/correction", correction);
+            Assert.NotEqual(200, statut);
+            Assert.Equal("STK_CORRECTION_DEJA", corps!["code"]!.GetValue<string>());
+        }
+        finally
+        {
+            await ExecuterAsync($"DELETE FROM stk_mouvement WHERE mvt_id = {entree}");
+        }
     }
 
     /// <summary>Écran et onglet des dotations (B1226C-B6 : la requête des articles ne rendait pas le PMP, erreur 500).</summary>

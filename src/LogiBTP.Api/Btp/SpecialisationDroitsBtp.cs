@@ -319,6 +319,7 @@ public sealed class SpecialisationDroitsBtp : SpecialisationDroits
     [
         // Suppression : le service la limite à la pièce vide que l'on quitte (SUPPRIMER n'est jamais accordé hors profil).
         "PUT /api/documents/{id}", "DELETE /api/documents/{id}", "POST /api/documents/{id}/valider", "POST /api/documents/{id}/verrou", "DELETE /api/documents/{id}/verrou",
+        "POST /api/stock/magasin/sorties/{id}/correction",
     ];
 
     /// <summary>

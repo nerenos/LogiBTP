@@ -261,6 +261,10 @@ public partial class ServiceRentabilite(RentabiliteDbContext db, SpecialisationR
         return (c, p);
     }
 
+    /// <summary>Le chantier est-il dans la portée de l'utilisateur ? (lien de sa fiche : sans refus 403).</summary>
+    public async Task<bool> VoitAsync(IServiceProvider services, Utilisateur u, int chantier, CancellationToken ct) =>
+        (await spec.PorteeAsync(services, u, ct)).Voit(chantier);
+
     /// <summary>Recalcul manuel synchrone d'un chantier (bouton ⟳ : passe devant la file).</summary>
     public async Task<ResumeCalcul> RecalculerManuelAsync(IServiceProvider services, Utilisateur u, int chantier, CancellationToken ct)
     {

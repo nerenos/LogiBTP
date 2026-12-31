@@ -34,7 +34,7 @@ public static class Extensions
         g.MapPut("/vues", (VueSaisie v, HttpContext http, ServicePlanning s, CancellationToken ct) =>
             s.EnregistrerVueAsync(v.Code, v.Libelle, v.Definition, v.Globale, Utilisateur.Depuis(http), ct));
         g.MapGet("/referentiels", (ServicePlanning s, CancellationToken ct) => s.ReferentielsAsync(ct));
-        g.MapGet("/donnees", (string? vue, string du, string au, string? recherche, string? services, ServicePlanning s, CancellationToken ct) => s.DonneesAsync(vue, du, au, recherche, ct, services));
+        g.MapGet("/donnees", (string? vue, string du, string au, string? recherche, string? services, string? chantier, ServicePlanning s, CancellationToken ct) => s.DonneesAsync(vue, du, au, recherche, ct, services, chantier));
         g.MapGet("/ressources", (string? services, string? types, string? recherche, ServicePlanning s, CancellationToken ct) => s.RessourcesAsync(services, types, recherche, ct));
         g.MapGet("/elements", (string? recherche, string? type, ServicePlanning s, CancellationToken ct) => s.ElementsAsync(recherche, ct, type ?? "chantier"));
         g.MapGet("/sources", async (string? type, string? recherche, PlanningDbContext db, SpecialisationPlanning sp, CancellationToken ct) => new

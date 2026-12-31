@@ -284,6 +284,7 @@ api.MapModuleStock().ExigeModule(ModulesFacultatifs.Stock, "Stock");
 api.MapModuleSav().ExigeModule(ModulesFacultatifs.Sav, "SAV");
 api.MapInterventionsEquipement().ExigeModule(ModulesFacultatifs.Sav, "SAV");
 api.MapGroup("").ExigeModule(ModulesFacultatifs.Stock, "Stock").MapMagasinStock();
+api.MapGroup("").ExigeModule(ModulesFacultatifs.Stock, "Stock").MapCorrectionSortie();
 api.MapGroup("").ExigeModule(ModulesFacultatifs.Stock, "Stock").MapStockBorne();
 api.MapGroup("").ExigeModule(ModulesFacultatifs.Stock, "Stock").MapDotationFiche();
 api.MapGroup("").ExigeModule(ModulesFacultatifs.Stock, "Stock").MapLotsStock();

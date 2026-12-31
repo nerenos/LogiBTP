@@ -140,6 +140,8 @@ export const api = {
   },
   rentabilite: {
     file: () => appel('GET', '/rentabilite/file'),
+    // Lien de la fiche chantier : affiché seulement si le chantier est dans la portée (T1231a, M11).
+    acces: (id) => appel('GET', `/rentabilite/chantiers/${id}/acces`),
     recalculerTout: () => appel('POST', '/rentabilite/recalculer-tout'),
     liste: (f = {}) => {
       const p = new URLSearchParams(Object.entries(f).filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== false).map(([k, v]) => [k, String(v)]));
@@ -451,6 +453,10 @@ export const api = {
     salaries: () => appel('GET', '/stock/magasin/salaries'),
     sortieMagasin: (s) => appel('POST', '/stock/magasin/sorties', s),
     retourMagasin: (s) => appel('POST', '/stock/magasin/retours', s),
+    // Correction d'une sortie (T1231a, M4) : retour et nouvelle sortie en une transaction.
+    sortiesACorriger: (lieu) => appel('GET', `/stock/magasin/sorties?lieu=${lieu}`),
+    sortieACorriger: (id) => appel('GET', `/stock/magasin/sorties/${id}/correction`),
+    corrigerSortie: (id, lignes) => appel('POST', `/stock/magasin/sorties/${id}/correction`, { lignes }),
     suiviArticle: (id) => appel('GET', `/stock/articles/${id}/suivi`),
     definirSuiviArticle: (id, s) => appel('PUT', `/stock/articles/${id}/suivi`, s),
     lotsArticle: (id) => appel('GET', `/stock/articles/${id}/lots`),
