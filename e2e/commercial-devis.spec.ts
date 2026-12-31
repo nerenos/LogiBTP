@@ -81,6 +81,24 @@ test.describe.serial('Cycle commercial : demande, projet et devis', { tag: TAG_A
     await expect(page.getByRole('group', { name: 'Rattachement' }).getByRole('textbox', { name: 'Projet', exact: true })).toHaveValue(projet);
   });
 
+  test('Saisie de l’entête au clavier : Tab et Maj+Tab gardent les valeurs', async () => {
+    await onglet(page, 'Entête');
+    const entete = page.locator('#entete');
+    const notre = entete.getByRole('textbox', { name: 'Notre référence', exact: true });
+    const externe = entete.getByRole('textbox', { name: 'Référence externe' });
+    await notre.click();
+    await page.keyboard.type(`N-${s}`);
+    await page.keyboard.press('Tab');
+    await expect(externe).toBeFocused();
+    await page.keyboard.type(`X-${s}`);
+    await page.keyboard.press('Shift+Tab');
+    await expect(notre).toBeFocused();
+    await expect(notre).toHaveValue(`N-${s}`);
+    await expect(externe).toHaveValue(`X-${s}`);
+    await enregistrer(page);
+    await onglet(page, 'Lignes');
+  });
+
   test('Passage du devis à « Validé », puis « Envoyé »', async () => {
     // Valider n'envoie pas : le client peut déjà accepter, « Marquer envoyé » note une remise en main propre
     await valider(page);

@@ -4,7 +4,7 @@ import { echapper, formatNombre, formatLibre, lireNombre, creerCombo, ListeDerou
 import { rendreExecution, sectionRepartition } from './execution/execution.js';
 import { rendreEntretienOrdre } from './ressources/entretiens-ui.js';
 import { sectionLots } from './stock/lots-ligne.js';
-import { PanneauxDocument, opt } from '@logibtp/document/ui';
+import { PanneauxDocument, opt, renduDiffere } from '@logibtp/document/ui';
 import { estFamilleAchat, FAMILLE_DOCUMENT } from '@logibtp/document';
 import { ventilerFactureRecue, MESSAGES_VENTILATION } from '@logibtp/sous-traitance';
 import { D, S, arrondir } from '@logibtp/socle';
@@ -513,7 +513,9 @@ export class PanneauxBtp extends PanneauxDocument {
       },
     });
     champ.dataset.redacteur = '';
+    const actif = document.activeElement === place;
     place.replaceWith(champ);
+    if (actif) champ.focus();
   }
 
   variablesDocument() {
@@ -593,7 +595,10 @@ export class PanneauxBtp extends PanneauxDocument {
       c.addEventListener('change', () => m.modifier((b) => { b.document[cle] = c.valeurCombo === '' ? null : Number(c.valeurCombo); }, texte('document_btp.etapes.lieu_stock')));
       span.append(c);
     });
-    if (!this.lieuxStock) this.stock.lieux().then((l) => { this.lieuxStock = l; if (bloc.isConnected) this.rendreStock(bloc); }).catch(() => { this.lieuxStock = []; });
+    if (!this.lieuxStock) {
+      const redessiner = () => { if (bloc.isConnected && !renduDiffere(bloc, redessiner)) this.rendreStock(bloc); };
+      this.stock.lieux().then((l) => { this.lieuxStock = l; redessiner(); }).catch(() => { this.lieuxStock = []; });
+    }
   }
 
   /** Offre du fournisseur : livraison promise, lue par le comparatif et reprise par la commande. */
@@ -679,14 +684,20 @@ export class PanneauxBtp extends PanneauxDocument {
     const d = ed.saisie.document;
     const lecture = Boolean(m.lectureSeule || ed.fige);
     const recue = d.ent_st_saisie === 'RECUE';
-    const total = ed.resultat?.document?.ent_total_ht ?? null;
-    const ecart = recue && d.ent_st_recu_ht !== null && d.ent_st_recu_ht !== undefined && total !== null ? D(d.ent_st_recu_ht).minus(D(total)) : null;
-    // TVA et TTC reçus comparés à la pièce (B1226B-N9) : TVA facturée alors que la pièce est en autoliquidation.
-    const res = ed.resultat?.document;
-    const saisi = (v) => v !== null && v !== undefined && v !== '';
-    const ecartsTaxes = !recue || !res ? '' : [['tva', d.ent_st_recu_tva, res.ent_total_tva], ['ttc', d.ent_st_recu_ttc, res.ent_total_ttc]]
-      .filter(([, v, attendu]) => saisi(v) && !D(v).equals(D(attendu ?? 0)))
-      .map(([cle, v, attendu]) => `<p class="avertissement">${texteHtml(`document_btp.panneaux.${cle === 'tva' && D(attendu ?? 0).isZero() ? 'st_ecart_autoliquidation' : `st_ecart_${cle}`}`, { recu: formatNombre(v, 2), attendu: formatNombre(attendu ?? 0, 2) })}</p>`).join('');
+    // Écarts seuls redessinés à la saisie d'un montant reçu : les champs restent en place (saisie au clavier).
+    const ecarts = () => {
+      const d = ed.saisie.document;
+      const total = ed.resultat?.document?.ent_total_ht ?? null;
+      const ecart = recue && d.ent_st_recu_ht !== null && d.ent_st_recu_ht !== undefined && total !== null ? D(d.ent_st_recu_ht).minus(D(total)) : null;
+      // TVA et TTC reçus comparés à la pièce (B1226B-N9) : TVA facturée alors que la pièce est en autoliquidation.
+      const res = ed.resultat?.document;
+      const saisi = (v) => v !== null && v !== undefined && v !== '';
+      const ecartsTaxes = !recue || !res ? '' : [['tva', d.ent_st_recu_tva, res.ent_total_tva], ['ttc', d.ent_st_recu_ttc, res.ent_total_ttc]]
+        .filter(([, v, attendu]) => saisi(v) && !D(v).equals(D(attendu ?? 0)))
+        .map(([cle, v, attendu]) => `<p class="avertissement">${texteHtml(`document_btp.panneaux.${cle === 'tva' && D(attendu ?? 0).isZero() ? 'st_ecart_autoliquidation' : `st_ecart_${cle}`}`, { recu: formatNombre(v, 2), attendu: formatNombre(attendu ?? 0, 2) })}</p>`).join('');
+      return `${ecart !== null ? `<p class="${ecart.isZero() ? 'aide' : 'avertissement'}">${ecart.isZero() ? texteHtml('document_btp.panneaux.st_ventile_egal', { total: formatNombre(Number(total), 2) })
+        : texteHtml('document_btp.panneaux.st_ventile_ecart', { total: formatNombre(Number(total), 2), ecart: formatNombre(Number(ecart), 2) })}</p>` : ''}${ecartsTaxes}`;
+    };
     bloc.innerHTML = `<p class="ligne"><label><input type="radio" name="st-saisie" value="AVANCEMENT" ${recue ? '' : 'checked'} ${lecture ? 'disabled' : ''}> ${texteHtml('document_btp.panneaux.st_avancement')}
         <small class="aide">${texteHtml('document_btp.panneaux.st_avancement_aide')}</small></label>
       <label><input type="radio" name="st-saisie" value="RECUE" ${recue ? 'checked' : ''} ${lecture ? 'disabled' : ''}> ${texteHtml('document_btp.panneaux.st_recue')}</label></p>
@@ -695,16 +706,17 @@ export class PanneauxBtp extends PanneauxDocument {
         <label>${texteHtml('document_btp.panneaux.st_tva')} <input data-st="ent_st_recu_tva" size="10" value="${echapper(d.ent_st_recu_tva ?? '')}" ${lecture ? 'disabled' : ''}></label>
         <label>${texteHtml('document_btp.panneaux.st_ttc')} <input data-st="ent_st_recu_ttc" size="12" value="${echapper(d.ent_st_recu_ttc ?? '')}" ${lecture ? 'disabled' : ''}></label>
         ${lecture ? '' : `<button type="button" data-ventiler title="${texteHtml('document_btp.panneaux.st_ventiler_aide')}">${icone('document_btp_ventiler')} ${texteHtml('document_btp.panneaux.st_ventiler')}</button>`}</p>
-      ${ecart !== null ? `<p class="${ecart.isZero() ? 'aide' : 'avertissement'}">${ecart.isZero() ? texteHtml('document_btp.panneaux.st_ventile_egal', { total: formatNombre(Number(total), 2) })
-        : texteHtml('document_btp.panneaux.st_ventile_ecart', { total: formatNombre(Number(total), 2), ecart: formatNombre(Number(ecart), 2) })}</p>` : ''}${ecartsTaxes}` : ''}`;
+      <div data-st-ecarts>${ecarts()}</div>` : ''}`;
     bloc.querySelectorAll('input[name="st-saisie"]').forEach((r) => r.addEventListener('change', () => {
       m.modifier((b) => { b.document.ent_st_saisie = r.value; }, texte('document_btp.etapes.saisie_facture'));
       this.rendreFactureSt(bloc);
+      bloc.querySelector('input[name="st-saisie"]:checked')?.focus();
     }));
     bloc.querySelectorAll('[data-st]').forEach((i) => i.addEventListener('change', () => {
       const v = i.value.trim().replace(/\s/g, '').replace(',', '.');
       m.modifier((b) => { b.document[i.dataset.st] = v === '' ? null : S(D(v)); }, texte('document_btp.etapes.facture_recue'));
-      this.rendreFactureSt(bloc);
+      i.value = ed.saisie.document[i.dataset.st] ?? '';
+      bloc.querySelector('[data-st-ecarts]').innerHTML = ecarts();
     }));
     bloc.querySelector('[data-ventiler]')?.addEventListener('click', () => {
       const lignes = ed.saisie.lignes.filter((l) => l.lig_avt_montant_marche !== null && l.lig_avt_montant_marche !== undefined && !l._virtuelle);
@@ -728,6 +740,21 @@ export class PanneauxBtp extends PanneauxDocument {
 
   /** Ordre du module Exécution (famille E) avec le module actif. */
   estOrdre() { return Boolean(this.execution) && this.editeur.definition.type?.tyd_famille === FAMILLE_DOCUMENT.EXECUTION; }
+
+  cleIntervenants() { return JSON.stringify(this.intervenantsDocument().map(intervenantPropre)); }
+
+  /**
+   * Entête en attente (saisie en cours) : le tableau des intervenants suit quand même une liste changée ailleurs (reprise
+   * du chantier), sinon sa saisie suivante renverrait l'ancienne liste.
+   */
+  rendreEntete(zone) {
+    super.rendreEntete(zone);
+    if (!this.table?.el.isConnected || this.changementTable) return;
+    const cle = this.cleIntervenants();
+    if (cle === this.listeVue) return;
+    this.listeVue = cle;
+    this.table.rendre(this.intervenantsDocument());
+  }
 
   lierEntete(zone) {
     const m = this.editeur.magasin;
@@ -763,15 +790,21 @@ export class PanneauxBtp extends PanneauxDocument {
     if (conteneur) {
       const d = this.editeur.saisie.document;
       const lecture = !!m.lectureSeule;
-      conteneur.append(new TableIntervenants({
+      this.listeVue = this.cleIntervenants();
+      this.table = new TableIntervenants({
         annuaire: this.annuaire, fonctions: this.structure?.fonctions ?? [], portee: 'D', lecture, fixe: this.fonctionTiers(), relationsFixe: this.relationsTiers(),
         tiersFige: this.editeur.saisie.lignes.some((l) => l.lig_origine_id),
-        surChange: (liste) => this.modifierIntervenants(liste),
+        surChange: (liste) => {
+          // Changement venu du tableau : il le montre déjà (dont une ligne ajoutée encore vide).
+          this.changementTable = true;
+          try { return this.modifierIntervenants(liste); } finally { this.changementTable = false; this.listeVue = this.cleIntervenants(); }
+        },
         actions: !lecture && (d.ent_marche_id || d.ent_chantier_id || d.ent_projet_id) ? [{
           libelle: `${icone('document_aller')} ${texte('document_btp.panneaux.reprendre_intervenants')}`, titre: texte('document_btp.panneaux.reprendre_intervenants_aide'),
           action: () => this.reprendreIntervenants().then((n) => this.editeur.surMessage?.(n ? texte('document_btp.panneaux.intervenants_repris', { nombre: n }) : texte('document_btp.panneaux.aucun_intervenant'))),
         }] : [],
-      }).rendre(this.intervenantsDocument(d)));
+      });
+      conteneur.append(this.table.rendre(this.intervenantsDocument(d)));
     }
     const ratt = zone.querySelector('[data-rattachements]');
     if (ratt) {

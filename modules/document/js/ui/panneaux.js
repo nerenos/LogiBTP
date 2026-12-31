@@ -4,6 +4,7 @@ import { CFG_LIGNES as C, ordreAffichage, echapper, formatNombre, formatLibre, l
 import { TL, TYPE_ZONE_ENTETE, erreursSaisieZones, estChiffree, estPied, estTranche, calculerEcheances, lignesCondition, montantRetenue, MODES_REGLEMENT, regle, estFamilleAchat } from '../src/index.js';
 import { LIBELLES_BASE_PIED, LIBELLES_TYPE_PRIX } from './editeur-document.js';
 import { creerEditeurStyle } from './style-ligne.js';
+import { renduDiffere } from './attente-saisie.js';
 import { CLASSE_STYLE_LIGNE, fusionnerStylesParDefaut } from '../src/index.js';
 
 const lireEtiquettes = (v) => {
@@ -100,7 +101,7 @@ export class PanneauxDocument {
   lierEntete(_zone) {}
 
   rendreEntete(zone) {
-    if (zone.contains(document.activeElement) || this.#pointeurDans(zone)) return;
+    if (renduDiffere(zone, () => this.rendreEntete(zone))) return;
     const editeur = this.editeur;
     const d = editeur.saisie.document;
     const def = editeur.definition;
@@ -156,31 +157,6 @@ export class PanneauxDocument {
         else el.readOnly = true;
       });
     }
-  }
-
-  /**
-   * Clic en cours dans l'entête : le champ quitté envoie sa modification au `blur`, quand le focus n'est encore nulle
-   * part ; redessiner l'entête à ce moment remplacerait le champ cliqué et perdrait la frappe suivante (B1225B, M9). Le
-   * rendu attend la fin du clic, puis ne se fait que si le focus n'est pas resté dans l'entête.
-   */
-  #pointeurDans(zone) {
-    if (!zone.dataset.suiviPointeur) {
-      zone.dataset.suiviPointeur = '1';
-      zone.addEventListener('pointerdown', () => {
-        this.pointeurEntete = true;
-        const fin = () => {
-          this.pointeurEntete = false;
-          if (!this.enteteEnAttente) return;
-          this.enteteEnAttente = false;
-          setTimeout(() => this.rendreEntete(zone));
-        };
-        document.addEventListener('pointerup', fin, { capture: true, once: true });
-        document.addEventListener('pointercancel', fin, { capture: true, once: true });
-      });
-    }
-    if (!this.pointeurEntete) return false;
-    this.enteteEnAttente = true;
-    return true;
   }
 
   // ------------------------------------------------------------------ zones supplémentaires d'entête

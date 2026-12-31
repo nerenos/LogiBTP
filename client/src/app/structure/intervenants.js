@@ -1,6 +1,7 @@
 import { texte, texteHtml, pluriel, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { urlFiche, TYPE_FICHE } from '../codes.js';
 import { echapper, alerter, actionDe, creerCombo } from '@logibtp/socle/ui';
+import { suivreSaisie, passageEnCours } from '@logibtp/document/ui';
 import { creerTiersProvisoire, creerContactRapide } from '@logibtp/annuaire/ui';
 import { intervenantPropre } from './structure.js';
 import { choisirTiers, choisirContactTiers, relationsFonction } from '../annuaire/choix.js';
@@ -63,6 +64,8 @@ export function champTiersIntervenant(x, { annuaire, fige = false, prendre, reti
   return champ;
 }
 
+const CHAMPS_CELLULE = 'input, button, a';
+
 export class TableIntervenants {
   /**
    * annuaire : fournisseur de l'annuaire (rechercherPersonnes, pageRattachements) ; fonctions : référentiel ;
@@ -86,6 +89,7 @@ export class TableIntervenants {
     this.redessin = false;
     this.el = document.createElement('div');
     this.el.className = 'intervenants';
+    suivreSaisie(this.el);
   }
 
   fonction(code) { return this.fonctions.find((f) => f.code === code); }
@@ -113,6 +117,9 @@ export class TableIntervenants {
   }
 
   #dessiner() {
+    // Tabulation en cours (`change` du champ quitté) : redessin une fois le focus posé, rendu ensuite au champ visé.
+    if (passageEnCours(this.el)) { setTimeout(() => this.#dessiner()); return; }
+    const repere = this.#repererFocus();
     // Champ Tiers en saisie : quitté avant d'être remplacé (sa liste, posée dans <body>, est refermée), sans rien retenir.
     if (this.el.contains(document.activeElement)) {
       this.redessin = true;
@@ -132,6 +139,31 @@ export class TableIntervenants {
       </div>`;
     this.#lier();
     l.forEach((x, i) => this.#coordonnees(x, i));
+    this.#reprendreFocus(repere);
+  }
+
+  /** Champ du tableau qui a le focus : ligne, cellule, rang dans la cellule et sélection ; null sinon. */
+  #repererFocus() {
+    const champ = document.activeElement;
+    if (!this.el.contains(champ)) return null;
+    const cellule = champ.closest?.('td');
+    if (!cellule) return null;
+    const ligne = cellule.closest('tr').dataset.i;
+    return { ligne, cellule: cellule.cellIndex, rang: [...cellule.querySelectorAll(CHAMPS_CELLULE)].indexOf(champ), debut: champ.selectionStart, fin: champ.selectionEnd };
+  }
+
+  /** Focus et sélection rendus au champ de même place après un redessin. */
+  #reprendreFocus(repere, dernierEssai = false) {
+    if (!repere) return;
+    const cellule = this.el.querySelector(`tr[data-i="${repere.ligne}"]`)?.children[repere.cellule];
+    const champ = cellule?.querySelectorAll(CHAMPS_CELLULE)[repere.rang];
+    if (!champ) {
+      // Liste déroulante posée juste après le dessin (activerCombos) : second essai.
+      if (!dernierEssai) queueMicrotask(() => this.#reprendreFocus(repere, true));
+      return;
+    }
+    champ.focus();
+    if (typeof repere.debut === 'number') champ.setSelectionRange?.(repere.debut, repere.fin);
   }
 
   #ligne(x, i) {
