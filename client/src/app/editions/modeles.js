@@ -14,6 +14,12 @@ const champ = (valeur, o = {}) => ({ type: 'champ', valeur, ...o });
 const retrait = (libelle, valeur, condition) => champ(`=Retrait(Gras("${libelle} : "); ${valeur})`, condition ? { condition } : {});
 const adresse = (chemin) => ({ type: 'repete', collection: chemin, contenu: champ('{{element}}') });
 
+// Montants d'avancement d'une ligne de total (titre, section, sous-total) : une cellule par colonne. Hors présentation
+// Avancement, ces colonnes sont masquées et les cellules disparaissent avec elles.
+const cellulesAvancement = () => [['amarche', 'marche'], ['acumul', 'cumul'], ['aprec', 'precedent'], ['aperiode', 'periode']].map(([colonne, k]) => ({
+  colonne, valeur: `=Si(Parametre("prix"); ligne.avt_montant_${k}; Nul)`, alignement: 'droite', format: 'montant', zero_vide: true,
+}));
+
 // ---------------------------------------------------------------------------------------------------------------
 // Blocs (Q5 : posés liés par les rapports ; paramètres et visibilité seulement)
 
@@ -105,18 +111,18 @@ const BLOCS = [
         { condition: 'ligne.type = "IMAGE"', masquer: true },
         {
           condition: 'ligne.type = "SECTION"', fond: '=Si(ligne.style.fond; ligne.style.fond; "fond_section")', style: 'section', garder_avec_suivant: true, bordures: { haut: 'fin', bas: 'fin' },
-          cellules: [{ de: 'num', a: 'lib', valeur: '{{ligne.libelle_style_html}}', html: true }, { de: 'qte', a: 'aperiode', valeur: '=Si(Parametre("prix"); ligne.montant; Nul)', alignement: 'droite', format: 'montant', zero_vide: true }],
+          cellules: [{ de: 'num', a: 'lib', valeur: '{{ligne.libelle_style_html}}', html: true }, { de: 'qte', a: 'mt', valeur: '=Si(Parametre("prix"); ligne.montant; Nul)', alignement: 'droite', format: 'montant', zero_vide: true }, ...cellulesAvancement()],
         },
         {
           condition: 'ligne.type = "TITRE"', fond: '=Si(ligne.style.fond; ligne.style.fond; "fond_titre")', style: 'titre_ligne', garder_avec_suivant: true,
           cellules: [{ colonne: 'num', valeur: '{{ligne.numero}}' }, { de: 'lib', a: 'pu', valeur: '{{ligne.libelle_style_html}}', html: true, retrait: '=ligne.niveau * 2' },
-            { de: 'mt', a: 'aperiode', valeur: '=Si(Parametre("prix"); ligne.montant; Nul)', alignement: 'droite', format: 'montant', zero_vide: true }],
+            { colonne: 'mt', valeur: '=Si(Parametre("prix"); ligne.montant; Nul)', alignement: 'droite', format: 'montant', zero_vide: true }, ...cellulesAvancement()],
         },
         { condition: 'ligne.type = "TEXTE"', fond: '=ligne.style.fond', cellules: [{ de: 'lib', a: 'aperiode', valeur: '{{ligne.libelle_style_html}}', html: true, style: 'discret', retrait: '=ligne.niveau * 2' }] },
         {
           condition: 'ligne.type = "SOUS_TOTAL" OU ligne.type = "PIED"', style: 'sous_total', fond: '=ligne.style.fond',
           cellules: [{ de: 'num', a: 'pu', valeur: '=Si(ligne.libelle_style_html; ligne.libelle_style_html; ligne.libelle_html)', html: true, alignement: 'droite' },
-            { de: 'mt', a: 'aperiode', valeur: '=Si(Parametre("prix"); ligne.montant; Nul)', alignement: 'droite', format: 'montant', zero_vide: true }],
+            { colonne: 'mt', valeur: '=Si(Parametre("prix"); ligne.montant; Nul)', alignement: 'droite', format: 'montant', zero_vide: true }, ...cellulesAvancement()],
         },
         // Composante : désignation et quantité, sans prix (ils ne s'additionnent pas au centime de l'ouvrage : B1226B, Q4).
         { condition: 'ligne.composante', style: 'composante', fond: '=ligne.style.fond', lie_au_precedent: true, surcharges: { lib: { retrait: '=ligne.niveau * 2' }, pu: { valeur: '' }, mt: { valeur: '' } } },
@@ -194,8 +200,8 @@ const BLOCS = [
                   // Situation (présentation C) : le total reste le cumul ; précédent et période en information.
                   type: 'pile', condition: 'document.situation', marges: { haut: 1 }, enfants: [
                     { type: 'rangee', enfants: [champ('Cumul TTC', { style: 'gras', largeur: '*' }), champ('{{totaux.ttc}}', { format: 'monnaie', style: 'total', alignement: 'droite', largeur: '35mm' })] },
-                    { type: 'rangee', enfants: [champ('Précédent', { style: 'petit', largeur: '*' }), champ('{{document.situation.precedent}}', { format: 'montant', style: 'montant', alignement: 'droite', largeur: '28mm' })] },
-                    { type: 'rangee', enfants: [champ('Montant de la période', { style: 'petit', largeur: '*' }), champ('{{document.situation.periode}}', { format: 'montant', style: 'montant', alignement: 'droite', largeur: '28mm' })] },
+                    { type: 'rangee', enfants: [champ('Précédent HT', { style: 'petit', largeur: '*' }), champ('{{document.situation.precedent}}', { format: 'montant', style: 'montant', alignement: 'droite', largeur: '28mm' })] },
+                    { type: 'rangee', enfants: [champ('Montant de la période HT', { style: 'petit', largeur: '*' }), champ('{{document.situation.periode}}', { format: 'montant', style: 'montant', alignement: 'droite', largeur: '28mm' })] },
                   ],
                 },
                 {
@@ -447,12 +453,13 @@ const SOUS_RAPPORTS = [
   ], 'Total du marché'),
   sousRapport('SR_AVANCEMENTS_PRECEDENTS', 'Sous-rapport : situations et factures précédentes du marché', 'Situations et factures précédentes', [
     { cle: 'piece', titre: 'Pièce', largeur: '*', valeur: '{{element.type}}' },
-    { cle: 'rang', titre: 'N° sit.', largeur: '16mm', valeur: '{{element.rang}}', alignement: 'centre' },
-    { cle: 'numero', titre: 'N°', largeur: '30mm', valeur: '{{element.numero}}' },
+    { cle: 'rang', titre: 'N° sit.', largeur: '13mm', valeur: '{{element.rang}}', alignement: 'centre' },
+    { cle: 'numero', titre: 'N°', largeur: '25mm', valeur: '{{element.numero}}' },
     { cle: 'date', titre: 'Date', largeur: '20mm', valeur: '{{Date(element.date)}}' },
-    { cle: 'ht', titre: 'Montant HT', largeur: '25mm', valeur: '{{element.montant_ht}}', format: 'montant', alignement: 'droite', style: 'montant', cumul: '=Si(element.facture; element.montant_ht; Nul)' },
-    { cle: 'ttc', titre: 'Montant TTC', largeur: '25mm', valeur: '{{element.montant_ttc}}', format: 'montant', alignement: 'droite', style: 'montant', cumul: '=Si(element.facture; element.montant_ttc; Nul)' },
-    { cle: 'reste', titre: 'Reste à payer', largeur: '25mm', valeur: '{{element.reste}}', format: 'montant', alignement: 'droite', style: 'montant', cumul: '=element.reste' },
+    { cle: 'ht', titre: 'Montant HT', largeur: '22mm', valeur: '{{element.montant_ht}}', format: 'montant', alignement: 'droite', style: 'montant', cumul: '=Si(element.facture; element.montant_ht; Nul)' },
+    { cle: 'ttc', titre: 'Montant TTC', largeur: '22mm', valeur: '{{element.montant_ttc}}', format: 'montant', alignement: 'droite', style: 'montant', cumul: '=Si(element.facture; element.montant_ttc; Nul)' },
+    { cle: 'reste', titre: 'Reste exigible', largeur: '22mm', valeur: '{{element.reste}}', format: 'montant', alignement: 'droite', style: 'montant', cumul: '=element.reste' },
+    { cle: 'retenue', titre: 'Retenue due', largeur: '22mm', valeur: '{{element.retenue}}', format: 'montant', alignement: 'droite', style: 'montant', cumul: '=element.retenue' },
   ], 'Total facturé'),
 ];
 

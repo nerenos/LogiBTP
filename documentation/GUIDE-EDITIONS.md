@@ -389,7 +389,7 @@ d'entête ni de pied de page : il s'insère dans la page de l'hôte).
         { "cle": "date", "titre": "Date", "largeur": "20mm", "valeur": "{{Date(ligne.date)}}" },
         { "cle": "ht", "titre": "HT", "largeur": "25mm", "valeur": "{{ligne.montant_ht}}", "format": "montant",
           "alignement": "droite", "cumul": "=Si(ligne.facture; ligne.montant_ht; Nul)" },
-        { "cle": "reste", "titre": "Reste à payer", "largeur": "25mm", "valeur": "{{ligne.reste}}", "format": "montant",
+        { "cle": "reste", "titre": "Reste exigible", "largeur": "25mm", "valeur": "{{ligne.reste}}", "format": "montant",
           "alignement": "droite", "cumul": "=ligne.reste" }
       ] }
   ] } } ]
@@ -661,7 +661,8 @@ ni les tranches de frais annexes ; pieds de section en lignes `PIED`.
 | `compte_total` | Comptée dans le total (à utiliser dans `cumul`) | booléen |
 | `avt_pct`, `avt_pct_precedent` | Avancement cumulé, précédent (%) | nombre |
 | `avt_qte_cumul`, `avt_qte_marche` | Quantité cumulée, du marché | nombre |
-| `avt_montant_cumul`, `avt_montant_precedent`, `avt_montant_marche` | Montants HT cumulé, précédent, du marché | montant |
+| `avt_montant_cumul`, `avt_montant_precedent`, `avt_montant_marche` | Montants HT cumulé, précédent, du marché (titre, section, sous-total : somme des lignes comptées) | montant |
+| `avt_montant_periode` | Montant HT de la période (cumul − précédent sur une situation) | montant |
 | `description_html` | Description technique de l'élément de bibliothèque appelé par la ligne (`html: true`) | html |
 
 #### Pied, TVA, totaux, échéances, textes
@@ -712,7 +713,7 @@ Présent quand le document a au moins une tranche de frais annexes (type de prix
 | Chemin | Champs |
 |---|---|
 | `sources.marche_documents[]` | `role` (BASE, AVENANT), `rang`, `numero`, `date`, `objet`, `montant_ht`, `facture_ht` (travaux facturés, ce document compris), `pct_facture` |
-| `sources.avancements_precedents[]` | `type`, `numero`, `date`, `rang`, `facture` (vrai : facture), `montant_ht`, `montant_tva`, `montant_ttc`, `net`, `reste` (reste à payer, module Règlements) |
+| `sources.avancements_precedents[]` | `type`, `numero`, `date`, `rang`, `facture` (vrai : facture), `montant_ht`, `montant_tva`, `montant_ttc`, `net`, `reste` (reste exigible, hors retenue de garantie), `retenue` (retenue de garantie encore due) ; les deux avec le module Règlements |
 
 ### 10.6 Données de la source « fiche »
 

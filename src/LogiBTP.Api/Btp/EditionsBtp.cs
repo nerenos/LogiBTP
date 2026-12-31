@@ -263,7 +263,8 @@ public sealed class SpecialisationEditionBtp : SpecialisationEdition
     /// Sources annexes des sous-rapports (§ 15.2), lues dans le même appel : marche_documents (commande de base et
     /// avenants du marché du document, avec le facturé cumulé de chacun, ce document compris, et le pourcentage facturé),
     /// avancements_precedents (situations et factures d'avancement validées du marché avant ce document : HT, TTC et,
-    /// pour les factures, reste à payer d'après le pointage du module Règlements s'il est installé).
+    /// pour les factures, reste exigible et retenue de garantie encore due d'après l'échéancier et le pointage du module
+    /// Règlements s'il est installé).
     /// </summary>
     public override async Task<JsonNode?> SourceAnnexeAsync(IServiceProvider services, string nom, JsonObject donnees, Utilisateur u, CancellationToken ct)
     {
@@ -271,6 +272,7 @@ public sealed class SpecialisationEditionBtp : SpecialisationEdition
         if (nom == DotationFicheBtp.SourceAnnexe) return await DotationFicheBtp.SourceAnnexeAsync(services.GetRequiredService<LogiBtpContext>(), donnees, ct);
         if (donnees["document"]?["id"] is not JsonValue v || !v.TryGetValue<long>(out var id)) return null;
         var db = services.GetRequiredService<LogiBtpContext>();
+        var reglements = nom == "avancements_precedents" && await ReglementsInstalles(db, ct);
         var sql = nom switch
         {
             "marche_documents" => $"""
@@ -294,7 +296,8 @@ public sealed class SpecialisationEditionBtp : SpecialisationEdition
                 SELECT coalesce(json_agg(json_build_object('numero', d.ent_numero, 'type', t.tyd_libelle, 'date', d.ent_date,
                          'rang', d.ent_rang_avancement, 'facture', d.ent_avt_presentation = 'P', 'montant_ht', d.ent_total_ht,
                          'montant_tva', d.ent_total_tva, 'montant_ttc', d.ent_total_ttc, 'net', d.ent_net_a_payer,
-                         'reste', CASE WHEN d.ent_avt_presentation = 'P' THEN {(await ReglementsInstalles(db, ct) ? ResteAPayer : "NULL::numeric")} END)
+                         'reste', CASE WHEN d.ent_avt_presentation = 'P' THEN {(reglements ? ResteExigible : "NULL::numeric")} END,
+                         'retenue', CASE WHEN d.ent_avt_presentation = 'P' THEN {(reglements ? RetenueDue : "NULL::numeric")} END)
                          ORDER BY d.ent_date, d.ent_id), '[]')::text AS "Value"
                 FROM document cur JOIN document d ON d.ent_marche_id = cur.ent_marche_id AND d.ent_id <> cur.ent_id
                 JOIN type_document t ON t.tyd_id = d.ent_tyd_id JOIN statut_document s ON s.std_id = d.ent_std_id
@@ -382,10 +385,21 @@ public sealed class SpecialisationEditionBtp : SpecialisationEdition
         };
     }
 
-    /// <summary>Reste à payer d'une pièce d (alias) : net à payer moins les pointages de ses échéances (module Règlements), au signe de
-/// la pièce (pointages négatifs d'un avoir : f_signe_reglement, db/306).</summary>
-    private const string ResteAPayer =
-        "d.ent_net_a_payer - f_signe_reglement(d.ent_id) * coalesce((SELECT sum(p.poi_montant) FROM document_echeance e JOIN pointage p ON p.poi_echeance_id = e.ech_id WHERE e.ech_ent_id = d.ent_id), 0)";
+    /// <summary>
+    /// Reste exigible d'une pièce d (alias) : échéances hors retenue de garantie (sans échéancier : net à payer) moins leurs
+    /// pointages (module Règlements), au signe de la pièce (pointages négatifs d'un avoir : f_signe_reglement, db/306).
+    /// </summary>
+    private const string ResteExigible =
+        "CASE WHEN EXISTS (SELECT 1 FROM document_echeance e WHERE e.ech_ent_id = d.ent_id) " +
+        "THEN coalesce((SELECT sum(e.ech_montant) FROM document_echeance e WHERE e.ech_ent_id = d.ent_id AND e.ech_nature <> 'RETENUE'), 0) " +
+        "ELSE d.ent_net_a_payer END - f_signe_reglement(d.ent_id) * coalesce((SELECT sum(p.poi_montant) FROM document_echeance e " +
+        "JOIN pointage p ON p.poi_echeance_id = e.ech_id WHERE e.ech_ent_id = d.ent_id AND e.ech_nature <> 'RETENUE'), 0)";
+
+    /// <summary>Retenue de garantie encore due d'une pièce d : échéances RETENUE moins leurs pointages, au signe de la pièce.</summary>
+    private const string RetenueDue =
+        "coalesce((SELECT sum(e.ech_montant) FROM document_echeance e WHERE e.ech_ent_id = d.ent_id AND e.ech_nature = 'RETENUE'), 0) " +
+        "- f_signe_reglement(d.ent_id) * coalesce((SELECT sum(p.poi_montant) FROM document_echeance e " +
+        "JOIN pointage p ON p.poi_echeance_id = e.ech_id WHERE e.ech_ent_id = d.ent_id AND e.ech_nature = 'RETENUE'), 0)";
 
     /// <summary>Module Règlements installé dans la base courante (table pointage) : il est facultatif.</summary>
     private static async Task<bool> ReglementsInstalles(LogiBtpContext db, CancellationToken ct) =>
@@ -800,6 +814,10 @@ public static class SourceDocumentEdition
         var enfants = r.Lignes.GroupBy(l => l.LigParentId ?? 0).ToDictionary(g => g.Key, g => g.OrderBy(l => l.LigOrdre).ToList());
         var piedsSections = r.PiedsSections.ToDictionary(p => p.LigId, p => p.Pied);
         var res = new JsonArray();
+        // Situations et factures d'avancement : marché, cumul, précédent et période des titres, sections et sous-totaux.
+        var presentation = r.Document.EntAvtPresentation;
+        var avancement = presentation is "P" or "C";
+        var totalisees = avancement ? LignesTotalisees(r.Lignes) : [];
         void Visiter(long parent, int niveau, string typePrixHerite, bool composante)
         {
             foreach (var l in enfants.GetValueOrDefault(parent) ?? [])
@@ -813,6 +831,7 @@ public static class SourceDocumentEdition
                 var qteTranche = l.LigTylId == TL.Titre && l.LigQteVendue is decimal qt && qt != 1 ? qt : (decimal?)null;
                 if (!l.LigIsNonEditee)
                 {
+                    var avt = MontantsLigne(l, presentation);
                     var o = new JsonObject
                     {
                         ["lig_id"] = l.LigId, ["type"] = type, ["niveau"] = niveau, ["numero"] = l.LigNumerotation, ["code"] = l.LigCode,
@@ -830,16 +849,17 @@ public static class SourceDocumentEdition
                         ["compte_total"] = !composante && TL.EstChiffree(l) && typePrix == "V",
                         ["avt_pct"] = l.LigAvtPct, ["avt_qte_cumul"] = l.LigAvtQteCumul, ["avt_montant_cumul"] = l.LigAvtMontantCumul,
                         ["avt_montant_precedent"] = l.LigAvtMontantPrecedent, ["avt_pct_precedent"] = l.LigAvtPctPrecedent,
-                        // Montant de la période (B1226A-B3) : celui de la ligne sur une facture d'avancement (présentation P),
-                        // cumul − précédent sur une situation (présentation C, ligne au cumul).
-                        ["avt_montant_periode"] = r.Document.EntAvtPresentation == "P" ? l.LigMontantHt
-                            : l.LigAvtMontantCumul is decimal cu ? cu - (l.LigAvtMontantPrecedent ?? 0) : l.LigMontantHt,
+                        ["avt_montant_periode"] = avt.Periode,
                         ["avt_qte_marche"] = l.LigAvtQteMarche, ["avt_montant_marche"] = l.LigAvtMontantMarche,
                         ["description_html"] = l.LigArtId is long art && descriptions?.GetValueOrDefault(art) is { } desc ? desc : null,
                         ["lots"] = lots?.GetValueOrDefault(l.LigId)?.DeepClone(),
                         ["lots_texte"] = LotsStockBtp.TexteLots(lots?.GetValueOrDefault(l.LigId)),
                     };
                     if (styles?.GetValueOrDefault(l.LigId) is { } style) AppliquerStyle(o, style);
+                    if (avancement && totalisees.TryGetValue(l.LigId, out var comptees))
+                        AppliquerMontants(o, Somme(comptees, presentation));
+                    // Sous-total de pied : son montant est le cumul du pied (situation) ou de la période (facture).
+                    else if (avancement && l.LigTylId == TL.SousTotal) AppliquerMontantPied(o, presentation);
                     res.Add(o);
                 }
                 Visiter(l.LigId, niveau + 1, typePrix, composante || l.LigTylId == TL.Ouvrage);
@@ -850,12 +870,104 @@ public static class SourceDocumentEdition
                         o["type"] = "PIED";
                         o["niveau"] = niveau + 1;
                         o["libelle_html"] = Html(o["libelle"]?.GetValue<string>());
+                        if (avancement)
+                        {
+                            // Total HT de la section : ses lignes comptées. Les autres postes n'ont qu'un montant.
+                            if (o["cle"]?.GetValue<string>() == "TOTAL_HT" && totalisees.TryGetValue(l.LigId, out var duPied))
+                                AppliquerMontants(o, Somme(duPied, presentation));
+                            else AppliquerMontantPied(o, presentation);
+                        }
                         res.Add(o.DeepClone());
                     }
             }
         }
         Visiter(0, 0, "V", false);
         return res;
+    }
+
+    /// <summary>Montants d'avancement d'une ligne imprimée.</summary>
+    internal sealed record MontantsAvancement(decimal? Marche, decimal? Cumul, decimal? Precedent, decimal? Periode);
+
+    /// <summary>
+    /// Montants d'avancement d'une ligne (B1226A-B3) ; période : montant de la ligne sur une facture d'avancement
+    /// (présentation P), cumul − précédent sur une situation (présentation C, ligne au cumul).
+    /// </summary>
+    private static MontantsAvancement MontantsLigne(DocumentLigneBtp l, string? presentation) => new(
+        l.LigAvtMontantMarche, l.LigAvtMontantCumul, l.LigAvtMontantPrecedent,
+        presentation == "P" ? l.LigMontantHt
+            : l.LigAvtMontantCumul is decimal cu ? cu - (l.LigAvtMontantPrecedent ?? 0) : l.LigMontantHt);
+
+    /// <summary>Somme des montants d'avancement des lignes comptées sous un titre, une section ou un sous-total.</summary>
+    internal static MontantsAvancement Somme(IReadOnlyCollection<DocumentLigneBtp> lignes, string? presentation)
+    {
+        var m = lignes.Select(l => MontantsLigne(l, presentation)).ToList();
+        return new(m.Sum(x => x.Marche ?? 0), m.Sum(x => x.Cumul ?? 0), m.Sum(x => x.Precedent ?? 0), m.Sum(x => x.Periode ?? 0));
+    }
+
+    /// <summary>
+    /// Lignes comptées sous chaque titre, section et sous-total (hors sous-total de pied), par identifiant de la ligne de
+    /// total ; règles de PasseTotaux du moteur : lignes de prix hors composantes, avec un montant ; hors total (option,
+    /// pour mémoire, variante, frais annexes) jusqu'à la tranche exclue pour un titre ou une section, sur toute la
+    /// filiation pour un sous-total, qui part du début du corps ou du sous-total désigné. Les lignes non imprimées comptent.
+    /// </summary>
+    internal static Dictionary<long, List<DocumentLigneBtp>> LignesTotalisees(IReadOnlyList<DocumentLigneBtp> lignes)
+    {
+        var parId = lignes.ToDictionary(l => l.LigId);
+        var enfants = lignes.GroupBy(l => l.LigParentId ?? 0).ToDictionary(g => g.Key, g => g.OrderBy(l => l.LigOrdre).ToList());
+        DocumentLigneBtp? Parent(DocumentLigneBtp l) => l.LigParentId is long p ? parId.GetValueOrDefault(p) : null;
+        IEnumerable<DocumentLigneBtp> Ancetres(DocumentLigneBtp l) { for (var x = Parent(l); x is not null; x = Parent(x)) yield return x; }
+        bool HorsTotal(DocumentLigneBtp l, DocumentLigneBtp? jusqua = null) =>
+            Ancetres(l).Prepend(l).TakeWhile(x => x != jusqua).Any(x => x.LigTypePrix != "V");
+        bool Comptee(DocumentLigneBtp l) => TL.EstChiffree(l) && l.LigMontantHt is not null && !Ancetres(l).Any(a => a.LigTylId == TL.Ouvrage);
+        bool SousTotalPied(DocumentLigneBtp l) =>
+            l.LigTylId == TL.SousTotal && (Parent(l) is not { } p || p.LigTylId == TL.Section && Parent(p) is null)
+            && (enfants.GetValueOrDefault(l.LigParentId ?? 0) ?? []).TakeWhile(x => x != l).Any(x => TL.EstPied(x));
+
+        var corps = new List<DocumentLigneBtp>();
+        void Parcourir(long parent)
+        {
+            foreach (var l in enfants.GetValueOrDefault(parent) ?? [])
+            {
+                if (!TL.EstPied(l) && !SousTotalPied(l)) corps.Add(l);
+                Parcourir(l.LigId);
+            }
+        }
+        Parcourir(0);
+
+        var res = new Dictionary<long, List<DocumentLigneBtp>>();
+        for (var i = 0; i < corps.Count; i++)
+        {
+            var l = corps[i];
+            if (TL.EstTranche(l))
+                res[l.LigId] = corps.Skip(i + 1).TakeWhile(x => Ancetres(x).Contains(l)).Where(x => Comptee(x) && !HorsTotal(x, l)).ToList();
+            else if (l.LigTylId == TL.SousTotal)
+            {
+                var debut = 0;
+                if (l.LigStDepuisId is long st)
+                {
+                    var j = corps.FindIndex(x => x.LigId == st);
+                    // Sous-total désigné invalide (erreur du moteur) : rien à additionner.
+                    debut = j >= 0 && j < i && corps[j].LigTylId == TL.SousTotal ? j + 1 : i;
+                }
+                res[l.LigId] = corps.Skip(debut).Take(i - debut).Where(x => Comptee(x) && !HorsTotal(x)).ToList();
+            }
+        }
+        return res;
+    }
+
+    private static void AppliquerMontants(JsonObject o, MontantsAvancement m)
+    {
+        o["avt_montant_marche"] = m.Marche;
+        o["avt_montant_cumul"] = m.Cumul;
+        o["avt_montant_precedent"] = m.Precedent;
+        o["avt_montant_periode"] = m.Periode;
+    }
+
+    /// <summary>Poste ou sous-total de pied d'une pièce d'avancement : son montant, dans la colonne de sa présentation.</summary>
+    private static void AppliquerMontantPied(JsonObject o, string? presentation)
+    {
+        o["avt_montant_cumul"] = presentation == "C" ? o["montant"]?.DeepClone() : null;
+        o["avt_montant_periode"] = presentation == "P" ? o["montant"]?.DeepClone() : null;
     }
 
     private static readonly System.Text.RegularExpressions.Regex CouleurHexa = new("^#[0-9a-f]{6}\\z", System.Text.RegularExpressions.RegexOptions.Compiled);
@@ -1091,7 +1203,7 @@ public static class SourceDocumentEdition
             ("document.avancement.presentation", "Présentation (C cumul : situation, P période : facture)", "texte"),
             ("document.avancement.rang", "Numéro de situation", "nombre"),
             ("document.situation", "Présent pour une situation (présentation C) : le total reste le cumul", "objet"),
-            ("document.situation.precedent", "Situation : précédent (information)", "montant"), ("document.situation.periode", "Situation : montant de la période = cumul − précédent (information)", "montant"),
+            ("document.situation.precedent", "Situation : précédent HT (information)", "montant"), ("document.situation.periode", "Situation : montant de la période HT = cumul − précédent (information)", "montant"),
             ("document.avancement.pied.marche_ht", "Montant HT du marché", "montant"), ("document.avancement.pied.pct_facture", "Pourcentage facturé (situation : réalisé) du marché", "nombre"),
             ("document.avancement.pied.nombre_precedents", "Nombre de pièces déjà facturées", "nombre"),
             ("document.avancement.pied.lignes", "Pied d'avancement : une ligne par total (HT, TVA, TTC, net)", "collection"),
@@ -1125,13 +1237,13 @@ public static class SourceDocumentEdition
             ("lignes[].libelle_html", "Libellé affiché (HTML : html: true)", "html"), ("lignes[].libelle", "Libellé en texte brut", "texte"),
             ("lignes[].qte", "Quantité", "nombre"), ("lignes[].unite", "Unité", "texte"), ("lignes[].pu", "Prix unitaire HT remisé", "montant"),
             ("lignes[].pu_brut", "Prix unitaire HT avant remise", "montant"), ("lignes[].remise_pct", "Remise de la ligne (%)", "nombre"),
-            ("lignes[].montant", "Montant HT (pièce d'avancement : période)", "montant"), ("lignes[].taux_tva", "Taux de TVA", "nombre"),
+            ("lignes[].montant", "Montant HT (facture d'avancement : période ; situation : cumul)", "montant"), ("lignes[].taux_tva", "Taux de TVA", "nombre"),
             ("lignes[].type_prix", "V vendu, O option, M pour mémoire, F frais annexes", "texte"), ("lignes[].option", "Option", "booleen"),
             ("lignes[].pour_memoire", "Pour mémoire", "booleen"), ("lignes[].variante", "Variante", "booleen"), ("lignes[].composante", "Composante d'un ouvrage", "booleen"),
             ("lignes[].tranche", "Tranche (section, titre)", "booleen"),
             ("lignes[].qte_tranche", "Quantité de la tranche quand elle n'est pas 1 (qte et pu : quantité et prix pour une unité de la tranche)", "nombre"), ("lignes[].compte_total", "Comptée dans le total (pour les cumuls)", "booleen"),
             ("lignes[].avt_pct", "Avancement cumulé (%)", "nombre"), ("lignes[].avt_qte_cumul", "Quantité cumulée", "nombre"),
-            ("lignes[].avt_montant_cumul", "Montant HT cumulé", "montant"), ("lignes[].avt_montant_precedent", "Montant HT précédent", "montant"),
+            ("lignes[].avt_montant_cumul", "Montant HT cumulé (titre, section, sous-total : somme des lignes comptées)", "montant"), ("lignes[].avt_montant_precedent", "Montant HT précédent", "montant"),
             ("lignes[].avt_montant_periode", "Montant HT de la période (cumul − précédent sur une situation)", "montant"),
             ("lignes[].avt_pct_precedent", "Avancement précédent (%)", "nombre"), ("lignes[].avt_qte_marche", "Quantité du marché", "nombre"),
             ("lignes[].avt_montant_marche", "Montant HT du marché", "montant"),
@@ -1207,7 +1319,8 @@ public static class SourceDocumentEdition
             ("sources.avancements_precedents[].date", "Date", "date"), ("sources.avancements_precedents[].rang", "Numéro de situation", "nombre"),
             ("sources.avancements_precedents[].facture", "Facture (vrai) ou situation", "booleen"), ("sources.avancements_precedents[].montant_ht", "Montant HT", "montant"),
             ("sources.avancements_precedents[].montant_tva", "TVA", "montant"), ("sources.avancements_precedents[].montant_ttc", "Montant TTC", "montant"),
-            ("sources.avancements_precedents[].net", "Net à payer", "montant"), ("sources.avancements_precedents[].reste", "Reste à payer (module Règlements)", "montant"));
+            ("sources.avancements_precedents[].net", "Net à payer", "montant"), ("sources.avancements_precedents[].reste", "Reste exigible, hors retenue de garantie (module Règlements)", "montant"),
+            ("sources.avancements_precedents[].retenue", "Retenue de garantie encore due (module Règlements)", "montant"));
         return VersJson(d);
     }
 
