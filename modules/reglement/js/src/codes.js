@@ -9,6 +9,7 @@ export const MODE_REGLEMENT_SYSTEME = Object.freeze({
 export const ERREUR_REGLEMENT = Object.freeze({
   RETENUE_NON_EXIGIBLE: 'RETENUE_NON_EXIGIBLE',
   PAIEMENT_BLOQUE: 'PAIEMENT_BLOQUE',
+  FACTURE_EN_LITIGE: 'FACTURE_EN_LITIGE',
 });
 
 /** Origine d'un pointage d'échéance : règlement, caution, imputation d'un avoir sur une autre pièce. */

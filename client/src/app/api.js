@@ -934,6 +934,8 @@ export const api = {
   // Version enregistrée d'un document (instantané de l'état avant une action) : écran de restauration.
   versionDocument: (hisId) => appel('GET', `/historique/${hisId}`),
   tracabilite: (id) => appel('GET', `/documents/${id}/tracabilite`),
+  litigeDocument: (id, demande) => appel('PUT', `/structure/documents/${id}/litige`, demande),
+  changementsVersion: (id, hisId) => appel('GET', `/documents/${id}/historique/${hisId}/detail`),
   enregistrerOrigine: (id, origine) => appel('PUT', `/documents/${id}/origine`, origine),
   // Pleins d'un fichier de cartes carburant (plan materiel-suites, lot 10) : rapprochés et écrits côté serveur.
   ecrirePleinsCarburant: (pleins) => appel('POST', '/ressources/materiels/pleins-carburant', { pleins }),

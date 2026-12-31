@@ -69,6 +69,8 @@ public static class TypesDocument
     public static readonly string[] DepuisMarche = [VReception, VSituation, VFactureAvt, VRepriseAvt];
     /// <summary>Commandes qui reçoivent un accusé de réception (ARC).</summary>
     public static readonly string[] Arc = [ACommande, TCommande];
+    /// <summary>Factures reçues qui se contestent (TYPES_LITIGE).</summary>
+    public static readonly string[] Litige = [AFacture, AFactureAvt, TFactureAvt];
     /// <summary>Documents d'où l'on sous-traite (assistant « Sous-traiter »).</summary>
     public static readonly string[] SousTraitables = [VCommande, VDevis, EOst, EDac];
 }

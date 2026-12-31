@@ -27,6 +27,7 @@ import { proposerMarche, creationDifferee } from '../structure/marche-commande.j
 import { transformerDocument } from '../documents/transformation.js';
 import { resumeReceptions } from '../documents/receptions.js';
 import { actionsSolde, soldable, solderCommande } from '../documents/solde-commande.js';
+import { rendreLitige, contester, leverLitige } from '../documents/litige.js';
 import { confirmerAvertissements, complementEnvoiDiffere, lignesSansPrix, resumeValidationAchat, resumeValidationOrdre, nomTiersAchat, resumeValidationAvancement, acompteDeduit, depassementsServeur } from '../documents/avertissements.js';
 import { afficherAccesRefuse } from './acces-refuse.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
@@ -117,6 +118,8 @@ const gabarit = () => `
         <button role="menuitem" class="mo-ligne" data-action="demander-indice" hidden>${texteHtml('document_btp.page.actions.demander_indice', { icone: icone('document_btp_demander_validation') })}</button>
         <button role="menuitem" class="mo-ligne" data-action="transformer" title="${texteHtml('document_btp.page.actions.transformer_aide')}">${texteHtml('document_btp.page.actions.transformer')}</button>
         <button role="menuitem" class="mo-ligne" data-action="clore" title="${texteHtml('document_btp.page.actions.clore_aide')}" hidden>${texteHtml('document_btp.page.actions.clore', { icone: icone('document_btp_clore') })}</button>
+        <button role="menuitem" class="mo-ligne" data-action="litige" hidden>${texteHtml('document_btp.litige.contester')}</button>
+        <button role="menuitem" class="mo-ligne" data-action="lever-litige" hidden>${texteHtml('document_btp.litige.lever')}</button>
         <button role="menuitem" class="mo-ligne" data-action="annuler-avoir" title="${texteHtml('document_btp.page.actions.annuler_avoir_aide')}" hidden>${texteHtml('document_btp.page.actions.annuler_avoir')}</button>
         <button role="menuitem" class="mo-ligne" data-action="consultation" title="${texteHtml('document_btp.page.actions.consultation_aide')}" hidden>${texteHtml('document_btp.page.actions.consultation', { icone: icone('document_btp_consultation') })}</button>
         <button role="menuitem" class="mo-ligne" data-action="sous-traiter" title="${texteHtml('document_btp.page.actions.sous_traiter_aide')}" hidden>${texteHtml('document_btp.page.actions.sous_traiter', { icone: icone('document_btp_sous_traiter') })}</button>
@@ -135,6 +138,7 @@ const gabarit = () => `
     </div>
   </div>
   <div class="document-verrou" hidden></div>
+  <div class="document-litige" hidden></div>
   <div class="document-attente" hidden></div>
   <div class="document-import" hidden></div>
   <div class="document-completude-fe" hidden></div>
@@ -315,6 +319,7 @@ export class PageDocument extends PageBase {
       ficheElement: () => (this.selection === null ? null : this.editeur?.ouvrirElementLigne(this.selection)),
       'annuler-avoir': () => this.annulerParAvoir(),
       clore: () => this.solder(null),
+      litige: () => contester(this), 'lever-litige': () => leverLitige(this),
       annuler: () => this.editeur?.magasin.annuler(), retablir: () => this.editeur?.magasin.retablir(),
       // Bibliothèque dans une autre fenêtre (liste de tous les éléments) ; l'insertion reste par F3 ou par code.
       bibliotheque: () => app.naviguer('/liste/bibliotheque?vue=14', { nouvelleFenetre: true }),
@@ -918,6 +923,7 @@ export class PageDocument extends PageBase {
     this.$('[data-action="annuler-avoir"]').hidden = !doc.ent_verrouille || statut?.std_code === STATUT_DOCUMENT.ANNULE
       || !ed.definition.type?.tyd_numerotation_continue || doc.ent_nature_avoir === 'ANNULATION';
     this.rendreCloture();
+    rendreLitige(this, statut?.std_code);
     this.$('[data-action="consultation"]').hidden = !doc.ent_id || !ed.definition.type?.tyd_consultation;
     this.$('[data-action="sous-traiter"]').hidden = !doc.ent_id || !doc.ent_verrouille || !this.app.moduleActif(MODULE_FACULTATIF.SOUS_TRAITANCE)
       || !TYPES_SOUS_TRAITABLES.includes(ed.definition.type?.tyd_code);
@@ -1372,6 +1378,7 @@ export class PageDocument extends PageBase {
     if (!d.ent_id) { zone.innerHTML = `<p class="aide">${texteHtml('document_btp.page.tracabilite_indisponible')}</p>`; return; }
     afficherTracabilite(zone, {
       entId: d.ent_id, ged: this.servicesGed, debogage: Boolean(this.editeur.vue?.debogage),
+      montantsMasques: montantsVenteMasques(this.app, this.editeur.definition.type),
       // Relances faites (module Relances actif, droit de lecture) : pièce et indices de son groupe.
       relances: this.app.moduleActif(MODULE_FACULTATIF.RELANCE) && this.app.peut('relances', ACTION_DROIT.CONSULTER) ? { piece: d.ent_id, groupe: d.ent_groupe_id ?? d.ent_id } : null,
       naviguer: (url, e) => this.app.naviguer(url, { nouvelleFenetre: Boolean(e?.ctrlKey || e?.shiftKey) }),

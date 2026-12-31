@@ -124,3 +124,9 @@ export function exigibleCaution(cautionne, pointe, reste) {
   if (!e.gt(ZERO) || !Dz(reste).gt(ZERO)) return S(ZERO);
   return S(e.lt(Dz(reste)) ? e : Dz(reste));
 }
+
+/**
+ * Pièce en litige : un pointage positif nouveau ou augmenté (au-delà de `deja`, déjà enregistré par ce règlement) est un
+ * paiement, refusé ; maintenu, baissé ou négatif (avoir), non (ResteAPayer.PaiementEnLitige).
+ */
+export const paiementEnLitige = (litige, montant, deja = 0) => Boolean(litige) && Dz(montant).gt(0) && Dz(montant).gt(Dz(deja));

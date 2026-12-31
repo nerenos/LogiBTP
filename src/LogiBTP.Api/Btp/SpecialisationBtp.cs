@@ -812,6 +812,39 @@ public sealed class SpecialisationBtp : SpecialisationDocument<DocumentBtp, Docu
     /// <summary>Longueur des colonnes d'origine de l'historique (db/309).</summary>
     private const int LongueurOrigine = 100;
 
+    /// <summary>Détail de l'historique : rattachements, rédacteur, livraison et accusé de réception en plus des champs du module.</summary>
+    public override IReadOnlyList<string> ChampsHistorique { get; } =
+    [
+        .. ComparaisonVersions.ChampsEntete, "ent_projet_id", "ent_affaire_id", "ent_chantier_id", "ent_marche_id", "ent_redacteur_id",
+        "ent_date_besoin", "ent_date_livraison", "ent_arc_numero", "ent_arc_date", "ent_arc_livraison",
+        "ent_litige_le", "ent_litige_motif", "ent_litige_montant",
+    ];
+
+    /// <summary>Le litige suit la pièce d'un indice à l'autre (le paiement reste bloqué), jamais vers une autre pièce.</summary>
+    public override void PreparerDuplication(DocumentBtp source, DocumentBtp copie)
+    {
+        if (copie.EntGroupeId is not null && copie.EntGroupeId == source.EntGroupeId && copie.EntTydId == source.EntTydId) return;
+        copie.EntLitigeLe = null;
+        copie.EntLitigePar = null;
+        copie.EntLitigeMotif = null;
+        copie.EntLitigeMontant = null;
+    }
+
+    public override async Task<string?> NomChampHistoriqueAsync(DocumentDbContext<DocumentBtp, DocumentLigneBtp> db, string champ, long id, CancellationToken ct)
+    {
+        var sql = champ switch
+        {
+            "ent_tiers_id" => "SELECT per_raison_sociale AS \"Value\" FROM personne WHERE per_id = {0}",
+            "ent_projet_id" => "SELECT concat_ws(' ', prj_code, prj_libelle) AS \"Value\" FROM projet WHERE prj_id = {0}",
+            "ent_affaire_id" => "SELECT concat_ws(' ', aff_code, aff_libelle) AS \"Value\" FROM affaire WHERE aff_id = {0}",
+            "ent_chantier_id" => "SELECT concat_ws(' ', cha_code, cha_libelle) AS \"Value\" FROM chantier WHERE cha_id = {0}",
+            "ent_marche_id" => "SELECT concat_ws(' ', mar_code, mar_libelle) AS \"Value\" FROM marche WHERE mar_id = {0}",
+            "ent_redacteur_id" => "SELECT concat_ws(' ', ind_prenom, ind_nom) AS \"Value\" FROM individu WHERE ind_id = {0}",
+            _ => null,
+        };
+        return sql is null ? null : (await db.Database.SqlQueryRaw<string>(sql, id).ToListAsync(ct)).FirstOrDefault();
+    }
+
     /// <summary>
     /// Origine des écritures (module MCP, lot 7, db/309) : action d'un agent IA (<see cref="Utilisateur.Agent"/>) marquée
     /// AGENT dans l'historique de la pièce, avec la délégation et le client de l'agent ; action humaine : colonnes vides.

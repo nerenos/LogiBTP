@@ -3,6 +3,8 @@ using LogiBTP.Crm;
 using LogiBTP.Documents.Web;
 using LogiBTP.Documents;
 using LogiBTP.Domaine;
+using LogiBTP.Reglements;
+using LogiBTP.Socle;
 using LogiBTP.Socle.Web;
 using LogiBTP.SousTraitance;
 using LogiBTP.SousTraitance.Web;
@@ -216,6 +218,19 @@ public class SpecialisationSousTraitanceBtp : SpecialisationSousTraitance
     public static async Task<List<string>> PiecesEnDefautAsync(IServiceProvider services, long tiers, CancellationToken ct) =>
         services.GetService<ServiceSousTraitance>() is { } service && await services.GetRequiredService<ModulesSociete>().EstActifAsync(ModulesFacultatifs.SousTraitance, ct)
             ? ServiceSousTraitance.EnDefaut(await service.ConformiteTiersAsync(tiers, ct)) : [];
+
+    /// <summary>Facture en litige (db/1.32) : le paiement direct ou délégué ne se constate pas non plus.</summary>
+    public override async Task ControlerPaiementAsync(SousTraitanceDbContext db, long facture, CancellationToken ct)
+    {
+        var motifs = await db.Database.SqlQuery<string>($"""
+            SELECT ent_litige_motif AS "Value" FROM document WHERE ent_id = {facture} AND ent_litige_le IS NOT NULL
+            """).ToListAsync(ct);
+        if (motifs.Count > 0)
+        {
+            throw ExceptionMetier.Invalide(ErreursReglement.FactureEnLitige,
+                $"Paiement refusé : facture en litige ({motifs[0]}). Levez le litige sur la facture avant de constater son paiement.");
+        }
+    }
 
     /// <summary>Paiement du sous-traitant constaté : état de paiement de sa facture (part payée par le client, B1226B-N8).</summary>
     public override async Task ApresPaiementAsync(SousTraitanceDbContext db, DemandePaiement d, CancellationToken ct) =>

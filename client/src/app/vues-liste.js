@@ -29,6 +29,8 @@ export const SOURCES_LISTE = {
       ['echeance', 'date'], ['retard_jours', 'integer'], ['echu', 'numeric'],
       // db/300 : commandes, total sans les quantités soldées (B1226B).
       ['total_solde', 'numeric'],
+      // db/1.32 : facture reçue contestée (vue v_liste_documents_zones).
+      ['litige_le', 'date'], ['litige_motif', 'text'], ['litige_montant', 'numeric'],
     ],
   },
   // Ordres du module Exécution (db/197 : v_liste_ordres = documents de la famille E + exécution ; db/1.8 : v_liste_ordres_zones
@@ -474,6 +476,9 @@ const COLONNES_ECHEANCE = [
 ];
 // Pièces reçues (factures de fournisseurs et de sous-traitants) : numéro du tiers, cherché comme le nôtre (B1226B-M40).
 const COLONNE_REFERENCE_EXTERNE = col('reference_externe', 'Réf.\ntiers', { ...fixe(110), bulle: 'Numéro de la pièce chez le fournisseur ou le sous-traitant' });
+// Factures reçues contestées (db/1.32) : motif du litige, qui bloque le paiement, après la référence du tiers.
+const COLONNE_LITIGE = col('litige_motif', 'En litige', { ...prop(1, 90, 220), style: { couleur: 'var(--erreur)' },
+  bulle: 'Facture contestée : son paiement est refusé tant que le litige n\'est pas levé' });
 // Totaux sans les versions remplacées par un nouvel indice : la même pièce comptait deux fois (B1226B-M45).
 const HORS_REMPLACES = [{ colonne: 'etat', op: '<>', valeur: 'REMPLACE' }];
 const vueDocuments = (vli_id, vli_nom, theme, indicateurs = []) => {
@@ -491,7 +496,7 @@ const vueDocuments = (vli_id, vli_nom, theme, indicateurs = []) => {
   }
   if (['achats_factures', 'st_factures'].includes(theme)) {
     const i = definition.colonnes.findIndex((c) => c.code === 'indice');
-    definition.colonnes.splice(i + 1, 0, structuredClone(COLONNE_REFERENCE_EXTERNE));
+    definition.colonnes.splice(i + 1, 0, structuredClone(COLONNE_REFERENCE_EXTERNE), structuredClone(COLONNE_LITIGE));
   }
   if (['devis', 'factures'].includes(theme)) {
     const i = definition.colonnes.findIndex((c) => c.code === 'etat');

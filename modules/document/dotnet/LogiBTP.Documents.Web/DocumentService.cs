@@ -223,6 +223,16 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         return new ReponseNumero<TComplet> { Document = await persistance.Charger(id, ct), Numero = numero, Avertissement = avertissement };
     }
 
+    /// <summary>Droit sur le type d'une pièce, pour une action de l'application hors des routes du module.</summary>
+    public Task ExigerDroit(Utilisateur u, int tydId, string action, CancellationToken ct) => VerifierDroit(u, tydId, action, ct);
+
+    /// <summary>
+    /// Ligne d'historique avec l'instantané complet de la pièce, avant une modification faite par l'application hors de
+    /// l'enregistrement du document (dans la transaction de l'appelant).
+    /// </summary>
+    public async Task Tracer(long id, string action, Utilisateur u, string motif, CancellationToken ct) =>
+        await Historiser(await persistance.Charger(id, ct), action, u, ct, motif);
+
     private async Task Historiser(TComplet avant, string action, Utilisateur u, CancellationToken ct, string? motif = null)
     {
         var historique = new DocumentHistorique
@@ -1357,6 +1367,7 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         doc.EntModifieLe = null;
         doc.EntModifiePar = null;
         preparer(doc);
+        specialisation.PreparerDuplication(source.Document, doc);
         // Brouillon du type de la copie, connu après la préparation (une transformation ou un avoir change de type).
         doc.EntStdId = (await Statut(doc.EntTydId, StatutsDocument.Brouillon, ct)).StdId;
         doc.EntProprietes ??= JsonDocument.Parse("{}");

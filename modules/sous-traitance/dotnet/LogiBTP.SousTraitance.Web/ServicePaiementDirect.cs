@@ -136,6 +136,7 @@ public sealed class ServicePaiementDirect(SousTraitanceDbContext db, Specialisat
     {
         var e = await DemandeAsync(id, ct);
         if (e.SpdEtat != "TRANSMISE") throw ExceptionMetier.Invalide("PD_ETAT", "Seule une demande transmise est payée");
+        await specialisation.ControlerPaiementAsync(db, e.SpdFactureId, ct);
         (e.SpdEtat, e.SpdPayeeLe, e.SpdMajPar, e.SpdMajLe) = ("PAYEE", s.Le ?? Aujourdhui, u.Code, DateTimeOffset.UtcNow);
         await db.SaveChangesAsync(ct);
         await specialisation.ApresPaiementAsync(db, Dto(e), ct);

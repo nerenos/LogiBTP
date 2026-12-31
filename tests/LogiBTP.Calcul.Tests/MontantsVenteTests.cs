@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using LogiBTP.Api.Btp;
+using LogiBTP.Documents;
 using LogiBTP.Domaine;
 using LogiBTP.Listes.Web;
 using LogiBTP.Socle;
@@ -47,6 +48,31 @@ public class MontantsVenteTests
         var synthese = JsonNode.Parse("""{"indicateurs":[{"code":"montant"},{"code":"avenants"}]}""")!;
         MontantsVente.MasquerFiche(synthese, TypesFiche.Marche);
         Assert.Single(synthese["indicateurs"]!.AsArray());
+    }
+
+    /// <summary>Détail de l'historique (T1231a, M18) : aucun montant ne passe le masquage, aucun coût n'y entre.</summary>
+    [Fact]
+    public void Detail_de_l_historique_sans_montant_ni_cout()
+    {
+        static System.Text.Json.JsonElement Version(int pv) => System.Text.Json.JsonDocument.Parse(
+            $$$"""{"document":{"ent_total_ht":{{{pv}}},"ent_total_tva":{{{pv}}},"ent_total_ttc":{{{pv}}},"ent_net_a_payer":{{{pv}}}},"lignes":[{"lig_id":1,"lig_tyl_id":3,"lig_qte":{{{pv}}},"lig_pv":{{{pv}}},"lig_coef_remise":0.{{{pv}}},"lig_montant_ht":{{{pv}}},"lig_pa":{{{pv}}},"lig_pr":{{{pv}}},"lig_coef_benef":{{{pv}}}}]}""").RootElement;
+        var json = System.Text.Json.JsonSerializer.SerializeToNode(ComparaisonVersions.Comparer(Version(71), Version(83)), JsonCalcul.Options)!;
+        Assert.DoesNotContain("\"pa\"", json.ToJsonString());
+        Assert.DoesNotContain("coef_benef", json.ToJsonString());
+
+        MontantsVente.Masquer(json);
+
+        foreach (var cote in new[] { "avant", "apres" })
+        {
+            Assert.All(json[cote]!.AsObject(), c => Assert.Null(c.Value));
+            var ligne = json["lignes"]![0]![cote]!;
+            Assert.Null(ligne["prix"]);
+            Assert.Null(ligne["montant_ht"]);
+            Assert.Null(ligne["coef_remise"]);
+            Assert.NotNull(ligne["quantite"]);
+        }
+        Assert.Equal(4, json["champs"]!.AsArray().Count);
+        Assert.Equal(MontantsVente.Mode.PieceVente, MontantsVente.Trouver("/api/documents/{id:long}/historique/{hisId:long}/detail", "GET")?.Mode);
     }
 
     [Fact]

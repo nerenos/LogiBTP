@@ -83,6 +83,9 @@ public abstract class SpecialisationSousTraitance
     public abstract Task LierAsync(SousTraitanceDbContext db, long facture, long factureClient, Utilisateur u, CancellationToken ct);
     /// <summary>Après l'enregistrement d'une demande (suivi du délai d'acceptation : tâche, notification).</summary>
     public virtual Task ApresDemandeAsync(SousTraitanceDbContext db, DemandePaiement d, FactureSousTraitance f, Utilisateur u, CancellationToken ct) => Task.CompletedTask;
+    /// <summary>Avant de constater le paiement d'une demande : l'application refuse une facture dont le paiement est bloqué.</summary>
+    public virtual Task ControlerPaiementAsync(SousTraitanceDbContext db, long facture, CancellationToken ct) => Task.CompletedTask;
+
     /// <summary>Après le paiement constaté du sous-traitant par le maître d'ouvrage (état de paiement de sa facture).</summary>
     public virtual Task ApresPaiementAsync(SousTraitanceDbContext db, DemandePaiement d, CancellationToken ct) => Task.CompletedTask;
 }

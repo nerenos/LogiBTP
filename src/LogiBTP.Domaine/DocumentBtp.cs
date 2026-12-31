@@ -58,6 +58,12 @@ public class DocumentBtp : Document
     public string? EntArcNumero { get; set; }
     public DateOnly? EntArcDate { get; set; }
     public DateOnly? EntArcLivraison { get; set; }
+    // Facture fournisseur ou de sous-traitance contestée (db/1.32) : modifié par PUT /api/structure/documents/{id}/litige,
+    // jamais par l'enregistrement du document ; gardé sur un nouvel indice, vidé sur toute autre duplication.
+    public DateTimeOffset? EntLitigeLe { get; set; }
+    public string? EntLitigePar { get; set; }
+    public string? EntLitigeMotif { get; set; }
+    public decimal? EntLitigeMontant { get; set; }
 
     // Exécution (module Exécution, db/197) : état propre de l'ordre, motif de blocage, service porteur, responsable,
     // dates prévues ; modifiés par la route de l'exécution, jamais par l'enregistrement du document.

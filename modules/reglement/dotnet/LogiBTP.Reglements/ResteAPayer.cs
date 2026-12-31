@@ -140,4 +140,10 @@ public static class ResteAPayer
             .Sum(r => Math.Max(0, Math.Min(r.Montant - r.DejaEnregistre, r.AutresPointes + r.Montant - r.Cautionne)));
         return Math.Max(0, auDela + liste.Where(r => r.Montant < 0).Sum(r => r.Montant));
     }
+
+    /// <summary>
+    /// Pièce en litige : un pointage positif nouveau ou augmenté (au-delà de <paramref name="deja"/>, déjà enregistré par
+    /// ce règlement) est un paiement, refusé ; maintenu, baissé ou négatif (avoir), non.
+    /// </summary>
+    public static bool PaiementEnLitige(bool litige, decimal montant, decimal deja) => litige && montant > 0 && montant > deja;
 }

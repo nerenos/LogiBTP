@@ -3,10 +3,11 @@ namespace LogiBTP.Reglements.Web;
 /// <summary>
 /// Échéance d'une pièce de l'application (facture, avoir…) : identifiant, pièce, tiers, sens E (à encaisser) ou D (à
 /// payer), date (nulle : retenue non libérée), montant signé, nature NORMALE / RETENUE, objet (marché…),
-/// part prise en charge par un autre payeur (paiement direct, délégation) : elle n'est plus à régler par nous.
+/// part prise en charge par un autre payeur (paiement direct, délégation) : elle n'est plus à régler par nous ;
+/// litige : motif de la pièce contestée, dont le paiement est refusé tant qu'il est posé.
 /// </summary>
 public sealed record EcheanceSource(long Id, long PieceId, string? Piece, string Type, long TiersId, string? Tiers, string Sens,
-    DateOnly? Date, decimal Montant, string Nature, long? ObjetId, DateOnly? DatePiece = null, decimal PriseEnCharge = 0);
+    DateOnly? Date, decimal Montant, string Nature, long? ObjetId, DateOnly? DatePiece = null, decimal PriseEnCharge = 0, string? Litige = null);
 
 /// <summary>Filtre des échéances : tiers, sens, identifiants d'échéances ou de pièces, objet (marché).</summary>
 public sealed record FiltreEcheances(long? TiersId = null, string? Sens = null, IReadOnlyCollection<long>? Ids = null,

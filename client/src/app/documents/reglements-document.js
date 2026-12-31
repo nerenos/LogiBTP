@@ -222,7 +222,8 @@ export async function afficherReglements(racine, { app, page, modes }) {
       for (const e of tiers.filter((x) => x.piece_id !== doc.ent_id && D(x.reste).isNegative())) {
         choix.push({ libelle: texte('reglements_btp.document.choix.avoir', { type: e.type, piece: e.piece ?? `#${e.piece_id}`, reste: f(e.reste) }), cible: cible.id, avoir: e.id, max: maximumImputation(e.reste, cible.reste) });
       }
-      const reglements = await api.reglements({ tiers: doc.ent_tiers_id, sens });
+      // Facture en litige : un avoir s'y impute, pas un trop-perçu (argent versé).
+      const reglements = cible.litige ? [] : await api.reglements({ tiers: doc.ent_tiers_id, sens });
       for (const r of reglements.filter((x) => x.mode !== MODE_REGLEMENT_SYSTEME.IMPUTATION && D(x.non_pointe).gt(0))) {
         choix.push({ libelle: texte('reglements_btp.document.choix.trop_percu', { date: formatDate(r.date), mode: `${libelleMode(r.mode)}${r.reference ? ` ${r.reference}` : ''}`, montant: f(r.non_pointe) }),
           cible: cible.id, reglement: r.id, max: maximumImputation(r.non_pointe, cible.reste) });

@@ -24,3 +24,8 @@ export const retenueNonExigible = (echeances) => echeances
 /** Mention « payé par le client » d'une échéance (paiement direct ou délégation acceptés, B1226B-N8), sinon ''. */
 export const mentionPriseEnCharge = (e) => (!e || Dz(e.prise_en_charge ?? 0).isZero() ? ''
   : `<br><small class="aide">${texteHtml('reglements_btp.paye_par_client', { montant: formatNombre(e.prise_en_charge, 2) })}</small>`);
+
+/** Pastille « En litige » d'une échéance (pièce contestée : paiement refusé), motif en infobulle. */
+export const mentionLitige = (e) => (e.litige
+  ? ` <strong class="mention-litige" data-litige title="${texteHtml('reglements_btp.en_litige_aide', { motif: e.litige })}">${texteHtml('reglements_btp.en_litige')}</strong>`
+  : '');

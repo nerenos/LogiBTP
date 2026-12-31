@@ -13,7 +13,7 @@ namespace LogiBTP.Reglements.Web;
 /// </summary>
 public sealed record EcheanceDto(long Id, long PieceId, string? Piece, string Type, long TiersId, string? Tiers, string Sens,
     DateOnly? Date, decimal Montant, string Nature, long? ObjetId, decimal Pointe, decimal Reste, bool Reglee,
-    DateOnly? DatePiece = null, decimal Cautionne = 0, decimal ExigibleCaution = 0, decimal PriseEnCharge = 0);
+    DateOnly? DatePiece = null, decimal Cautionne = 0, decimal ExigibleCaution = 0, decimal PriseEnCharge = 0, string? Litige = null);
 
 /// <summary>Pointage saisi : échéance et montant (du signe de l'échéance).</summary>
 public sealed record PointageSaisi(long EcheanceId, decimal Montant);
@@ -87,7 +87,7 @@ public class ServiceReglement(ReglementDbContext db, SpecialisationReglement spe
             var etat = ResteAPayer.Echeance(e.Montant, pointe + e.PriseEnCharge, specialisation.Seuil);
             var c = cautionne.GetValueOrDefault(e.Id);
             return new EcheanceDto(e.Id, e.PieceId, e.Piece, e.Type, e.TiersId, e.Tiers, e.Sens, e.Date, e.Montant, e.Nature, e.ObjetId, pointe, etat.Reste, etat.Reglee,
-                e.DatePiece, c, ResteAPayer.ExigibleCaution(c, pointe, etat.Reste), e.PriseEnCharge);
+                e.DatePiece, c, ResteAPayer.ExigibleCaution(c, pointe, etat.Reste), e.PriseEnCharge, e.Litige);
         }).Where(e => !ouvertes || !e.Reglee).ToList();
     }
 
@@ -237,7 +237,7 @@ public class ServiceReglement(ReglementDbContext db, SpecialisationReglement spe
             disponible = avoir.Reste;
             pointages = [new PointageSaisi(avoirId, -s.Montant), new PointageSaisi(s.EcheanceId, s.Montant)];
             ControlerImputation(s.Montant, disponible, cible);
-            await ControlerPointages(cible.TiersId, cible.Sens, 0, pointages, null, null, null, ct);
+            await ControlerPointages(cible.TiersId, cible.Sens, 0, pointages, null, null, null, ct, imputationAvoir: true);
             r = db.Reglements.Add(new Reglement
             {
                 RegTiersId = cible.TiersId, RegSens = cible.Sens, RegDate = s.Date ?? DateOnly.FromDateTime(DateTime.Today), RegMode = ModeReglementSysteme.Imputation,
@@ -375,7 +375,8 @@ public class ServiceReglement(ReglementDbContext db, SpecialisationReglement spe
     /// Pointages d'une source (règlement ou caution) : échéances connues, du tiers (et du sens), montant du signe de
     /// l'échéance, échéance non dépassée (pointages des autres sources compris), source non dépassée.
     /// </summary>
-    private async Task ControlerPointages(long tiers, string? sens, decimal disponible, List<PointageSaisi> pointages, long? regId, long? cauId, string? nature, CancellationToken ct)
+    private async Task ControlerPointages(long tiers, string? sens, decimal disponible, List<PointageSaisi> pointages, long? regId, long? cauId, string? nature, CancellationToken ct,
+        bool imputationAvoir = false)
     {
         if (pointages.Count == 0) return;
         if (pointages.GroupBy(p => p.EcheanceId).Any(g => g.Count() > 1)) throw ExceptionMetier.Invalide("POINTAGE", "Une échéance n'est pointée qu'une fois par règlement");
@@ -384,6 +385,8 @@ public class ServiceReglement(ReglementDbContext db, SpecialisationReglement spe
         var autres = await db.Pointages.AsNoTracking()
             .Where(p => ids.Contains(p.PoiEcheanceId) && p.PoiCauId == null && (regId == null || p.PoiRegId != regId) && (cauId == null || p.PoiCauId != cauId))
             .GroupBy(p => p.PoiEcheanceId).Select(g => new { Id = g.Key, Total = g.Sum(p => p.PoiMontant) }).ToDictionaryAsync(x => x.Id, x => x.Total, ct);
+        // Pièce contestée : aucun paiement nouveau ; l'imputation d'un avoir, issue d'un litige, reste permise.
+        if (!imputationAvoir) await ControlerLitigesAsync(pointages, echeances, regId, ct);
         var erreurs = new List<string>();
         foreach (var p in pointages.Where(p => p.Montant != 0))
         {
@@ -398,6 +401,26 @@ public class ServiceReglement(ReglementDbContext db, SpecialisationReglement spe
         if (nonPointe * Math.Sign(disponible) < 0) erreurs.Add("Les pointages dépassent le montant du règlement");
         if (erreurs.Count > 0) throw ExceptionMetier.Invalide("POINTAGE", string.Join(" ; ", erreurs.Distinct()));
         await ControlerRetenues(tiers, pointages.Where(p => p.Montant != 0 && echeances[p.EcheanceId] is { Nature: NatureRetenue, Date: null }).ToList(), autres, regId, ct);
+    }
+
+    /// <summary>
+    /// Paiement d'une pièce en litige refusé (FACTURE_EN_LITIGE), sans forçage : lever le litige. Un pointage déjà
+    /// enregistré par ce règlement reste, à l'identique ou à la baisse.
+    /// </summary>
+    public async Task ControlerLitigesAsync(List<PointageSaisi> pointages, Dictionary<long, EcheanceSource> echeances, long? regId, CancellationToken ct)
+    {
+        var contestes = pointages.Where(p => echeances.TryGetValue(p.EcheanceId, out var e) && e.Litige is not null).ToList();
+        if (contestes.Count == 0) return;
+        var ids = contestes.Select(p => p.EcheanceId).ToList();
+        var deja = regId is null ? [] : await db.Pointages.AsNoTracking().Where(p => p.PoiRegId == regId && ids.Contains(p.PoiEcheanceId))
+            .GroupBy(p => p.PoiEcheanceId).Select(g => new { Id = g.Key, Total = g.Sum(p => p.PoiMontant) }).ToDictionaryAsync(x => x.Id, x => x.Total, ct);
+        var refus = contestes.Where(p => ResteAPayer.PaiementEnLitige(true, p.Montant, deja.GetValueOrDefault(p.EcheanceId)))
+            .Select(p => echeances[p.EcheanceId]).Select(e => $"{e.Piece ?? $"#{e.PieceId}"} en litige ({e.Litige})").Distinct().ToList();
+        if (refus.Count > 0)
+        {
+            throw ExceptionMetier.Invalide(ErreursReglement.FactureEnLitige,
+                $"Paiement refusé : {string.Join(" ; ", refus)}. Levez le litige sur la facture avant de la payer.");
+        }
     }
 
     /// <summary>Retenue de garantie sans date (non libérée) : seule sa part cautionnée, exigible avec la pièce, se pointe.</summary>

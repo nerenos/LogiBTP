@@ -20,6 +20,8 @@ public sealed class SpecialisationReglementBtp : SpecialisationReglement
           'id', e.ech_id, 'piece_id', d.ent_id, 'piece', d.ent_numero, 'type', t.tyd_libelle, 'tiers_id', d.ent_tiers_id, 'tiers', p.per_raison_sociale,
           'sens', CASE WHEN f_famille_achat(t.tyd_famille) THEN 'D' ELSE 'E' END, 'date', e.ech_date, 'montant', e.ech_montant * f_signe_reglement(d.ent_id), 'nature', e.ech_nature,
           'objet_id', d.ent_marche_id, 'date_piece', d.ent_date,
+          -- Pièce contestée (db/1.32) : paiement refusé par le module.
+          'litige', CASE WHEN d.ent_litige_le IS NOT NULL THEN d.ent_litige_motif END,
           -- Paiement direct ou délégation acceptés : payé par le client, réparti sur les échéances dans l'ordre, retenue en dernier (B1226B-N8).
           'prise_en_charge', CASE WHEN pd.accepte IS NULL THEN 0 ELSE least(e.ech_montant, greatest(0, pd.accepte - coalesce((SELECT sum(y.ech_montant) FROM document_echeance y
               WHERE y.ech_ent_id = e.ech_ent_id AND (y.ech_nature = 'RETENUE', y.ech_rang) < (e.ech_nature = 'RETENUE', e.ech_rang)), 0))) END) ORDER BY e.ech_date NULLS LAST, d.ent_id, e.ech_rang), '[]') AS "Value"

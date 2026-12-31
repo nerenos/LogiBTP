@@ -12,6 +12,16 @@ public class ResteAPayerTests
 
     private static decimal Dec(JsonNode? n) => decimal.Parse(n!.GetValue<string>(), CultureInfo.InvariantCulture);
 
+    /// <summary>Facture en litige (T1231a, M8) : paiement nouveau ou augmenté refusé ; levé, permis.</summary>
+    [Fact]
+    public void Litiges_identiques_au_js()
+    {
+        foreach (var c in Jeu()["litiges"]!.AsArray())
+        {
+            Assert.Equal(c!["attendu"]!.GetValue<bool>(), ResteAPayer.PaiementEnLitige(c["litige"] is not null, Dec(c["montant"]), Dec(c["deja"])));
+        }
+    }
+
     [Fact]
     public void Echeances_identiques_au_js()
     {

@@ -1,5 +1,13 @@
 {
   "description": "Reste à payer et pointage (reste.js ↔ ResteAPayer.cs) : échéance, pièce (statuts), non pointé d'un règlement, proposition de pointage (plus ancienne d'abord, sans date en dernier, même signe), montant imputable (avoir ou trop-perçu sur une échéance à régler).",
+  "litiges": [
+    { "nom": "paiement nouveau d'une pièce en litige", "litige": "Quantités fausses", "montant": "100", "deja": "0", "attendu": true },
+    { "nom": "paiement augmenté", "litige": "Quantités fausses", "montant": "150", "deja": "100", "attendu": true },
+    { "nom": "paiement antérieur gardé", "litige": "Quantités fausses", "montant": "100", "deja": "100", "attendu": false },
+    { "nom": "paiement baissé", "litige": "Quantités fausses", "montant": "0.01", "deja": "100", "attendu": false },
+    { "nom": "avoir de la pièce", "litige": "Quantités fausses", "montant": "-100", "deja": "0", "attendu": false },
+    { "nom": "litige levé", "litige": null, "montant": "100", "deja": "0", "attendu": false }
+  ],
   "echeances": [
     { "nom": "échéance réglée", "montant": "1200", "pointe": "1200", "seuil": "0", "attendu": { "reste": "0", "reglee": true } },
     { "nom": "échéance partielle", "montant": "1200", "pointe": "1000", "seuil": "0", "attendu": { "reste": "200", "reglee": false } },

@@ -10,6 +10,8 @@ export const COLONNES_DOCUMENT_BTP = new Set(['ent_mode_calcul_ouvrage', 'ent_co
   'ent_date_mouvement', 'ent_stk_origine_id', 'ent_stk_destination_id',
   // Approvisionnement (db/218) : date de besoin d'une réservation, livraison prévue d'une commande fournisseur.
   'ent_date_besoin', 'ent_date_livraison', 'ent_arc_numero', 'ent_arc_date', 'ent_arc_livraison',
+  // Facture reçue contestée (db/1.32).
+  'ent_litige_le', 'ent_litige_par', 'ent_litige_motif', 'ent_litige_montant',
   // Révision des prix (db/250) : mois des travaux d'une facture d'avancement.
   'ent_mois_revision',
   // Acompte prévu du devis ou de la commande (db/1.27) : % (P) ou montant HT (M).

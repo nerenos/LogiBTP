@@ -86,6 +86,8 @@ public static class Structure
     public static IEndpointRouteBuilder MapStructure(this IEndpointRouteBuilder api)
     {
         var g = api.MapGroup("/structure");
+        // Facture fournisseur ou de sous-traitance contestée (db/1.32).
+        LitigeFactureBtp.Mapper(g);
         g.MapGet("/referentiels", async (LogiBtpContext db, CancellationToken ct) =>
         {
             var json = await db.Database.SqlQueryRaw<string>(Referentiels + " AS \"Value\"").FirstAsync(ct);

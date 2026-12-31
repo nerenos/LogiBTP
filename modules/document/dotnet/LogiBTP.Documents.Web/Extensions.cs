@@ -174,6 +174,9 @@ public static class Extensions
             await s.VerifierDroit(Utilisateur.Depuis(http), tyd, ActionsDroits.Consulter, ct);
             return await t.Versions(id, ct);
         });
+        // Détail d'une entrée de l'historique, à la demande : champs d'entête et lignes changés par l'action (consultation).
+        api.MapGet("/documents/{id:long}/historique/{hisId:long}/detail", (long id, long hisId, HttpContext http, TracabiliteService<TDoc, TLigne, TComplet> t,
+            CancellationToken ct) => t.Changements(id, hisId, Utilisateur.Depuis(http), ct));
         // Traçabilité : origine d'un import, documents liés, historique.
         api.MapGet("/documents/{id:long}/tracabilite", (long id, TracabiliteService<TDoc, TLigne, TComplet> s, CancellationToken ct) => s.Lire(id, ct));
         api.MapPut("/documents/{id:long}/origine", async (long id, OrigineDocumentDto o, HttpContext http, TracabiliteService<TDoc, TLigne, TComplet> s, CancellationToken ct) =>

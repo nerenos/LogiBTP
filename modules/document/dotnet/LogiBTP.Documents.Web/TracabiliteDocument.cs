@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using LogiBTP.Socle;
 using LogiBTP.Socle.Web;
 using Microsoft.EntityFrameworkCore;
@@ -43,7 +44,8 @@ public sealed record VersionHistorique(long HisId, int HisVersion, string HisAct
 /// Traçabilité des documents : origine d'un import (format, fichier source réutilisable, rapport), liens de
 /// transformation et de copie dans les deux sens, historique des versions.
 /// </summary>
-public class TracabiliteService<TDoc, TLigne, TComplet>(DocumentDbContext<TDoc, TLigne> db, DocumentService<TDoc, TLigne, TComplet> documents)
+public class TracabiliteService<TDoc, TLigne, TComplet>(DocumentDbContext<TDoc, TLigne> db, DocumentService<TDoc, TLigne, TComplet> documents,
+    PersistanceDocument<TDoc, TLigne, TComplet> persistance, SpecialisationDocument<TDoc, TLigne, TComplet> specialisation)
     where TDoc : Document, new()
     where TLigne : DocumentLigne, new()
     where TComplet : DocumentComplet<TDoc, TLigne>, new()
@@ -118,6 +120,50 @@ public class TracabiliteService<TDoc, TLigne, TComplet>(DocumentDbContext<TDoc, 
                    CASE WHEN jsonb_typeof(his_instantane -> 'lignes') = 'array' THEN jsonb_array_length(his_instantane -> 'lignes') ELSE 0 END AS nombre_lignes
             FROM document_historique WHERE his_ent_id = {id} ORDER BY his_id DESC
             """).ToListAsync(ct);
+
+    /// <summary>
+    /// Ce qu'une entrée de l'historique a changé : son instantané (état avant l'action) comparé à la version suivante, celle
+    /// de la prochaine entrée à instantané complet, sinon la pièce actuelle. L'entrée doit être celle de la pièce demandée
+    /// (le masquage des montants se décide sur la pièce de l'adresse).
+    /// </summary>
+    public async Task<DetailVersion> Changements(long id, long hisId, Utilisateur u, CancellationToken ct)
+    {
+        var doc = await db.Documents.AsNoTracking().FirstOrDefaultAsync(d => d.EntId == id, ct) ?? throw ExceptionMetier.Introuvable($"Document {id}");
+        await documents.VerifierDroit(u, doc.EntTydId, ActionsDroits.Consulter, ct);
+        var entree = await db.Historiques.AsNoTracking().FirstOrDefaultAsync(h => h.HisId == hisId && h.HisEntId == id, ct)
+            ?? throw ExceptionMetier.Introuvable($"Version {hisId}");
+        var avant = entree.HisInstantane.RootElement;
+        if (!ComparaisonVersions.EstComplet(avant)) return DetailVersion.Indisponible();
+        JsonDocument? apres = null;
+        await foreach (var h in db.Historiques.AsNoTracking().Where(h => h.HisEntId == id && h.HisId > hisId).OrderBy(h => h.HisId)
+                           .AsAsyncEnumerable().WithCancellation(ct))
+        {
+            if (!ComparaisonVersions.EstComplet(h.HisInstantane.RootElement)) continue;
+            apres = h.HisInstantane;
+            break;
+        }
+        apres ??= PersistanceDocument<TDoc, TLigne, TComplet>.Instantane(await persistance.Charger(id, ct));
+        var detail = ComparaisonVersions.Comparer(avant, apres.RootElement, specialisation.ChampsHistorique);
+        await NommerAsync(detail.Avant, ct);
+        await NommerAsync(detail.Apres, ct);
+        return detail;
+    }
+
+    /// <summary>Identifiants des champs d'entête remplacés par leur libellé (statut, TVA ; les autres par la spécialisation).</summary>
+    private async Task NommerAsync(Dictionary<string, JsonNode?> valeurs, CancellationToken ct)
+    {
+        foreach (var champ in valeurs.Keys.Where(c => c.EndsWith("_id", StringComparison.Ordinal)).ToList())
+        {
+            if (valeurs[champ] is not JsonValue v || !long.TryParse(v.ToString(), out var x)) continue;
+            var nom = champ switch
+            {
+                "ent_std_id" => await db.StatutsDocument.AsNoTracking().Where(s => s.StdId == x).Select(s => s.StdLibelle).FirstOrDefaultAsync(ct),
+                "ent_tva_id" => await db.TauxTva.AsNoTracking().Where(t => t.TtvId == x).Select(t => t.TtvLibelle).FirstOrDefaultAsync(ct),
+                _ => await specialisation.NomChampHistoriqueAsync(db, champ, x, ct),
+            };
+            if (nom is not null) valeurs[champ] = JsonValue.Create(nom);
+        }
+    }
 
     /// <summary>Origine d'un document créé par un import (une seule par document, remplacée si elle existe).</summary>
     public async Task EnregistrerOrigine(long id, OrigineDocumentDto o, Utilisateur u, CancellationToken ct)

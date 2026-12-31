@@ -348,6 +348,7 @@ db/1.29_montants_vente.sql
 modules/pointage/db/1.1_conge_jours_figes.sql
 db/1.30_conges_taches_fermees.sql
 db/1.31_liste_consommation.sql
+db/1.32_facture_litige.sql
 modules/reglement/db/1.1_reglement_force.sql
 modules/rentabilite/db/1.1_rentabilite_fait_facture.sql
 modules/sav/db/1.1_sav_article_facultatif.sql

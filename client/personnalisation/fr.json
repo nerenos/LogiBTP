@@ -1049,6 +1049,21 @@
       "acompte_soit": "soit {{montant}} € HT",
       "acompte_invalide": "Acompte prévu : pourcentage (100 au plus) ou montant positif"
     },
+    "litige": {
+      "contester": "Contester la facture (bloque le paiement)…",
+      "lever": "Lever le litige",
+      "titre": "En litige, paiement bloqué",
+      "depuis": "depuis le {{date}} ({{par}}) : {{motif}}",
+      "montant_conteste": "Montant contesté : {{montant}}",
+      "aide": "La facture n’est pas modifiée. Tant que le litige est posé, elle ne peut pas être payée. Rien n’est envoyé à la plateforme de facturation électronique.",
+      "motif": "Motif (obligatoire)",
+      "montant": "Montant contesté (facultatif)",
+      "valider": "Mettre en litige",
+      "motif_obligatoire": "Le motif du litige est obligatoire",
+      "lever_confirmer": "Lever le litige ? La facture pourra de nouveau être payée.",
+      "pose": "Litige enregistré : le paiement est bloqué",
+      "leve": "Litige levé"
+    },
     "page": {
       "tiers_pieces": "Pièces du sous-traitant à régulariser : {{pieces}}",
       "autoliquidation_un": "Ce tiers est en autoliquidation : {{nombre}} ligne porte une autre TVA. La passer au taux autoliquidé ?",
@@ -6880,6 +6895,64 @@
       "reprendre": "Reprendre"
     },
     "tracabilite": {
+      "changements": {
+        "afficher": "Ce que cette action a changé",
+        "indisponible": "Cette entrée ne garde pas la pièce entière : pas de détail.",
+        "aucun": "Aucun changement de l’entête ou des lignes suivies.",
+        "vide": "—",
+        "montants_masques": "montant masqué",
+        "ajoutee": "Ligne ajoutée : {{ligne}} ({{detail}})",
+        "retiree": "Ligne retirée : {{ligne}} ({{detail}})",
+        "modifiee": "Ligne modifiée : {{ligne}} : {{detail}}",
+        "autres": "{{nombre}} autres lignes changées",
+        "champs": {
+          "ent_litige_montant": "Montant contesté",
+          "ent_litige_motif": "Motif du litige",
+          "ent_litige_le": "Litige posé le",
+          "ent_numero": "Numéro",
+          "ent_indice": "Indice",
+          "ent_std_id": "Statut",
+          "ent_date": "Date",
+          "ent_date_externe": "Date de la pièce du tiers",
+          "ent_objet": "Objet",
+          "ent_tiers_id": "Tiers",
+          "ent_notre_reference": "Notre référence",
+          "ent_reference_externe": "Référence du tiers",
+          "ent_validite_jours": "Validité (jours)",
+          "ent_date_validite": "Fin de validité",
+          "ent_adresse_facturation": "Adresse de facturation",
+          "ent_adresse_livraison": "Adresse des travaux ou de livraison",
+          "ent_cpa_code": "Condition de paiement",
+          "ent_mode_reglement": "Mode de règlement",
+          "ent_tva_id": "TVA par défaut",
+          "ent_texte_intro": "Texte d’introduction",
+          "ent_texte_fin": "Texte de conclusion",
+          "ent_rang_avancement": "Numéro de situation",
+          "ent_total_ht": "Total HT",
+          "ent_total_tva": "Total TVA",
+          "ent_total_ttc": "Total TTC",
+          "ent_net_a_payer": "Net à payer",
+          "ent_projet_id": "Projet",
+          "ent_affaire_id": "Affaire",
+          "ent_chantier_id": "Chantier",
+          "ent_marche_id": "Marché",
+          "ent_redacteur_id": "Rédacteur",
+          "ent_date_besoin": "Date de besoin",
+          "ent_date_livraison": "Date de livraison",
+          "ent_arc_numero": "Accusé de réception : numéro",
+          "ent_arc_date": "Accusé de réception : date",
+          "ent_arc_livraison": "Accusé de réception : livraison"
+        },
+        "colonnes": {
+          "designation": "désignation",
+          "code": "code",
+          "quantite": "quantité",
+          "unite": "unité",
+          "prix": "prix",
+          "coef_remise": "remise",
+          "montant_ht": "montant HT"
+        }
+      },
       "actions": {
         "CREATION": "Création",
         "MODIFICATION": "Modification",
@@ -7048,6 +7121,8 @@
     }
   },
   "reglements_btp": {
+    "en_litige": "En litige",
+    "en_litige_aide": "Paiement bloqué : {{motif}}",
     "retenue": "Retenue de garantie",
     "titres": {
       "fournisseurs": "Règlements fournisseurs",

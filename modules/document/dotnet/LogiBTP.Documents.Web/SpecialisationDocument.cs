@@ -123,6 +123,19 @@ public class SpecialisationDocument<TDoc, TLigne, TComplet>
         Task.CompletedTask;
 
     /// <summary>
+    /// Pièce dupliquée (copie, nouvel indice, transformation, avoir), avant son écriture : l'application retire les états
+    /// propres à la pièce source.
+    /// </summary>
+    public virtual void PreparerDuplication(TDoc source, TDoc copie) { }
+
+    /// <summary>Champs d'entête comparés dans le détail de l'historique (liste fermée : ni coût, ni marge, ni contact).</summary>
+    public virtual IReadOnlyList<string> ChampsHistorique => ComparaisonVersions.ChampsEntete;
+
+    /// <summary>Libellé d'un champ d'entête qui porte un identifiant (tiers, chantier…) ; null : l'identifiant reste affiché.</summary>
+    public virtual Task<string?> NomChampHistoriqueAsync(DocumentDbContext<TDoc, TLigne> db, string champ, long id, CancellationToken ct) =>
+        Task.FromResult<string?>(null);
+
+    /// <summary>
     /// Après la création d'un document par transformation (une ou plusieurs sources), une fois écrit avec ses liens : le cœur
     /// prévient ceux qui ont à le traiter. Par défaut : rien.
     /// </summary>

@@ -73,6 +73,8 @@ export const TYPES_AVANCEMENT_MARCHE = Object.freeze([TYPE_DOCUMENT.V_SITUATION,
 
 /** Commandes qui reçoivent un accusé de réception (ARC). */
 export const TYPES_ARC = Object.freeze([TYPE_DOCUMENT.A_COMMANDE, TYPE_DOCUMENT.T_COMMANDE]);
+/** Factures reçues qui se contestent (TypesDocument.Litige). */
+export const TYPES_LITIGE = Object.freeze([TYPE_DOCUMENT.A_FACTURE, TYPE_DOCUMENT.A_FACTURE_AVT, TYPE_DOCUMENT.T_FACTURE_AVT]);
 
 /** Documents d'où l'on sous-traite (assistant « Sous-traiter »). */
 export const TYPES_SOUS_TRAITABLES = Object.freeze([TYPE_DOCUMENT.V_COMMANDE, TYPE_DOCUMENT.V_DEVIS, TYPE_DOCUMENT.E_OST, TYPE_DOCUMENT.E_DAC]);

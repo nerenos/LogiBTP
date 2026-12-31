@@ -218,6 +218,8 @@ public sealed class SpecialisationDroitsBtp : SpecialisationDroits
         new("/api/listes/agregats", ModeRoute.Action, "listes", ActionsDroits.Consulter),
         new("/api/listes/lignes", ModeRoute.Action, "listes", ActionsDroits.Consulter),
         new("/api/structure", ModeRoute.Module, "structure"),
+        // Litige d'une facture reçue : droit sur les documents (et Modifier sur son type, contrôlé par la route).
+        new("/api/structure/documents/{id}/litige", ModeRoute.Module, "documents"),
         new("/api/annuaire", ModeRoute.Module, "annuaire"),
         new("/api/entreprises-fr", ModeRoute.Module, "annuaire"),
         new("/api/bibliotheque", ModeRoute.Module, "bibliotheque"),

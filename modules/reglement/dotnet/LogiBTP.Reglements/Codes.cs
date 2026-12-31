@@ -13,6 +13,7 @@ public static class ErreursReglement
 {
     public const string RetenueNonExigible = "RETENUE_NON_EXIGIBLE";
     public const string PaiementBloque = "PAIEMENT_BLOQUE";
+    public const string FactureEnLitige = "FACTURE_EN_LITIGE";
 }
 
 /// <summary>Origine d'un pointage d'échéance : règlement, caution, imputation d'un avoir sur une autre pièce.</summary>
