@@ -106,6 +106,7 @@ public static class Extensions
         {
             var c = await s.Charger(id, ct);
             await s.VerifierDroit(Utilisateur.Depuis(http), c.Document.EntTydId, ActionsDroits.Consulter, ct);
+            await s.AjouterAvertissementsOuverture(c, ct);
             return c;
         });
         api.MapPost("/documents", async (CreationDocument c, HttpContext http, DocumentService<TDoc, TLigne, TComplet> s, CancellationToken ct) =>

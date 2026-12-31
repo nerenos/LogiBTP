@@ -526,7 +526,9 @@ export class EditeurDevisBtp extends EditeurDocument {
     modifierColonne(colonnes, 'pv', {
       editable: chiffree,
       lire: (l) => (this.prixSaisiEnPa() && !l.lig_pv_fixe ? formatLibre(l.lig_pa ?? '') : l.lig_pv_fixe ? formatLibre(l.lig_pv) : ''),
-      valeur: (r) => this.baseAffichee(r.calcule) ?? (estChiffree(r.calcule) ? `${r.item.lig_pv_fixe ? `${icone('verrou')} ` : r.calcule.lig_pv_fixe ? `${icone('document_btp_pv_impose')} ` : ''}${formatNombre(r.calcule.lig_pv, r.calcule.lig_precision_pv ?? 2)}` : ''),
+      valeur: (r) => this.baseAffichee(r.calcule) ?? (estChiffree(r.calcule) ? `${r.item.lig_pv_fixe ? `${icone('verrou')} ` : r.calcule.lig_pv_fixe ? `${icone('document_btp_pv_impose')} ` : ''}${formatNombre(r.calcule.lig_pv, r.calcule.lig_precision_pv ?? 2)}`
+        // Tranche à quantité : son prix pour une unité (colonne du module redéfinie ici).
+        : this.qteTrancheAffichee(r.calcule) ? formatNombre(r.calcule.lig_pv, r.calcule.lig_precision_pv ?? 2) : ''),
       titreCellule: (r) => (!estChiffree(r.calcule) || this.baseAffichee(r.calcule) !== null ? ''
         : r.item.lig_pv_fixe ? texte('document_btp.editeur.pv_fixe', { icone: icone('verrou') })
           : r.calcule.lig_pv_fixe ? texte('document_btp.editeur.pv_impose', { icone: icone('document_btp_pv_impose') }) : ''),

@@ -46,7 +46,7 @@ export function variablesTexteDocument() {
   ].map((v) => ({ valeur: `{{${v}}}`, libelle: texte('document.variables.choix', { libelle: texte(`document.variables.${v}`), variable: `{{${v}}}` }) }));
 }
 
-export const LIBELLES_PIED = textesParCode('document.pied', ['TOTAL_HT', 'HT_NET', 'TOTAL_TTC', 'SOUS_TOTAL', 'NET', 'HT', 'TTC', 'TVA']);
+export const LIBELLES_PIED = textesParCode('document.pied', ['TOTAL_HT', 'HT_NET', 'TOTAL_TTC', 'SOUS_TOTAL', 'NET', 'CUMUL_TTC', 'CUMUL_NET', 'HT', 'TTC', 'TVA']);
 
 /** Identifiant de la tranche calculée « Pied du document » (lignes virtuelles : identifiants ≤ −9·10¹¹). */
 export const ID_PIED = -9e11;
@@ -1068,10 +1068,19 @@ export class EditeurDocument {
       p.push(r);
     };
     let ttc = !(manque('TTC') && section === null);
+    // Situation : un état cumulé, rien à payer (comme l'entête). « Cumul TTC » sur le TTC ; un net qui en diffère par des
+    // postes après la TVA (retenue…) reste distinct : « Cumul net ».
+    const totalTtc = pied.find((e) => e.genre === 'total' && e.cle === 'TOTAL_TTC');
+    const cleLibelle = (e) => {
+      if (!this.resultat.situation) return e.cle;
+      if (e.cle === 'TOTAL_TTC') return 'CUMUL_TTC';
+      if (e.cle === 'NET') return totalTtc && !Dz(totalTtc.montant).eq(Dz(e.montant)) ? 'CUMUL_NET' : 'CUMUL_TTC';
+      return e.cle;
+    };
     pied.forEach((e, i) => {
       if (e.genre === 'total') {
         if (e.cle === 'NET' && !ttc) { vide('TTC'); ttc = true; }
-        if (!e.masque) p.push(virtuelle(`T${i}`, 'total', LIBELLES_PIED[e.cle] ?? e.cle, e.montant));
+        if (!e.masque) p.push(virtuelle(`T${i}`, 'total', LIBELLES_PIED[cleLibelle(e)] ?? e.cle, e.montant));
         if (e.cle === 'TOTAL_HT' && !global && manque('HT')) vide('HT');
         if (e.cle === 'TOTAL_TTC' && !ttc) { vide('TTC'); ttc = true; }
         return;

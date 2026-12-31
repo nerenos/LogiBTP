@@ -22,6 +22,9 @@ public class DocumentComplet<TDoc, TLigne>
     public ReglementTiers? ReglementTiers { get; set; }
     /// <summary>Réception et part de la condition (spécialisation), pour l'aperçu de l'échéancier.</summary>
     public ContexteEcheancier? ContexteEcheancier { get; set; }
+    /// <summary>Avertissements de gestion d'une pièce modifiable, posés à sa seule ouverture (quantité au-delà du reste) ; ignorés à l'enregistrement.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<MessageCalcul>? AvertissementsOuverture { get; set; }
     /// <summary>Version du moteur client, transmise à l'enregistrement.</summary>
     public string? VersionMoteurClient { get; set; }
 }

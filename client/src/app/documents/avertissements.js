@@ -2,9 +2,15 @@ import { texte, texteHtml, pluriel } from '@logibtp/socle/dictionnaire';
 import { D, Dz } from '@logibtp/socle';
 import { api } from '../api.js';
 import { confirmer, echapper, formatDate, formatNombre } from '@logibtp/socle/ui';
-import { estFamilleAchat, TL } from '@logibtp/document';
+import { AVERTISSEMENT_DOCUMENT, estFamilleAchat, TL } from '@logibtp/document';
 import { TYPE_DOCUMENT } from '../codes.js';
 import { margeHtml } from './marge-affichee.js';
+
+/**
+ * Avertissements du serveur gardés dans les notifications de la page (enregistrement et ouverture) : la quantité au-delà
+ * du reste, que le moteur ne sait pas calculer.
+ */
+export const depassementsServeur = (liste) => (liste ?? []).filter((m) => m.code === AVERTISSEMENT_DOCUMENT.QUANTITE_DEPASSEE);
 
 /**
  * Avertissements de gestion avant une action (CONCEPTION-REGLES-DOCUMENTS.md, lot 6) : VALIDER (total nul, référence

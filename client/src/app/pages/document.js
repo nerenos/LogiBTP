@@ -1,6 +1,6 @@
 import { texte, texteHtml, icone, iconeHtml, pluriel, nouveau } from '@logibtp/socle/dictionnaire';
 import { urlDocument, TYPE_FICHE, TYPE_DOCUMENT, TYPES_AVANCEMENT_MARCHE, TYPES_SOUS_TRAITABLES, MODULE_FACULTATIF, SUJET_FENETRE, CHAMPS_ERREUR_DOCUMENT, MODELE_EDITION, AVERTISSEMENT_GESTION, PASTILLES_ETAT_DOCUMENT, ETAT_EMISSION_FE } from '../codes.js';
-import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat, envoiDistinct, etatAffiche, libelleValidationTiers, montantRetenue, referenceAjout, MODE_PIED, AVERTISSEMENT_DOCUMENT } from '@logibtp/document';
+import { FAMILLE_DOCUMENT, STATUT_DOCUMENT, STATUTS_HORS_VIGUEUR, TYPE_AVANCEMENT, estFamilleAchat, envoiDistinct, etatAffiche, libelleValidationTiers, montantRetenue, referenceAjout, MODE_PIED } from '@logibtp/document';
 import { PageBase } from '@logibtp/navigation';
 import { ExplorateurGed } from '@logibtp/ged/ui';
 import { ArborescenceBtp } from '../ged/arborescence.js';
@@ -27,7 +27,7 @@ import { proposerMarche, creationDifferee } from '../structure/marche-commande.j
 import { transformerDocument } from '../documents/transformation.js';
 import { resumeReceptions } from '../documents/receptions.js';
 import { actionsSolde, soldable, solderCommande } from '../documents/solde-commande.js';
-import { confirmerAvertissements, complementEnvoiDiffere, lignesSansPrix, resumeValidationAchat, resumeValidationOrdre, nomTiersAchat, resumeValidationAvancement, acompteDeduit } from '../documents/avertissements.js';
+import { confirmerAvertissements, complementEnvoiDiffere, lignesSansPrix, resumeValidationAchat, resumeValidationOrdre, nomTiersAchat, resumeValidationAvancement, acompteDeduit, depassementsServeur } from '../documents/avertissements.js';
 import { afficherAccesRefuse } from './acces-refuse.js';
 import { margeAffichee } from '../documents/marge-affichee.js';
 import { montantsVenteMasques } from '../documents/montants-vente.js';
@@ -574,6 +574,8 @@ export class PageDocument extends PageBase {
     // Statut de l'entête : pastille de la même teinte que dans les listes (T1223d, R13).
     for (const s of definition.statuts ?? []) s.teinte = PASTILLES_ETAT_DOCUMENT.find((p) => p.valeur === etatAffiche(definition, s.std_code))?.teinte;
     this.validationDemandee = complet?.validation_demandee ?? null;
+    // Pièce rouverte : alerte de quantité reçue avec elle, et jamais celle de la pièce précédente (T1231a, M15).
+    this.avertissementsServeur = depassementsServeur(complet?.avertissements_ouverture);
     definition.statutsType ??= definition.statuts;
     definition.statuts = statutsAffiches(definition.statutsType, complet?.document, complet?.etat);
     // Rechargement : conteneur neuf, sinon la grille précédente y garde ses écouteurs (menu et clavier en double).
@@ -1221,7 +1223,7 @@ export class PageDocument extends PageBase {
     // Champ de l'entête modifié pendant l'envoi : gardé, et encore à enregistrer (B1226B-M14 : la réponse l'effaçait).
     const continuee = ed.magasin.pile.at(-1) !== etapeEnvoyee;
     this.#appliquerReponse(rep, continuee);
-    this.avertissementsServeur = (rep.avertissements ?? []).filter((m) => m.code === AVERTISSEMENT_DOCUMENT.QUANTITE_DEPASSEE);
+    this.avertissementsServeur = depassementsServeur(rep.avertissements);
     if (this.notifications) { this.notifications.cache = null; this.notifications.rendre(); }
     this.dernierEnvoi = { entree: saisieEnvoyee, client: envoi, serveur: rep.document };
     this.marque = continuee ? etapeEnvoyee : ed.magasin.pile.at(-1);

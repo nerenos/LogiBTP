@@ -289,6 +289,26 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         return d;
     }
 
+    /// <summary>
+    /// Ouverture d'une pièce modifiable : l'alerte de quantité posée à l'enregistrement est recalculée (T1231a, M15). Hors
+    /// de <see cref="Charger"/>, appelé aussi par les éditions, les transformations… ; les listes ne passent pas ici.
+    /// </summary>
+    public async Task AjouterAvertissementsOuverture(TComplet d, CancellationToken ct)
+    {
+        var modifiable = await db.StatutsDocument.Where(s => s.StdId == d.Document.EntStdId).Select(s => s.StdModifiable).FirstOrDefaultAsync(ct);
+        if (!SignalementDepassements.AOuverture(modifiable, d.Document.EntVerrouille, d.Lignes)) return;
+        var liste = await DepassementsSignales(d.Document.EntId, d.Document.EntTydId, ct);
+        if (liste.Count > 0) d.AvertissementsOuverture = liste;
+    }
+
+    /// <summary>Quantités au-delà du reste du parent à signaler (enregistrement et ouverture), selon la règle du type.</summary>
+    private async Task<List<MessageCalcul>> DepassementsSignales(long id, int tydId, CancellationToken ct)
+    {
+        var type = await Type(tydId, ct);
+        return type.TydAvancement is null && SignalementDepassements.Regle(await Regles.Texte("QUANTITE_DEPASSEE", type, ct))
+            ? await Depassements(id, AvertissementsDocument.QuantiteDepassee, ct) : [];
+    }
+
     /// <summary>Modèles des textes d'introduction et de conclusion d'un type de document.</summary>
     public async Task<TextesType> TextesType(string code, CancellationToken ct)
     {
@@ -539,10 +559,7 @@ public class DocumentService<TDoc, TLigne, TComplet>(
         await specialisation.ApresRecalculLiensAsync(db, id, ct);
         // Quantité transformée au-delà du reste du parent : signalée dès l'enregistrement (B1225B, M18), la règle
         // (avertissement ou refus) ne s'appliquant qu'à la validation.
-        var avertissements = r.Avertissements;
-        var typeDoc = await Type(r.Document.EntTydId, ct);
-        if (typeDoc.TydAvancement is null && await Regles.Texte("QUANTITE_DEPASSEE", typeDoc, ct) is "AVERTISSEMENT" or "REFUS")
-            avertissements = [.. avertissements, .. await Depassements(id, AvertissementsDocument.QuantiteDepassee, ct)];
+        List<MessageCalcul> avertissements = [.. r.Avertissements, .. await DepassementsSignales(id, r.Document.EntTydId, ct)];
         static Dictionary<long, long> Nouveaux(Dictionary<long, long> d) => d.Where(kv => kv.Key != kv.Value).ToDictionary();
         return new ReponseEnregistrement<TComplet>
         {
