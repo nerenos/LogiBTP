@@ -303,7 +303,7 @@ public static class McpDocumentsBtp
         var elements = new Dictionary<long, ElementDetailDto>();
         foreach (var id in OperationsLignesBtp.ElementsDemandes(operations))
             elements[id] = await LireAsync<ElementDetailDto>(x, Chemin(RouteElement, id), ct);
-        OperationsLignesBtp.Appliquer(d, operations, new OperationsLignesBtp.Contexte(elements, definition.TauxTva));
+        OperationsLignesBtp.Appliquer(d, operations, new OperationsLignesBtp.Contexte(elements, definition.TauxTva, definition.Type.TydFamille, definition.Type.TydCode));
     }
 
     // ------------------------------------------------------------------ modifier_lignes

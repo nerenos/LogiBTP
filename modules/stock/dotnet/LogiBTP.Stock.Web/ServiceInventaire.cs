@@ -557,7 +557,7 @@ public class ServiceInventaire(StockDbContext db, SpecialisationStock specialisa
         var dotations = await db.ArticlesDotation.AsNoTracking().ToDictionaryAsync(d => d.SadEleId, ct);
         return l.Select(a => new
         {
-            a.Id, a.Code, a.Libelle, a.Unite, a.Precision, marques = marques.Where(m => m.SamEleId == a.Id).Select(m => m.SamMrqCode).ToList(),
+            a.Id, a.Code, a.Libelle, a.Unite, a.Precision, a.Unites, a.Donnees, marques = marques.Where(m => m.SamEleId == a.Id).Select(m => m.SamMrqCode).ToList(),
             dotation = dotations.GetValueOrDefault(a.Id)?.SadType, duree_mois = dotations.GetValueOrDefault(a.Id)?.SadDureeMois,
         });
     }

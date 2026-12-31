@@ -60,6 +60,9 @@ public static class TypesDocument
     public const string SDemande = "S_DEMANDE";
     public const string SInventaire = "S_INVENTAIRE";
 
+    /// <summary>Demandes d'achat et d'approvisionnement : lignes d'article en unité de stock (T1231a, M2), comme les pièces de stock.</summary>
+    public static readonly string[] EnUniteStock = [EDap, EDac];
+
     /// <summary>Avoirs : montants affichés en négatif dans les listes, à imputer sur une facture (T1223d).</summary>
     public static readonly string[] Avoirs = [VAvoir, AAvoir, TAvoir];
     /// <summary>Documents d'une commande de marché créés depuis le marché, avec toutes ses commandes, jamais par transformation d'une seule.</summary>

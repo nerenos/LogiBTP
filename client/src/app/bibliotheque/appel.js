@@ -6,6 +6,7 @@ import { estFamilleAchat, FAMILLE_DOCUMENT } from '@logibtp/document';
 import { echapper, formatNombre, ouvrirModale, ouvrirDialogue, creerCombo, confirmer, alerter } from '@logibtp/socle/ui';
 import { estProvisoire, pastilleProvisoire, validerArticleProvisoire, fusionnerArticleProvisoire } from './bibliotheque.js';
 import { TL } from '../../calcul/index.js';
+import { TYPES_UNITE_STOCK } from '../codes.js';
 
 // Appel de la bibliothèque dans un éditeur de document (devis, facture… et composition d'un ouvrage) :
 //   - colonne Code : « CODE » dans la bibliothèque du document, « BIB:CODE » dans une autre ; absent de la bibliothèque
@@ -27,19 +28,23 @@ const prix = formatPrix;
 /**
  * Unité de l'article selon le sens de la pièce (campagne T1223a, lot 10, Q17) : vente (ou famille inconnue) → unité de
  * vente ; achat et sous-traitance → unité d'achat ; pièce de stock → unité de stock ; à défaut, l'unité de stock.
+ * Demande d'achat ou d'approvisionnement (`type`, TYPES_UNITE_STOCK) : unité de stock (T1231a, M2). Réplique :
+ * OperationsLignesBtp.UniteSens.
  */
-export function uniteSens(e, famille = null) {
-  if (famille === FAMILLE_DOCUMENT.STOCK) return e.unite_stock;
+export function uniteSens(e, famille = null, type = null) {
+  if (enUniteStock(famille, type)) return e.unite_stock;
   if (estFamilleAchat(famille)) return e.unite_achat || e.unite_stock;
   return e.unite_vente || e.unite_stock;
 }
+
+const enUniteStock = (famille, type) => famille === FAMILLE_DOCUMENT.STOCK || TYPES_UNITE_STOCK.includes(type);
 
 /** La pièce vend-elle (prix de vente calculé par les coefficients) ? Famille inconnue : oui. */
 const estVente = (famille) => !famille || famille === FAMILLE_DOCUMENT.VENTE;
 
 /** Unité de la ligne (selon le sens de la pièce, voir uniteSens) et quantité en unité de stock pour 1 unité. */
-export function uniteLigne(e, famille = null) {
-  const unite = uniteSens(e, famille);
+export function uniteLigne(e, famille = null, type = null) {
+  const unite = uniteSens(e, famille, type);
   try {
     return { unite, r: ratio(unite, { unite_stock: e.unite_stock, unites: e.unites ?? [], donnees: e.donnees ?? {} }) };
   } catch {
@@ -63,8 +68,8 @@ export function precisionPv(pv) {
  * sinon celle du sens de la pièce). Hors vente (achat, sous-traitance, stock), le prix de la ligne est le PA : ni
  * coefficients ni PV fixe ni remise de l'article (T1223a, lot 10).
  */
-export function prixArticle(e, famille = null, unite = null) {
-  const parDefaut = uniteLigne(e, famille);
+export function prixArticle(e, famille = null, unite = null, type = null) {
+  const parDefaut = uniteLigne(e, famille, type);
   const rUnite = unite ? ratioOuNul(e, unite) : null;
   const { unite: u, r } = rUnite ? { unite, r: rUnite } : parDefaut;
   const parUnite = (v) => (v === null || v === undefined || v === '' ? null : nombre(D(v).times(r)));
@@ -101,6 +106,9 @@ export function prixUnite(e, unite) {
 /** Famille du type de la pièce d'un éditeur (null : inconnue, traitée comme une vente). */
 export const familleDe = (ed) => ed?.definition?.type?.tyd_famille ?? null;
 
+/** Code du type de la pièce d'un éditeur (null : inconnu). */
+const typeDe = (ed) => ed?.definition?.type?.tyd_code ?? null;
+
 const TYPES_SANS_UNITES = ['OUVRAGE', 'ENSEMBLE', 'POSTE_PIED', 'TEXTE'];
 
 /** Ratio d'une unité pour l'élément (quantité en unité de stock pour 1 unité, Dec), null sans correspondance. */
@@ -118,11 +126,11 @@ export function ratioOuNul(e, unite) {
  * role (VENTE | ACHAT | STOCK | AUTRE), ratio (Dec, null sans correspondance calculable) }], sans doublon. Ouvrage,
  * ensemble… : [].
  */
-export function unitesArticle(e, famille = null) {
+export function unitesArticle(e, famille = null, type = null) {
   if (!e?.unite_stock || TYPES_SANS_UNITES.includes(e.type)) return [];
   const vues = new Map();
   const ajouter = (unite, role) => { if (unite && !vues.has(unite)) vues.set(unite, { unite, role, ratio: ratioOuNul(e, unite) }); };
-  if (famille === FAMILLE_DOCUMENT.STOCK) ajouter(e.unite_stock, 'STOCK');
+  if (enUniteStock(famille, type)) ajouter(e.unite_stock, 'STOCK');
   else if (estFamilleAchat(famille)) ajouter(e.unite_achat, 'ACHAT');
   ajouter(e.unite_vente, 'VENTE');
   ajouter(e.unite_achat, 'ACHAT');
@@ -151,8 +159,8 @@ export function conversionUnite(e, ligne, avant, apres) {
 }
 
 /** Valeurs d'une ligne pour un article, dans le sens de la pièce (famille du type de document). */
-export function valeursArticle(e, bibDocument, proprietes = {}, famille = null) {
-  const { ratio: r, ...p } = prixArticle(e, famille);
+export function valeursArticle(e, bibDocument, proprietes = {}, famille = null, type = null) {
+  const { ratio: r, ...p } = prixArticle(e, famille, null, type);
   return {
     ...p, ...techniquesLigne(e), lig_code: codeAppel(e, bibDocument), lig_art_id: e.id, lig_nat_id: e.nat_id ?? null, lig_libelle_html: e.libelle_html,
     lig_proprietes: { ...proprietes, element: lien(e, { unite: p.lig_unt_code, ratio: r }) },
@@ -337,13 +345,13 @@ export class AppelBibliotheque {
       // Article sur la ligne où le code est saisi : quantité, position et métré conservés.
       ed.magasin.modifier((d) => {
         const x = d.lignes.find((y) => y.lig_id === ligId);
-        Object.assign(x, valeursArticle(e, bib, x.lig_proprietes ?? {}, familleDe(ed)));
+        Object.assign(x, valeursArticle(e, bib, x.lig_proprietes ?? {}, familleDe(ed), typeDe(ed)));
         x.lig_tyl_id = TL.ELEMENT;
         if ((x.lig_qte === null || x.lig_qte === undefined) && x.lig_qte_source !== 'M') x.lig_qte = 1;
         ed.regles.appliquerContexte(d, ligId, ed.definition.taux_tva);
       }, texte('bibliotheque_btp.appel.etapes.ARTICLE', { code: e.code }));
     } else {
-      const ligne = { ...ed.nouvelleLigne(1, TL.ELEMENT, ed.saisie.document.ent_id), ...valeursArticle(e, bib, {}, familleDe(ed)), lig_qte: 1 };
+      const ligne = { ...ed.nouvelleLigne(1, TL.ELEMENT, ed.saisie.document.ent_id), ...valeursArticle(e, bib, {}, familleDe(ed), typeDe(ed)), lig_qte: 1 };
       ed.insererContenu({ racines: [1], lignes: [ligne], metres: [], variables: [] }, ligId, texte('bibliotheque_btp.appel.etapes.ARTICLE', { code: e.code }));
     }
     this.message(`${codeAppel(e, bib)} – ${e.libelle ?? ''}`.slice(0, 120));
@@ -394,7 +402,7 @@ export class AppelBibliotheque {
     if (e.type === 'OUVRAGE') return contenuOuvrage(e, bib, { famille: familleDe(ed) });
     if (e.type === 'ENSEMBLE') return contenuEnsemble(e, bib, { famille: familleDe(ed) });
     if (e.type === 'TEXTE') return contenuTexte(ed, e, bib);
-    const ligne = { ...ed.nouvelleLigne(1, TL.ELEMENT, ed.saisie.document.ent_id), ...valeursArticle(e, bib, {}, familleDe(ed)), lig_qte: 1 };
+    const ligne = { ...ed.nouvelleLigne(1, TL.ELEMENT, ed.saisie.document.ent_id), ...valeursArticle(e, bib, {}, familleDe(ed), typeDe(ed)), lig_qte: 1 };
     return { racines: [1], lignes: [ligne], metres: [], variables: [] };
   }
 
@@ -473,7 +481,7 @@ export class AppelBibliotheque {
           continue;
         }
         // Unité de la ligne gardée quand l'article la connaît (T1223a, lot 10).
-        const { ratio: r, ...p } = prixArticle(e, familleDe(ed), x.lig_unt_code);
+        const { ratio: r, ...p } = prixArticle(e, familleDe(ed), x.lig_unt_code, typeDe(ed));
         // Précision du PV : jamais réduite (elle a pu être choisie sur la ligne).
         Object.assign(x, p, techniquesLigne(e), { lig_precision_pv: Math.max(x.lig_precision_pv ?? 2, p.lig_precision_pv), lig_proprietes: { ...(x.lig_proprietes ?? {}), element: lien(e, { unite: p.lig_unt_code, ratio: r }) } });
       }

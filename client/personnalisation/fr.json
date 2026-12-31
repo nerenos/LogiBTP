@@ -3344,6 +3344,8 @@
       "chantier_placeholder": "Chantier…",
       "article_placeholder": "Article (code ou libellé)…",
       "article_quantite": "Article et quantité positive",
+      "unite_saisie": "Unité de la quantité",
+      "equivalence": "soit {{quantite}} {{unite}}",
       "valider_retour": "Valider le retour",
       "valider_sortie": "Valider la sortie",
       "rebut_titre": "Hors d'usage : mis au rebut (sinon remis en stock)",

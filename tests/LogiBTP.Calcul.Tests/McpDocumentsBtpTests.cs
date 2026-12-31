@@ -67,6 +67,23 @@ public class McpDocumentsBtpTests
         [403] = Element(403, "POSTE_PIED") with { Poste = new PosteElementDto("HT", "P", "LIGNE", "DEDUCTION", 5m, false, null, null, null) },
     };
 
+    // Mêmes cas que client/test/bibliotheque-appel.test.js (T1231a, M2).
+    [Theory]
+    [InlineData("V", "V_DEVIS", "m2")]
+    [InlineData("A", "A_COMMANDE", "pal")]
+    [InlineData("T", "T_COMMANDE", "pal")]
+    [InlineData("S", "S_DEMANDE", "u")]
+    [InlineData("E", "E_DAP", "u")]
+    [InlineData("E", "E_DAC", "u")]
+    [InlineData("E", "E_OE", "m2")]
+    [InlineData("E", "E_PO", "m2")]
+    [InlineData(null, null, "m2")]
+    public void UniteSelonLaPiece(string? famille, string? type, string attendue)
+    {
+        var parpaing = Element(1, "ARTICLE") with { UniteStock = "u", UniteVente = "m2", UniteAchat = "pal" };
+        Assert.Equal(attendue, OperationsLignesBtp.UniteSens(parpaing, famille, type));
+    }
+
     private static void Appliquer(DocumentCompletBtp d, string operations) =>
         OperationsLignesBtp.Appliquer(d, JsonNode.Parse(operations)!.AsArray(), new OperationsLignesBtp.Contexte(Elements, Taux));
 

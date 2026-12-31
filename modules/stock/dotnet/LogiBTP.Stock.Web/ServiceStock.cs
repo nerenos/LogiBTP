@@ -154,7 +154,12 @@ public sealed record LieuStock(long Id, string Code, string Libelle, bool Depot)
 
 /// <summary>Article géré en stock : unité de stock, précision des quantités (S22), PA de repli (bibliothèque).</summary>
 /// <summary>Article géré : délai de réapprovisionnement de l'article hors dépôt (lot 8 : tarif principal, sinon élément), null sinon.</summary>
-public sealed record ArticleStock(long Id, string Code, string Libelle, string Unite, int Precision, decimal? PaRepli, int? DelaiJours = null);
+/// <summary>Unités et Donnees : conversions vers l'unité de stock (formule par unité, données techniques), pour la saisie du magasin.</summary>
+public sealed record ArticleStock(long Id, string Code, string Libelle, string Unite, int Precision, decimal? PaRepli, int? DelaiJours = null,
+    IReadOnlyList<ConversionArticle>? Unites = null, IReadOnlyDictionary<string, decimal?>? Donnees = null);
+
+/// <summary>Unité d'un article : formule de la quantité en unité de stock pour 1 unité.</summary>
+public sealed record ConversionArticle(string Unite, string? Formule);
 
 /// <summary>Pièce à l'origine d'un mouvement : numéro, type, tiers.</summary>
 public sealed record PieceStock(long Id, string Numero, string Type, string? Tiers);

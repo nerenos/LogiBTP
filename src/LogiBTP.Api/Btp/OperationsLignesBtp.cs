@@ -54,7 +54,7 @@ public static class OperationsLignesBtp
     private static readonly string[] TypesRefuses = [TypeElement.PostePied, TypeElement.Texte];
 
     /// <summary>Données de l'application des opérations : éléments de bibliothèque lus, taux de TVA du type.</summary>
-    public sealed record Contexte(IReadOnlyDictionary<long, ElementDetailDto> Elements, IReadOnlyList<TauxTva> Taux);
+    public sealed record Contexte(IReadOnlyDictionary<long, ElementDetailDto> Elements, IReadOnlyList<TauxTva> Taux, string? Famille = null, string? Type = null);
 
     /// <summary>Options JSON de l'API (noms snake_case, décimaux acceptés en chaîne).</summary>
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -765,7 +765,7 @@ public static class OperationsLignesBtp
         }
         else
         {
-            var (unite, ratio) = UniteLigne(e);
+            var (unite, ratio) = UniteLigne(e, c.Famille, c.Type);
             racine = new DocumentLigneBtp
             {
                 LigId = prochain--, LigEntId = d.Document.EntId, LigTylId = TL.Element, LigQte = quantite, LigUntCode = unite,
@@ -849,10 +849,22 @@ public static class OperationsLignesBtp
         return ArrondiCalcul.Arrondir(v, 2) == v4 ? (short)2 : ArrondiCalcul.Arrondir(v, 3) == v4 ? (short)3 : (short)4;
     }
 
-    /// <summary>Unité de la ligne d'un article (unité de vente, sinon de stock) et quantité en unité de stock pour 1 unité.</summary>
-    public static (string Unite, decimal Ratio) UniteLigne(ElementDetailDto e)
+    /// <summary>
+    /// Unité de l'article selon le sens de la pièce : pièce de stock, demande d'achat ou d'approvisionnement → unité de
+    /// stock (T1231a, M2) ; achat → unité d'achat ; vente ou famille inconnue → unité de vente ; à défaut, l'unité de
+    /// stock. Réplique de uniteSens (bibliotheque/appel.js).
+    /// </summary>
+    public static string UniteSens(ElementDetailDto e, string? famille = null, string? type = null)
     {
-        var unite = string.IsNullOrEmpty(e.UniteVente) ? e.UniteStock : e.UniteVente;
+        if (famille == FamillesDocument.Stock || TypesDocument.EnUniteStock.Contains(type)) return e.UniteStock;
+        var unite = famille is FamillesDocument.Achat or FamillesDocument.SousTraitance ? e.UniteAchat : e.UniteVente;
+        return string.IsNullOrEmpty(unite) ? e.UniteStock : unite;
+    }
+
+    /// <summary>Unité de la ligne d'un article (selon le sens de la pièce, voir UniteSens) et quantité en unité de stock pour 1 unité.</summary>
+    public static (string Unite, decimal Ratio) UniteLigne(ElementDetailDto e, string? famille = null, string? type = null)
+    {
+        var unite = UniteSens(e, famille, type);
         try
         {
             return (unite, CalculElement.Ratio(unite, Entree(e)));

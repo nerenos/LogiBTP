@@ -23,6 +23,8 @@ public sealed partial class SpecialisationStockBtp(IHttpContextAccessor http) : 
 {
     private sealed record LieuSql(long Id, string Code, string Libelle, bool Depot);
     private sealed record ArticleSql(long Id, string Code, string? Libelle, string Unite, int Precision, decimal? Pa, int? Delai = null);
+    private sealed record ArticleGereSql(long Id, string Code, string? Libelle, string UniteStock, int Precision, decimal? Pa, string Unites, string Proprietes,
+        decimal? Poids, decimal? Surface, decimal? SurfacePeinture, decimal? Volume, decimal? Hauteur, decimal? Largeur, decimal? Epaisseur, decimal? Longueur);
     private sealed record PieceSql(long Id, string? Numero, string Type, string? Tiers);
 
     public override Task<List<LieuStock>> LieuxAsync(StockDbContext db, CancellationToken ct) =>
@@ -59,13 +61,24 @@ public sealed partial class SpecialisationStockBtp(IHttpContextAccessor http) : 
             .ToDictionary(x => x.Id, x => x.Nom);
     }
 
-    public override Task<List<ArticleStock>> ArticlesGeresAsync(StockDbContext db, CancellationToken ct) =>
-        db.Database.SqlQuery<ArticleSql>($"""
-            SELECT e.ele_id AS id, e.ele_code AS code, e.ele_libelle AS libelle, e.ele_unt_stock AS unite,
-                   coalesce(u.unt_precision_qte, 2)::int AS precision, e.ele_pa AS pa, NULL::int AS delai
+    public override async Task<List<ArticleStock>> ArticlesGeresAsync(StockDbContext db, CancellationToken ct)
+    {
+        var l = await db.Database.SqlQuery<ArticleGereSql>($"""
+            SELECT e.ele_id AS id, e.ele_code AS code, e.ele_libelle AS libelle, e.ele_unt_stock AS unite_stock,
+                   coalesce(u.unt_precision_qte, 2)::int AS precision, e.ele_pa AS pa, e.ele_unites::text AS unites, e.ele_proprietes::text AS proprietes,
+                   e.ele_poids AS poids, e.ele_surface AS surface, e.ele_surface_peinture AS surface_peinture, e.ele_volume AS volume,
+                   e.ele_hauteur AS hauteur, e.ele_largeur AS largeur, e.ele_epaisseur AS epaisseur, e.ele_longueur AS longueur
             FROM element e LEFT JOIN unite u ON u.unt_code = e.ele_unt_stock
             WHERE e.ele_gestion = 'STOCK' AND e.ele_type = 'ARTICLE' AND e.ele_actif ORDER BY e.ele_code
-            """).Select(x => new ArticleStock(x.Id, x.Code, x.Libelle ?? "", x.Unite, x.Precision, x.Pa)).ToListAsync(ct);
+            """).ToListAsync(ct);
+        return l.Select(x =>
+        {
+            // Mêmes conversions que les mouvements de stock (MouvementsStockBtp.RatioOuNull).
+            var e = MouvementsStockBtp.Entree(new(x.UniteStock, x.Unites, x.Proprietes, x.Poids, x.Surface, x.SurfacePeinture, x.Volume, x.Hauteur, x.Largeur, x.Epaisseur, x.Longueur));
+            return new ArticleStock(x.Id, x.Code, x.Libelle ?? "", x.UniteStock, x.Precision, x.Pa,
+                Unites: [.. e.Unites.Select(c => new ConversionArticle(c.Unite, c.Formule))], Donnees: e.Donnees);
+        }).ToList();
+    }
 
     private sealed record FamilleSql(long Id, string Chemin);
 
@@ -487,6 +500,13 @@ public static class MouvementsStockBtp
     /// <summary>Quantité en unité de stock pour 1 unité donnée ; null sans correspondance (unité, donnée technique, formule).</summary>
     public static decimal? RatioOuNull(string? unite, UnitesArticle a)
     {
+        try { return CalculElement.Ratio(string.IsNullOrEmpty(unite) ? a.UniteStock : unite, Entree(a)); }
+        catch (ErreurCalcul) { return null; }
+    }
+
+    /// <summary>Entrée du calcul d'unités d'un article : unité de stock, unités déclarées, données des formules.</summary>
+    public static EntreeElement Entree(UnitesArticle a)
+    {
         var techniques = new Dictionary<string, decimal?>
         {
             ["poids"] = a.Poids, ["surface"] = a.Surface, ["surface_peinture"] = a.SurfacePeinture, ["volume"] = a.Volume, ["hauteur"] = a.Hauteur,
@@ -494,13 +514,11 @@ public static class MouvementsStockBtp
         };
         using var unites = JsonDocument.Parse(a.Unites);
         using var proprietes = JsonDocument.Parse(a.Proprietes);
-        var entree = new EntreeElement
+        return new EntreeElement
         {
             UniteStock = a.UniteStock, Unites = ServiceBibliotheque.Unites(unites.RootElement),
             Donnees = ServiceBibliotheque.Donnees(proprietes.RootElement, techniques),
         };
-        try { return CalculElement.Ratio(string.IsNullOrEmpty(unite) ? a.UniteStock : unite, entree); }
-        catch (ErreurCalcul) { return null; }
     }
 
     /// <summary>Contrôle à la validation : date du mouvement à venir refusée (S10), lieux d'un transfert différents.</summary>

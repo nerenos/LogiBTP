@@ -59,6 +59,9 @@ export const TYPE_DOCUMENT = Object.freeze({
   S_INVENTAIRE: 'S_INVENTAIRE',
 });
 
+/** Demandes d'achat et d'approvisionnement : lignes d'article en unité de stock (T1231a, M2), comme les pièces de stock. */
+export const TYPES_UNITE_STOCK = Object.freeze([TYPE_DOCUMENT.E_DAP, TYPE_DOCUMENT.E_DAC]);
+
 /** Avoirs : montants affichés en négatif dans les listes, à imputer sur une facture (T1223d). */
 export const TYPES_AVOIR = Object.freeze([TYPE_DOCUMENT.V_AVOIR, TYPE_DOCUMENT.A_AVOIR, TYPE_DOCUMENT.T_AVOIR]);
 

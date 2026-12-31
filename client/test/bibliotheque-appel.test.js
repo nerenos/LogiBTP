@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { valeursArticle, contenuOuvrage, prixArticle, precisionPv, unitesArticle, conversionUnite, AppelBibliotheque } from '../src/app/bibliotheque/appel.js';
+import { valeursArticle, contenuOuvrage, prixArticle, precisionPv, unitesArticle, conversionUnite, uniteSens, AppelBibliotheque } from '../src/app/bibliotheque/appel.js';
 import { calculerOuvrage } from '../src/app/bibliotheque/bibliotheque.js';
 import { bibliothequeDemo } from './bibliotheque-demo.js';
 import { calculerDocument } from '../src/calcul/index.js';
@@ -159,5 +159,21 @@ describe('code hors bibliothèque', () => {
     const { appel, modifs } = preparer({ id: 1 });
     await appel.appeler(5, 'INFO-CHANTIER');
     expect(modifs).toEqual([[5, 'deploye', 'HA10']]);
+  });
+});
+
+// Campagne T1231a, M2 : 200 parpaings demandés restent 200 parpaings. Mêmes cas : McpDocumentsBtpTests.UniteSelonLaPiece.
+describe('unité d’une demande d’achat ou d’approvisionnement', () => {
+  const parp20 = { unite_stock: 'u', unite_vente: 'm2', unite_achat: 'pal', unites: [{ unite: 'm2', formule: '10' }, { unite: 'pal', formule: '60' }], donnees: {}, pa: '1.5' };
+
+  it.each([
+    ['V', 'V_DEVIS', 'm2'], ['A', 'A_COMMANDE', 'pal'], ['T', 'T_COMMANDE', 'pal'], ['S', 'S_DEMANDE', 'u'],
+    ['E', 'E_DAP', 'u'], ['E', 'E_DAC', 'u'], ['E', 'E_OE', 'm2'], ['E', 'E_PO', 'm2'], [null, null, 'm2'],
+  ])('famille %s, type %s : %s', (famille, type, unite) => {
+    expect(uniteSens(parp20, famille, type)).toBe(unite);
+  });
+  it('ligne et liste des unités d’une demande d’approvisionnement', () => {
+    expect(valeursArticle(parp20, 'BIB', {}, 'E', 'E_DAP')).toMatchObject({ lig_unt_code: 'u', lig_pa: 1.5, lig_proprietes: { element: { unite: 'u', ratio: '1' } } });
+    expect(unitesArticle(parp20, 'E', 'E_DAP')[0]).toMatchObject({ unite: 'u', role: 'STOCK' });
   });
 });

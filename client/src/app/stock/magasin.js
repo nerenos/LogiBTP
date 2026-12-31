@@ -1,8 +1,9 @@
 import { texte, texteHtml, pluriel, textesParCode, icone, iconeHtml } from '@logibtp/socle/dictionnaire';
 import { urlDocument, urlFiche, TYPE_FICHE, MODELE_EDITION } from '../codes.js';
-import { dateLocale, aujourdhui } from '@logibtp/socle';
+import { dateLocale, aujourdhui, D, S, arr6, arrondir } from '@logibtp/socle';
+import { ratio } from '@logibtp/bibliotheque';
 import { PageBase } from '@logibtp/navigation';
-import { echapper, formatNombre, creerCombo, lirePreferences, ecrirePreferences, formatDate, formatDateHeure, telechargerCsv, celluleCsv, nombreSaisi, saisir } from '@logibtp/socle/ui';
+import { echapper, formatNombre, creerCombo, lirePreferences, ecrirePreferences, formatDate, formatDateHeure, formatLibre, telechargerCsv, celluleCsv, nombreSaisi, saisir } from '@logibtp/socle/ui';
 import { api } from '../api.js';
 
 // Module Stock, lot 4 (ANALYSE-MODULE-STOCK.md § 5.5, § 5.6, S16 à S21) : magasin (comptoir de sortie et de retour
@@ -23,12 +24,87 @@ export function disponiblesParArticle(etat) {
   return new Map((etat?.lignes ?? []).map((l) => [l.ele_id, l]));
 }
 
-/** Cellule « Disponible » d'une ligne de sortie ; état non lu (refus, hors ligne) : tiret ; signalée si insuffisant. */
-export function disponibleLigne(dispos, ligne) {
+/** Quantité saisie positive (Dec), null sinon. */
+export function quantitePositive(q) {
+  try {
+    const d = D(q);
+    return d && d.isFinite() && d.gt(0) ? d : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Unités de saisie d'un article (T1231a, M3) : l'unité de stock d'abord, puis les unités dont la conversion est
+ * calculable ; [{ unite, ratio (Dec : quantité en unité de stock pour 1 unité) }].
+ */
+export function unitesMagasin(a) {
+  const liste = [{ unite: a.unite, ratio: D(1) }];
+  for (const { unite } of a.unites ?? []) {
+    if (!unite || liste.some((x) => x.unite === unite)) continue;
+    try {
+      liste.push({ unite, ratio: ratio(unite, { unite_stock: a.unite, unites: a.unites, donnees: a.donnees ?? {} }) });
+    } catch { /* sans conversion : unité non proposée */ }
+  }
+  return liste;
+}
+
+/** Quantité d'une ligne du panier en unité de stock (Dec ; 0 si elle n'est pas lisible). */
+export const quantiteStock = (ligne) => (quantitePositive(ligne.quantite) ?? D(0)).times(D(ligne.ratio ?? 1));
+
+/**
+ * Quantité en unité de stock telle qu'elle est mouvementée : après une conversion, à la précision de l'unité de stock
+ * (comme les mouvements, S22) ; saisie en unité de stock, inchangée.
+ */
+const arrondiStock = (q, converti, precision) => (converti ? arrondir(q, precision ?? 2) : arr6(q));
+const convertie = (ligne) => ligne.unite !== ligne.uniteStock;
+
+/**
+ * Ajoute un article au panier dans l'unité saisie : même article et même unité (hors rebut) cumulés, sinon ligne à part.
+ * false sans quantité positive en unité de stock ou sans conversion de l'unité.
+ */
+export function ajouterAuPanier(panier, a, quantite, unite = a.unite) {
+  const q = quantitePositive(quantite);
+  const u = unitesMagasin(a).find((x) => x.unite === unite);
+  if (!q || !u || !arrondiStock(q.times(u.ratio), unite !== a.unite, a.precision).gt(0)) return false;
+  const l = panier.find((x) => x.ele === a.id && x.unite === unite && !x.rebut);
+  if (l) l.quantite = S((quantitePositive(l.quantite) ?? D(0)).plus(q));
+  else {
+    panier.push({ ele: a.id, code: a.code, libelle: a.libelle, unite, uniteStock: a.unite, precision: a.precision, ratio: S(u.ratio), quantite: S(q), rebut: false });
+  }
+  return true;
+}
+
+/** Lignes envoyées, en unité de stock : un article (rebut à part) saisi dans plusieurs unités est cumulé avant l'arrondi. */
+export function lignesEnvoi(panier, retour = false) {
+  const cumul = new Map();
+  for (const l of panier) {
+    const rebut = retour && l.rebut;
+    const cle = `${l.ele}|${rebut}`;
+    const x = cumul.get(cle) ?? { ele: l.ele, quantite: D(0), rebut, converti: false, precision: l.precision };
+    x.converti ||= convertie(l);
+    x.quantite = x.quantite.plus(quantiteStock(l));
+    cumul.set(cle, x);
+  }
+  return [...cumul.values()].map((x) => ({ ele: x.ele, quantite: S(arrondiStock(x.quantite, x.converti, x.precision)), rebut: x.rebut }));
+}
+
+/**
+ * Cellule « Disponible » d'une ligne de sortie ; état non lu (refus, hors ligne) : tiret ; signalée si le cumul de
+ * l'article dans le panier, en unité de stock, dépasse le disponible.
+ */
+export function disponibleLigne(dispos, ligne, panier = [ligne]) {
   if (!dispos) return { texte: '—', insuffisant: false };
   const d = dispos.get(ligne.ele);
   const quantite = d?.quantite ?? 0;
-  return { texte: formatNombre(quantite, d?.precision ?? 0), insuffisant: Number(ligne.quantite) > Number(quantite) };
+  const demande = lignesEnvoi(panier.filter((x) => x.ele === ligne.ele))[0]?.quantite ?? 0;
+  return { texte: formatNombre(quantite, d?.precision ?? 0), insuffisant: D(demande).gt(D(quantite)) };
+}
+
+/** « soit 30 m2 » : quantité d'une ligne saisie dans une autre unité que celle du stock ; vide sinon. */
+export function equivalence(ligne) {
+  if (!convertie(ligne) || !quantitePositive(ligne.quantite)) return '';
+  return texte('stock_btp.magasin.equivalence', { quantite: formatLibre(S(arrondiStock(quantiteStock(ligne), true, ligne.precision)), 6), unite: ligne.uniteStock });
 }
 
 /** Comptoir du magasin : /stock/magasin?lieu=&mode=sortie|retour&salarie=. */
@@ -48,7 +124,7 @@ export class PageMagasin extends PageBase {
       <span data-lieu></span><span class="onglets"><button type="button" data-mode="sortie">${iconeHtml('stock_btp_sortie')} ${texteHtml('stock_btp.magasin.sortie')}</button><button type="button" data-mode="retour">${iconeHtml('stock_btp_entree')} ${texteHtml('stock_btp.magasin.retour')}</button></span></div>
       <p class="ligne"><label><input type="radio" name="benef" value="salarie" checked> ${texteHtml('stock_btp.magasin.benef_salarie')}</label> <label><input type="radio" name="benef" value="chantier"> ${texteHtml('stock_btp.magasin.chantier')}</label>
         <span data-beneficiaire></span></p>
-      <p class="ligne"><span data-marques></span> <span data-article></span> <label>${texteHtml('stock_btp.colonnes.quantite')} <input data-quantite size="6" value="1"></label>
+      <p class="ligne"><span data-marques></span> <span data-article></span> <label>${texteHtml('stock_btp.colonnes.quantite')} <input data-quantite size="6" value="1"></label> <span data-unite></span> <span data-equivalence class="aide"></span>
         <button type="button" data-ajouter>${iconeHtml('ajouter')} ${texteHtml('commun.ajouter')}</button></p>
       <div data-panier></div>
       <p class="ligne"><label>${texteHtml('stock_btp.magasin.commentaire')} <input data-commentaire size="40"></label> <button type="button" class="principal" data-valider>${texteHtml('commun.valider')}</button></p>
@@ -88,6 +164,7 @@ export class PageMagasin extends PageBase {
     this.conteneur.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { this.mode = b.dataset.mode; this.#rendre(); }));
     this.conteneur.querySelector('[data-ajouter]').addEventListener('click', () => this.#ajouter());
     this.conteneur.querySelector('[data-quantite]').addEventListener('keydown', (e) => { if (e.key === 'Enter') this.#ajouter(); });
+    this.conteneur.querySelector('[data-quantite]').addEventListener('input', () => this.#equivalenceSaisie());
     this.conteneur.querySelector('[data-valider]').addEventListener('click', () => this.#valider());
     this.#rendre();
     await this.#chargerDisponibles();
@@ -112,17 +189,45 @@ export class PageMagasin extends PageBase {
     this.comboArticle = creerCombo({ options: liste.map((a) => ({ valeur: a.id, libelle: `${a.code} – ${a.libelle}${a.dotation ? ` [${DOTATIONS[a.dotation]}]` : ''}` })), valeur: '', titre: texte('stock_btp.colonnes.article') });
     this.comboArticle.placeholder = texte('stock_btp.magasin.article_placeholder');
     this.comboArticle.size = 40;
+    this.comboArticle.addEventListener('change', () => this.#choisirUnite());
     this.conteneur.querySelector('[data-article]').replaceChildren(this.comboArticle);
+    this.#choisirUnite();
+  }
+
+  #articleChoisi() { return this.articles.find((x) => x.id === Number(this.comboArticle.valeurCombo)); }
+
+  /** Unité de la quantité, dès que l'article est choisi : liste quand des conversions sont connues, sinon l'unité de stock. */
+  #choisirUnite() {
+    const a = this.#articleChoisi();
+    const zone = this.conteneur.querySelector('[data-unite]');
+    const unites = a ? unitesMagasin(a) : [];
+    this.comboUnite = unites.length > 1
+      ? creerCombo({ options: unites.map((u) => ({ valeur: u.unite, libelle: u.unite })), valeur: a.unite, vide: false, titre: texte('stock_btp.magasin.unite_saisie') })
+      : null;
+    if (this.comboUnite) {
+      this.comboUnite.size = 6;
+      this.comboUnite.addEventListener('change', () => this.#equivalenceSaisie());
+      zone.replaceChildren(this.comboUnite);
+    } else zone.textContent = a?.unite ?? '';
+    this.#equivalenceSaisie();
+  }
+
+  #uniteSaisie(a) { return this.comboUnite?.valeurCombo || a.unite; }
+
+  #equivalenceSaisie() {
+    const a = this.#articleChoisi();
+    const panier = [];
+    const ok = a && ajouterAuPanier(panier, a, nombreSaisi(this.conteneur.querySelector('[data-quantite]').value), this.#uniteSaisie(a));
+    this.conteneur.querySelector('[data-equivalence]').textContent = ok ? equivalence(panier[0]) : '';
   }
 
   #ajouter() {
-    const a = this.articles.find((x) => x.id === Number(this.comboArticle.valeurCombo));
+    const a = this.#articleChoisi();
     const q = nombreSaisi(this.conteneur.querySelector('[data-quantite]').value);
-    if (!a || !q || Number(q) <= 0) { this.app.message(texte('stock_btp.magasin.article_quantite'), 'avertissement'); return; }
-    const l = this.#panier.find((x) => x.ele === a.id && !x.rebut);
-    if (l) l.quantite = String(Number(l.quantite) + Number(q)); else this.#panier.push({ ele: a.id, code: a.code, libelle: a.libelle, unite: a.unite, quantite: q, rebut: false });
+    if (!a || !ajouterAuPanier(this.#panier, a, q, this.#uniteSaisie(a))) { this.app.message(texte('stock_btp.magasin.article_quantite'), 'avertissement'); return; }
     this.conteneur.querySelector('[data-quantite]').value = '1';
-    this.comboArticle.value = '';
+    this.comboArticle.definirValeur('');
+    this.#choisirUnite();
     this.comboArticle.focus();
     this.#rendre();
   }
@@ -138,14 +243,22 @@ export class PageMagasin extends PageBase {
     zone.innerHTML = this.#panier.length ? `<table class="tableau-compact"><thead><tr><th>${texteHtml('stock_btp.colonnes.article')}</th><th>${texteHtml('commun.libelle')}</th><th>${texteHtml('stock_btp.colonnes.quantite')}</th><th>${texteHtml('stock_btp.colonnes.unite_court')}</th>
       ${retour ? `<th title="${texteHtml('stock_btp.magasin.rebut_titre')}">${texteHtml('stock_btp.magasin.rebut')}</th>` : `<th title="${texteHtml('stock_btp.magasin.disponible_titre')}">${texteHtml('stock_btp.magasin.disponible')}</th>`}<th class="cellule-boutons"></th></tr></thead><tbody>
       ${this.#panier.map((l, i) => `<tr data-i="${i}"><td>${echapper(l.code)}</td><td>${echapper(l.libelle)}</td><td><input data-q size="6" value="${echapper(String(l.quantite))}"></td>
-        <td>${echapper(l.unite)}</td>${retour ? `<td><input type="checkbox" data-rebut ${l.rebut ? 'checked' : ''}></td>` : this.#celluleDisponible(l)}
+        <td>${echapper(l.unite)} <span data-equiv class="aide">${echapper(equivalence(l))}</span></td>${retour ? `<td><input type="checkbox" data-rebut ${l.rebut ? 'checked' : ''}></td>` : this.#celluleDisponible(l)}
         <td class="cellule-boutons"><button type="button" data-retirer title="${texteHtml('commun.retirer')}">${iconeHtml('retirer')}</button></td></tr>`).join('')}</tbody></table>`
       : `<p class="aide">${retour ? texteHtml('stock_btp.magasin.aide_retour') : texteHtml('stock_btp.magasin.aide_sortie')}</p>`;
     zone.querySelectorAll('tr[data-i]').forEach((tr) => {
       const l = this.#panier[Number(tr.dataset.i)];
       tr.querySelector('[data-q]').addEventListener('change', (e) => {
-        l.quantite = nombreSaisi(e.target.value);
-        tr.querySelector('[data-dispo]')?.classList.toggle('avertissement', disponibleLigne(this.#dispos, l).insuffisant);
+        const q = nombreSaisi(e.target.value);
+        if (!quantitePositive(q) || !arrondiStock(quantiteStock({ ...l, quantite: q }), convertie(l), l.precision).gt(0)) {
+          this.app.message(texte('stock_btp.magasin.article_quantite'), 'avertissement');
+          e.target.value = l.quantite;
+          return;
+        }
+        l.quantite = q;
+        tr.querySelector('[data-equiv]').textContent = equivalence(l);
+        // Le disponible compare le cumul de l'article : toutes ses lignes sont revues.
+        zone.querySelectorAll('tr[data-i]').forEach((x) => x.querySelector('[data-dispo]')?.classList.toggle('avertissement', disponibleLigne(this.#dispos, this.#panier[Number(x.dataset.i)], this.#panier).insuffisant));
       });
       tr.querySelector('[data-rebut]')?.addEventListener('change', (e) => { l.rebut = e.target.checked; });
       tr.querySelector('[data-retirer]').addEventListener('click', () => { this.#panier.splice(this.#panier.indexOf(l), 1); this.#rendre(); });
@@ -153,8 +266,10 @@ export class PageMagasin extends PageBase {
   }
 
   #celluleDisponible(ligne) {
-    const d = disponibleLigne(this.#dispos, ligne);
-    return `<td data-dispo class="nombre${d.insuffisant ? ' avertissement' : ''}">${echapper(d.texte)}</td>`;
+    const d = disponibleLigne(this.#dispos, ligne, this.#panier);
+    // Disponible en unité de stock : unité rappelée quand la ligne est saisie dans une autre.
+    const unite = this.#dispos && ligne.unite !== ligne.uniteStock ? ` ${ligne.uniteStock}` : '';
+    return `<td data-dispo class="nombre${d.insuffisant ? ' avertissement' : ''}">${echapper(d.texte + unite)}</td>`;
   }
 
   async #valider() {
@@ -163,7 +278,7 @@ export class PageMagasin extends PageBase {
     if (!salarie && !chantier) { this.app.message(texte('stock_btp.magasin.beneficiaire'), 'avertissement'); return; }
     if (!this.#panier.length) { this.app.message(texte('stock_btp.magasin.aucun_article'), 'avertissement'); return; }
     const saisie = { lieu: this.lieu, salarie, chantier, commentaire: this.conteneur.querySelector('[data-commentaire]').value,
-      lignes: this.#panier.map((l) => ({ ele: l.ele, quantite: l.quantite, rebut: this.mode === 'retour' && l.rebut })) };
+      lignes: lignesEnvoi(this.#panier, this.mode === 'retour') };
     try {
       const pieces = await (this.mode === 'retour' ? api.stock.retourMagasin(saisie) : api.stock.sortieMagasin(saisie));
       this.#panier = [];
