@@ -131,10 +131,10 @@ test.describe.serial('Sous-traitance : paiement direct dans un marché public', 
     await expect(zone).toContainText(/Payé par le maître d'ouvrage\s*7\s200,00/);
 
     // Notre facture porte la déduction du paiement direct (poste de pied) : net à payer du client = 12 000,00 TTC
-    // − 600,00 de retenue de garantie (5 % du TTC net : T1223c, lot 7) − 7 200,00 payés directement au sous-traitant
+    // − 7 200,00 payés directement au sous-traitant (marché créé sans retenue de garantie, absente du devis : B1225B-M8)
     await page.goto(`/document/${factureClient.id}`);
     await attendreDocument(page);
-    await expect(page.locator('#vue-entete table.totaux tr').filter({ hasText: 'Net à payer' })).toContainText('4 200,00');
+    await expect(page.locator('#vue-entete table.totaux tr').filter({ hasText: 'Net à payer' })).toContainText('4 800,00');
     await onglet(page, 'Lignes');
     await expect(ligneGrille(page, 'Paiement direct')).toContainText(SOUS_TRAITANCE.SOUS_TRAITANT);
   });

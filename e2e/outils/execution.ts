@@ -164,7 +164,14 @@ export async function celluleEtape(page: Page, ligne: 'Prévisionnelle' | 'Valid
 
 /** Nom montré pour un compte (auteurs affichés par leur nom), sinon son identifiant. */
 export async function nomAffiche(page: Page, identifiant: string): Promise<string> {
-  const comptes = await (await page.request.get('/api/auth/noms')).json() as { code: string; nom: string | null }[];
+  // Limite de débit : page.request ne passe pas par patienterSurLimiteDebit
+  let reponse = await page.request.get('/api/auth/noms');
+  for (let essai = 0; reponse.status() === 429 && essai < 10; essai++) {
+    await page.waitForTimeout((Number(reponse.headers()['retry-after']) || 1) * 1000);
+    reponse = await page.request.get('/api/auth/noms');
+  }
+  expect(reponse.ok(), `/api/auth/noms : ${reponse.status()}`).toBe(true);
+  const comptes = await reponse.json() as { code: string; nom: string | null }[];
   return comptes.find((c) => c.code.toLowerCase() === identifiant.toLowerCase())?.nom ?? identifiant;
 }
 

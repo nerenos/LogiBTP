@@ -49,7 +49,7 @@ test.describe.serial('Métrés de tranche et du document', { tag: TAG_API }, () 
   }
 
   test('Métré du document, tranche par métré et ligne qui lit $$hsp', async () => {
-    await creerDevis(page, { objet: `Métrés de tranche e2e ${s}`, ligne: { libelle: cloison, qte: '1', unite: 'M2', pv: '10' } });
+    await creerDevis(page, { objet: `Métrés de tranche e2e ${s}`, ligne: { libelle: cloison, qte: '1', unite: 'm2', pv: '10' } });
     await attendreTotalHt(page, '10,00');
 
     // Métré du document : variable du document $$hsp.
@@ -95,7 +95,9 @@ test.describe.serial('Métrés de tranche et du document', { tag: TAG_API }, () 
     await attendreTotalHt(page, '300,00');
     await onglet(page, 'Lignes');
     // PU de la tranche pour une unité : 100 € (300 € ÷ 3).
-    expect(await texteCellule(page, ligneGrille(page, etage), 'PV')).toContain('100');
+    await expect(async () => {
+      expect(await texteCellule(page, ligneGrille(page, etage), 'PV')).toContain('100');
+    }).toPass({ timeout: 15000 });
     // Quantité saisie à la place du métré : 2 étages.
     await saisirCelluleVerifiee(page, ligneGrille(page, etage), 'Qté', '2');
     await enregistrer(page);

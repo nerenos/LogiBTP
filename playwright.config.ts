@@ -1,8 +1,17 @@
+import dns from 'node:dns';
 import { defineConfig, devices } from '@playwright/test';
 import { TAG_API } from './e2e/outils/connexion';
 
 // Comptes et adresse des tests : e2e/.env (hors dépôt, modèle e2e/.env.exemple), facultatif.
 try { process.loadEnvFile('e2e/.env'); } catch { /* fichier absent : variables du système seules */ }
+
+/* Sociétés par sous-domaine (demo.localhost) : le navigateur résout « *.localhost », pas Node sous Windows (ENOTFOUND
+   sur les appels de page.request) ; la résolution de ces seuls noms est ramenée à localhost. */
+const hote = (nom: string) => (/\.localhost$/i.test(nom) ? 'localhost' : nom);
+const { lookup } = dns;
+const lookupPromesse = dns.promises.lookup;
+dns.lookup = ((nom: string, ...reste: unknown[]) => (lookup as Function)(hote(nom), ...reste)) as typeof dns.lookup;
+dns.promises.lookup = ((nom: string, ...reste: unknown[]) => (lookupPromesse as Function)(hote(nom), ...reste)) as typeof dns.promises.lookup;
 
 /**
  * See https://playwright.dev/docs/test-configuration.

@@ -301,9 +301,13 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
   réception en excédent ; widget « Mes tâches » ; entête « Copie de », liste sans droit, erreur technique.
 
 Scénarios e2e (rejoués le 23/12/2026 : commercial, achats, stock, ordres, sous-traitance, terrain et `crm-notes`, 102 sur 103) :
-- [ ] Rejoués le 27/12/2026 sur une base neuve (vente, achats, sous-traitance, stock, ordres). Deux à revoir, montants attendus d'avant :
-  `commercial-chantier-complet` (l'acompte se déduit maintenant en HT par taux) et la fin de `sous-traitance-paiement-direct`
-  (retenue de 5 % attendue, marché créé sans retenue).
+- [ ] Rejoués le 31/12/2026 sur `logibtp_demo` (Chromium, 221 tests) ; montants attendus de `commercial-chantier-complet` et
+  `sous-traitance-paiement-direct` remis à jour. Restent en échec :
+  - `commercial-chantier-complet`, facture d'avancement d'un marché avec avenant et acompte soumis à la TVA : validation refusée
+    (422 `PIED_GLOBAL`). `Acomptes.PoserLignes` pose la déduction HT dans chaque section de commande mais laisse la ligne TVA à la
+    racine du document.
+  - `metres-tranches-document` : PV d'un Titre à quantité vide dans la grille (3 × 100 € attendu, montant 300 € juste).
+  - `droits` : compte restreint `testeur` (`e2e/.env`) à créer dans `logibtp_demo`, profil sans droit sur les fiches salarié.
 - [x] `ordres-demandes`, « Nacelle » : fenêtre « Document modifié entre-temps » par-dessus la validation, vue une fois
   sur quatre passages (à reproduire) (fait, plan 6 lot 13 : non reproduit sur deux passages).
 - [ ] Non joué : nettoyage des anciens dépôts (`E2E_NETTOYER_DEPOTS=1 npx playwright test e2e/nettoyage-depots.spec.ts`).
