@@ -303,9 +303,9 @@ Analyse et découpage en lots : [ANALYSE-DEMANDES-2026-10.md](documentation/conc
 Scénarios e2e (rejoués le 23/12/2026 : commercial, achats, stock, ordres, sous-traitance, terrain et `crm-notes`, 102 sur 103) :
 - [ ] Rejoués le 31/12/2026 sur `logibtp_demo` (Chromium, 221 tests) ; montants attendus de `commercial-chantier-complet` et
   `sous-traitance-paiement-direct` remis à jour. Restent en échec :
-  - `commercial-chantier-complet`, facture d'avancement d'un marché avec avenant et acompte soumis à la TVA : validation refusée
-    (422 `PIED_GLOBAL`). `Acomptes.PoserLignes` pose la déduction HT dans chaque section de commande mais laisse la ligne TVA à la
-    racine du document.
+  - `commercial-chantier-complet` : fenêtre « Transformer… » non ouverte une fois sur trois passages après la validation de la
+    situation à l'indice B (cause non trouvée).
+  - Révision de prix sur un marché à plusieurs commandes : TVA descendue dans les sections (`PostesMarche.DescendreTva`), sans test.
   - `metres-tranches-document` : PV d'un Titre à quantité vide dans la grille (3 × 100 € attendu, montant 300 € juste).
   - `droits` : compte restreint `testeur` (`e2e/.env`) à créer dans `logibtp_demo`, profil sans droit sur les fiches salarié.
 - [x] `ordres-demandes`, « Nacelle » : fenêtre « Document modifié entre-temps » par-dessus la validation, vue une fois

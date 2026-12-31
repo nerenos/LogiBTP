@@ -268,6 +268,31 @@ public static class PostesMarche
         return true;
     }
 
+    /// <summary>
+    /// Pied posé dans une section (déduction d'acompte, révision) d'un document dont la TVA est à la racine : la TVA passe à
+    /// la fin de chaque section qui porte un pied, la racine ne gardant que ses postes après TVA (règle PIED_GLOBAL du
+    /// moteur). Rien sans pied de section ; vrai si le document a changé.
+    /// </summary>
+    public static bool DescendreTva(DocumentCompletBtp d)
+    {
+        var sections = d.Lignes.Where(s => s.LigParentId is null && s.LigTylId == TL.Section && d.Lignes.Any(x => x.LigParentId == s.LigId && TL.EstPied(x)))
+            .OrderBy(s => s.LigOrdre).ToList();
+        if (sections.Count == 0) return false;
+        var change = d.Lignes.RemoveAll(x => x.LigParentId is null && x.LigTylId == TL.Tva) > 0;
+        if (!change) return false;
+        var id = Math.Min(0, d.Lignes.Min(l => l.LigId)) - 1;
+        foreach (var s in sections)
+        {
+            var enfants = d.Lignes.Where(x => x.LigParentId == s.LigId).ToList();
+            if (enfants.Any(x => x.LigTylId == TL.Tva)) continue;
+            // Avant un éventuel poste après TVA de la section.
+            var ordre = enfants.Where(x => x.LigTylId == TL.PiedTtc).Select(x => (int?)x.LigOrdre).Min() ?? enfants.Max(x => x.LigOrdre) + 1;
+            foreach (var x in enfants.Where(x => x.LigOrdre >= ordre)) x.LigOrdre++;
+            d.Lignes.Add(new DocumentLigneBtp { LigId = id--, LigEntId = d.Document.EntId, LigParentId = s.LigId, LigOrdre = ordre, LigTylId = TL.Tva, LigLibelleHtml = "TVA", LigTypePrix = "V" });
+        }
+        return true;
+    }
+
     /// <summary>Nouvelle ligne à la racine : HT avant la première ligne de TVA de la racine, TTC à la fin.</summary>
     private static void Placer(DocumentCompletBtp d, DocumentLigneBtp l, bool avantTva)
     {

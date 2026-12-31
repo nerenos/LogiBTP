@@ -117,6 +117,66 @@ public class PostesMarcheTests
         Assert.Equal(-6m, Retenue(r));
     }
 
+    /// <summary>
+    /// Marché avec avenant (deux sections, TVA et retenue à la racine) et acompte soumis à la TVA : déduction HT dans chaque
+    /// section, TVA descendue avec elle, aucune erreur PIED_GLOBAL. Montants du scénario e2e commercial-chantier-complet.
+    /// </summary>
+    [Fact]
+    public void Acompte_ht_sur_plusieurs_commandes_la_tva_descend_dans_les_sections()
+    {
+        DocumentLigneBtp Travaux(long id, long parent, int ordre, decimal ht, int tva) => new()
+        {
+            LigId = id, LigParentId = parent, LigOrdre = ordre, LigTylId = TL.Element, LigQte = 1, LigPv = ht, LigPvFixe = true, LigTvaId = tva, LigTypePrix = "V",
+        };
+        // Avancement de la période, lu par Acomptes pour répartir la déduction entre les commandes.
+        DocumentLigneBtp Avancee(long id, long parent, decimal ht) => new() { LigId = id, LigParentId = parent, LigTylId = TL.Element, LigMontantHt = ht, LigAvtMode = "P" };
+        var calcul = new DocumentCompletBtp { Document = new DocumentBtp(), Lignes = [Avancee(1, 10, 1598m), Avancee(2, 10, 359m), Avancee(3, 20, 520m)] };
+        var d = new DocumentCompletBtp
+        {
+            Document = new DocumentBtp(),
+            Lignes =
+            [
+                new() { LigId = 10, LigOrdre = 1, LigTylId = TL.Section, LigTypePrix = "V" },
+                Travaux(1, 10, 1, 1598m, 2),
+                Travaux(2, 10, 2, 359m, 1),
+                new() { LigId = 20, LigOrdre = 2, LigTylId = TL.Section, LigTypePrix = "V" },
+                Travaux(3, 20, 1, 520m, 2),
+                new() { LigId = 30, LigOrdre = 3, LigTylId = TL.Tva, LigLibelleHtml = "TVA", LigTypePrix = "V" },
+            ],
+        };
+        ResultatCalcul Total(DocumentCompletBtp x) => MoteurDevisBtp.Calculer(new EntreeCalcul
+        {
+            Document = x.Document,
+            Lignes = x.Lignes,
+            TauxTva =
+            [
+                new TauxTva { TtvId = 1, TtvCode = "T20", TtvLibelle = "TVA 20 %", TtvTaux = 20, TtvCategorie = "N" },
+                new TauxTva { TtvId = 2, TtvCode = "T10", TtvLibelle = "TVA 10 %", TtvTaux = 10, TtvCategorie = "N" },
+            ],
+        });
+        PostesMarche.Appliquer(d, [], 5m);
+        Acomptes.DeductionAPoser[] deductions = [new(5, 1, "TRESORERIE", 415.78m, true)];
+        Assert.True(Acomptes.Poser(d, deductions, calcul, 2477m));
+        Assert.True(PostesMarche.RetenueAvantAcompte(d, 5m, Total));
+
+        Assert.Equal([TL.Section, TL.Section, TL.PiedTtc], d.Lignes.Where(l => l.LigParentId is null).OrderBy(l => l.LigOrdre).Select(l => l.LigTylId));
+        Assert.Equal([TL.Element, TL.Element, TL.PiedHt, TL.Tva], d.Lignes.Where(l => l.LigParentId == 10).OrderBy(l => l.LigOrdre).Select(l => l.LigTylId));
+        Assert.Equal([TL.Element, TL.PiedHt, TL.Tva], d.Lignes.Where(l => l.LigParentId == 20).OrderBy(l => l.LigOrdre).Select(l => l.LigTylId));
+        var r = Total(d);
+        Assert.Empty(r.Erreurs);
+        Assert.Equal((2061.22m, 2297.22m, 2159.19m), (r.Document.EntTotalHt, r.Document.EntTotalTtc, r.Document.EntNetAPayer));
+        Assert.Equal(-138.03m, Retenue(r));
+
+        // Second passage (enregistrement, validation) : rien ne change, la TVA n'est pas reposée à la racine.
+        Assert.False(PostesMarche.Appliquer(d, [], 5m));
+        Assert.False(Acomptes.Poser(d, deductions, calcul, 2477m));
+        // Brouillon enregistré avant la correction (TVA encore à la racine) : remis en ordre.
+        d.Lignes.RemoveAll(l => l.LigTylId == TL.Tva);
+        d.Lignes.Add(new() { LigId = 31, LigOrdre = 9, LigTylId = TL.Tva, LigLibelleHtml = "TVA", LigTypePrix = "V" });
+        Assert.True(Acomptes.Poser(d, deductions, calcul, 2477m));
+        Assert.Empty(Total(d).Erreurs);
+    }
+
     /// <summary>B1226B, Q1 : acompte déduit en HT avant la TVA, retenue sur le TTC des travaux avant cette déduction.</summary>
     [Fact]
     public void Retenue_calculee_avant_la_deduction_ht_de_l_acompte()

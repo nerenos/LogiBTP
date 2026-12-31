@@ -322,7 +322,9 @@ public static class Acomptes
         {
             if (anciennes.FirstOrDefault(x => CleDe(x) == CleDe(l) && x.LigParentId == l.LigParentId) is { } ancienne) l.LigId = ancienne.LigId;
         }
-        return !avant.SequenceEqual(Empreinte(d));
+        // Déductions HT dans les sections (marché à plusieurs commandes : avenant) : la TVA de la racine y descend.
+        var tva = PostesMarche.DescendreTva(d);
+        return !avant.SequenceEqual(Empreinte(d)) || tva;
     }
 
     /// <summary>Déductions posées et leur place parmi leurs sœurs, pour reconnaître un document inchangé.</summary>

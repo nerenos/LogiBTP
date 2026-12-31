@@ -12,7 +12,8 @@ import {
  * reprise à l'indice B, situation finale. Montants de l'audit, au centime :
  * marché de 7 828 € HT (6 392 € à 10 %, 1 436 € à 20 %), acompte 1 565,60 soumis à la TVA et déduit en HT par taux, à
  * l'avancement cumulé (391,40, 391,40, 367,02 pour la 3 bis, 415,78) : le total HT d'une facture est net de l'acompte ;
- * nets 1 641,45, 1 641,45, 1 941,20 (3 bis) et 1 886,78 ; facturé 8 348 € HT ; retenue avant acompte, 466,32 (5 % de
+ * nets 1 641,45, 1 641,45, 1 941,21 (3 bis) et 1 886,77 (TVA arrondie par section de commande puis additionnée : un centime
+ * d'écart possible avec un calcul par taux sur toute la facture) ; facturé 8 348 € HT ; retenue avant acompte, 466,32 (5 % de
  * 9 326,40 TTC).
  */
 test.describe.serial('Cycle commercial : chantier complet, acompte, avenant, avoir et situation finale', { tag: TAG_API }, () => {
@@ -181,7 +182,7 @@ test.describe.serial('Cycle commercial : chantier complet, acompte, avenant, avo
     await onglet(page, 'Lignes');
     expect(await texteCellule(page, ligneGrille(page, gros.libelle), '% cumul')).toContain('75');
     await avancer({ [avenant.libelle]: '50' }, '6 131,00');
-    await facturer('1 849,98', '123,73', '1 941,20');
+    await facturer('1 849,98', '123,73', '1 941,21');
     retenues.push(123.73);
   });
 
@@ -201,7 +202,7 @@ test.describe.serial('Cycle commercial : chantier complet, acompte, avenant, avo
     await dialogue(page).getByText(marche.code, { exact: true }).first().dblclick();
     await attendreDocument(page);
     await avancer({ [gros.libelle]: '100', [second.libelle]: '100', [avenant.libelle]: '100' }, '8 348,00');
-    await facturer('1 801,22', '123,73', '1 886,78');
+    await facturer('1 801,22', '123,73', '1 886,77');
     retenues.push(123.73);
     expect(retenues.reduce((t, r) => t + r, 0)).toBeCloseTo(466.32, 2);
 

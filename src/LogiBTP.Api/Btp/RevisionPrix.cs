@@ -297,7 +297,9 @@ public static class RevisionPrix
         }
         var apres = d.Lignes.Where(l => EstRevision(Cle(l)) || EstRegularisation(Cle(l)))
             .Select(l => (Cle(l), l.LigParentId, l.LigLibelleHtml, l.LigPiedValeur, l.LigPiedSens)).OrderBy(x => x.Item1).ToList();
-        return !avant.SequenceEqual(apres);
+        // Révision posée dans les sections (marché à plusieurs commandes) : la TVA de la racine y descend.
+        var tva = PostesMarche.DescendreTva(d);
+        return !avant.SequenceEqual(apres) || tva;
     }
 
     /// <summary>Ligne de pied HT placée avant la ligne de TVA de son bloc (section ou racine), sinon à la fin.</summary>
