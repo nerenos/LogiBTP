@@ -7,6 +7,7 @@ import { D, aujourdhui } from '@logibtp/socle';
 import { api } from '../api.js';
 import { mentionPriseEnCharge, retenueNonExigible } from './exigibilite.js';
 import { sommeARattacher } from '../annuaire/solde-tiers.js';
+import { confirmerDateReglement } from './date-reglement.js';
 
 // Onglet Règlements de la page document (décisions du 31/10/2026) :
 // - échéancier d'une pièce validée : proposition calculée à la validation, « ⟳ Rafraîchir » la recalcule, modifiable à la
@@ -247,6 +248,7 @@ export async function afficherReglements(racine, { app, page, modes }) {
     });
     if (!r) return;
     if (!r.montant || D(r.montant).lte(0)) { app.message(texte('reglements_btp.document.montant_positif'), 'avertissement'); return; }
+    if (!await confirmerDateReglement(r.date)) return;
     const x = choix[r.i];
     await api.imputer({ echeance_id: x.cible, montant: r.montant, avoir_echeance_id: x.avoir ?? null, reglement_id: x.reglement ?? null, date: r.date, commentaire: r.commentaire });
     app.message(texte('reglements_btp.document.impute'), 'succes');

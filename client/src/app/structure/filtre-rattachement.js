@@ -41,6 +41,11 @@ export class FiltreRattachement {
     return x ? { [this.niveau.type]: x.code } : {};
   }
 
+  /** Élément qui filtre la vue affichée ({ chantier: 12 }), pour une pièce créée depuis la liste ; {} sans filtre appliqué. */
+  rattachement() {
+    return this.id && (this.source === 'documents' || this.colonneSimple) ? { [this.niveau.type]: this.id } : {};
+  }
+
   /**
    * Filtres externes de la vue (option filtresVue de la liste), selon sa source : documents → identifiant du type
    * choisi (projet_id…) ; autre source ayant la colonne d'identifiant (ordres : chantiers, projet_id…) → cet identifiant ;

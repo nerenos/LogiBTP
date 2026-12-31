@@ -772,7 +772,8 @@
         "aucun": "Ne rien convertir",
         "sans_conversion": "Pas de conversion connue de {{avant}} vers {{apres}} pour {{article}} : prix inchangé",
         "ouvrir_article": "Ouvrir la fiche de l’article pour ajouter la conversion"
-      }
+      },
+      "pa_non_saisi": "Aucun prix d’achat saisi : prix de revient et marge inconnus"
     },
     "colonnes": {
       "recu": "Reçu",
@@ -6507,7 +6508,8 @@
         "recapitulatif_aide_st": "Montants HT nets des commandes de sous-traitance validées ; le facturé additionne les situations validées du sous-traitant.",
         "agrement_absent": "Montant agréé (DC4) non renseigné : à saisir dans l'onglet de la fiche, sinon le reste agréé et le plafond du paiement direct ne sont pas contrôlés",
         "agrement": "Montant agréé (DC4) : {{agree}} · Reste agréé : {{reste}}",
-        "agrement_depasse": "Montant agréé (DC4) : {{agree}} · Dépassé de {{reste}}"
+        "agrement_depasse": "Montant agréé (DC4) : {{agree}} · Dépassé de {{reste}}",
+        "facture_brouillon": "facture en brouillon"
       },
       "numero_rang": "n° {{rang}}",
       "document_cree": "{{nom}} {{numero}} créé",
@@ -7116,7 +7118,8 @@
       "non_reparti_ok": "Enregistrer sans répartir",
       "supprimer_caution": "Supprimer cette caution ? Les retenues qu'elle couvrait redeviennent dues à la libération.",
       "caution_incomplete": "Organisme et montant de la caution à saisir",
-      "caution_enregistree": "Caution enregistrée"
+      "caution_enregistree": "Caution enregistrée",
+      "date_future": "Le règlement est daté du {{date}}, après aujourd’hui : enregistrer quand même ?"
     },
     "routes": {
       "reglements": "Règlements"

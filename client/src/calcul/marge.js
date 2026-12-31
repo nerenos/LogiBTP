@@ -18,8 +18,14 @@ import { Dz, coef, ZERO } from '@logibtp/socle';
  * moteur pose alors PA = PR = PV, coefficients à 1 : marge nulle par construction, le « 0,00 (0 %) » de l'audit).
  */
 const sansPrixRevient = (l) => (Dz(l.lig_montant_pr).isZero() && !Dz(l.lig_montant_ht).isZero())
-  || (l.lig_tyl_id === TL.ELEMENT && l.lig_pv_fixe === true && !Dz(l.lig_montant_ht).isZero()
-    && Dz(l.lig_pa).eq(Dz(l.lig_pv)) && coef(l.lig_coef_fg).eq(1) && coef(l.lig_coef_benef).eq(1));
+  || (l.lig_tyl_id === TL.ELEMENT && !Dz(l.lig_montant_ht).isZero() && paPoseParMoteur(l));
+
+/**
+ * Ligne calculée à PV imposé dont le moteur a posé PA = PR = PV, coefficients à 1, faute de prix d'achat saisi (un PA
+ * réellement égal au PV sans coefficients s'enregistre de la même façon : indiscernable).
+ */
+export const paPoseParMoteur = (l) => l.lig_pv_fixe === true && Dz(l.lig_pa).eq(Dz(l.lig_pv))
+  && coef(l.lig_coef_fg).eq(1) && coef(l.lig_coef_benef).eq(1);
 
 /** Déduction d'un acompte posée au pied par le serveur (« A<acompte> » de Acomptes.cs) : pas un poste de la vente (B1226B, Q2). */
 const deductionAcompte = (l) => /^A\d+$/.test(l.lig_proprietes?.poste_marche ?? '');

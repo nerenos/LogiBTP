@@ -21,7 +21,7 @@ import { AnalyseCoefficients } from '../analyse-coefs.js';
 import { messagesFrais } from '../frais-annexes.js';
 import { EnvoiBibliotheque } from '../bibliotheque/envoi.js';
 import { AppelBibliotheque } from '../bibliotheque/appel.js';
-import { completerRattachement, creerFicheCodeLibre, codePrevisionnel } from '../structure/structure.js';
+import { completerRattachement, rattachementDemande, creerFicheCodeLibre, codePrevisionnel } from '../structure/structure.js';
 import { creerDepuisMarche } from '../structure/document-marche.js';
 import { proposerMarche, creationDifferee } from '../structure/marche-commande.js';
 import { transformerDocument } from '../documents/transformation.js';
@@ -435,10 +435,15 @@ export class PageDocument extends PageBase {
       this.rafraichir();
     });
     if (!app.apiPerdue) prechargerDefinitions(this.types);
-    // Création depuis les listes : /document/nouveau?type=<code> ; depuis un marché : &marche=<id> (rattachement).
+    // Création depuis les listes : /document/nouveau?type=<code> ; rattachement (marché, ou filtre de la liste) :
+    // &projet=<id>&affaire=<id>&chantier=<id>&marche=<id>.
     if (id === 'nouveau') {
       await this.nouveau(this.requete.type ?? TYPE_DOCUMENT.V_DEVIS);
-      if (this.requete.marche && !TYPES_AVANCEMENT_MARCHE.includes(this.requete.type)) await this.rattacher({ ...this.editeur.saisie.document, ent_marche_id: Number(this.requete.marche) });
+      // Pièce d'avancement : déjà créée depuis son marché, ou choix abandonné (retour à la liste, sans éditeur).
+      if (this.editeur && !TYPES_AVANCEMENT_MARCHE.includes(this.requete.type)) {
+        const r = rattachementDemande(this.requete, this.editeur.saisie.document, this.structure);
+        if (r) await this.rattacher(r);
+      }
     } else if (id === 'import') {
       await ouvrirImport(this, this.requete.jeton);
     } else {
@@ -1328,12 +1333,15 @@ export class PageDocument extends PageBase {
     const ed = this.editeur;
     const complet = completerRattachement(r, this.structure ?? { chantiers: [], marches: [] });
     if (this.#modifiable() && !this.bloque && !ed.magasin.lectureSeule) {
+      const projetAvant = Number(ed.saisie.document.ent_projet_id) || null;
       ed.magasin.modifier((b) => { Object.assign(b.document, complet); }, texte('document_btp.etapes.rattachement'));
       // Annuaire encore vide (tiers seul) : intervenants du marché ou du chantier repris d'office.
       if (this.panneaux.intervenantsDocument().length <= 1) {
         const n = await this.panneaux.reprendreIntervenants();
         if (n) this.app.message(texte('document_btp.page.intervenants_repris', { nombre: n }));
       }
+      // Projet nouvellement rattaché : client et adresse d'une pièce de vente (M9).
+      if (complet.ent_projet_id && Number(complet.ent_projet_id) !== projetAvant) this.panneaux.appliquerProjet();
       return;
     }
     const doc = ed.saisie.document;

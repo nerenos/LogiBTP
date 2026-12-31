@@ -500,8 +500,16 @@ public static class Structure
                 AND d.std_code <> '{StatutsDocument.Annule}'),
           'situations', (SELECT coalesce(json_agg(json_build_object('ent_id', d.ent_id, 'numero', d.ent_numero, 'indice', d.ent_indice,
                 'rang', d.ent_rang_avancement, 'date', d.ent_date, 'statut', d.std_libelle, 'valide', d.ent_verrouille, 'total_ht', d.ent_total_ht,
+                -- Facture liée non annulée : validée (facturee) ou encore en brouillon (facture_brouillon, T1231a, M7) ;
+                -- l'une ou l'autre masque « Facturer ».
                 'facturee', EXISTS (SELECT 1 FROM document_lien k JOIN doc f ON f.ent_id = k.lie_cible_ent_id
-                                    WHERE k.lie_source_ent_id = d.ent_id AND k.lie_type = 'TRANSFORMATION' AND f.std_code <> '{StatutsDocument.Annule}'),
+                                    WHERE k.lie_source_ent_id = d.ent_id AND k.lie_type = 'TRANSFORMATION' AND f.ent_verrouille
+                                      AND f.std_code <> '{StatutsDocument.Annule}'),
+                'facture_brouillon', (SELECT json_build_object('ent_id', f.ent_id, 'numero', f.ent_numero)
+                                    FROM document_lien k JOIN doc f ON f.ent_id = k.lie_cible_ent_id
+                                    WHERE k.lie_source_ent_id = d.ent_id AND k.lie_type = 'TRANSFORMATION' AND NOT f.ent_verrouille
+                                      AND f.std_code <> '{StatutsDocument.Annule}'
+                                    ORDER BY f.ent_id DESC LIMIT 1),
                 'indices', (SELECT count(*) FROM document g WHERE g.ent_groupe_id = d.ent_groupe_id),
                 'liste_indices', (SELECT coalesce(json_agg(json_build_object('ent_id', g.ent_id, 'numero', g.ent_numero, 'indice', g.ent_indice,
                       'date', g.ent_date, 'statut', g.std_libelle, 'valide', g.ent_verrouille, 'total_ht', g.ent_total_ht,

@@ -18,6 +18,15 @@ export function facturesMarche(factures, voirDetail) {
 }
 export const peutAnnulerParAvoir = (x) => Boolean(x.valide && !x.annule && !x.remplace);
 
+/**
+ * Facturation d'une situation de la gestion du marché (T1231a, M7) : facture liée encore en brouillon (avec la pièce à
+ * ouvrir), sinon facture validée, ou aucune. « Facturer » et « Réviser » : situation validée sans aucune facture liée.
+ */
+export function facturationSituation(x) {
+  const brouillon = x.facture_brouillon ?? null;
+  return { brouillon, facturee: !brouillon && Boolean(x.facturee), facturable: Boolean(x.valide) && !brouillon && !x.facturee };
+}
+
 export function completerRattachement(r, { chantiers, marches }) {
   const res = { ent_projet_id: r.ent_projet_id ?? null, ent_affaire_id: r.ent_affaire_id ?? null, ent_chantier_id: r.ent_chantier_id ?? null, ent_marche_id: r.ent_marche_id ?? null };
   if (res.ent_marche_id) res.ent_chantier_id = marches.find((m) => m.id === Number(res.ent_marche_id))?.cha_id ?? res.ent_chantier_id;
@@ -73,6 +82,19 @@ export function changerNiveau(r, cle, id, refs) {
   }
   if (cle === 'ent_chantier_id' && res.ent_marche_id && refs.marches?.find((x) => x.id === res.ent_marche_id)?.cha_id !== id) res.ent_marche_id = null;
   return completerRattachement(res, { chantiers: refs.chantiers ?? [], marches: refs.marches ?? [] });
+}
+
+/**
+ * Rattachement demandé par l'adresse d'une nouvelle pièce (identifiants projet, affaire, chantier, marche) : saisie à
+ * appliquer, les parents suivant l'enfant (changerNiveau) ; null sans demande valable.
+ */
+export function rattachementDemande(requete, document, refs) {
+  let r = null;
+  for (const niveau of ['projet', 'affaire', 'chantier', 'marche']) {
+    const id = Number(requete?.[niveau]);
+    if (Number.isInteger(id) && id > 0) r = changerNiveau(r ?? document, `ent_${niveau}_id`, id, refs ?? {});
+  }
+  return r;
 }
 
 /**

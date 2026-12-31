@@ -26,47 +26,48 @@ function typesCreables(vue, app, themes) {
   return filtres ? types.filter((t) => filtres.includes(t.code)) : types;
 }
 
-/** Document créé depuis le marché choisi, puis ouvert ; refus du serveur (marché sans commande validée…) affiché. */
-async function ouvrirDepuisMarche(app, type) {
+/** Document créé depuis le marché filtré ou choisi, puis ouvert ; refus du serveur (marché sans commande validée…) affiché. */
+async function ouvrirDepuisMarche(app, type, marche = null) {
   try {
-    const d = await creerDepuisMarche(app, type);
+    const d = await creerDepuisMarche(app, marche ? { ...type, marche } : type);
     if (d) app.naviguer(urlDocument(d.ent_id));
   } catch (e) { app.erreur(e); }
 }
 
 /**
  * Création d'un document d'un type (O1) : ordre d'exécution depuis le marché choisi (commandes du marché reprises),
- * ordre d'entretien depuis la fiche du matériel ; sinon nouveau document du type.
+ * ordre d'entretien depuis la fiche du matériel ; sinon nouveau document du type. rattachement() : élément qui filtre la
+ * liste au moment du clic ({ projet | affaire | chantier | marche: id }), transmis à la pièce créée (T1231a, M17).
  */
-function creationType(type, app) {
+export function creationType(type, app, rattachement = () => ({})) {
   if (type.code === TYPE_DOCUMENT.E_OE) {
     return {
       libelle: texte('pages_btp.liste.creation.ordre_execution', { type: type.libelle }),
-      action: () => ouvrirDepuisMarche(app, { ...type, titre: texte('pages_btp.liste.creation.marche_a_lancer', { type: type.libelle }) }),
+      action: () => ouvrirDepuisMarche(app, { ...type, titre: texte('pages_btp.liste.creation.marche_a_lancer', { type: type.libelle }) }, rattachement().marche),
     };
   }
   // Situations et factures d'avancement : jamais vides, depuis le marché choisi.
   if (TYPES_AVANCEMENT_MARCHE.includes(type.code)) {
-    return { libelle: texte('pages_btp.liste.creation.depuis_marche', { type: type.libelle }), action: () => ouvrirDepuisMarche(app, type) };
+    return { libelle: texte('pages_btp.liste.creation.depuis_marche', { type: type.libelle }), action: () => ouvrirDepuisMarche(app, type, rattachement().marche) };
   }
   if (type.code === TYPE_DOCUMENT.E_ENT) {
     return { libelle: texte('pages_btp.liste.creation.ordre_entretien', { type: type.libelle }), action: () => app.naviguer('/liste/materiels') };
   }
-  return { libelle: type.libelle, action: () => app.naviguer(`/document/nouveau?type=${encodeURIComponent(type.code)}`) };
+  return { libelle: type.libelle, action: () => app.naviguer(`/document/nouveau?${new URLSearchParams({ type: type.code, ...rattachement() })}`) };
 }
 
 /** Bouton de création proposé par la liste, d'après la source de la vue ouverte. */
-function creationDepuisVue(vue, app, themes = []) {
+function creationDepuisVue(vue, app, themes = [], rattachement) {
   const source = vue?.definition?.source?.vue;
   // Documents et ordres : type du thème (ou de la vue) ; plusieurs types : bouton à liste de choix.
   if (source === 'documents' || source === 'ordres') {
     const types = typesCreables(vue, app, themes);
     if (!types.length) return null;
     if (types.length === 1) {
-      const c = creationType(types[0], app);
+      const c = creationType(types[0], app, rattachement);
       return { libelle: `${icone('ajouter')} ${nouveau(types[0].libelle)}`, titre: c.libelle, action: c.action };
     }
-    return { libelle: texte(`pages_btp.liste.creation.${source === 'ordres' ? 'ordre' : 'document'}`, { icone: icone('ajouter'), fleche: icone('liste_creer_choix') }), choix: types.map((t) => creationType(t, app)) };
+    return { libelle: texte(`pages_btp.liste.creation.${source === 'ordres' ? 'ordre' : 'document'}`, { icone: icone('ajouter'), fleche: icone('liste_creer_choix') }), choix: types.map((t) => creationType(t, app, rattachement)) };
   }
   // Structure des affaires : fiches projet, affaire, chantier, marché.
   const structure = { projets: 'projet', affaires: 'affaire', chantiers: 'chantier', marches: 'marche', marches_st: 'marche' }[source];
@@ -263,7 +264,7 @@ export class PageListe extends PageBase {
       peutGererThemes: app.peutGererThemes(),
       // Combo des thèmes regroupée comme les menus du bandeau.
       groupeTheme: (t) => groupesThemes().get(t.thl_code) ?? null,
-      creation: (vue) => creationDepuisVue(vue, app, this.liste?.themes ?? []),
+      creation: (vue) => creationDepuisVue(vue, app, this.liste?.themes ?? [], () => this.filtre?.rattachement() ?? {}),
       actionsElements: (vue) => actionsDepuisVue(vue, app, s, this.liste?.themes ?? []),
       // Impression de la vue (recherche en cours comprise) ou d'étiquettes (module Édition) ; factures reçues à traiter :
       // import d'une facture reçue hors plateforme (lot 14 de la facturation électronique).

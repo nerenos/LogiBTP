@@ -8,6 +8,7 @@ import { proposerPointage, nonPointe, MODE_REGLEMENT_SYSTEME, ERREUR_REGLEMENT }
 import { api } from '../api.js';
 import { aRepartir, mentionPriseEnCharge, retenueNonExigible } from '../documents/exigibilite.js';
 import { sommeARattacher } from '../annuaire/solde-tiers.js';
+import { confirmerDateReglement } from '../documents/date-reglement.js';
 
 /**
  * Répartition d'un montant (T1223a, lot 14, Q26) : d'abord les échéances de la pièce d'où la page est ouverte, puis les
@@ -235,6 +236,7 @@ export class PageReglements extends PageBase {
         tiers_id: this.tiers, sens: this.sens, date: champ('date').value, mode: mode.valeurCombo, montant,
         reference: champ('reference').value.trim() || null, commentaire: null, pointages: pointages(),
       };
+      if (!await confirmerDateReglement(saisie.date)) return;
       // Référence de virement déjà saisie pour ce tiers : doublon probable (B1226A-M49).
       const double = saisie.reference ? reglements.find((r) => (r.reference ?? '').trim().toLowerCase() === saisie.reference.toLowerCase()) : null;
       if (double && !await confirmer(texte('reglements_btp.messages.reference_double', { reference: saisie.reference, date: formatDate(double.date), montant: formatNombre(double.montant, 2) }))) return;

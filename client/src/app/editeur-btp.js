@@ -12,6 +12,7 @@ import { DictionnaireMetre } from '@logibtp/metre/ui';
 import { scriptDepuisDefinitions } from '@logibtp/metre';
 import { calculerDocument, TL, estChiffree, natureObligatoire } from '../calcul/index.js';
 import { FONCTIONS_BTP } from '../calcul/fonctions-btp.js';
+import { paPoseParMoteur } from '../calcul/marge.js';
 import { compteLigne, libelleCompte, relationTiers, tvaAutoliqueeParDefaut } from './comptes.js';
 import { fraisRecus, bilanTranche } from './frais-annexes.js';
 import { unitesArticle, conversionUnite, precisionPv } from './bibliotheque/appel.js';
@@ -489,16 +490,20 @@ export class EditeurDevisBtp extends EditeurDocument {
     insererColonnes(colonnes, 'pv', [
       {
         cle: 'pa', titre: texte('document_btp.colonnes.pa'), classe: 'col-nombre', ...this.colonneNombre('lig_pa', (l) => chiffree(l) && !this.estCompose(l)),
+        // PA posé par le moteur : la saisie s'ouvre sur une cellule vide.
+        lire: (l) => (l.lig_pa === null || l.lig_pa === undefined || this.paNonSaisi(this.calculee(l)) ? '' : formatLibre(l.lig_pa)),
         valeur: (r) => this.valeurPa(r),
         titreCellule: (r) => this.titrePa(r),
       },
       {
         cle: 'fg', titre: texte('document_btp.colonnes.fg'), classe: 'col-coef', ...this.colonneNombre('lig_coef_fg', chiffree),
-        valeur: (r) => (estChiffree(r.calcule) ? this.coefAffiche(r.calcule.lig_coef_fg, this.coefsDefaut?.fg) : ''),
+        valeur: (r) => (estChiffree(r.calcule) && !this.paNonSaisi(r.calcule) ? this.coefAffiche(r.calcule.lig_coef_fg, this.coefsDefaut?.fg) : ''),
+        titreCellule: (r) => this.titrePaAbsent(r),
       },
       {
         cle: 'benef', titre: texte('document_btp.colonnes.benef'), classe: 'col-coef', ...this.colonneNombre('lig_coef_benef', chiffree),
-        valeur: (r) => (estChiffree(r.calcule) ? this.coefAffiche(r.calcule.lig_coef_benef, this.coefsDefaut?.benef) : ''),
+        valeur: (r) => (estChiffree(r.calcule) && !this.paNonSaisi(r.calcule) ? this.coefAffiche(r.calcule.lig_coef_benef, this.coefsDefaut?.benef) : ''),
+        titreCellule: (r) => this.titrePaAbsent(r),
       },
       {
         // Prorata : appliqué au prix affiché après les frais annexes, avant la remise (lignes de prix).
@@ -614,7 +619,7 @@ export class EditeurDevisBtp extends EditeurDocument {
 
   /** Cellule PA : le PA calculé, avec l'icône d'écart (plus cher / moins cher) ou le signe discret d'un ouvrage dont une composante est en écart. */
   valeurPa(r) {
-    if (!estChiffree(r.calcule)) return '';
+    if (!estChiffree(r.calcule) || this.paNonSaisi(r.calcule)) return '';
     const nombre = formatNombre(r.calcule.lig_pa, 2);
     const ecart = this.ecartLigne(r.item);
     if (ecart) {
@@ -625,9 +630,18 @@ export class EditeurDevisBtp extends EditeurDocument {
     return nombre;
   }
 
-  /** Infobulle de la cellule PA : prix de la bibliothèque et écart. */
+  /**
+   * Ligne calculée sans prix d'achat saisi (T1231a, M20, Q7 = a) : PA, FG et bénéfice, posés par le moteur, ne sont pas
+   * montrés. Affichage seul : les valeurs enregistrées restent celles du moteur.
+   */
+  paNonSaisi(c) { return Boolean(c) && estChiffree(c) && !this.estCompose(c) && paPoseParMoteur(c); }
+
+  titrePaAbsent(r) { return !r.virtuelle && this.paNonSaisi(r.calcule) ? texte('document_btp.editeur.pa_non_saisi') : ''; }
+
+  /** Infobulle de la cellule PA : absence de prix d'achat, sinon prix de la bibliothèque et écart. */
   titrePa(r) {
     if (r.virtuelle) return '';
+    if (this.paNonSaisi(r.calcule)) return this.titrePaAbsent(r);
     const ecart = this.ecartLigne(r.item);
     if (ecart) {
       const suffixe = this.surEcartPa ? '_reprendre' : '';

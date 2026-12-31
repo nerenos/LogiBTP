@@ -10,7 +10,7 @@ import { D, Dz, aujourdhui } from '@logibtp/socle';
 import { FicheLogiBTP } from './fiches.js';
 import { api } from '../api.js';
 import { TableIntervenants } from '../structure/intervenants.js';
-import { controlerIntervenants, facturesMarche, peutAnnulerParAvoir } from '../structure/structure.js';
+import { controlerIntervenants, facturesMarche, peutAnnulerParAvoir, facturationSituation } from '../structure/structure.js';
 import { champRattachement } from '../structure/selection.js';
 import { VueGrapheStructure } from '../structure/graphe-structure.js';
 import { individusStructure } from '../panneaux-btp.js';
@@ -38,6 +38,13 @@ const RACCOURCIS = {
   chantier: [...pairesParCode('fiches_btp.structure.listes', ['documents', 'devis', 'commandes', 'situations', 'factures', 'marches', 'achats_commandes', 'achats_factures'])],
   marche: [...pairesParCode('fiches_btp.structure.listes', ['documents', 'situations', 'factures'])],
 };
+
+/** Suite du statut d'une situation : facture en brouillon (avec son lien) ou facturée (T1231a, M7) ; lien : pièce → <a>. */
+export function mentionFacturation(x, lien) {
+  const { brouillon, facturee } = facturationSituation(x);
+  if (brouillon) return ` · ${texteHtml('fiches_btp.structure.gestion.facture_brouillon')} ${lien(brouillon)}`;
+  return facturee ? ` · ${texteHtml('fiches_btp.structure.gestion.facturee')}` : '';
+}
 
 export class FicheStructure extends FicheLogiBTP {
   constructor(options) {
@@ -639,8 +646,8 @@ export class FicheMarche extends FicheStructure {
       ${st ? '' : groupe('situations', texteHtml('fiches_btp.structure.gestion.situations'), [...B(TYPE_DOCUMENT.V_SITUATION), ...B(TYPE_DOCUMENT.V_PRODUCTION)], g.situations.length ? `<table class="tableau-gestion"><thead><tr><th>${texteHtml('fiches_btp.structure.colonnes.n_de_situation')}</th><th>${texteHtml('fiches_btp.structure.colonnes.document')}</th><th>${texteHtml('fiches_btp.structure.colonnes.indice')}</th><th>${texteHtml('fiches_btp.structure.colonnes.date')}</th><th>${texteHtml('fiches_btp.structure.colonnes.statut')}</th>
         <th class="nombre">${texteHtml('fiches_btp.structure.colonnes.cumul_ht')}</th><th class="nombre" title="${texteHtml('fiches_btp.structure.colonnes.avancement_marche_aide')}">${texteHtml('fiches_btp.structure.colonnes.avancement_du_marche')}</th><th></th></tr></thead><tbody>${g.situations.map((x) => `<tr><td>${x.rang ?? ''}</td><td>${lien(x)}</td>
         <td>${echapper(x.indice ?? '')}${x.indices > 1 ? ` <small>${texteHtml('fiches_btp.structure.gestion.indices', { nombre: x.indices })}</small>` : ''}</td><td>${formatJour(x.date)}</td>
-        <td>${echapper(x.statut ?? '')}${x.facturee ? ` · ${texteHtml('fiches_btp.structure.gestion.facturee')}` : ''}</td><td class="nombre">${f(x.total_ht)}</td><td class="nombre">${pct(x.total_ht, prevu)}</td>
-        <td>${x.valide && !x.facturee ? `<button type="button" data-facturer="${x.ent_id}">${texteHtml('fiches_btp.structure.gestion.facturer')}</button> <button type="button" data-reviser="${x.ent_id}">${texteHtml('fiches_btp.structure.gestion.reviser')}</button>` : ''}</td></tr>${detail ? (x.liste_indices ?? []).map((i) => `<tr class="indice-detail${i.annule ? ' annulee' : ''}"><td></td><td>${lien(i)}</td><td>${echapper(i.indice ?? '')}</td><td>${echapper(i.date ?? '')}</td><td>${echapper(i.statut ?? '')}</td><td class="nombre">${f(i.total_ht)}</td><td></td><td></td></tr>`).join('') : ''}`).join('')}
+        <td>${echapper(x.statut ?? '')}${mentionFacturation(x, lien)}</td><td class="nombre">${f(x.total_ht)}</td><td class="nombre">${pct(x.total_ht, prevu)}</td>
+        <td>${facturationSituation(x).facturable ? `<button type="button" data-facturer="${x.ent_id}">${texteHtml('fiches_btp.structure.gestion.facturer')}</button> <button type="button" data-reviser="${x.ent_id}">${texteHtml('fiches_btp.structure.gestion.reviser')}</button>` : ''}</td></tr>${detail ? (x.liste_indices ?? []).map((i) => `<tr class="indice-detail${i.annule ? ' annulee' : ''}"><td></td><td>${lien(i)}</td><td>${echapper(i.indice ?? '')}</td><td>${echapper(i.date ?? '')}</td><td>${echapper(i.statut ?? '')}</td><td class="nombre">${f(i.total_ht)}</td><td></td><td></td></tr>`).join('') : ''}`).join('')}
         </tbody></table>` : `<p class="aide">${texteHtml('fiches_btp.structure.gestion.aucune_situation')}</p>`)}
 
       ${groupe('factures', texteHtml(`fiches_btp.structure.gestion.${st ? 'factures_st' : 'factures'}`), st ? B(TYPE_DOCUMENT.T_FACTURE_AVT) : [...B(TYPE_DOCUMENT.V_FACTURE_AVT), ...B(TYPE_DOCUMENT.V_REPRISE_AVT)], `

@@ -375,7 +375,7 @@ export class PanneauxBtp extends PanneauxDocument {
     // Paiement direct : marché public seulement (B1226B-M37 ; en marché privé, délégation choisie sur le marché).
     const vente = marche?.sens === 'ST' ? (this.structure?.marches ?? []).find((m) => m.id === Number(marche.marche_vente_id)) : marche;
     const prive = Boolean(vente) && vente.nature !== 'U';
-    // Pièce de vente sans client : celui du chantier (T1225a, N3).
+    // Pièce de vente sans client : celui du chantier (T1225a, N3) ; celui du projet : appliquerProjet.
     const client = this.fonctionTiers() === 'CLIENT' && !liste.some((y) => y.fonction === 'CLIENT')
       ? (this.structure?.chantiers ?? []).find((c) => c.id === Number(d.ent_chantier_id))?.tiers_id : null;
     if (client) { liste.unshift({ fonction: 'CLIENT', per_id: client, principal: true }); ajoutes++; }
@@ -394,6 +394,28 @@ export class PanneauxBtp extends PanneauxDocument {
     }
     if (ajoutes) this.modifierIntervenants(liste, texte('document_btp.etapes.reprise_intervenants'));
     return ajoutes;
+  }
+
+  /**
+   * Projet rattaché à une pièce de vente (T1231a, M9) : client du projet sur une pièce sans client, puis adresse du projet
+   * comme adresse des travaux. Rien de saisi n'est remplacé ; avec un chantier, son adresse reste celle reprise.
+   */
+  appliquerProjet() {
+    const ed = this.editeur;
+    if (ed.definition.type?.tyd_famille !== FAMILLE_DOCUMENT.VENTE || ed.magasin.lectureSeule) return;
+    const projet = (this.structure?.projets ?? []).find((x) => x.id === Number(ed.saisie.document.ent_projet_id));
+    if (!projet) return;
+    const liste = this.intervenantsDocument();
+    // Tiers figé d'une pièce issue d'une transformation.
+    if (projet.tiers_id && !liste.some((x) => x.fonction === 'CLIENT' && (x.per_id || x.ind_id)) && !ed.saisie.lignes.some((l) => l.lig_origine_id)) {
+      this.modifierIntervenants([{ fonction: 'CLIENT', per_id: projet.tiers_id, principal: true }, ...liste.filter((x) => x.fonction !== 'CLIENT')]);
+    }
+    const d = ed.saisie.document;
+    if (d.ent_adresse_livraison || d.ent_chantier_id || !(projet.adresse || projet.code_postal || projet.ville)) return;
+    this.definirAdresse({
+      origine: 'LIBRE', libelle: [projet.code, projet.libelle].filter(Boolean).join(' – '),
+      adresse: { ligne1: projet.adresse ?? null, code_postal: projet.code_postal ?? null, ville: projet.ville ?? null, pays: 'FR' },
+    });
   }
 
   champsEntete(d) {
@@ -894,7 +916,9 @@ export class PanneauxBtp extends PanneauxDocument {
   calculDetail(c) {
     if (!estChiffree(c)) return super.calculDetail(c);
     const saisie = this.editeur.saisie.lignes.find((x) => x.lig_id === c.lig_id);
-    return [
+    // Sans prix d'achat saisi : revient, déboursé et marge ne sont pas montrés (T1231a, M20).
+    const sansPa = this.editeur.paNonSaisi?.(c);
+    const lignes = [
       ...(pvRecalcule(saisie, c, this.editeur.fige) ? [[texte('document_btp.panneaux.calcul.pv'), texteHtml('document_btp.panneaux.calcul.pv_recalcule')]] : []),
       [texte('document_btp.panneaux.calcul.qte_vendue'), formatLibre(c.lig_qte_vendue)], [texte('document_btp.panneaux.calcul.qte_totale'), formatLibre(c.lig_qte_totale)],
       [texte('document_btp.panneaux.calcul.pr'), formatNombre(c.lig_pr, 4)], [texte('document_btp.panneaux.calcul.pv_affiche'), formatNombre(c.lig_pv_affiche, c.lig_precision_pv ?? 2)],
@@ -902,6 +926,9 @@ export class PanneauxBtp extends PanneauxDocument {
       ...(this.regles.estLigneDePrix(this.editeur.saisie.lignes, c) ? [[texte('document_btp.panneaux.calcul.coef_prorata'), formatLibre(c.lig_coef_prorata ?? 1)]] : []), [texte('document_btp.panneaux.calcul.debourse'), formatNombre(c.lig_montant_pa, 2)],
       [texte('document_btp.panneaux.calcul.revient'), formatNombre(c.lig_montant_pr, 2)], [texte('document_btp.panneaux.calcul.marge'), formatNombre(arrondir(D(c.lig_montant_ht ?? 0).minus(c.lig_montant_pr ?? 0), 2).plus(0), 2)],
     ];
+    if (!sansPa) return lignes;
+    const inventees = ['pr', 'debourse', 'revient', 'marge'].map((k) => texte(`document_btp.panneaux.calcul.${k}`));
+    return [...lignes.filter(([t]) => !inventees.includes(t)), [texte('document_btp.panneaux.calcul.pr'), texteHtml('document_btp.editeur.pa_non_saisi')]];
   }
 
   /** Coefficient de frais annexes ; marge nette pour qui peut valider (entête et barre sous la grille). */
