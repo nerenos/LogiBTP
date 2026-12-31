@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { minutesPlanifiees, lundiDe, mobileAffiche, lienItineraire, liensTexte, numeroTel, presaisirJournee, actionsTache, minutesPointees, tachesGardees, jourPointage, adressesAPrecharger, plansTache, plansTacheHtml, plansAPrecharger, ligneDuPointage, champsPhotosHtml, TYPES_PHOTOS, estHeic, completerReferentiel, journeeSansReseau, chercherOrdre, preparerPhoto, decisionPhoto, DECISION_PHOTO, PhotoTropLourde } from '../src/app/terrain/terrain.js';
+import { minutesPlanifiees, lundiDe, mobileAffiche, lienItineraire, liensTexte, numeroTel, presaisirJournee, actionsTache, minutesPointees, tachesGardees, jourPointage, adressesAPrecharger, plansTache, plansTacheHtml, plansAPrecharger, ligneDuPointage, champsPhotosHtml, TYPES_PHOTOS, estHeic, completerReferentiel, journeeSansReseau, chercherOrdre, preparerPhoto, decisionPhoto, DECISION_PHOTO, PhotoTropLourde, champsManquants, lignesIncompletes, messageIncomplet } from '../src/app/terrain/terrain.js';
 
 describe('application de terrain', () => {
   it('présaisie : heures du calendrier au prorata des tâches, équipe du chef reprise', () => {
@@ -229,5 +229,27 @@ describe('minutes planifiées du jour (T1223a, lot 15 ; poids en minutes)', () =
   it('sans tâche ou sans durée : horaire seul', () => {
     expect(minutesPlanifiees([{ poids: 0 }], 480)).toBeNull();
     expect(minutesPlanifiees([], 480)).toBeNull();
+  });
+});
+
+describe('lignes de pointage incomplètes', () => {
+  const complete = { id: null, cha_id: 7, type_mo: 3, minutes: 420 };
+  it('champs manquants ; un numéro d\'ordre à résoudre dispense du chantier d\'une ligne nouvelle', () => {
+    expect(champsManquants(complete)).toEqual([]);
+    expect(champsManquants({ cha_id: null, type_mo: null, minutes: 0 })).toEqual(['chantier', 'type', 'duree']);
+    expect(champsManquants({ ...complete, cha_id: null, numero: 'OP-1' })).toEqual([]);
+    expect(champsManquants({ ...complete, id: 5, cha_id: null, numero: 'OP-1' })).toEqual(['chantier']);
+  });
+
+  it('le refus nomme la ligne (tâche ou rang) et les champs', () => {
+    const l = lignesIncompletes([complete, { ...complete, type_mo: null }, { ...complete, minutes: null }]);
+    expect(l).toEqual([{ i: 1, champs: ['type'] }, { i: 2, champs: ['duree'] }]);
+    const m = messageIncomplet(l, (i) => (i === 1 ? 'Pose des cloisons' : null));
+    expect(m).toContain('ligne 2 (Pose des cloisons) : Type');
+    expect(m).toContain('ligne 3 : Durée');
+  });
+
+  it('journée jamais lue hors ligne : type proposé gardé avec les chantiers', () => {
+    expect(journeeSansReseau('2027-01-04', { personne: { id: 1 }, libre: 'SOI', type_mo_defaut: 3 }).type_mo_defaut).toBe(3);
   });
 });

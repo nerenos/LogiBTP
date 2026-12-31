@@ -77,6 +77,35 @@ public static partial class TerrainBtp
         FROM x WHERE x.tac_origine_type IS DISTINCT FROM 'conge' ORDER BY x.tac_debut, x.tac_id
         """;
 
+    /// <summary>
+    /// Type de main-d'œuvre proposé à une ligne du terrain : celui du service de la tâche, sinon celui du service
+    /// principal de la personne (règle de la saisie au bureau), sinon le dernier qu'elle a pointé ; jamais deviné au-delà.
+    /// </summary>
+    public static int? TypeMoPropose(int? tache, int? servicePersonne, int? dernierPointe) => tache ?? servicePersonne ?? dernierPointe;
+
+    /// <summary>Premier type de MO (par code) du service principal du salarié @s.</summary>
+    private const string SqlTypeMoService = """
+        SELECT n.nat_id AS "Value" FROM salarie sa
+        JOIN service_membre sm ON sm.sme_ind_id = sa.sal_ind_id AND sm.sme_principal
+        JOIN nature_element n ON n.nat_srv_id = sm.sme_srv_id AND n.nat_rgn_code = 'MO'
+        WHERE sa.sal_id = @s ORDER BY n.nat_code LIMIT 1
+        """;
+
+    /// <summary>Dernier type de MO saisi pour le salarié @s.</summary>
+    private const string SqlTypeMoDernier = """
+        SELECT p.poi_type_mo AS "Value" FROM poi_pointage p
+        JOIN nature_element n ON n.nat_id = p.poi_type_mo AND n.nat_rgn_code = 'MO'
+        WHERE p.poi_sal_id = @s AND p.poi_couche = 'SAISIE' ORDER BY p.poi_date DESC, p.poi_id DESC LIMIT 1
+        """;
+
+    /// <summary>Type de MO proposé à la personne quand le service de la tâche n'en donne pas.</summary>
+    private static async Task<int?> TypeMoPersonneAsync(LogiBtpContext db, int s, CancellationToken ct)
+    {
+        var service = await db.Database.SqlQueryRaw<int?>(SqlTypeMoService, new NpgsqlParameter("s", s)).FirstOrDefaultAsync(ct);
+        var dernier = service is null ? await db.Database.SqlQueryRaw<int?>(SqlTypeMoDernier, new NpgsqlParameter("s", s)).FirstOrDefaultAsync(ct) : null;
+        return TypeMoPropose(null, service, dernier);
+    }
+
     private static RouteGroupBuilder MapJournee(this RouteGroupBuilder g)
     {
         g.MapGet("/journee", async (DateOnly? date, HttpContext http, LogiBtpContext db, IServiceProvider services, CancellationToken ct) =>
@@ -128,6 +157,7 @@ public static partial class TerrainBtp
     {
         var pointage = services.GetRequiredService<ServicePointage>();
         var taches = await TachesJourAsync(db, s, jour, ct);
+        var typeMo = await TypeMoPersonneAsync(db, s, ct);
         var pointages = await db.Database.SqlQueryRaw<PointageJour>("""
             SELECT p.poi_id AS id, p.poi_cha_id AS cha_id, p.poi_ent_id AS ent_id, p.poi_type_mo AS type_mo, p.poi_sous_type AS sous_type, p.poi_minutes::int AS minutes,
                    p.poi_motif AS motif, p.poi_commentaire AS commentaire, p.poi_tac_id AS tac_id, p.poi_groupe AS groupe,
@@ -148,10 +178,10 @@ public static partial class TerrainBtp
             valide = await pointage.JourBloqueAsync(s, jour, ct),
             taches = taches.Select(t => new
             {
-                id = t.Id, libelle = t.Libelle, cha_id = t.ChaId, ent_id = t.EntId, lig_id = t.LigId, ligne = t.Ligne, srv_id = t.SrvId, type_mo = t.TypeMo, poids = t.Poids, chef = t.Chef,
+                id = t.Id, libelle = t.Libelle, cha_id = t.ChaId, ent_id = t.EntId, lig_id = t.LigId, ligne = t.Ligne, srv_id = t.SrvId, type_mo = TypeMoPropose(t.TypeMo, typeMo, null), poids = t.Poids, chef = t.Chef,
                 membres = JsonDocument.Parse(t.Membres).RootElement,
             }),
-            pointages,
+            pointages, type_mo_defaut = typeMo,
             libre, equipiers = libre is "EQUIPE" or "SERVICE" or "TOUT" ? await EquipiersLibresAsync(db, u, s, jour, ct) : [],
             chantiers, ordres = await specialisation.OrdresAsync(pdb, chantiers.Select(c => c.Id).ToList(), ct),
             motifs = await MotifsAsync(db, ct),
@@ -199,7 +229,8 @@ public static partial class TerrainBtp
         List<ChantierPointage> chantiers = libre is null ? [] : await pdb.Database.SqlQueryRaw<ChantierPointage>(SqlChantiersHorsLigne, new NpgsqlParameter("s", s),
             SqlBtp.P("srv", srv, NpgsqlTypes.NpgsqlDbType.Integer)).ToListAsync(ct);
         List<OrdrePointage> ordres = chantiers.Count == 0 ? [] : await services.GetRequiredService<SpecialisationPointage>().OrdresAsync(pdb, chantiers.Select(c => c.Id).ToList(), ct);
-        return new { personne = new { id = s }, libre, perimetre = PerimetreHorsLigne(srv), chantiers, ordres };
+        var typeMo = await TypeMoPersonneAsync(db, s, ct);
+        return new { personne = new { id = s }, type_mo_defaut = typeMo, libre, perimetre = PerimetreHorsLigne(srv), chantiers, ordres };
     }
 
     /// <summary>Ordre trouvé par son numéro (lot 10).</summary>

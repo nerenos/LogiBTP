@@ -120,8 +120,35 @@ export function completerReferentiel(journee, gardes) {
  */
 export function journeeSansReseau(jour, gardes) {
   if (!gardes?.personne || !gardes.libre) return null;
-  return { personne: gardes.personne, date: jour, minutes_prevues: 0, valide: false, taches: [], pointages: [], libre: gardes.libre, equipiers: [],
+  return { personne: gardes.personne, date: jour, minutes_prevues: 0, valide: false, taches: [], pointages: [], type_mo_defaut: gardes.type_mo_defaut ?? null, libre: gardes.libre, equipiers: [],
     chantiers: gardes.chantiers ?? [], ordres: gardes.ordres ?? [], motifs: [], sansReseau: true };
+}
+
+/** Champs obligatoires d'une ligne de pointage, dans l'ordre de la saisie. */
+export const CHAMP_LIGNE = Object.freeze({ CHANTIER: 'chantier', TYPE: 'type', DUREE: 'duree' });
+
+/**
+ * Champs qui manquent à une ligne avant l'envoi : chantier (dispensé pour une ligne nouvelle portant un numéro d'ordre,
+ * résolu par le serveur), type de main-d'œuvre, durée.
+ */
+export function champsManquants(ligne) {
+  return [
+    !(ligne.cha_id || (ligne.numero && !ligne.id)) && CHAMP_LIGNE.CHANTIER,
+    !ligne.type_mo && CHAMP_LIGNE.TYPE,
+    !(ligne.minutes > 0) && CHAMP_LIGNE.DUREE,
+  ].filter(Boolean);
+}
+
+/** Lignes incomplètes d'une journée : [{ i, champs }]. */
+export const lignesIncompletes = (lignes) => lignes.map((l, i) => ({ i, champs: champsManquants(l) })).filter((x) => x.champs.length);
+
+/** Refus d'envoi qui nomme chaque ligne incomplète (rang, et `nom(i)` : tâche ou chantier) et ses champs. */
+export function messageIncomplet(incompletes, nom = () => null) {
+  const details = incompletes.map(({ i, champs }) => {
+    const valeurs = { rang: i + 1, nom: nom(i), champs: champs.map((c) => texte(`terrain_btp.pointage.${c}`)).join(', ') };
+    return texte(valeurs.nom ? 'terrain_btp.pointage.ligne_incomplete' : 'terrain_btp.pointage.ligne_incomplete_sans_nom', valeurs);
+  }).join(' ; ');
+  return texte('terrain_btp.pointage.incomplete', { details });
 }
 
 /** État d'un numéro d'ordre saisi sans réseau, inconnu de l'appareil (terrain-suites lot 10, TS11 a). */

@@ -7,7 +7,7 @@ import { choisirRestaurant } from '../pointage/repas.js';
 import { choixMultiple } from '../choix-multiple.js';
 import { EcranEtapesAtelier } from '@logibtp/execution/ui';
 import { MODULE_FACULTATIF } from '../codes.js';
-import { completerJournee, presaisirJournee, minutesPlanifiees, ligneDuPointage, completerReferentiel, journeeSansReseau, chercherOrdre, etatNumero, ETAT_NUMERO } from './terrain.js';
+import { completerJournee, presaisirJournee, minutesPlanifiees, ligneDuPointage, completerReferentiel, journeeSansReseau, chercherOrdre, etatNumero, ETAT_NUMERO, lignesIncompletes, messageIncomplet, CHAMP_LIGNE } from './terrain.js';
 import { envoyerOuGarder, fournisseurEtapes, lienEtape, OPERATION_TERRAIN } from './operations-terrain.js';
 import { lireOperation, marquerOperation, retirerOperation } from '../hors-ligne/operations.js';
 import { estHorsLigne, ETAT_ATTENTE } from '../hors-ligne/attente.js';
@@ -104,6 +104,35 @@ export class PointageTerrain {
 
   #changer() { this.modifiee(true); this.#rendreBilan(); }
 
+  /** Type du service de l'ordre choisi, sur une ligne sans type ou au type seulement proposé ; vrai s'il est posé. */
+  #typeDeLOrdre(l, srv) {
+    if (!srv || (l.type_mo && !l.type_propose)) return false;
+    const type = referentiels.types_mo.find((t) => t.srv_id === srv)?.id;
+    if (!type) return false;
+    l.type_mo = type;
+    l.type_propose = false;
+    return true;
+  }
+
+  /** Refus d'envoi : lignes incomplètes nommées et signalées, focus sur le premier champ manquant. */
+  #signalerIncompletes(incompletes) {
+    const nom = (i) => {
+      const l = this.lignes[i];
+      const c = this.#chantier(l.cha_id);
+      return this.#tache(l.tac_id)?.libelle ?? (c ? `${c.code} ${c.libelle}` : null);
+    };
+    this.app.message(messageIncomplet(incompletes, nom), 'avertissement');
+    const blocs = this.zone.querySelectorAll('.terrain-saisie');
+    blocs.forEach((b) => b.classList.remove('signale'));
+    incompletes.forEach(({ i }) => blocs[i]?.classList.add('signale'));
+    const { i, champs: [champ] } = incompletes[0];
+    const selecteur = champ === CHAMP_LIGNE.DUREE ? '[data-minutes]' : `[data-combo="${champ}"] input`;
+    // Tâche sans chantier : pas de champ à remplir, le focus va au bouton Retirer.
+    const cible = blocs[i]?.querySelector(selecteur) ?? blocs[i]?.querySelector('[data-retirer]');
+    blocs[i]?.scrollIntoView?.({ block: 'center' });
+    cible?.focus({ preventScroll: true });
+  }
+
   #rendre() {
     const d = this.d;
     if (!d.personne) { this.zone.innerHTML = `<p class="carte avertissement">${texteHtml('terrain_btp.pointage.sans_salarie')}</p>`; return; }
@@ -135,7 +164,9 @@ export class PointageTerrain {
       this.#rendre();
     }));
     $('[data-libre]')?.addEventListener('click', () => {
-      this.lignes.push({ id: null, tac_id: null, cha_id: null, ent_id: null, type_mo: null, sous_type: null, minutes: null, motif: null, commentaire: null,
+      // Type proposé à la saisie libre : l'ordre choisi ensuite peut le remplacer (`type_propose`).
+      const type = d.type_mo_defaut ?? null;
+      this.lignes.push({ id: null, tac_id: null, cha_id: null, ent_id: null, type_mo: type, type_propose: Boolean(type), sous_type: null, minutes: null, motif: null, commentaire: null,
         membres: [], groupe: null, nb_groupe: 0, equipe: false, libre: true });
       this.modifiee(true);
       this.#rendre();
@@ -267,7 +298,7 @@ export class PointageTerrain {
           l.ent_id = v == null ? null : Number(v);
           if (l.ent_id) l.numero = null;
           const srv = this.#ordre(l.ent_id)?.srv_id;
-          if (srv && !l.type_mo) { l.type_mo = referentiels.types_mo.find((t) => t.srv_id === srv)?.id ?? null; this.#rendreLignes(lecture); }
+          if (this.#typeDeLOrdre(l, srv)) this.#rendreLignes(lecture);
         }, true);
       }
       // Ordre cherché par son numéro parmi les ordres connus de l'appareil : chantier et ordre choisis d'un coup.
@@ -285,11 +316,11 @@ export class PointageTerrain {
         l.numero = null;
         l.cha_id = o.cha_id;
         l.ent_id = o.id;
-        if (o.srv_id && !l.type_mo) l.type_mo = referentiels.types_mo.find((t) => t.srv_id === o.srv_id)?.id ?? null;
+        this.#typeDeLOrdre(l, o.srv_id);
         this.#changer();
         this.#rendreLignes(lecture);
       });
-      combo('type', referentiels.types_mo.map((t) => ({ valeur: t.id, libelle: t.libelle, detail: t.code })), l.type_mo, (v) => { l.type_mo = v == null ? null : Number(v); });
+      combo('type', referentiels.types_mo.map((t) => ({ valeur: t.id, libelle: t.libelle, detail: t.code })), l.type_mo, (v) => { l.type_mo = v == null ? null : Number(v); l.type_propose = false; });
       combo('sous-type', referentiels.sous_types.map((s) => ({ valeur: s.code, libelle: s.libelle })), l.sous_type, (v) => { l.sous_type = v; this.#rendreLignes(lecture); }, true);
       const champ = (sel, changer) => bloc.querySelector(sel)?.addEventListener('change', (e) => { changer(e.target); this.#changer(); });
       champ('[data-minutes]', (e) => { l.minutes = lireDuree(e.value); e.value = ecrireDuree(l.minutes ?? 0); });
@@ -333,9 +364,8 @@ export class PointageTerrain {
   }
 
   async #envoyerJournee() {
-    // Chantier obligatoire, sauf ligne libre portant un numéro d'ordre à résoudre à l'envoi (lot 10).
-    const incompletes = this.lignes.filter((l) => !(l.cha_id || (l.numero && !l.id)) || !l.type_mo || !(l.minutes > 0));
-    if (incompletes.length) { this.app.message(texte('terrain_btp.pointage.incomplete'), 'avertissement'); return false; }
+    const incompletes = lignesIncompletes(this.lignes);
+    if (incompletes.length) { this.#signalerIncompletes(incompletes); return false; }
     const corps = {
       date: this.jour,
       // Pointages du jour connus de l'appareil : seuls ceux-là peuvent être retirés (un pointage ajouté ailleurs reste).

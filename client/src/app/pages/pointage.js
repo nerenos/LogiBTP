@@ -10,6 +10,7 @@ import { texte, texteHtml, icone, iconeHtml, langue, couleurTheme, pluriel } fro
 import { api } from '../api.js';
 import { ouvrirConge, pastilleConge, periodeConge } from '../pointage/conges.js';
 import { rendreRepasSemaine } from '../pointage/repas.js';
+import { resumeValidation, messageValidation, lignesAvecDetail } from '../pointage/validation-synthese.js';
 
 // Module Pointage : saisie au bureau (lot 1 : grille hebdomadaire d'un salarié, une ligne par chantier, ordre, type et
 // sous-type de main-d'œuvre, une colonne par jour), synthèse et validation (lot 2 : couche validée, simple ou double
@@ -717,12 +718,11 @@ export class PageSynthesePointage extends PageBase {
     return (this.donnees?.lignes ?? []).filter((l) => !l.exceptions.length && l.etats.some((e) => e !== 'VALIDE') && (this.donnees.rh || l.chef));
   }
 
-  /** Avertit avant de valider une semaine dont un jour travaillé n'a ni pointage ni absence (T1223d, S13-5). */
-  async #confirmerJoursVides(salaries) {
-    const { du, au } = this.#periode();
-    const vides = this.donnees.lignes.filter((l) => salaries.includes(l.salarie.id))
-      .map((l) => ({ salarie: l.salarie, jours: (l.jours_vides ?? []).filter((j) => (!du || j >= du) && (!au || j <= au)) })).filter((x) => x.jours.length);
-    return !vides.length || confirmer(texte('pointage.synthese.confirmer_jours_vides', { liste: listeJoursVides(vides, this.ref.parametres.ordre_nom) }));
+  /** Dit ce qui sera validé (période, salariés, heures, jours verrouillés, jours vides) avant de valider. */
+  async #confirmerValidation(salaries) {
+    const lignes = lignesAvecDetail(this.donnees.lignes ?? [], this.detail, this.lundi);
+    const resume = resumeValidation({ salaries, lignes, lundi: this.lundi, ...this.#periode(), aujourdhui: aujourdhui() });
+    return !resume || confirmer(messageValidation(resume, (s) => nomSalarie(s, this.ref.parametres.ordre_nom)));
   }
 
   async #agir(action, salaries) {
@@ -731,7 +731,7 @@ export class PageSynthesePointage extends PageBase {
     if (action === 'devalider') {
       motif = await saisir(texte('pointage.synthese.motif_devalidation'));
       if (motif === null) return;
-    } else if (!await this.#confirmerJoursVides(salaries)) return;
+    } else if (!await this.#confirmerValidation(salaries)) return;
     try {
       const r = await api.pointage[action]({ salaries, lundi: this.lundi, ...this.#periode(), motif });
       const refus = r.resultats.filter((x) => x.codes.length);

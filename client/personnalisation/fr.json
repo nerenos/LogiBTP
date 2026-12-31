@@ -136,7 +136,18 @@
       "niveau_chef": "vous validez au niveau chef de service",
       "legende_conge": "congé : pastille de la nature, en pointillés tant qu'il est demandé",
       "lien_conges": "congés",
-      "confirmer_jours_vides": "Jours travaillés sans pointage ni absence : {{liste}}. Valider quand même ?"
+      "confirmer_jours_vides": "Jours travaillés sans pointage ni absence : {{liste}}.",
+      "confirmation": {
+        "periode": "Validation du {{du}} au {{au}}.",
+        "un_salarie": "1 salarié : {{nom}}.",
+        "salaries": "{{nombre}} salarié(s).",
+        "heures": "Heures retenues : {{jours}} ; total {{total}}.",
+        "sans_heures": "Aucune heure retenue sur la période.",
+        "hors_liste": "Heures de {{nombre}} salarié(s) hors de la liste affichée : non comptées ci-dessus.",
+        "verrou": "Chaque jour de la période sera verrouillé, avec ou sans heures : plus de saisie sans dévalidation.",
+        "a_venir": "Les jours à venir seront verrouillés eux aussi : {{jours}}.",
+        "question": "Valider ?"
+      }
     },
     "detail": {
       "demande_html": "<b>Demande de correction</b> de {{par}} le {{le}}",
@@ -8306,7 +8317,9 @@
       "equipiers": "Équipiers (même pointage pour chacun)",
       "ajouter_equipier": "Ajouter un équipier",
       "seul": "seul",
-      "incomplete": "Chaque ligne a un chantier, un type et une durée (ou retirez-la)",
+      "incomplete": "Journée non enregistrée, à compléter : {{details}} (ou retirez la ligne)",
+      "ligne_incomplete": "ligne {{rang}} ({{nom}}) : {{champs}}",
+      "ligne_incomplete_sans_nom": "ligne {{rang}} : {{champs}}",
       "libelle": "Journée du {{date}}",
       "enregistree": "Journée enregistrée",
       "etape_terminee": "Étape terminée ?"
