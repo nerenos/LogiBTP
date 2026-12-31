@@ -177,6 +177,48 @@ public class PostesMarcheTests
         Assert.Empty(Total(d).Erreurs);
     }
 
+    /// <summary>
+    /// Révision des prix d'un marché à plusieurs commandes (postes V posés par RevisionPrix dans chaque section, coefficient
+    /// sur le HT de la section) : TVA descendue avec eux, sans PIED_GLOBAL, et toute la TVA comptée, même celle d'une commande
+    /// sans révision (coefficient 1 ou index inconnu).
+    /// </summary>
+    [Theory]
+    [InlineData(1.05, 1.02, 1560.00, 312.00)]
+    [InlineData(1.05, null, 1550.00, 310.00)]
+    [InlineData(null, 1.02, 1510.00, 302.00)]
+    public void Revision_par_commande_la_tva_descend_dans_les_sections(double? coef1, double? coef2, double ht, double tva)
+    {
+        List<DocumentLigneBtp> Section(long id, int ordre, decimal montant, double? coef)
+        {
+            List<DocumentLigneBtp> l =
+            [
+                new() { LigId = id, LigOrdre = ordre, LigTylId = TL.Section, LigTypePrix = "V" },
+                new() { LigId = id + 1, LigParentId = id, LigOrdre = 1, LigTylId = TL.Element, LigQte = 1, LigPv = montant, LigPvFixe = true, LigTvaId = 1, LigTypePrix = "V" },
+            ];
+            if (coef is double c)
+                l.Add(new()
+                {
+                    LigId = id + 2, LigParentId = id, LigOrdre = 2, LigTylId = TL.PiedHt, LigLibelleHtml = "Révision des prix", LigTypePrix = "V",
+                    LigPiedMode = "C", LigPiedBase = "TOTAL_HT", LigPiedSens = 1, LigPiedValeur = (decimal)c,
+                });
+            return l;
+        }
+        var d = new DocumentCompletBtp
+        {
+            Document = new DocumentBtp(),
+            Lignes = [.. Section(10, 1, 1000m, coef1), .. Section(20, 2, 500m, coef2), new() { LigId = 30, LigOrdre = 3, LigTylId = TL.Tva, LigLibelleHtml = "TVA", LigTypePrix = "V" }],
+        };
+        Assert.Contains(Calculer(d).Erreurs, e => e.Code == "PIED_GLOBAL");
+
+        Assert.True(PostesMarche.DescendreTva(d));
+
+        var r = Calculer(d);
+        Assert.Empty(r.Erreurs);
+        Assert.Equal(((decimal)ht, (decimal)tva, (decimal)(ht + tva)), (r.Document.EntTotalHt, r.Document.EntTotalTva, r.Document.EntTotalTtc));
+        Assert.DoesNotContain(d.Lignes, l => l.LigParentId is null && l.LigTylId == TL.Tva);
+        Assert.False(PostesMarche.DescendreTva(d));
+    }
+
     /// <summary>B1226B, Q1 : acompte déduit en HT avant la TVA, retenue sur le TTC des travaux avant cette déduction.</summary>
     [Fact]
     public void Retenue_calculee_avant_la_deduction_ht_de_l_acompte()
