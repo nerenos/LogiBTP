@@ -399,10 +399,7 @@ export const VUES_LISTE = [
           options: [{ valeur: 'CDI', libelle: 'CDI', teinte: 'neutre' }, { valeur: 'CDD', libelle: 'CDD', teinte: 'info' }, { valeur: 'INTERIM', libelle: 'Intérim', teinte: 'attention' }],
         }),
         col('date_entree', 'Date\nd\'entrée', { modifiable: true, format: 'date', ...fixe(92), recherche: false }),
-        col('salaire_brut', 'Salaire\nbrut', { modifiable: true, ...nombre(), ...fixe(96), recherche: false,
-          regles: [{ condition: '[salaire_brut] >= 4000', style: { gras: true, couleur: 'var(--succes)' } }],
-        }),
-        col('cout_annuel', 'Coût annuel\nchargé', { calcul: true, formule: 'ARRONDI([Salaire brut] * 12 * 1,45; 0)', ...nombre(0), ...fixe(104), bulle: 'Salaire brut × 12 × 1,45' }),
+        // Salaire et coût absents de la vue livrée (T1231a, M10) : colonne ajoutée volontairement par qui a le droit.
         col('actif', 'Actif', { modifiable: true, format: 'coche', ...fixe(52), recherche: false }),
         col('commentaire', 'Commentaire', { modifiable: true, ...prop(2.5, 140) }),
       ],
