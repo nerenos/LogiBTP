@@ -230,13 +230,12 @@ public sealed class MagasinierBaseTests : IAsyncLifetime
     public async Task Sortie_corrigee_une_seule_fois_et_consommation_nette()
     {
         if (Connexion is null) return;
-        var chantier = await ScalaireAsync<int>("SELECT cha_id FROM chantier WHERE NOT cha_depot AND cha_statut = 'OUVERT' ORDER BY cha_id DESC LIMIT 1");
         var entree = await ScalaireAsync<long>("INSERT INTO stk_mouvement (mvt_ele_id, mvt_lieu_id, mvt_date, mvt_quantite, mvt_origine) VALUES (@a, @d, now() - interval '1 hour', 100, 'DOCUMENT') RETURNING mvt_id",
             ("a", _article), ("d", _depot));
         try
         {
             var (statut, corps) = await EnvoyerAsync(Magasiniere, Saisie, HttpMethod.Post, "/api/stock/magasin/sorties",
-                new { lieu = _depot, chantier, lignes = new[] { new { ele = _article, quantite = 10m } } });
+                new { lieu = _depot, chantier = _chantier, lignes = new[] { new { ele = _article, quantite = 10m } } });
             Assert.True(statut == 200, $"HTTP {statut} {corps}");
             var origine = corps!.AsArray()[0]!["ent_id"]!.GetValue<long>();
             _crees.Add(origine);
@@ -248,7 +247,7 @@ public sealed class MagasinierBaseTests : IAsyncLifetime
             var ids = string.Join(",", pieces.Prepend(origine));
             Assert.Equal(-4m, await ScalaireAsync<decimal>($"SELECT sum(mvt_quantite) FROM stk_mouvement WHERE mvt_lieu_id = {_depot} AND mvt_ent_id IN ({ids})"));
             if (await ScalaireAsync<bool>("SELECT to_regclass('v_liste_consommation') IS NOT NULL"))
-                Assert.Equal(4m, await ScalaireAsync<decimal>($"SELECT sum(quantite) FROM v_liste_consommation WHERE chantier_id = {chantier} AND piece_id IN ({ids})"));
+                Assert.Equal(4m, await ScalaireAsync<decimal>($"SELECT sum(quantite) FROM v_liste_consommation WHERE chantier_id = {_chantier} AND piece_id IN ({ids})"));
 
             (statut, corps) = await EnvoyerAsync(Magasiniere, Saisie, HttpMethod.Post, $"/api/stock/magasin/sorties/{origine}/correction", correction);
             Assert.NotEqual(200, statut);
