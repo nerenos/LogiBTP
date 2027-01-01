@@ -765,12 +765,28 @@ export class PanneauxBtp extends PanneauxDocument {
 
   cleIntervenants() { return JSON.stringify(this.intervenantsDocument().map(intervenantPropre)); }
 
+  cleCoordonnees() {
+    const d = this.editeur.saisie.document;
+    return JSON.stringify([d.ent_adresse_facturation, d.ent_contact_client, d.ent_contact_payeur, d.ent_adresse_livraison, d.ent_chantier_id, d.ent_tiers_id, this.cleIntervenants()]);
+  }
+
+  /** Coordonnées du document : lecture seule à l'écran, elles suivent le document même quand l'entête attend (T1231a). */
+  suivreCoordonnees(zone) {
+    const cle = this.cleCoordonnees();
+    if (cle === this.coordonneesVues) return;
+    const blocs = [...zone.querySelectorAll('[data-contact], [data-adresse]')];
+    if (blocs.some((b) => b.contains(document.activeElement))) return;
+    this.coordonneesVues = cle;
+    blocs.forEach((b) => (b.dataset.contact ? this.rendreContact(b, b.dataset.contact) : this.rendreAdresse(b)));
+  }
+
   /**
    * Entête en attente (saisie en cours) : le tableau des intervenants suit quand même une liste changée ailleurs (reprise
    * du chantier), sinon sa saisie suivante renverrait l'ancienne liste.
    */
   rendreEntete(zone) {
     super.rendreEntete(zone);
+    if (this.annuaire) this.suivreCoordonnees(zone);
     if (!this.table?.el.isConnected || this.changementTable) return;
     const cle = this.cleIntervenants();
     if (cle === this.listeVue) return;
@@ -806,6 +822,7 @@ export class PanneauxBtp extends PanneauxDocument {
     }
     const acompte = zone.querySelector('[data-acompte-valeur]');
     if (acompte) this.lierAcomptePrevu(zone, acompte);
+    this.coordonneesVues = this.cleCoordonnees();
     zone.querySelectorAll('[data-contact]').forEach((bloc) => this.rendreContact(bloc, bloc.dataset.contact));
     zone.querySelectorAll('[data-adresse]').forEach((bloc) => this.rendreAdresse(bloc));
     const conteneur = zone.querySelector('[data-intervenants]');

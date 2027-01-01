@@ -664,7 +664,7 @@ public class SpecialisationRelanceBtp(IHttpContextAccessor http, ILogger<Special
         var liens = envoi.Pieces.Select(r => new LienSaisi("document", (pieces.GetValueOrDefault(r.PieceId)?.GroupeId ?? r.PieceId).ToString(CultureInfo.InvariantCulture)))
             .DistinctBy(l => l.IdElement).Append(new LienSaisi(TypesFiche.Personne, envoi.TiersId.ToString(CultureInfo.InvariantCulture))).ToList();
         liens[0] = liens[0] with { Principal = true };
-        var echeance = new DateTimeOffset(envoi.Date.ToDateTime(new TimeOnly(23, 59)));
+        var echeance = new DateTimeOffset(envoi.Date.ToDateTime(new TimeOnly(23, 59))).ToUniversalTime();
         return await creer(new NoteSaisie(NatureNote.Tache, EtatNote.AFaire, tno, null, objet, html.ToString(), responsable, echeance, null, false, false, false, liens, null),
             envoi.Auteur, ct);
     }

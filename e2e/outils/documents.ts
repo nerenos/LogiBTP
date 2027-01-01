@@ -347,7 +347,9 @@ export async function creerDevis(page: Page, { objet, projet, ligne }: { objet: 
   await attendreStatut(page, 'Brouillon');
   await saisirObjet(page, objet);
   if (projet) await rattacher(page, 'Projet', projet);
-  await ajouterIntervenant(page, TIERS.CLIENT);
+  // Client du projet repris sur la pièce (T1231a, M9) ; sans projet, à choisir.
+  if (projet) await expect(page.getByRole('group', { name: 'Annuaire du document' }).getByRole('combobox', { name: /Rechercher un tiers/ }).first()).toHaveValue(TIERS.CLIENT);
+  else await ajouterIntervenant(page, TIERS.CLIENT);
   await ajouterLigne(page, ligne);
   await enregistrer(page);
   return { id: idDocument(page), numero: (await numeroDocument(page)).numero, objet };

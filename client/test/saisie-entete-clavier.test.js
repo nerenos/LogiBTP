@@ -95,3 +95,21 @@ describe('intervenants repris pendant la saisie de l’entête', () => {
     expect(table.rendre.mock.calls[0][0].map((x) => x.per_id)).toEqual([1, 7]);
   });
 });
+
+describe('coordonnées du document pendant la saisie de l’entête', () => {
+  it('suivent le payeur choisi sans attendre la sortie de l’entête, une fois par changement', () => {
+    vi.stubGlobal('document', { activeElement: null });
+    const bloc = { dataset: { contact: 'PAYEUR' }, contains: () => false };
+    const zone = { querySelectorAll: () => [bloc] };
+    const saisie = { document: { ent_intervenants: [] }, lignes: [] };
+    const p = Object.assign(Object.create(PanneauxBtp.prototype), { editeur: { saisie, definition: { type: {} } }, rendreContact: vi.fn(), coordonneesVues: null });
+    p.coordonneesVues = p.cleCoordonnees();
+    p.suivreCoordonnees(zone);
+    expect(p.rendreContact).not.toHaveBeenCalled();
+    saisie.document.ent_contact_payeur = { raison_sociale: 'Rhône Habitat' };
+    p.suivreCoordonnees(zone);
+    p.suivreCoordonnees(zone);
+    expect(p.rendreContact).toHaveBeenCalledTimes(1);
+    expect(p.rendreContact).toHaveBeenCalledWith(bloc, 'PAYEUR');
+  });
+});

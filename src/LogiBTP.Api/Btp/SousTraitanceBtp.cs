@@ -147,7 +147,7 @@ public class SpecialisationSousTraitanceBtp : SpecialisationSousTraitance
                 """, new NpgsqlParameter("id", f.Id)).FirstAsync(ct);
             var liens = new List<LienSaisi> { new("document", c.GroupeId.ToString(), true), new(TypesFiche.Marche, f.MarcheId.ToString()) };
             if (c.ChantierId is int cha) liens.Add(new LienSaisi(TypesFiche.Chantier, cha.ToString()));
-            var echeance = new DateTimeOffset(d.Delai.Echeance.ToDateTime(new TimeOnly(12, 0)));
+            var echeance = new DateTimeOffset(d.Delai.Echeance.ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero);
             var mode = d.Mode == "DIRECT" ? "paiement direct" : "délégation de paiement";
             await services.GetRequiredService<ServiceCrm>().Enregistrer(null, new NoteSaisie(NatureNote.Tache, EtatNote.AFaire, null, c.Conducteur is null && srv.Count > 0 ? srv[0] : null,
                 $"Demande de {mode} à accepter : {c.Tiers ?? "sous-traitant"}, facture {f.Reference ?? f.Numero}",
