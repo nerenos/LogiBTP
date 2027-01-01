@@ -36,3 +36,8 @@ Référence lue à la demande (hors contexte par défaut). Les règles que le co
 
 ## Textes et icônes (module Personnalisation, lot P3l)
 - Textes `stock.*` du `fr.json` du module (erreurs, messages du contrôle d'inventaire `MESSAGES_INVENTAIRE` et méthodes `METHODES_VALORISATION` par `textesParCode`) ; tests avec le dictionnaire (`test/preparation.js`). Écrans du cœur : `stock_btp.*`, icônes `stock_btp_*`, couleurs `--stock-*` de `client/personnalisation/theme.css` (entrées, impression des bordereaux et de la fiche de dotation, frise, couleur proposée d'une marque).
+
+## Magasin (campagne T1231a, 01/01/2027)
+
+- `GET /stock/articles` rend `unites` et `donnees` (conversions) : saisie dans une autre unité, mouvement toujours en unité de stock.
+- Correction d'une sortie : cœur, `CorrectionSortieBtp.cs` ; `/stock/magasin?mode=correction&sortie=ID`.

@@ -182,3 +182,9 @@ Référence lue à la demande (hors contexte par défaut). Le résumé des règl
 - Éditions (cœur, `EditionsBtp.LignesImprimees`) : `lignes[].qte` / `pu` d'une tranche quand sa quantité n'est pas 1, `lignes[].qte_tranche` ; `variables.Nom` = variables `$$` du document (`VariablesDocument`).
 - Jeux : `tests/cas/17_quantite_tranche.json`, `18_tranches_imbriquees.json`, `19_situation_tranche.json` (module) ; e2e `e2e/metres-tranches-document.spec.ts`.
 
+## Historique détaillé, alertes et saisie de l'entête (campagne T1231a, 01/01/2027)
+
+- `GET /documents/{id}/historique/{hisId}/detail` : `TracabiliteService.Changements`, `ComparaisonVersions` (liste fermée de champs : ni coût, ni marge, ni contact) ; spécialisation `ChampsHistorique`, `NomChampHistoriqueAsync`.
+- `avertissements_ouverture` : quantité au-delà du reste rendue aussi à l'ouverture d'un brouillon (`SignalementDepassements`).
+- `js/ui/attente-saisie.js` : `renduDiffere` retarde le rendu d'une zone tant que le focus y reste ou y passe (clavier et souris).
+- `PreparerDuplication` : états propres à la pièce source retirés par l'application avant l'écriture d'une copie.

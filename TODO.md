@@ -383,14 +383,17 @@ B1, B2, B4 (avertissement, total), N1, N11 et N13 corrigés le 25/12/2026 ; B3 d
 - [ ] Intervention SAV saisie au bureau : reprendre le chantier et le client de l'équipement choisi.
 - [ ] Rejouer les constats NON REJOUABLE et NON CONCLUANT, le gérant, le métreur, le chef d'équipe et le touche-à-tout.
 
-Campagne T1231a, séance A ([analyse et plan](documentation/conception/plans/usage-t1231a.md)) : 1 bloquant, 20 majeurs, rien de corrigé.
-- [ ] Répondre aux questions Q1 à Q7 du plan, puis lots 1 à 10 (ordre conseillé : 1, 2, 4 d'abord).
+Campagne T1231a, séance A ([analyse, plan et résultat](documentation/conception/plans/usage-t1231a.md)) : lots 1 à 9 faits le 01/01/2027.
+- [ ] Appliquer `db/1.31` puis `db/1.32`, rejouer `db/121` et `db/191` (accord écrit), **avant** de relancer l'API de cette version.
+- [ ] Ensuite : tests sur base (`LOGIBTP_TEST_PG`), scénarios e2e, compte `testeur`, contrôle à l'écran des cas de l'audit.
+- [ ] Situation : « précédent » et « période » du pied incluent les options avancées (moteur, `InfoSituation`, à vérifier en JS et C#).
+- [ ] PA posé par le moteur faute de saisie : après rechargement, changer le PV en fait un vrai PA (marge fausse) ; à distinguer en base.
+- [ ] Sortie de stock déjà corrigée : sa dévalidation n'est pas bloquée (le retour resterait) ; onglet Options : saisie perdue à la tabulation.
 - [ ] Séances B à F de la campagne à jouer.
 
 Campagne B1225B (autre poste, [corrections](documentation/conception/plans/usage-b1225b.md)) : U1 et U2 faits le 26/12/2026.
 - [ ] Après fusion : appliquer `db/1.18` et `db/1.19` (accord écrit), relancer API + client, rejouer la campagne (M26 non reproduit).
-- [ ] U3 : M11 (filtre de la liste passé à « Nouveau »), M15 (historique : état après et champs changés), Q8 (tarif du fournisseur
-  choisi), M25 + Q9 (début = prochain jour ouvré), G18 (marché d'un autre chantier proposé). M17, M20, M23, M24 et M27 faits le 27/12/2026.
+- [ ] U3 : M11 et M15 faits le 01/01/2027 (T1231a, M17 et M18). Q8 (tarif du fournisseur choisi), M25 + Q9 (début = prochain jour ouvré), G18 (marché d'un autre chantier proposé). M17, M20, M23, M24 et M27 faits le 27/12/2026.
 - [ ] Gênes G1–G26 et idées I1–I9 de l'analyse : par écran, après la prochaine campagne.
 
 « Validé » et « Envoyé » distincts (B1227A, Q3) : fait le 27/12/2026, [détail](documentation/conception/plans/usage-b1227a.md).

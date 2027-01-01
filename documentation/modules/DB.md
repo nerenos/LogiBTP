@@ -134,6 +134,9 @@ Référence lue à la demande (hors contexte par défaut). Les règles sont dans
 - `1.13_mode_calcul_ouvrage_ligne.sql` : `document_ligne.lig_mode_calcul_ouvrage` (D, V ; NULL : mode du document), mode de calcul propre à un ouvrage, repris de la bibliothèque à l'insertion ; aucune ligne existante modifiée (campagne T1223d, plan 2, lot 5).
 - `1.12_profils_metier.sql` : profils COMPTABLE, RH et CONDUCTEUR (copie des droits et limites de SAISIE plus ceux du métier), modifiables et supprimables ; un profil existant du même code n'est jamais touché ; idempotent (campagne T1223d, plan 1, lot 1).
 
+- `1.31_liste_consommation.sql` : vue `v_liste_consommation` (T1231a, M12), réceptions, sorties et retours d'un chantier en quantités et montants signés ; source de liste `consommation`.
+- `1.32_facture_litige.sql` : `document.ent_litige_le / _par / _motif / _montant` (T1231a, M8) ; `document_zone_vue_liste` (db/1.8) redéfinie pour porter le litige dans `v_liste_documents_zones`.
+
 ## Démonstration : scripts hors manifeste (`scripts/demo/`)
 Aux bases de démonstration seulement, tous rejouables, à appliquer à la main :
 - `completer-donnees-demo.sql` : articles EPI et outillage, « Main-d'œuvre SAV », condition 50/50, responsables des services, verrou abandonné (T1223d, Q21) ; puis `node scripts/demo/completer-demo.mjs [adresse]` (API et client démarrés) : stock de départ des EPI et comptes d'envoi factices, chiffrés par l'API.

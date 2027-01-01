@@ -4,7 +4,7 @@ Audit : `documentation/audits/usage-2026-12-31-T1231a.md` et ses captures (poste
 31/12/2026 (branche `claude/project-thread-urvqyg`, 690d0141) ; aucun code modifié, aucun défaut rejoué à l'écran pour cette analyse.
 
 - « **Lue** » : cause vue dans le code. « **À confirmer** » : cause probable ou non trouvée, à reproduire en début de lot.
-- Une question sans réponse reste `OUVERT` : la recommandation n'est pas une décision.
+- Questions : recommandations appliquées (§ 3).
 
 ## 1. Synthèse
 
@@ -63,13 +63,11 @@ Précisions apportées à l'audit :
 | **Q6** | M16 : précédent et période sous « Cumul TTC » | a) les trois en TTC ; b) garder les HT et l'écrire ; c) les deux | **b** : la facture suivante se calcule en HT ; pas de nouveau calcul | lots 1 et 3 |
 | **Q7** | M20 : PA affiché quand aucun prix d'achat n'est saisi | a) vide, avec l'explication dans la bulle ; b) grisé ; c) inchangé | **a** : calcul inchangé dans les deux moteurs | lot 6 |
 
-Toutes sont `OUVERT`. Aucune ne bloque les lots 1 à 4, sauf le libellé de Q6 (recommandation b appliquée sans réponse contraire : simple
-libellé, facile à reprendre).
+Développement demandé le 31/12/2026 : les sept recommandations sont appliquées, faute de réponse contraire.
 
 ## 4. Lots
 
-Agent : `lot-dev`. Un commit par lot, statut `A FAIRE`. Aucun moteur de calcul n'est modifié : ni parité JS / C# à reprendre, sauf si le
-lot 3 trouve la cause du prix de tranche dans le moteur (alors `revue-parite`).
+Lots 1 à 9 : `FAIT` le 01/01/2027, un commit par lot. Lot 10 : `EN COURS` (§ 7). Aucun moteur de calcul n'est modifié.
 
 | Lot | Partie | Contenu | Fichiers principaux | Dépend de | Critère de fin |
 | --- | --- | --- | --- | --- | --- |
@@ -88,12 +86,35 @@ Ordre conseillé : **1, 2, 4** (données fausses), puis 3, 6, 5, 7, 8, 9, 10.
 
 ## 5. SQL à appliquer (accord écrit avant toute exécution)
 
-- Rejouer `db/191` (lot 1) et `db/121` (lots 5 et 9), scripts régénérés.
-- Lot 8, seulement si Q3 = a : une nouvelle mineure `db/`, puis `npm run manifeste`.
-- Lot 10 : compte `testeur` à créer par la commande de l'application.
+Avant de lancer l'API de cette version : sans `1.32`, la lecture des pièces et des échéances échoue (colonnes absentes).
+
+1. `db/1.31_liste_consommation.sql` (lot 5) ;
+2. `db/1.32_facture_litige.sql` (lot 8) ;
+3. rejouer `db/121` (lots 5, 8 et 9) et `db/191` (lot 1), dans cet ordre, après les deux précédents.
+
+Une vue de liste ou un modèle déjà modifié par un utilisateur n'est pas remplacé : la colonne de salaire y reste, à retirer à la main.
 
 ## 6. Hors plan
 
 - Gênes de l'audit (§ 6, environ 160 relevées) : par écran, après les séances B à F.
 - Séances B à F de la campagne : non jouées. Leurs constats peuvent changer l'ordre des lots 5 à 9.
 - Date « 1/1 » saisie le 31 décembre comprise 01/01 de l'année en cours : gêne, à traiter avec les dates.
+
+## 7. Résultat (01/01/2027)
+
+Suites complètes sur l'ensemble des lots : .NET et JS sans échec. Les tests sur base n'ont rien exécuté (`LOGIBTP_TEST_PG` vide), aucun écran
+n'a été ouvert et aucun scénario e2e joué : le SQL nouveau n'est que compilé.
+
+Causes confirmées en cours de lot :
+
+- **M6** : l'échéance de retenue s'ajoute au net à payer, déjà diminué d'elle ; reste exigible et retenue due sont deux colonnes.
+- **M7** : « Accepté » avec une facture en brouillon est voulu (P17, P25 de `CONCEPTION-REGLES-DOCUMENTS.md`) ; inchangé.
+- **M14** : « Valider la semaine » verrouille aussi les jours à venir, même vides ; règle inchangée, la fenêtre le dit.
+- **Prix d'une tranche** : colonne PV redéfinie par le cœur sans le cas de la tranche ; le calcul était juste.
+
+Comportements à connaître :
+
+- **Litige** : bloque le paiement sans forçage ; l'imputation d'un avoir reste permise. Suit un nouvel indice, pas une copie ni un avoir.
+- **« Consommé »** : réceptions, retours fournisseurs, sorties et retours du magasin ; ni factures ni avoirs fournisseurs.
+- **Corriger la sortie** : refusé pour un article suivi par lot ou série, et après un retour du même bénéficiaire sur l'article.
+- **PA non saisi** : un PA réellement égal au PV, sans coefficient, est aussi affiché vide (indiscernable après enregistrement).
