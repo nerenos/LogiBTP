@@ -384,8 +384,9 @@ B1, B2, B4 (avertissement, total), N1, N11 et N13 corrigés le 25/12/2026 ; B3 d
 - [ ] Rejouer les constats NON REJOUABLE et NON CONCLUANT, le gérant, le métreur, le chef d'équipe et le touche-à-tout.
 
 Campagne T1231a, séance A ([analyse, plan et résultat](documentation/conception/plans/usage-t1231a.md)) : lots 1 à 9 faits le 01/01/2027.
-- [ ] Appliquer `db/1.31` puis `db/1.32`, rejouer `db/121` et `db/191` (accord écrit), **avant** de relancer l'API de cette version.
-- [ ] Ensuite : tests sur base (`LOGIBTP_TEST_PG`), scénarios e2e, compte `testeur`, contrôle à l'écran des cas de l'audit.
+- [ ] `logibtp` : appliquer `db/1.31` puis `db/1.32`, rejouer `db/121` et `db/191` (accord écrit), **avant** de relancer l'API de cette version ; fait sur `logibtp_demo` le 01/01/2027.
+- [ ] Compte `testeur` à créer (2 scénarios de `droits.spec.ts`) ; tests sur base en échec avant ces lots : `PvLeveeReservesTests` (service d'édition absent du montage) et `ReservesReceptionTests` (réserves ouvertes : 2 au lieu de 1).
+- [ ] Ordres : double insertion d'étapes `exe_ordre_etape` refusée par la base lors d'appels simultanés (journal de l'API pendant les e2e).
 - [ ] Situation : « précédent » et « période » du pied incluent les options avancées (moteur, `InfoSituation`, à vérifier en JS et C#).
 - [ ] PA posé par le moteur faute de saisie : après rechargement, changer le PV en fait un vrai PA (marge fausse) ; à distinguer en base.
 - [ ] Sortie de stock déjà corrigée : sa dévalidation n'est pas bloquée (le retour resterait) ; onglet Options : saisie perdue à la tabulation.

@@ -67,7 +67,7 @@ Développement demandé le 31/12/2026 : les sept recommandations sont appliquée
 
 ## 4. Lots
 
-Lots 1 à 9 : `FAIT` le 01/01/2027, un commit par lot. Lot 10 : `EN COURS` (§ 7). Aucun moteur de calcul n'est modifié.
+Lots 1 à 9 : `FAIT` le 01/01/2027, un commit par lot. Lot 10 : `FAIT` (§ 7). Aucun moteur de calcul n'est modifié.
 
 | Lot | Partie | Contenu | Fichiers principaux | Dépend de | Critère de fin |
 | --- | --- | --- | --- | --- | --- |
@@ -102,8 +102,12 @@ Une vue de liste ou un modèle déjà modifié par un utilisateur n'est pas remp
 
 ## 7. Résultat (01/01/2027)
 
-Suites complètes sur l'ensemble des lots : .NET et JS sans échec. Les tests sur base n'ont rien exécuté (`LOGIBTP_TEST_PG` vide), aucun écran
-n'a été ouvert et aucun scénario e2e joué : le SQL nouveau n'est que compilé.
+Suites .NET et JS sans échec. Sur `logibtp_demo` (scripts du § 5 appliqués) : tests sur base sans échec nouveau (deux déjà présents avant les
+lots) ; scénarios e2e Chromium passés, sauf deux de `droits.spec.ts` (compte `testeur` absent). Contrôlés à l'écran : situation imprimée,
+entête au clavier, litige et paiement refusé, historique détaillé, « Consommé », planning du chantier, liste des salariés.
+
+Corrigé après ces essais : coordonnées du payeur en retard tant que le focus restait dans l'entête (effet du lot 2) ; tâches de paiement direct
+et de relance jamais créées hors fuseau UTC (défaut antérieur).
 
 Causes confirmées en cours de lot :
 
