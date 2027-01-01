@@ -84,7 +84,7 @@ Lots 1 à 9 : `FAIT` le 01/01/2027, un commit par lot. Lot 10 : `FAIT` (§ 7). A
 
 Ordre conseillé : **1, 2, 4** (données fausses), puis 3, 6, 5, 7, 8, 9, 10.
 
-## 5. SQL à appliquer (accord écrit avant toute exécution)
+## 5. SQL à appliquer (fait le 01/01/2027 sur `logibtp_demo` et `logibtp`)
 
 Avant de lancer l'API de cette version : sans `1.32`, la lecture des pièces et des échéances échoue (colonnes absentes).
 
@@ -103,7 +103,7 @@ Une vue de liste ou un modèle déjà modifié par un utilisateur n'est pas remp
 ## 7. Résultat (01/01/2027)
 
 Suites .NET et JS sans échec. Sur `logibtp_demo` (scripts du § 5 appliqués) : tests sur base sans échec nouveau (deux déjà présents avant les
-lots) ; scénarios e2e Chromium passés, sauf deux de `droits.spec.ts` (compte `testeur` absent). Contrôlés à l'écran : situation imprimée,
+lots) ; scénarios e2e Chromium passés, dont `droits.spec.ts` après création du compte `testeur` (profil MOBILE). Contrôlés à l'écran : situation imprimée,
 entête au clavier, litige et paiement refusé, historique détaillé, « Consommé », planning du chantier, liste des salariés.
 
 Corrigé après ces essais : coordonnées du payeur en retard tant que le focus restait dans l'entête (effet du lot 2) ; tâches de paiement direct
